@@ -1,6 +1,74 @@
 <?php
 
 /**
+ * Normalize the 'relation' operators inside a date_query or meta_query.
+ *
+ * WordPress concatenates a query's 'relation' into the SQL WHERE clause, so a
+ * relation supplied by the request or a widget instance must be limited to the
+ * boolean operators core expects. Every relation becomes AND or OR, using the
+ * same rule as WP_Date_Query::sanitize_relation(). A data position (a date
+ * time-key value, or a meta clause's 'key' / 'value') is left alone, except
+ * that an array nested inside a date time-key value is removed, since core
+ * treats such an array as a clause group whose relation it reads raw.
+ *
+ * @param mixed  $clauses The date_query or meta_query array.
+ * @param string $type    'date' or 'meta'.
+ * @param int    $depth   Recursion depth; 0 is the top level.
+ *
+ * @return mixed The clauses with every relation operator normalized.
+ */
+function siteorigin_widget_post_selector_sanitize_relations( $clauses, $type, $depth = 0 ) {
+	if ( ! is_array( $clauses ) ) {
+		return $clauses;
+	}
+
+	$time_keys = array( 'after', 'before', 'year', 'month', 'monthnum', 'week', 'w', 'dayofyear', 'day', 'dayofweek', 'dayofweek_iso', 'hour', 'minute', 'second' );
+	$data_keys = $type === 'date' ? $time_keys : array( 'key', 'value' );
+
+	// A data key is only a data position inside a first-order clause. Core
+	// iterates every top-level meta entry as a clause, so a top-level meta
+	// 'key' / 'value' array is a group there, not data. Date clauses are
+	// first-order at any depth once a time key is present. Core also drops an
+	// empty-array meta value before deciding first-order; mirror that on a
+	// copy so the clause is classified the same way, without altering the
+	// value that WP_Query and the posts-selector filter receive.
+	if ( $type === 'meta' && $depth === 0 ) {
+		$first_order = false;
+	} elseif ( $type === 'date' ) {
+		$first_order = (bool) array_intersect( $time_keys, array_keys( $clauses ) );
+	} else {
+		$classify = $clauses;
+		if ( isset( $classify['value'] ) && array() === $classify['value'] ) {
+			unset( $classify['value'] );
+		}
+		$first_order = isset( $classify['key'] ) || isset( $classify['value'] );
+	}
+
+	foreach ( $clauses as $key => $value ) {
+		if ( $key === 'relation' ) {
+			$clauses[ $key ] = ( is_scalar( $value ) && strtoupper( (string) $value ) === 'OR' ) ? 'OR' : 'AND';
+		} elseif ( $first_order && is_string( $key ) && in_array( $key, $data_keys, true ) ) {
+			// A data position. For a date component, strip any nested array or
+			// relation operator a payload may have hidden inside it; otherwise
+			// leave the stored value untouched.
+			if ( $type === 'date' && is_array( $value ) ) {
+				$clauses[ $key ] = array_filter(
+					$value,
+					function ( $item, $item_key ) {
+						return ! is_array( $item ) && $item_key !== 'relation';
+					},
+					ARRAY_FILTER_USE_BOTH
+				);
+			}
+		} elseif ( is_array( $value ) ) {
+			$clauses[ $key ] = siteorigin_widget_post_selector_sanitize_relations( $value, $type, $depth + 1 );
+		}
+	}
+
+	return $clauses;
+}
+
+/**
  * Filter a query created from the post selector field into an array that will work properly with get_posts
  *
  * @param bool $exclude_current whether to exclude the current post or not.
@@ -141,6 +209,16 @@ function siteorigin_widget_post_selector_process_query( $query, $exclude_current
 	if ( ! empty( $query['additional'] ) ) {
 		$query = wp_parse_args( $query['additional'], $query );
 		unset( $query['additional'] );
+	}
+
+	// The post selector hands a request- or instance-built date_query and
+	// meta_query straight to WP_Query, so a relation operator nested in those
+	// arrays would otherwise reach the SQL WHERE clause unchecked. Force every
+	// relation to AND or OR, matching core's own sanitize_relation().
+	foreach ( array( 'date_query' => 'date', 'meta_query' => 'meta' ) as $arg => $type ) {
+		if ( ! empty( $query[ $arg ] ) && is_array( $query[ $arg ] ) ) {
+			$query[ $arg ] = siteorigin_widget_post_selector_sanitize_relations( $query[ $arg ], $type );
+		}
 	}
 
 	if ( ! empty( $query['post__not_in'] ) ) {
