@@ -22,25 +22,26 @@ function siteorigin_widget_post_selector_sanitize_relations( $clauses, $type, $d
 		return $clauses;
 	}
 
-	// Core drops an empty-array meta value before classifying the clause, so
-	// mirror that first to classify the clause the same way core will.
-	if ( $type === 'meta' && isset( $clauses['value'] ) && array() === $clauses['value'] ) {
-		unset( $clauses['value'] );
-	}
-
 	$time_keys = array( 'after', 'before', 'year', 'month', 'monthnum', 'week', 'w', 'dayofyear', 'day', 'dayofweek', 'dayofweek_iso', 'hour', 'minute', 'second' );
 	$data_keys = $type === 'date' ? $time_keys : array( 'key', 'value' );
 
 	// A data key is only a data position inside a first-order clause. Core
 	// iterates every top-level meta entry as a clause, so a top-level meta
 	// 'key' / 'value' array is a group there, not data. Date clauses are
-	// first-order at any depth once a time key is present.
+	// first-order at any depth once a time key is present. Core also drops an
+	// empty-array meta value before deciding first-order; mirror that on a
+	// copy so the clause is classified the same way, without altering the
+	// value that WP_Query and the posts-selector filter receive.
 	if ( $type === 'meta' && $depth === 0 ) {
 		$first_order = false;
 	} elseif ( $type === 'date' ) {
 		$first_order = (bool) array_intersect( $time_keys, array_keys( $clauses ) );
 	} else {
-		$first_order = isset( $clauses['key'] ) || isset( $clauses['value'] );
+		$classify = $clauses;
+		if ( isset( $classify['value'] ) && array() === $classify['value'] ) {
+			unset( $classify['value'] );
+		}
+		$first_order = isset( $classify['key'] ) || isset( $classify['value'] );
 	}
 
 	foreach ( $clauses as $key => $value ) {

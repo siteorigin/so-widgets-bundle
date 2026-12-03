@@ -81,6 +81,14 @@ class PostSelectorQueryRelationsTest extends SiteOriginTests {
 				'meta',
 				array( 0 => array( 'relation' => 'AND', 'value' => array( 'relation' => 'z', 0 => array( 'key' => 'b' ) ) ) ),
 			),
+			// A clause whose empty value makes it a group (core drops the value
+			// before classifying): the relation is normalized and the value is
+			// preserved for the posts-selector filter.
+			'meta empty-value clause relation normalized, value kept' => array(
+				array( 0 => array( 'value' => array(), 'relation' => 'OR 1=1 OR', 0 => array( 'key' => 'b' ), 1 => array( 'key' => 'c' ) ) ),
+				'meta',
+				array( 0 => array( 'value' => array(), 'relation' => 'AND', 0 => array( 'key' => 'b' ), 1 => array( 'key' => 'c' ) ) ),
+			),
 			'non-array string returned unchanged' => array( 'string', 'date', 'string' ),
 			'non-array null returned unchanged' => array( null, 'meta', null ),
 		);
@@ -177,12 +185,13 @@ class PostSelectorQueryRelationsTest extends SiteOriginTests {
 				'date_query',
 				'not-json',
 			),
-			// Array input (the shortcode / Page Builder route): an empty meta
-			// value is dropped as core does, and the clause relation normalized.
+			// Array input (the shortcode / Page Builder route): the clause
+			// relation is normalized. The empty meta value is left in place for
+			// the posts-selector filter; WordPress core drops it later.
 			'array additional meta_query with empty value' => array(
 				array( 'post_type' => 'post', 'additional' => array( 'meta_query' => array( array( 'key' => 'a', 'value' => array(), 'relation' => 'OR 1=1 OR', array( 'key' => 'b' ), array( 'key' => 'c' ) ) ) ) ),
 				'meta_query',
-				array( 0 => array( 'key' => 'a', 'relation' => 'AND', 0 => array( 'key' => 'b' ), 1 => array( 'key' => 'c' ) ) ),
+				array( 0 => array( 'key' => 'a', 'value' => array(), 'relation' => 'AND', 0 => array( 'key' => 'b' ), 1 => array( 'key' => 'c' ) ) ),
 			),
 			// Array input date_query: the clause group under 'w' is removed.
 			'array additional date_query payload' => array(
@@ -197,15 +206,17 @@ class PostSelectorQueryRelationsTest extends SiteOriginTests {
 	 * The relative-date range builds an 'after' bound and keeps working.
 	 */
 	public function test_process_query_relative_range() {
+		// Capture the date either side of the call so a midnight crossing
+		// between the production DateTime and the expectation cannot flake.
+		$before = ( new DateTime( '2 years ago' ) )->format( 'Y-m-d' );
 		$result = siteorigin_widget_post_selector_process_query(
 			'date_type=relative&date_query_relative=' . json_encode( array( 'from' => array( 'value' => 2, 'unit' => 'years' ) ) ),
 			false
 		);
+		$after = ( new DateTime( '2 years ago' ) )->format( 'Y-m-d' );
 
-		$expected = new DateTime( '2 years ago' );
-		$this->assertSame(
-			array( 'after' => $expected->format( 'Y-m-d' ), 'inclusive' => true ),
-			$result['date_query']
-		);
+		$this->assertTrue( $result['date_query']['inclusive'] );
+		$this->assertContains( $result['date_query']['after'], array( $before, $after ) );
+		$this->assertSame( array( 'after', 'inclusive' ), array_keys( $result['date_query'] ) );
 	}
 }
