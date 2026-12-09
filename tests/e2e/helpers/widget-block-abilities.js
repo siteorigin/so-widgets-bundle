@@ -534,6 +534,7 @@ const setWidgetActive = async ( page, id, active ) => {
 
 module.exports = {
 	ENCODED_BRACKET,
+	FIXTURE_PLUGIN,
 	FULL_WIDTH_PROBE,
 	PROBE_RAN,
 	PROBE_SHORTCODE,
@@ -556,6 +557,7 @@ module.exports = {
 	newVisitor,
 	paragraph,
 	removeFixture,
+	removePlugin,
 	setWidgetActive,
 	siteUrl,
 	storedWidgetData,
