@@ -65,11 +65,15 @@ const pageIds = [];
 
 const siteUrl = ( path ) => `${ process.env.WP_BASE_URL.replace( /\/$/, '' ) }/${ path }`;
 
-/**
- * Publish a page with a form, and any content to put after it.
- */
-const seedForm = async ( fields, after = '' ) => {
-	const block = widgetBlock( 'sowb/widget-block', {
+const seedPage = async ( content ) => {
+	const pageId = await fx.seed( content, { status: 'publish', type: 'page' } );
+	pageIds.push( pageId );
+
+	return pageId;
+};
+
+const seedForm = ( fields ) => seedPage(
+	widgetBlock( 'sowb/widget-block', {
 		widgetClass: 'SiteOrigin_Widgets_ContactForm_Widget',
 		widgetData: {
 			title: 'Contact',
@@ -82,12 +86,8 @@ const seedForm = async ( fields, after = '' ) => {
 			},
 			fields: [ EMPTY_FIELD, ...fields ],
 		},
-	} );
-	const pageId = await fx.seed( block + after, { status: 'publish', type: 'page' } );
-	pageIds.push( pageId );
-
-	return pageId;
-};
+	} )
+);
 
 /**
  * Read the form in a response the way a browser reads it, with entities
@@ -238,15 +238,10 @@ for ( const type of [ 'name', 'subject', 'text', 'email', 'tel' ] ) {
 	} );
 }
 
-test( 'submitted text stays text when the content is parsed twice', async () => {
-	const pageId = await seedForm(
-		[ optional( 'textarea', 'Message' ), optional( 'text', 'Line' ) ],
-		'\n[sowb_e2e_parse_twice]'
-	);
+test( 'submitted text stays text in a form a shortcode prints', async () => {
+	const formId = await seedForm( [ optional( 'textarea', 'Message' ), optional( 'text', 'Line' ) ] );
+	const pageId = await seedPage( `[sowb_e2e_embed id="${ formId }"]` );
 	const form = await submit( pageId, { 'message-1': PROBE, 'line-1': PROBE } );
-
-	// The shortcode that asks for the second parse ran.
-	expect( form.html ).toContain( 'sowb-e2e-parse-twice' );
 
 	expect( await fx.probeRuns() ).toBe( 0 );
 	expect( control( form, 'message-1' ).value ).toBe( PROBE );
