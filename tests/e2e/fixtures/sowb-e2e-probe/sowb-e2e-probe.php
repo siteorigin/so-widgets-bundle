@@ -25,6 +25,19 @@ add_shortcode(
 );
 
 /**
+ * [sowb_e2e_parse_twice] has the page's content parsed for shortcodes a second
+ * time, as a theme or plugin that calls do_shortcode() on it does.
+ */
+add_shortcode(
+	'sowb_e2e_parse_twice',
+	function () {
+		add_filter( 'the_content', 'do_shortcode', 12 );
+
+		return '<span class="sowb-e2e-parse-twice"></span>';
+	}
+);
+
+/**
  * Whether any string in a value contains a marker.
  */
 function sowb_e2e_probe_contains( $value, $marker ) {

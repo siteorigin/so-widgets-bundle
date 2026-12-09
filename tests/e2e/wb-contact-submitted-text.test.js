@@ -61,11 +61,15 @@ let adminPage;
 let visitor;
 let parserPage;
 let initiallyActive;
+const pageIds = [];
 
 const siteUrl = ( path ) => `${ process.env.WP_BASE_URL.replace( /\/$/, '' ) }/${ path }`;
 
-const seedForm = ( fields ) => fx.seed(
-	widgetBlock( 'sowb/widget-block', {
+/**
+ * Publish a page with a form, and any content to put after it.
+ */
+const seedForm = async ( fields, after = '' ) => {
+	const block = widgetBlock( 'sowb/widget-block', {
 		widgetClass: 'SiteOrigin_Widgets_ContactForm_Widget',
 		widgetData: {
 			title: 'Contact',
@@ -78,9 +82,12 @@ const seedForm = ( fields ) => fx.seed(
 			},
 			fields: [ EMPTY_FIELD, ...fields ],
 		},
-	} ),
-	{ status: 'publish', type: 'page' }
-);
+	} );
+	const pageId = await fx.seed( block + after, { status: 'publish', type: 'page' } );
+	pageIds.push( pageId );
+
+	return pageId;
+};
 
 /**
  * Read the form in a response the way a browser reads it, with entities
@@ -181,6 +188,14 @@ test.afterAll( async () => {
 	await admin?.context.dispose();
 
 	if ( requestUtils ) {
+		for ( const pageId of pageIds ) {
+			await requestUtils.rest( {
+				method: 'DELETE',
+				path: `/wp/v2/pages/${ pageId }`,
+				params: { force: true },
+			} ).catch( () => {} );
+		}
+
 		await removeFixture( requestUtils );
 	}
 } );
@@ -214,8 +229,29 @@ for ( const type of [ 'name', 'subject', 'text', 'email', 'tel' ] ) {
 			expect.soft( await fx.probeRuns(), text ).toBe( 0 );
 			expect.soft( control( form, 'line-1' ).value, text ).toBe( text );
 		}
+
+		// esc_attr() keeps a typed entity, so the input shows its character.
+		const form = await submit( pageId, { 'line-1': '&#91;sowb_e2e_probe&#93;' } );
+
+		expect.soft( await fx.probeRuns(), 'typed entities' ).toBe( 0 );
+		expect.soft( control( form, 'line-1' ).value, 'typed entities' ).toBe( PROBE );
 	} );
 }
+
+test( 'submitted text stays text when the content is parsed twice', async () => {
+	const pageId = await seedForm(
+		[ optional( 'textarea', 'Message' ), optional( 'text', 'Line' ) ],
+		'\n[sowb_e2e_parse_twice]'
+	);
+	const form = await submit( pageId, { 'message-1': PROBE, 'line-1': PROBE } );
+
+	// The shortcode that asks for the second parse ran.
+	expect( form.html ).toContain( 'sowb-e2e-parse-twice' );
+
+	expect( await fx.probeRuns() ).toBe( 0 );
+	expect( control( form, 'message-1' ).value ).toBe( PROBE );
+	expect( control( form, 'line-1' ).value ).toBe( PROBE );
+} );
 
 test( 'a Number field prints submitted text as text', async () => {
 	const pageId = await seedForm( [ optional( 'number', 'Amount' ) ] );

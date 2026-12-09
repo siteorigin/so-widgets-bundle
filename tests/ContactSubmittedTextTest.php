@@ -93,8 +93,9 @@ class ContactSubmittedTextTest extends SiteOriginTests {
 			}
 		);
 
-		// Like WordPress, esc_attr() keeps an entity that is already there,
-		// esc_textarea() encodes it again, and each ends with its own filter.
+		// As in WordPress, esc_textarea() encodes an entity again, esc_attr()
+		// does not, and each ends with its own filter. WordPress also rewrites
+		// numeric entities in esc_attr(); the end-to-end spec covers that.
 		Functions\when( 'esc_attr' )->alias(
 			function ( $text ) {
 				return $this->filtered( 'attribute_escape', htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false ) );
