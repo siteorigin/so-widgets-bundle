@@ -51,7 +51,7 @@ class ContactSubmittedTextTest extends SiteOriginTests {
 	const TEXT = 'a [b] & <c> "d"';
 
 	/**
-	 * Callbacks registered on each filter, in order.
+	 * Callbacks registered on each filter with their priority, in order.
 	 *
 	 * @var array
 	 */
@@ -73,15 +73,16 @@ class ContactSubmittedTextTest extends SiteOriginTests {
 
 		$this->filters = array();
 		Functions\when( 'add_filter' )->alias(
-			function ( $hook, $callback ) {
-				$this->filters[ $hook ][] = $callback;
+			function ( $hook, $callback, $priority = 10 ) {
+				$this->filters[ $hook ][] = array( $callback, $priority );
 
 				return true;
 			}
 		);
+		// As in WordPress, a callback is removed only at the priority it has.
 		Functions\when( 'remove_filter' )->alias(
-			function ( $hook, $callback ) {
-				$key = array_search( $callback, $this->filters[ $hook ] ?? array(), true );
+			function ( $hook, $callback, $priority = 10 ) {
+				$key = array_search( array( $callback, $priority ), $this->filters[ $hook ] ?? array(), true );
 
 				if ( $key === false ) {
 					return false;
@@ -118,8 +119,8 @@ class ContactSubmittedTextTest extends SiteOriginTests {
 	}
 
 	private function filtered( $hook, $text ) {
-		foreach ( $this->filters[ $hook ] ?? array() as $callback ) {
-			$text = $callback( $text );
+		foreach ( $this->filters[ $hook ] ?? array() as $filter ) {
+			$text = $filter[0]( $text );
 		}
 
 		return $text;

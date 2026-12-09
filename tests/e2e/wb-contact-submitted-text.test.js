@@ -30,6 +30,7 @@ const {
 	newVisitor,
 	removeFixture,
 	setWidgetActive,
+	siteUrl,
 	widgetBlock,
 } = require( './helpers/widget-block-abilities' );
 
@@ -62,8 +63,6 @@ let visitor;
 let parserPage;
 let initiallyActive;
 const pageIds = [];
-
-const siteUrl = ( path ) => `${ process.env.WP_BASE_URL.replace( /\/$/, '' ) }/${ path }`;
 
 const seedPage = async ( content ) => {
 	const pageId = await fx.seed( content, { status: 'publish', type: 'page' } );
@@ -174,10 +173,18 @@ test.beforeAll( async ( { browser } ) => {
 test.afterAll( async () => {
 	test.setTimeout( 300_000 );
 
+	// Try every step, then report the ones that failed.
+	const failures = [];
+	const attempt = ( step, run ) => run().catch( ( error ) => {
+		failures.push( `${ step }: ${ error.message }` );
+	} );
+
 	if ( adminPage ) {
 		if ( initiallyActive === false ) {
-			await soGoTo( adminPage, WIDGETS_ADMIN ).catch( () => {} );
-			await setWidgetActive( adminPage, WIDGET_ID, false ).catch( () => {} );
+			await attempt( 'deactivate the widget', async () => {
+				await soGoTo( adminPage, WIDGETS_ADMIN );
+				await setWidgetActive( adminPage, WIDGET_ID, false );
+			} );
 		}
 
 		await adminPage.close();
@@ -189,15 +196,17 @@ test.afterAll( async () => {
 
 	if ( requestUtils ) {
 		for ( const pageId of pageIds ) {
-			await requestUtils.rest( {
+			await attempt( `delete page ${ pageId }`, () => requestUtils.rest( {
 				method: 'DELETE',
 				path: `/wp/v2/pages/${ pageId }`,
 				params: { force: true },
-			} ).catch( () => {} );
+			} ) );
 		}
 
 		await removeFixture( requestUtils );
 	}
+
+	expect( failures ).toEqual( [] );
 } );
 
 test( 'a Text Area shows submitted text as typed', async () => {
