@@ -1522,6 +1522,23 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Widget {
 		}
 	}
 
+	/**
+	 * Encode the square brackets in escaped text.
+	 *
+	 * A browser shows the text as it was typed, and WordPress does not read it
+	 * as a shortcode. The leading zero matters: WordPress turns `&#91;` and
+	 * `&#93;` back into brackets.
+	 *
+	 * Call this after escaping, as esc_textarea() encodes an entity again.
+	 *
+	 * @param string $html The escaped text or markup.
+	 *
+	 * @return string
+	 */
+	public function encode_brackets( $html ) {
+		return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), $html );
+	}
+
 	public function render_form_field(
 		$field,
 		$errors,
@@ -1536,8 +1553,9 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Widget {
 		$field_id = 'sow-contact-form-field-' . $field_name;
 
 		$value = '';
+		$is_submitted = ! empty( $_POST[ $field_name ] ) && wp_verify_nonce( $_POST['_wpnonce'], '_contact_form_submit' );
 
-		if ( ! empty( $_POST[ $field_name ] ) && wp_verify_nonce( $_POST['_wpnonce'], '_contact_form_submit' ) ) {
+		if ( $is_submitted ) {
 			$value = stripslashes_deep( $_POST[ $field_name ] );
 		} elseif ( ! empty( $field['value'] ) ) {
 			$value = $field['value'];
@@ -1592,31 +1610,50 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Widget {
 					$class_name = empty( $field['type'] ) ? '' : 'SiteOrigin_Widget_ContactForm_Field_' . ucwords( $field['type'] );
 
 					$has_description = ! empty( $field['description'] );
-					// This does autoloading if required.
-					if ( class_exists( $class_name ) ) {
-						/**
-						 * @var $contact_field SiteOrigin_Widget_ContactForm_Field_Base
-						 */
-						$field_input_options = array(
-							'field'            => $field,
-							'field_id'         => $field_id,
-							'field_name'       => $field_name,
-							'value'            => $value,
-							'show_placeholder' => $show_placeholder,
-							'label'            => $label,
-							'has_description'  => $has_description,
-						);
-						$contact_field = new $class_name( $field_input_options );
-						$contact_field->render();
-					} else {
-						echo '<input
-							type="text"
-							name="' . esc_attr( $field_name ) . '"
-							id="' . esc_attr( $field_id ) . '"
-							value="' . esc_attr( $value ) . '"
-							class="sow-text-field" ' . ( $show_placeholder ? 'placeholder="' . esc_attr( $label ) . '"' : '' ) .'
-							' . ( $has_description ? 'aria-describedby="' . esc_attr( $field_id ) . '-description"' : '' ) . '
-							/>';
+
+					// Each render has a callback of its own, so a field rendered
+					// inside this one cannot remove it.
+					$encode_brackets = function ( $text ) {
+						return $this->encode_brackets( $text );
+					};
+
+					if ( $is_submitted ) {
+						add_filter( 'attribute_escape', $encode_brackets, PHP_INT_MAX );
+						add_filter( 'esc_textarea', $encode_brackets, PHP_INT_MAX );
+					}
+
+					try {
+						// This does autoloading if required.
+						if ( class_exists( $class_name ) ) {
+							/**
+							 * @var $contact_field SiteOrigin_Widget_ContactForm_Field_Base
+							 */
+							$field_input_options = array(
+								'field'            => $field,
+								'field_id'         => $field_id,
+								'field_name'       => $field_name,
+								'value'            => $value,
+								'show_placeholder' => $show_placeholder,
+								'label'            => $label,
+								'has_description'  => $has_description,
+							);
+							$contact_field = new $class_name( $field_input_options );
+							$contact_field->render();
+						} else {
+							echo '<input
+								type="text"
+								name="' . esc_attr( $field_name ) . '"
+								id="' . esc_attr( $field_id ) . '"
+								value="' . esc_attr( $value ) . '"
+								class="sow-text-field" ' . ( $show_placeholder ? 'placeholder="' . esc_attr( $label ) . '"' : '' ) .'
+								' . ( $has_description ? 'aria-describedby="' . esc_attr( $field_id ) . '-description"' : '' ) . '
+								/>';
+						}
+					} finally {
+						if ( $is_submitted ) {
+							remove_filter( 'attribute_escape', $encode_brackets, PHP_INT_MAX );
+							remove_filter( 'esc_textarea', $encode_brackets, PHP_INT_MAX );
+						}
 					}
 
 					if ( ! empty( $field['description'] ) ) {
