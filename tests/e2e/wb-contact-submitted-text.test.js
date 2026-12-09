@@ -20,6 +20,7 @@ const {
 } = require( 'siteorigin-tests-common/playwright/common' );
 
 const {
+	FIXTURE_PLUGIN,
 	PROBE_RAN,
 	WIDGETS_ADMIN,
 	fixture,
@@ -28,7 +29,7 @@ const {
 	login,
 	loginPage,
 	newVisitor,
-	removeFixture,
+	removePlugin,
 	setWidgetActive,
 	siteUrl,
 	widgetBlock,
@@ -187,12 +188,12 @@ test.afterAll( async () => {
 			} );
 		}
 
-		await adminPage.close();
+		await attempt( 'close the admin page', () => adminPage.close() );
 	}
 
-	await parserPage?.close();
-	await visitor?.dispose();
-	await admin?.context.dispose();
+	await attempt( 'close the parser page', async () => parserPage?.close() );
+	await attempt( 'end the visitor session', async () => visitor?.dispose() );
+	await attempt( 'end the admin session', async () => admin?.context.dispose() );
 
 	if ( requestUtils ) {
 		for ( const pageId of pageIds ) {
@@ -203,7 +204,7 @@ test.afterAll( async () => {
 			} ) );
 		}
 
-		await removeFixture( requestUtils );
+		await attempt( 'remove the fixture', () => removePlugin( requestUtils, FIXTURE_PLUGIN ) );
 	}
 
 	expect( failures ).toEqual( [] );
@@ -289,8 +290,9 @@ test( 'the form\'s own URL is printed as text', async () => {
 	expect( await fx.probeRuns() ).toBe( 0 );
 
 	// The URL is still the one that was requested.
-	expect( form.action ).toBe( `/${ path }` );
-	expect( control( form, '_wp_http_referer' ).value ).toBe( `/${ path }` );
+	const { pathname, search } = new URL( siteUrl( path ) );
+	expect( form.action ).toBe( pathname + search );
+	expect( control( form, '_wp_http_referer' ).value ).toBe( pathname + search );
 
 	// Each attribute is encoded on its own.
 	const source = ( pattern ) => form.html.match( pattern )?.[ 1 ];
