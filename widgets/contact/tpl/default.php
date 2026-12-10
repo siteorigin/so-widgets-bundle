@@ -26,7 +26,7 @@ if ( is_array( $result ) && $result['status'] == 'success' ) {
 	$global_settings = $this->get_global_settings();
 	?>
 	<form
-		action="<?php echo esc_url( add_query_arg( null, null ) ); ?>"
+		action="<?php echo $this->encode_brackets( esc_url( add_query_arg( null, null ) ) ); ?>"
 		method="POST"
 		class="sow-contact-form<?php echo ! empty( $global_settings['scrollto'] ) && ! empty( $result ) ? ' sow-contact-submitted' : ''; ?>"
 		id="contact-form-<?php echo esc_attr( $short_hash ); ?>"
@@ -114,7 +114,11 @@ if ( is_array( $result ) && $result['status'] == 'success' ) {
 			value="<?php echo esc_attr( $this->instance_hash ); ?>"
 		/>
 
-		<?php wp_nonce_field( '_contact_form_submit' ); ?>
+		<?php
+		// The referer field holds the current URL, like the form's action. esc_url()
+		// can leave square brackets in a URL that has a double slash in its path.
+		echo $this->encode_brackets( wp_nonce_field( '_contact_form_submit', '_wpnonce', true, false ) );
+		?>
 	</form>
 	<?php
 }

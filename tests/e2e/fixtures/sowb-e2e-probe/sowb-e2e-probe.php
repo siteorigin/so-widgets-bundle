@@ -25,6 +25,21 @@ add_shortcode(
 );
 
 /**
+ * [sowb_e2e_embed id="1"] prints another post's blocks, as a template shortcode
+ * does, and has the page's content parsed for shortcodes a second time. In what
+ * a shortcode prints, do_shortcode() turns &#91; and &#93; into brackets, which
+ * the second parse then reads.
+ */
+add_shortcode(
+	'sowb_e2e_embed',
+	function ( $atts ) {
+		add_filter( 'the_content', 'do_shortcode', 12 );
+
+		return do_blocks( get_post( (int) $atts['id'] )->post_content );
+	}
+);
+
+/**
  * Whether any string in a value contains a marker.
  */
 function sowb_e2e_probe_contains( $value, $marker ) {
