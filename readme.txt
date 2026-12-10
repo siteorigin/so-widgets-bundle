@@ -109,6 +109,10 @@ The Widgets Bundle global interface is available at Plugins > SiteOrigin Widgets
 
 == Changelog ==
 
+= 1.77.1 - 10 December 2026 =
+* Contact Form: Strengthened how submitted text is shown again after an error, so square brackets appear as typed.
+* Post Selector: Strengthened the check on date and meta query relations.
+
 = 1.77.0 - 23 November 2026 =
 * Customizer: Added support for the SiteOrigin Widget Block in Customizer widget areas, with editing, preview and save, and kept each widget's generated stylesheet and plain title through an edit.
 * Testimonials: Added Name and Location color settings, which also color their links, and named the color settings after their parts.
