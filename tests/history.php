@@ -410,6 +410,33 @@ try {
 	$blog                                        = $widget( 'blog' )->html( $instance );
 	$contains( $blog, 'Our bird guide', 'The full manual excerpt is used when trimming is off.' );
 	$contains( $blog, '>' . get_the_date( '', $sample ) . '</time>', 'Invalid format types use the site date format.' );
+	$received   = array();
+	$visibility = static function ( $body, $item, $options ) use ( &$received ) {
+		$received[] = array( $item->ID, $options['content'], trim( wp_strip_all_tags( $body ) ) );
+		return '<p>Members can continue reading.</p>';
+	};
+	add_filter( 'siteorigin_widgets_blog_post_content', $visibility, 10, 3 );
+	try {
+		$widget( 'blog' )->html( $instance );
+		$instance['settings']['content'] = 'full';
+		$replacement                     = $widget( 'blog' )->html( $instance );
+		$expect( $received === array( array( $sample, 'excerpt', 'Our bird guide' ), array( $sample, 'full', 'Kingfishers visit every spring.' ) ), 'Visibility providers see the requested body and per-post settings before the link.' );
+		$contains( $replacement, 'Members can continue reading.', 'Blog uses the replacement body.' );
+		$contains( $replacement, 'Read the guide', 'Blog keeps the separate Read More action.' );
+		$expect( strpos( $replacement, 'Kingfishers' ) === false, 'The replacement consumes the original post text.' );
+		wp_update_post(
+			array(
+				'ID'            => $sample,
+				'post_password' => wp_generate_password( 18, false ),
+			)
+		);
+		$protected = $widget( 'blog' )->html( $instance );
+		$expect( count( $received ) === 2 && strpos( $protected, 'Kingfishers' ) === false, 'Protected bodies never reach visibility providers without the post password.' );
+		$portable = $widget( 'blog' )->html( $instance, array(), true );
+		$expect( strpos( $portable, 'wetlands' ) === false, 'Portable archives exclude password protected posts.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_post_content', $visibility );
+	}
 } finally {
 	foreach ( $stops as $part ) {
 		remove_action( 'siteorigin_widgets_author_box_' . $part, $author_hook );

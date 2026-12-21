@@ -267,7 +267,7 @@ final class Posts {
 		$meta    = apply_filters( 'siteorigin_widgets_blog_post_meta', $meta, $options );
 		$header  = Html::tag( 'header', array( 'class' => 'sow-entry-header' ), $title . Html::wrap( 'sow-entry-meta', $meta, Css::type( $design['meta'] ) ) );
 		$article = '';
-		if ( $data['template'] !== 'portfolio' && apply_filters( 'siteorigin_widgets_blog_show_content', true, $options ) ) {
+		if ( $data['template'] !== 'portfolio' && apply_filters( 'siteorigin_widgets_blog_show_content', true, $options, $post ) ) {
 			if ( $options['content'] === 'full' ) {
 				$saved = function_exists( 'siteorigin_panels_render' ) ? get_post_meta( $post->ID, 'panels_data', true ) : null;
 				if ( is_array( $saved ) && ! empty( $saved['widgets'] ) && apply_filters( 'siteorigin_panels_filter_content_enabled', true, $post ) ) {
@@ -281,6 +281,9 @@ final class Posts {
 				$suffix = apply_filters( 'siteorigin_widgets_blog_excerpt_trim', $length ? '...' : '' );
 				$body   = self::excerpt( $post, $length, Values::text( $suffix ), ! empty( $options['trim_manual_excerpt'] ) );
 			}
+			// A visibility provider can replace this article without processing
+			// the parent post or triggering an entire second content filter pass.
+			$body = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $options ) );
 			if ( $options['read_more'] ) {
 				$read_more = Values::text( $options['read_more_text'] ?? '' ) ?: __( 'Read more', 'so-widgets-bundle' );
 				$body     .= ' ' . Html::link( $url, esc_html( $read_more ), false, array( 'class' => 'sow-read-more sow-more-link more-link' ) );
