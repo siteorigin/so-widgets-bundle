@@ -86,7 +86,8 @@ final class BlogPaging {
 	}
 
 	public static function portfolio( array $vars, array $data ): array {
-		if ( ( $data['template'] ?? '' ) === 'portfolio' && ! empty( $data['settings']['featured_image_empty'] ) ) {
+		// A fallback provider needs posts without thumbnails in the original, paginated result.
+		if ( ( $data['template'] ?? '' ) === 'portfolio' && ! empty( $data['settings']['featured_image_empty'] ) && empty( $data['settings']['featured_image_fallback'] ) ) {
 			$thumbnail          = array(
 				'key'     => '_thumbnail_id',
 				'compare' => 'EXISTS',

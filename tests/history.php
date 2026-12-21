@@ -916,6 +916,22 @@ try {
 		);
 		$filtered_query                             = $archive->portfolio_filter_posts( array( 'meta_query' => $original ), $facets );
 		$expect( $filtered_query['meta_query'][0] === $original && $filtered_query['meta_query'][1]['key'] === '_thumbnail_id', 'Only requiring a thumbnail preserves existing metadata conditions.' );
+		$facets['settings']['featured_image_fallback'] = 127;
+		$provide_image                                 = static function ( $photo, $settings, $post_id ) use ( $ids ) {
+			return (int) ( $settings['featured_image_fallback'] ?? 0 ) === 127 && in_array( $post_id, $ids, true )
+				? '<img alt="Portfolio alternative ' . absint( $post_id ) . '">'
+				: $photo;
+		};
+		add_filter( 'siteorigin_widgets_blog_featured_image_fallback', $provide_image, 20, 3 );
+		try {
+			$filtered_query = $archive->portfolio_filter_posts( array( 'meta_query' => $original ), $facets );
+			$expect( $filtered_query === array( 'meta_query' => $original ), 'Configured fallback media preserves queries for posts without a thumbnail.' );
+			$preview = $archive->html( $facets );
+			$contains( $preview, 'Portfolio alternative ' . $ids[0], 'A thumbnail-less post can render its alternative in the first portfolio slot.' );
+			$expect( substr_count( $preview, 'Portfolio alternative ' ) === 2, 'Fallback media preserves the requested page size.' );
+		} finally {
+			remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $provide_image, 20 );
+		}
 	} finally {
 		remove_filter( 'siteorigin_widgets_blog_filter_categories_templates', $extend_layout );
 		set_query_var( 'siteorigin_widgets_portfolio_taxonomy', $previous_taxonomy );
