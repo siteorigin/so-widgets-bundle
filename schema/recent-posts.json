@@ -65,12 +65,12 @@
         "date_output_format": {
           "type": "select",
           "label": "Post Date Format",
-          "default": "F j, Y",
+          "default": "",
           "options": {
-            "": "Default (December 21, 2026)",
-            "Y-m-d": "yyyy-mm-dd (2026/12/21)",
-            "m/d/Y": "mm/dd/yyyy (12/21/2026)",
-            "d/m/Y": "dd/mm/yyyy (21/12/2026)"
+            "": "Default",
+            "Y-m-d": "yyyy-mm-dd",
+            "m/d/Y": "mm/dd/yyyy",
+            "d/m/Y": "dd/mm/yyyy"
           }
         },
         "post_content": {

@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parsers } from 'prettier/plugins/babel';
 
+import { labels, checkSchema } from './schema-text.mjs';
+checkSchema();
 const domain = 'so-widgets-bundle';
 const root = process.cwd();
 const messages = new Map();
@@ -82,6 +84,8 @@ try {
 		messages,
 		'Editor source and extracted release translations differ. Rebuild assets and check translation call sites.',
 	);
+	const all = entries(file);
+	for (const label of labels) assert(all.has(label), 'Missing schema translation: ' + label);
 	const target = 'languages/' + domain + '.pot';
 	if (process.argv.includes('--check')) {
 		assert.equal(

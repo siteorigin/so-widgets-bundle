@@ -64,15 +64,59 @@ final class Catalog {
 		return 'sowb/' . strtolower( strtr( $class, '_\\', '--' ) );
 	}
 
+	/** Translation data can change inside a single multilingual request. */
+	public static function clearLocale( $domain = null ) {
+		if ( $domain === 'so-widgets-bundle' || $domain === null || current_filter() === 'change_locale' ) {
+			self::$schemas = array();
+			self::$builtin = array();
+		}
+	}
+
+	/** Only visit metadata in bundled schemas. Never translate saved field values or option keys. */
+	private static function localize( array $fields ): array {
+		foreach ( $fields as $name => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			$text = array( 'label', 'description', 'placeholder', 'item_name' );
+			if ( in_array( $field['type'] ?? '', array( 'text', 'textarea', 'tinymce' ), true ) ) {
+				$text[] = 'default';
+			}
+			foreach ( $text as $property ) {
+				if ( isset( $field[ $property ] ) && is_string( $field[ $property ] ) ) {
+					$field[ $property ] = SchemaText::get( $field[ $property ] );
+				}
+			}
+			foreach ( (array) ( $field['options'] ?? array() ) as $value => $label ) {
+				if ( is_string( $label ) ) {
+					$field['options'][ $value ] = SchemaText::get( $label );
+				}
+			}
+			if ( ! empty( $field['fields'] ) && is_array( $field['fields'] ) ) {
+				$field['fields'] = self::localize( $field['fields'] );
+			}
+			$fields[ $name ] = $field;
+		}
+		return $fields;
+	}
+
 	public static function schema( string $slug, string $set = 'fields' ): array {
 		if ( ! isset( self::all()[ $slug ] ) ) {
 			return array();
 		}
 		if ( ! isset( self::$schemas[ $slug ] ) ) {
 			$data                   = file_get_contents( SOW_BUNDLE_DIR . 'schema/' . $slug . '.json' );
-			self::$schemas[ $slug ] = json_decode( $data, true ) ?: array();
+			$groups                 = json_decode( $data, true ) ?: array();
+			self::$schemas[ $slug ] = array_map( array( self::class, 'localize' ), $groups );
 		}
 		$fields = self::$schemas[ $slug ][ $set ] ?? array();
+		if ( $slug === 'recent-posts' && $set === 'fields' ) {
+			$dates = $fields['recent_settings']['fields']['date_output_format']['options'];
+			foreach ( $dates as $format => $label ) {
+				$dates[ $format ] = $label . ' (' . wp_date( $format ?: get_option( 'date_format' ) ) . ')';
+			}
+			$fields['recent_settings']['fields']['date_output_format']['options'] = $dates;
+		}
 		if ( $slug === 'image' && $set === 'fields' ) {
 			$fields['image_shape']['fields']['shape']['options'] = \SiteOrigin_Widget_Image_Shapes::single()->get_shapes();
 			$fields['image_shape']['fields']['shape']['default'] = 'circle';

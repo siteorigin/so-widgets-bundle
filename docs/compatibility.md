@@ -66,3 +66,10 @@ The Composer lock and the package step pin the source and MIT license. The build
 ## Lottie media
 
 The player accepts earlier `text/plain` JSON attachments and current `application/json` media. When the player is active it uses [WordPress's allowed MIME filter](https://developer.wordpress.org/reference/hooks/upload_mimes/) and leaves [file type detection](https://developer.wordpress.org/reference/functions/wp_check_filetype_and_ext/) to core. For uploads enabled by the player, both the upload and sideload paths require a JSON animation up to 8 MB with layers, frame rate, frame range and dimensions. An independent JSON provider retains its existing policy. The player uses the light distribution without an expression interpreter and omits external font and segment loading.
+## Gettext and editor translations
+
+The plugin uses `so-widgets-bundle` in PHP and JavaScript. English source strings in the widget schemas are translated before third-party fields are added. This covers labels, descriptions, repeaters, option text and human-readable defaults. Widget data, enum keys, units and identifiers stay unchanged. WordPress language changes clear the schema cache.
+
+1. After changing `schema/*.json`, run `npm run schema:labels`. The generated PHP contains literal gettext calls for extraction. The distribution check rejects an out-of-date generated file.
+2. Run `npm run build` and `npm run pot` with WP-CLI available as `wp` or set `WP_CLI_PHAR` to a local CLI archive. Run `npm run check:pot` to compare the committed catalog and the production JavaScript. The check uses [WP-CLI's extractor](https://developer.wordpress.org/cli/commands/i18n/make-pot/) and compares all literal script calls and plural forms with their compiled counterparts.
+3. The language fixture in `tests/fixtures/locale` uses `wp i18n make-mo` and `wp i18n make-json` with the bundled script path. The PHP extension suite loads and unloads its MO. The classic editor test uses both translations on the same screen and checks a plural count, an editor mode, the media action and an unchanged saved paragraph. These examples are test fixtures and are excluded from the plugin ZIP.

@@ -1256,4 +1256,31 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widget_color_palette', $add_color, 20 );
 }
+
+// c8d81240, a15dc0df and 1bc7dd4c. Load real gettext metadata after the
+// widgets have already been used. Preserve keys and user-entered text.
+$original_label = Catalog::schema( 'editor' )['text']['label'];
+$source         = __DIR__ . '/fixtures/locale/so-widgets-bundle-fr_FR.mo';
+$check( load_textdomain( 'so-widgets-bundle', $source, determine_locale() ), 'WordPress loads the local test catalog.' );
+try {
+	$check( Catalog::schema( 'editor' )['text']['label'] === 'Texte', 'The previously cached schema honors the loaded domain.' );
+	$check( Catalog::all()['editor'][2] === 'Éditeur SiteOrigin', 'The registry also refreshes its widget name.' );
+	$schema = $button->form_options();
+	$check( $schema['design']['label'] === 'Apparence et mise en page', 'Nested groups keep their translated label.' );
+	$align = $schema['design']['fields']['align'];
+	$check( $align['options']['center'] === 'Centrer' && $align['default'] === 'center', 'A translated choice still stores its original key.' );
+	$input       = array(
+		'text'   => 'Text',
+		'design' => array( 'align' => 'center' ),
+	);
+	$saved_value = $button->update_without_saving( $input );
+	$check( $saved_value['design']['align'] === 'center' && $saved_value['text'] === 'Text', 'User text is independent of a matching translatable label.' );
+	$check( Catalog::schema( 'contact' )['settings']['fields']['submit_text']['default'] === 'Nous contacter', 'Localized defaults are available to newly created fields.' );
+	$contains( $contact->html( array( 'settings' => array( 'submit_text' => 'Contact Us' ) ) ), '>Contact Us</button>', 'Existing custom submit text survives a matching translated default.' );
+} finally {
+	unload_textdomain( 'so-widgets-bundle', true );
+}
+$check( Catalog::schema( 'editor' )['text']['label'] === $original_label, 'Changing languages clears previously translated field labels.' );
+$dates = Catalog::schema( 'recent-posts' )['recent_settings']['fields']['date_output_format']['options'];
+$check( strpos( $dates[''], wp_date( get_option( 'date_format' ) ) ) !== false && strpos( $dates['Y-m-d'], wp_date( 'Y-m-d' ) ) !== false, 'Date examples use today in the site timezone.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

@@ -4,6 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
 import { zipSync, unzipSync } from 'fflate';
 import assert from 'node:assert/strict';
+import { checkSchema } from './tools/schema-text.mjs';
+
+checkSchema();
 
 const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
 assert.equal(name, 'so-widgets-bundle');
@@ -25,6 +28,7 @@ const files = [
 	'changelog.txt',
 	'license.txt',
 	'wpml-config.xml',
+	'languages/so-widgets-bundle.pot',
 ];
 const allowed = {
 	assets: /\.(?:js|css|svg|woff2?|txt|json)$/,

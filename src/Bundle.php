@@ -137,6 +137,10 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'siteorigin_widgets_version_update', array( $this, 'handle_update' ), 10, 2 );
 		add_filter( 'siteorigin_panels_widgets', 'siteorigin_widget_add_bundle_groups', 11 );
 		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );
+		add_action( 'init', array( $this, 'set_plugin_textdomain' ), 0 );
+		add_action( 'change_locale', array( Catalog::class, 'clearLocale' ) );
+		add_action( 'load_textdomain', array( Catalog::class, 'clearLocale' ) );
+		add_action( 'unload_textdomain', array( Catalog::class, 'clearLocale' ) );
 		SiteOrigin_Widgets_Widget_Manager::single();
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
 		add_action( 'init', 'sow_carousel_register_image_sizes' );

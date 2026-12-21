@@ -1,0 +1,53 @@
+# French test translations for editor integration checks.
+msgid ""
+msgstr ""
+"Project-Id-Version: SiteOrigin Widgets Bundle 2.0.0\n"
+"Language: fr_FR\n"
+"PO-Revision-Date: 2026-12-21 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: so-widgets-bundle\n"
+
+#: src/Catalog.php:1
+msgid "SiteOrigin Editor"
+msgstr "Éditeur SiteOrigin"
+
+#: src/SchemaText.php:1
+msgid "Automatically add paragraphs"
+msgstr "Ajouter automatiquement des paragraphes"
+
+#: src/SchemaText.php:1
+msgid "Design and Layout"
+msgstr "Apparence et mise en page"
+
+#: src/SchemaText.php:1
+msgid "Center"
+msgstr "Centrer"
+
+#: src/SchemaText.php:1
+msgid "Contact Us"
+msgstr "Nous contacter"
+
+#: src/SchemaText.php:1 assets/editor.js:1
+msgid "Text"
+msgstr "Texte"
+
+#: assets/editor.js:1
+msgid "Visual"
+msgstr "Visuel"
+
+#: assets/editor.js:1
+msgid "Add media"
+msgstr "Ajouter un média"
+
+#: assets/editor.js:1
+msgid "Editing mode for %s"
+msgstr "Mode de modification pour %s"
+
+#: assets/editor.js:1
+msgid "%d matching post"
+msgid_plural "%d matching posts"
+msgstr[0] "%d article correspondant"
+msgstr[1] "%d articles correspondants"

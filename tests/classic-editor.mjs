@@ -139,6 +139,25 @@ try {
 			hidden: false,
 		});
 	}
+	wp('option', 'update', key, 'language', '--autoload=no');
+	await page.goto('/wp-admin/widgets.php');
+	await widget.locator('.widget-top').click();
+	await field.locator('iframe[title="Texte"]').waitFor();
+	await field.getByRole('button', { name: 'Visuel', exact: true }).waitFor();
+	await field.getByRole('button', { name: 'Ajouter un média', exact: true }).waitFor();
+	await field.getByRole('group', { name: 'Mode de modification pour Texte' }).waitFor();
+	await widget.getByText('Ajouter automatiquement des paragraphes', { exact: true }).waitFor();
+	assert.equal(
+		await page.evaluate(() =>
+			wp.i18n.sprintf(
+				wp.i18n._n('%d matching post', '%d matching posts', 2, 'so-widgets-bundle'),
+				2,
+			),
+		),
+		'2 articles correspondants',
+	);
+	assert.equal(saved()[item].text, original);
+	console.log('WordPress applied the French MO and JavaScript translations to the same form.');
 	wp('option', 'delete', key);
 	mode = false;
 	console.log('Verified filtered toolbar rows with and without a toggle, and HTML-only mode.');

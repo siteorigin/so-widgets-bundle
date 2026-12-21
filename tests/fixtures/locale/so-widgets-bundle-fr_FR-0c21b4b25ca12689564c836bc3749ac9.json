@@ -1,0 +1,31 @@
+{
+    "translation-revision-date": "2026-12-21 00:00+0000",
+    "generator": "WP-CLI\/3.0.1",
+    "source": "assets\/editor.js",
+    "domain": "messages",
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "fr_FR",
+                "plural-forms": "nplurals=2; plural=(n > 1);"
+            },
+            "Text": [
+                "Texte"
+            ],
+            "Visual": [
+                "Visuel"
+            ],
+            "Add media": [
+                "Ajouter un m\u00e9dia"
+            ],
+            "Editing mode for %s": [
+                "Mode de modification pour %s"
+            ],
+            "%d matching post": [
+                "%d article correspondant",
+                "%d articles correspondants"
+            ]
+        }
+    }
+}

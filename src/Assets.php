@@ -38,7 +38,7 @@ final class Assets {
 			$version,
 			true
 		);
-		wp_set_script_translations( 'sowb-editor', 'so-widgets-bundle' );
+		wp_set_script_translations( 'sowb-editor', 'so-widgets-bundle', SOW_BUNDLE_DIR . 'languages' );
 		add_action( 'admin_print_footer_scripts', array( self::class, 'data' ), 1 );
 		add_action( 'wp_print_footer_scripts', array( self::class, 'data' ), 1 );
 	}
@@ -184,7 +184,7 @@ final class Assets {
 				$out[ $key ]['type']  = 'message';
 				$out[ $key ]['label'] = wp_strip_all_tags( $field['custom_label'] );
 			} elseif ( isset( $field['label'] ) && is_string( $field['label'] ) ) {
-				$out[ $key ]['label'] = wp_strip_all_tags( get_translations_for_domain( 'so-widgets-bundle' )->translate( $field['label'] ) );
+				$out[ $key ]['label'] = wp_strip_all_tags( $field['label'] );
 			}
 		}
 		return $out;

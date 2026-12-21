@@ -13,6 +13,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "format": "prettier --write 'editor/**/*.{ts,tsx,css}' 'tests/*.mjs' 'tools/*.mjs' build.mjs package.mjs",
     "translations": "node tools/wpml.mjs",
+    "schema:labels": "node tools/schema-text.mjs",
     "pot": "node tools/gettext.mjs",
     "check:pot": "node tools/gettext.mjs --check",
     "package": "npm run build && node package.mjs",

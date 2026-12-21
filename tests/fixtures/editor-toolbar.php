@@ -28,3 +28,23 @@ if ( $toolbar_mode === 'additional' || $toolbar_mode === 'toggle' ) {
 		2
 	);
 }
+if ( $toolbar_mode === 'language' ) {
+	add_action(
+		'init',
+		static function () {
+			load_textdomain( 'so-widgets-bundle', __DIR__ . '/locale/so-widgets-bundle-fr_FR.mo', determine_locale() );
+		},
+		0
+	);
+	add_filter(
+		'load_script_translation_file',
+		static function ( $file, $handle, $domain ) {
+			if ( $handle === 'sowb-editor' && $domain === 'so-widgets-bundle' ) {
+				return __DIR__ . '/locale/so-widgets-bundle-fr_FR-0c21b4b25ca12689564c836bc3749ac9.json';
+			}
+			return $file;
+		},
+		10,
+		3
+	);
+}

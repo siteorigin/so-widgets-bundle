@@ -148,6 +148,7 @@ msgid "Save changes"
 msgstr ""
 
 #: src/Admin.php:71
+#: src/SchemaText.php:1079
 msgid "Settings"
 msgstr ""
 
@@ -225,7 +226,7 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/Bundle.php:306
+#: src/Bundle.php:310
 msgid "Manage widgets"
 msgstr ""
 
@@ -554,6 +555,7 @@ msgid "Reload this page to see more posts."
 msgstr ""
 
 #: src/ImageShapes.php:25
+#: src/SchemaText.php:227
 msgid "Circle"
 msgstr ""
 
@@ -566,6 +568,7 @@ msgid "Triangle"
 msgstr ""
 
 #: src/ImageShapes.php:28
+#: src/SchemaText.php:1135
 msgid "Square"
 msgstr ""
 
@@ -882,6 +885,2892 @@ msgstr ""
 msgid "Invalid selection."
 msgstr ""
 
+#: src/SchemaText.php:11
+msgid " Border Style"
+msgstr ""
+
+#: src/SchemaText.php:13
+msgid "..."
+msgstr ""
+
+#: src/SchemaText.php:15
+msgid "500px"
+msgstr ""
+
+#: src/SchemaText.php:17
+msgid "API key"
+msgstr ""
+
+#: src/SchemaText.php:19
+msgid "Above"
+msgstr ""
+
+#: src/SchemaText.php:21
+msgid "Above Image"
+msgstr ""
+
+#: src/SchemaText.php:23
+msgid "Adaptive Height"
+msgstr ""
+
+#: src/SchemaText.php:25
+msgid "Add All Posts by Author Link"
+msgstr ""
+
+#: src/SchemaText.php:27
+msgid "Add Really Simple CAPTCHA"
+msgstr ""
+
+#: src/SchemaText.php:29
+msgid "Akismet"
+msgstr ""
+
+#: src/SchemaText.php:31
+msgid "Akismet Filtering"
+msgstr ""
+
+#: src/SchemaText.php:33
+msgid "Align"
+msgstr ""
+
+#: src/SchemaText.php:35
+msgid "Alignment"
+msgstr ""
+
+#: src/SchemaText.php:37
+msgid "Alignment "
+msgstr ""
+
+#: src/SchemaText.php:39
+#: assets/editor.js:3
+msgid "All"
+msgstr ""
+
+#: src/SchemaText.php:41
+msgid "Allow Multiple Selections"
+msgstr ""
+
+#: src/SchemaText.php:43
+msgid "Allow multiple simultaneous Info Windows?"
+msgstr ""
+
+#: src/SchemaText.php:45
+msgid "Alt text"
+msgstr ""
+
+#: src/SchemaText.php:47
+msgid "Alternate"
+msgstr ""
+
+#: src/SchemaText.php:49
+msgid "Always"
+msgstr ""
+
+#: src/SchemaText.php:51
+msgid "Always show navigation on desktop"
+msgstr ""
+
+#: src/SchemaText.php:53
+msgid "Always show navigation on mobile"
+msgstr ""
+
+#: src/SchemaText.php:55
+msgid "AngelList"
+msgstr ""
+
+#: src/SchemaText.php:57
+msgid "Animation"
+msgstr ""
+
+#: src/SchemaText.php:59
+msgid "Animation Speed"
+msgstr ""
+
+#: src/SchemaText.php:61
+msgid "Animation speed"
+msgstr ""
+
+#: src/SchemaText.php:63
+msgid "Arrow Color"
+msgstr ""
+
+#: src/SchemaText.php:65
+msgid "Arrow Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:67
+msgid "Arrows Color"
+msgstr ""
+
+#: src/SchemaText.php:69
+msgid "Arrows Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:71
+msgid "Arrows Location"
+msgstr ""
+
+#: src/SchemaText.php:73
+msgid "Arrows Margin"
+msgstr ""
+
+#: src/SchemaText.php:75
+msgid "Arterial roads"
+msgstr ""
+
+#: src/SchemaText.php:77
+msgid "Atom"
+msgstr ""
+
+#: src/SchemaText.php:79
+msgid "Audio"
+msgstr ""
+
+#: src/SchemaText.php:81
+msgid "Author All Posts Link"
+msgstr ""
+
+#: src/SchemaText.php:83
+msgid "Author Avatar"
+msgstr ""
+
+#: src/SchemaText.php:85
+msgid "Author Bio"
+msgstr ""
+
+#: src/SchemaText.php:87
+msgid "Author Name"
+msgstr ""
+
+#: src/SchemaText.php:89
+msgid "Auto"
+msgstr ""
+
+#: src/SchemaText.php:91
+msgid "Automatically add paragraphs"
+msgstr ""
+
+#: src/SchemaText.php:93
+msgid "Autoplay"
+msgstr ""
+
+#: src/SchemaText.php:95
+msgid "Autoplay Pause on Hover"
+msgstr ""
+
+#: src/SchemaText.php:97
+msgid "Autoplay pause on hover"
+msgstr ""
+
+#: src/SchemaText.php:99
+msgid "Avoid highways"
+msgstr ""
+
+#: src/SchemaText.php:101
+msgid "Avoid tolls"
+msgstr ""
+
+#: src/SchemaText.php:103
+msgid "Background"
+msgstr ""
+
+#: src/SchemaText.php:105
+msgid "Background Color"
+msgstr ""
+
+#: src/SchemaText.php:107
+msgid "Background Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:109
+msgid "Background color"
+msgstr ""
+
+#: src/SchemaText.php:111
+msgid "Background hover color"
+msgstr ""
+
+#: src/SchemaText.php:113
+msgid "Background image"
+msgstr ""
+
+#: src/SchemaText.php:115
+msgid "Background image opacity"
+msgstr ""
+
+#: src/SchemaText.php:117
+msgid "Background image type"
+msgstr ""
+
+#: src/SchemaText.php:119
+msgid "Background video opacity"
+msgstr ""
+
+#: src/SchemaText.php:121
+msgid "Background videos"
+msgstr ""
+
+#: src/SchemaText.php:123
+msgid "Bandcamp"
+msgstr ""
+
+#: src/SchemaText.php:125
+msgid "Behance"
+msgstr ""
+
+#: src/SchemaText.php:127
+msgid "Below"
+msgstr ""
+
+#: src/SchemaText.php:129
+msgid "Below Image"
+msgstr ""
+
+#: src/SchemaText.php:131
+msgid "Bicycling"
+msgstr ""
+
+#: src/SchemaText.php:133
+msgid "Bitbucket"
+msgstr ""
+
+#: src/SchemaText.php:135
+msgid "Blogger"
+msgstr ""
+
+#: src/SchemaText.php:137
+msgid "Bluesky"
+msgstr ""
+
+#: src/SchemaText.php:139
+#: assets/editor.js:1
+msgid "Bold"
+msgstr ""
+
+#: src/SchemaText.php:141
+msgid "Border Color"
+msgstr ""
+
+#: src/SchemaText.php:143
+msgid "Border Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:145
+msgid "Border Radius"
+msgstr ""
+
+#: src/SchemaText.php:147
+msgid "Border Rounding"
+msgstr ""
+
+#: src/SchemaText.php:149
+msgid "Border Style"
+msgstr ""
+
+#: src/SchemaText.php:151
+msgid "Border Thickness"
+msgstr ""
+
+#: src/SchemaText.php:153
+msgid "Border Width"
+msgstr ""
+
+#: src/SchemaText.php:155
+msgid "Border color"
+msgstr ""
+
+#: src/SchemaText.php:157
+msgid "Border hover color"
+msgstr ""
+
+#: src/SchemaText.php:159
+msgid "Border hover width"
+msgstr ""
+
+#: src/SchemaText.php:161
+msgid "Border width"
+msgstr ""
+
+#: src/SchemaText.php:163
+msgid "Bottom"
+msgstr ""
+
+#: src/SchemaText.php:165
+msgid "Bottom Margin"
+msgstr ""
+
+#: src/SchemaText.php:167
+msgid "Bottom Right"
+msgstr ""
+
+#: src/SchemaText.php:169
+msgid "Bottom align More link text"
+msgstr ""
+
+#: src/SchemaText.php:171
+msgid "Bottom left"
+msgstr ""
+
+#: src/SchemaText.php:173
+msgid "Bottom margin"
+msgstr ""
+
+#: src/SchemaText.php:175
+msgid "Bottom right"
+msgstr ""
+
+#: src/SchemaText.php:177
+msgid "Bound"
+msgstr ""
+
+#: src/SchemaText.php:179
+msgid "Break point"
+msgstr ""
+
+#: src/SchemaText.php:181
+msgid "Breakpoint"
+msgstr ""
+
+#: src/SchemaText.php:183
+msgid "Browser Check"
+msgstr ""
+
+#: src/SchemaText.php:185
+msgid "Button"
+msgstr ""
+
+#: src/SchemaText.php:187
+msgid "Button Alignment"
+msgstr ""
+
+#: src/SchemaText.php:189
+msgid "Button Classes"
+msgstr ""
+
+#: src/SchemaText.php:191
+msgid "Button Color"
+msgstr ""
+
+#: src/SchemaText.php:193
+msgid "Button ID"
+msgstr ""
+
+#: src/SchemaText.php:195
+msgid "Button Text"
+msgstr ""
+
+#: src/SchemaText.php:197
+msgid "Button Theme"
+msgstr ""
+
+#: src/SchemaText.php:199
+msgid "Button URL"
+msgstr ""
+
+#: src/SchemaText.php:201
+msgid "Button text"
+msgstr ""
+
+#: src/SchemaText.php:203
+msgid "Button theme"
+msgstr ""
+
+#: src/SchemaText.php:205
+msgid "Buttons"
+msgstr ""
+
+#: src/SchemaText.php:207
+msgid "Buttons Per Row"
+msgstr ""
+
+#: src/SchemaText.php:209
+msgid ""
+"By loading, you agree to Google's privacy policy.\n"
+"\n"
+"\t\t\t\t<a href='https://policies.google.com/privacy?hl=en&amp;gl=en' target='_blank' rel='noopener noreferrer'>Read more</a>"
+msgstr ""
+
+#: src/SchemaText.php:211
+msgid "Capitalize Categories"
+msgstr ""
+
+#: src/SchemaText.php:213
+msgid "Center"
+msgstr ""
+
+#: src/SchemaText.php:215
+msgid "Center Bottom"
+msgstr ""
+
+#: src/SchemaText.php:217
+msgid "Center Top"
+msgstr ""
+
+#: src/SchemaText.php:219
+msgid "Center items"
+msgstr ""
+
+#: src/SchemaText.php:221
+msgid "Challenge Type"
+msgstr ""
+
+#: src/SchemaText.php:223
+msgid "Checkboxes"
+msgstr ""
+
+#: src/SchemaText.php:225
+msgid "Choose how many posts to load at a time. Leave this blank to load ten."
+msgstr ""
+
+#: src/SchemaText.php:229
+msgid "Click"
+msgstr ""
+
+#: src/SchemaText.php:231
+msgid "Closed"
+msgstr ""
+
+#: src/SchemaText.php:233
+msgid "Codepen"
+msgstr ""
+
+#: src/SchemaText.php:235
+msgid "Color"
+msgstr ""
+
+#: src/SchemaText.php:237
+msgid "Color Hover"
+msgstr ""
+
+#: src/SchemaText.php:239
+msgid "Colors"
+msgstr ""
+
+#: src/SchemaText.php:241
+msgid "Column"
+msgstr ""
+
+#: src/SchemaText.php:243
+msgid "Column Count"
+msgstr ""
+
+#: src/SchemaText.php:245
+msgid "Column span"
+msgstr ""
+
+#: src/SchemaText.php:247
+msgid "Columns"
+msgstr ""
+
+#: src/SchemaText.php:249
+msgid "Compact"
+msgstr ""
+
+#: src/SchemaText.php:251
+msgid "Completely rounded"
+msgstr ""
+
+#: src/SchemaText.php:253
+msgid "Consent button text"
+msgstr ""
+
+#: src/SchemaText.php:255
+msgid "Consent prompt button background color"
+msgstr ""
+
+#: src/SchemaText.php:257
+msgid "Consent prompt button background hover color"
+msgstr ""
+
+#: src/SchemaText.php:259
+msgid "Consent prompt button text color"
+msgstr ""
+
+#: src/SchemaText.php:261
+msgid "Consent prompt button text hover color"
+msgstr ""
+
+#: src/SchemaText.php:263
+msgid "Consent prompt design"
+msgstr ""
+
+#: src/SchemaText.php:265
+msgid "Consent prompt text"
+msgstr ""
+
+#: src/SchemaText.php:267
+msgid "Contact Us"
+msgstr ""
+
+#: src/SchemaText.php:269
+msgid "Container"
+msgstr ""
+
+#: src/SchemaText.php:271
+msgid "Container background color"
+msgstr ""
+
+#: src/SchemaText.php:273
+msgid "Content"
+msgstr ""
+
+#: src/SchemaText.php:275
+msgid "Continue reading"
+msgstr ""
+
+#: src/SchemaText.php:277
+msgid "Continuous"
+msgstr ""
+
+#: src/SchemaText.php:279
+msgid "Controls"
+msgstr ""
+
+#: src/SchemaText.php:281
+msgid "Cooperative"
+msgstr ""
+
+#: src/SchemaText.php:283
+msgid "Cover"
+msgstr ""
+
+#: src/SchemaText.php:285
+msgid "Custom"
+msgstr ""
+
+#: src/SchemaText.php:287
+msgid "Custom Marker icon"
+msgstr ""
+
+#: src/SchemaText.php:289
+msgid "Custom map styles"
+msgstr ""
+
+#: src/SchemaText.php:291
+msgid "Custom marker icon size"
+msgstr ""
+
+#: src/SchemaText.php:293
+msgid "Dark"
+msgstr ""
+
+#: src/SchemaText.php:295
+msgid "Dashed"
+msgstr ""
+
+#: src/SchemaText.php:297
+#: assets/editor.js:3
+msgid "Default"
+msgstr ""
+
+#: src/SchemaText.php:299
+msgid "Default Subject"
+msgstr ""
+
+#: src/SchemaText.php:301
+msgid "Default Thumbnail"
+msgstr ""
+
+#: src/SchemaText.php:303
+msgid "Delicious"
+msgstr ""
+
+#: src/SchemaText.php:305
+msgid "Description"
+msgstr ""
+
+#: src/SchemaText.php:307
+msgid "Design"
+msgstr ""
+
+#: src/SchemaText.php:309
+msgid "Design and Layout"
+msgstr ""
+
+#: src/SchemaText.php:311
+#: assets/editor.js:3
+msgid "Desktop"
+msgstr ""
+
+#: src/SchemaText.php:313
+msgid "Desktop Button Align"
+msgstr ""
+
+#: src/SchemaText.php:315
+msgid "Destination"
+msgstr ""
+
+#: src/SchemaText.php:317
+msgid "Destination URL"
+msgstr ""
+
+#: src/SchemaText.php:319
+msgid "Directions"
+msgstr ""
+
+#: src/SchemaText.php:321
+msgid "Disable default UI"
+msgstr ""
+
+#: src/SchemaText.php:323
+msgid "Disabled"
+msgstr ""
+
+#: src/SchemaText.php:325
+msgid "Disc"
+msgstr ""
+
+#: src/SchemaText.php:327
+msgid "Discord"
+msgstr ""
+
+#: src/SchemaText.php:329
+msgid "Display Image Title"
+msgstr ""
+
+#: src/SchemaText.php:331
+msgid "Display Title"
+msgstr ""
+
+#: src/SchemaText.php:333
+msgid "Display as"
+msgstr ""
+
+#: src/SchemaText.php:335
+msgid "Div"
+msgstr ""
+
+#: src/SchemaText.php:337
+msgid "Divider"
+msgstr ""
+
+#: src/SchemaText.php:339
+msgid "Divider Border Color"
+msgstr ""
+
+#: src/SchemaText.php:341
+msgid "Divider Border Margin"
+msgstr ""
+
+#: src/SchemaText.php:343
+msgid "Divider Border Thickness"
+msgstr ""
+
+#: src/SchemaText.php:345
+msgid "Divider Width"
+msgstr ""
+
+#: src/SchemaText.php:347
+msgid "Dots Color"
+msgstr ""
+
+#: src/SchemaText.php:349
+msgid "Dots Selected and Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:351
+msgid "Dotted"
+msgstr ""
+
+#: src/SchemaText.php:353
+msgid "Double"
+msgstr ""
+
+#: src/SchemaText.php:355
+msgid "Download"
+msgstr ""
+
+#: src/SchemaText.php:357
+msgid "Draggable markers"
+msgstr ""
+
+#: src/SchemaText.php:359
+msgid "Dribbble"
+msgstr ""
+
+#: src/SchemaText.php:361
+msgid "Driving"
+msgstr ""
+
+#: src/SchemaText.php:363
+msgid "Dropbox"
+msgstr ""
+
+#: src/SchemaText.php:365
+msgid "Dropdown Select"
+msgstr ""
+
+#: src/SchemaText.php:367
+msgid "Ease"
+msgstr ""
+
+#: src/SchemaText.php:369
+msgid "Element Order"
+msgstr ""
+
+#: src/SchemaText.php:371
+msgid "Email"
+msgstr ""
+
+#: src/SchemaText.php:373
+msgid "Enable"
+msgstr ""
+
+#: src/SchemaText.php:375
+msgid "Enable preloader"
+msgstr ""
+
+#: src/SchemaText.php:377
+msgid "Enable the \"Automatically add paragraphs\" setting by default."
+msgstr ""
+
+#: src/SchemaText.php:379
+msgid "Enabled"
+msgstr ""
+
+#: src/SchemaText.php:381
+msgid "Equalize row heights"
+msgstr ""
+
+#: src/SchemaText.php:383
+msgid "Equalize testimonial height"
+msgstr ""
+
+#: src/SchemaText.php:385
+msgid "Error Background Color"
+msgstr ""
+
+#: src/SchemaText.php:387
+msgid "Error Border Color"
+msgstr ""
+
+#: src/SchemaText.php:389
+msgid "Error Margin"
+msgstr ""
+
+#: src/SchemaText.php:391
+msgid "Error Messages"
+msgstr ""
+
+#: src/SchemaText.php:393
+msgid "Error Padding"
+msgstr ""
+
+#: src/SchemaText.php:395
+msgid "Error Text Color"
+msgstr ""
+
+#: src/SchemaText.php:397
+msgid "Excerpt"
+msgstr ""
+
+#: src/SchemaText.php:399
+msgid "Excerpt Length"
+msgstr ""
+
+#: src/SchemaText.php:401
+msgid "External image size"
+msgstr ""
+
+#: src/SchemaText.php:403
+msgid "Externally hosted"
+msgstr ""
+
+#: src/SchemaText.php:405
+msgid "Extra large"
+msgstr ""
+
+#: src/SchemaText.php:407
+msgid "Extra top padding"
+msgstr ""
+
+#: src/SchemaText.php:409
+msgid "Facebook"
+msgstr ""
+
+#: src/SchemaText.php:411
+msgid "Fallback Image"
+msgstr ""
+
+#: src/SchemaText.php:413
+msgid "Fallback Image Size"
+msgstr ""
+
+#: src/SchemaText.php:415
+msgid "Feature"
+msgstr ""
+
+#: src/SchemaText.php:417
+msgid "Featured"
+msgstr ""
+
+#: src/SchemaText.php:419
+msgid "Featured Image"
+msgstr ""
+
+#: src/SchemaText.php:421
+msgid "Featured Image Size"
+msgstr ""
+
+#: src/SchemaText.php:423
+msgid "Featured background color"
+msgstr ""
+
+#: src/SchemaText.php:425
+msgid "Featured color"
+msgstr ""
+
+#: src/SchemaText.php:427
+msgid "Features"
+msgstr ""
+
+#: src/SchemaText.php:429
+msgid "Features per row"
+msgstr ""
+
+#: src/SchemaText.php:431
+msgid "Field"
+msgstr ""
+
+#: src/SchemaText.php:433
+msgid "Field Descriptions"
+msgstr ""
+
+#: src/SchemaText.php:435
+msgid "Field Labels"
+msgstr ""
+
+#: src/SchemaText.php:437
+msgid "Field Type"
+msgstr ""
+
+#: src/SchemaText.php:439
+msgid "Fields"
+msgstr ""
+
+#: src/SchemaText.php:441
+msgid "Fields marked with * are required"
+msgstr ""
+
+#: src/SchemaText.php:443
+msgid "Filter Categories"
+msgstr ""
+
+#: src/SchemaText.php:445
+msgid "Filter Categories "
+msgstr ""
+
+#: src/SchemaText.php:447
+msgid "FitText Compressor Strength"
+msgstr ""
+
+#: src/SchemaText.php:449
+msgid "FitText compressor strength"
+msgstr ""
+
+#: src/SchemaText.php:451
+msgid "Flat"
+msgstr ""
+
+#: src/SchemaText.php:453
+msgid "Flickr"
+msgstr ""
+
+#: src/SchemaText.php:455
+msgid "Font"
+msgstr ""
+
+#: src/SchemaText.php:457
+msgid "Font Design"
+msgstr ""
+
+#: src/SchemaText.php:459
+msgid "Font Size"
+msgstr ""
+
+#: src/SchemaText.php:461
+msgid "Font Weight"
+msgstr ""
+
+#: src/SchemaText.php:463
+msgid "Font color"
+msgstr ""
+
+#: src/SchemaText.php:465
+msgid "Font size"
+msgstr ""
+
+#: src/SchemaText.php:467
+msgid "Fonts"
+msgstr ""
+
+#: src/SchemaText.php:469
+msgid "Foreground image"
+msgstr ""
+
+#: src/SchemaText.php:471
+msgid "Frame"
+msgstr ""
+
+#: src/SchemaText.php:473
+msgid "From Email Address"
+msgstr ""
+
+#: src/SchemaText.php:475
+msgid "Full Post Content"
+msgstr ""
+
+#: src/SchemaText.php:477
+msgid "Full Width"
+msgstr ""
+
+#: src/SchemaText.php:479
+msgid "Full width"
+msgstr ""
+
+#: src/SchemaText.php:481
+msgid "Gap"
+msgstr ""
+
+#: src/SchemaText.php:483
+msgid "Geometry"
+msgstr ""
+
+#: src/SchemaText.php:485
+msgid "Gesture Handling"
+msgstr ""
+
+#: src/SchemaText.php:487
+msgid "GitLab"
+msgstr ""
+
+#: src/SchemaText.php:489
+msgid "Github"
+msgstr ""
+
+#: src/SchemaText.php:491
+msgid "Goodreads"
+msgstr ""
+
+#: src/SchemaText.php:493
+msgid "Google"
+msgstr ""
+
+#: src/SchemaText.php:495
+msgid "Gradient Intensity"
+msgstr ""
+
+#: src/SchemaText.php:497
+msgid "Greedy"
+msgstr ""
+
+#: src/SchemaText.php:499
+msgid "Grid"
+msgstr ""
+
+#: src/SchemaText.php:501
+msgid "Grid horizontal alignment"
+msgstr ""
+
+#: src/SchemaText.php:503
+msgid "Groove"
+msgstr ""
+
+#: src/SchemaText.php:505
+msgid "Gutter"
+msgstr ""
+
+#: src/SchemaText.php:507
+msgid "H1"
+msgstr ""
+
+#: src/SchemaText.php:509
+msgid "H2"
+msgstr ""
+
+#: src/SchemaText.php:511
+msgid "H3"
+msgstr ""
+
+#: src/SchemaText.php:513
+msgid "H4"
+msgstr ""
+
+#: src/SchemaText.php:515
+msgid "H5"
+msgstr ""
+
+#: src/SchemaText.php:517
+msgid "H6"
+msgstr ""
+
+#: src/SchemaText.php:519
+msgid "HTML Tag"
+msgstr ""
+
+#: src/SchemaText.php:521
+msgid "HTML tag"
+msgstr ""
+
+#: src/SchemaText.php:523
+msgid "Hacker News"
+msgstr ""
+
+#: src/SchemaText.php:525
+msgid "Header"
+msgstr ""
+
+#: src/SchemaText.php:527
+msgid "Heading color"
+msgstr ""
+
+#: src/SchemaText.php:529
+msgid "Heading font"
+msgstr ""
+
+#: src/SchemaText.php:531
+msgid "Heading shadow intensity"
+msgstr ""
+
+#: src/SchemaText.php:533
+msgid "Heading size"
+msgstr ""
+
+#: src/SchemaText.php:535
+msgid "Headings"
+msgstr ""
+
+#: src/SchemaText.php:537
+msgid "Headline"
+msgstr ""
+
+#: src/SchemaText.php:539
+#: assets/editor.js:3
+msgid "Height"
+msgstr ""
+
+#: src/SchemaText.php:541
+msgid "Hero frames"
+msgstr ""
+
+#: src/SchemaText.php:543
+msgid "Hidden"
+msgstr ""
+
+#: src/SchemaText.php:545
+msgid "Hide Player Controls"
+msgstr ""
+
+#: src/SchemaText.php:547
+msgid "High"
+msgstr ""
+
+#: src/SchemaText.php:549
+msgid "Highways"
+msgstr ""
+
+#: src/SchemaText.php:551
+msgid "Honeypot"
+msgstr ""
+
+#: src/SchemaText.php:553
+msgid "Hover Background"
+msgstr ""
+
+#: src/SchemaText.php:555
+msgid "Hover Background Color"
+msgstr ""
+
+#: src/SchemaText.php:557
+msgid "Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:559
+msgid "Hover Overlay Color"
+msgstr ""
+
+#: src/SchemaText.php:561
+msgid "Hover Text Color"
+msgstr ""
+
+#: src/SchemaText.php:563
+msgid "Hover color"
+msgstr ""
+
+#: src/SchemaText.php:565
+msgid "Hover text"
+msgstr ""
+
+#: src/SchemaText.php:567
+msgid "IMDb"
+msgstr ""
+
+#: src/SchemaText.php:569
+msgid "Icon"
+msgstr ""
+
+#: src/SchemaText.php:571
+msgid "Icon Color"
+msgstr ""
+
+#: src/SchemaText.php:573
+msgid "Icon Placement"
+msgstr ""
+
+#: src/SchemaText.php:575
+msgid "Icon Size"
+msgstr ""
+
+#: src/SchemaText.php:577
+msgid "Icon color"
+msgstr ""
+
+#: src/SchemaText.php:579
+msgid "Icon container color"
+msgstr ""
+
+#: src/SchemaText.php:581
+msgid "Icon container position"
+msgstr ""
+
+#: src/SchemaText.php:583
+msgid "Icon container shape"
+msgstr ""
+
+#: src/SchemaText.php:585
+msgid "Icon container size"
+msgstr ""
+
+#: src/SchemaText.php:587
+msgid "Icon hover color"
+msgstr ""
+
+#: src/SchemaText.php:589
+msgid "Icon image"
+msgstr ""
+
+#: src/SchemaText.php:591
+msgid "Icon image size"
+msgstr ""
+
+#: src/SchemaText.php:593
+msgid "Icon size"
+msgstr ""
+
+#: src/SchemaText.php:595
+msgid "Icon title"
+msgstr ""
+
+#: src/SchemaText.php:597
+msgid "Image"
+msgstr ""
+
+#: src/SchemaText.php:599
+msgid "Image Alt Text"
+msgstr ""
+
+#: src/SchemaText.php:601
+msgid "Image Icon"
+msgstr ""
+
+#: src/SchemaText.php:603
+msgid "Image Shape"
+msgstr ""
+
+#: src/SchemaText.php:605
+msgid "Image Size"
+msgstr ""
+
+#: src/SchemaText.php:607
+msgid "Image Title"
+msgstr ""
+
+#: src/SchemaText.php:609
+msgid "Image alignment"
+msgstr ""
+
+#: src/SchemaText.php:611
+msgid "Image alt text"
+msgstr ""
+
+#: src/SchemaText.php:613
+msgid "Image file"
+msgstr ""
+
+#: src/SchemaText.php:615
+msgid "Image padding"
+msgstr ""
+
+#: src/SchemaText.php:617
+msgid "Image shape"
+msgstr ""
+
+#: src/SchemaText.php:619
+msgid "Image size"
+msgstr ""
+
+#: src/SchemaText.php:621
+msgid "Image title"
+msgstr ""
+
+#: src/SchemaText.php:623
+msgid "Image vertical alignment"
+msgstr ""
+
+#: src/SchemaText.php:625
+msgid "Images"
+msgstr ""
+
+#: src/SchemaText.php:627
+msgid "Indent"
+msgstr ""
+
+#: src/SchemaText.php:629
+msgid "Indicate Required Fields With Asterisk (*)"
+msgstr ""
+
+#: src/SchemaText.php:631
+msgid "Info Window Content"
+msgstr ""
+
+#: src/SchemaText.php:633
+msgid "Info Window max width"
+msgstr ""
+
+#: src/SchemaText.php:635
+msgid "Initial state"
+msgstr ""
+
+#: src/SchemaText.php:637
+msgid "Initially selected tab"
+msgstr ""
+
+#: src/SchemaText.php:639
+msgid "Input Focus"
+msgstr ""
+
+#: src/SchemaText.php:641
+msgid "Inset"
+msgstr ""
+
+#: src/SchemaText.php:643
+msgid "Inset Highlight"
+msgstr ""
+
+#: src/SchemaText.php:645
+msgid "Inside"
+msgstr ""
+
+#: src/SchemaText.php:647
+msgid "Instagram"
+msgstr ""
+
+#: src/SchemaText.php:649
+msgid "Interactive"
+msgstr ""
+
+#: src/SchemaText.php:651
+#: assets/editor.js:1
+msgid "Italic"
+msgstr ""
+
+#: src/SchemaText.php:653
+#: assets/editor.js:3
+msgid "Item"
+msgstr ""
+
+#: src/SchemaText.php:655
+msgid "Item title"
+msgstr ""
+
+#: src/SchemaText.php:657
+msgid "Items"
+msgstr ""
+
+#: src/SchemaText.php:659
+msgid "JSFiddle"
+msgstr ""
+
+#: src/SchemaText.php:661
+msgid "Justify"
+msgstr ""
+
+#: src/SchemaText.php:663
+msgid "Label"
+msgstr ""
+
+#: src/SchemaText.php:665
+msgid "Labels"
+msgstr ""
+
+#: src/SchemaText.php:667
+msgid "Landscape"
+msgstr ""
+
+#: src/SchemaText.php:669
+msgid "Large"
+msgstr ""
+
+#: src/SchemaText.php:671
+msgid "Last.fm"
+msgstr ""
+
+#: src/SchemaText.php:673
+msgid "Layout"
+msgstr ""
+
+#: src/SchemaText.php:675
+msgid "Left"
+msgstr ""
+
+#: src/SchemaText.php:677
+msgid "Left and Right"
+msgstr ""
+
+#: src/SchemaText.php:679
+msgid "Light"
+msgstr ""
+
+#: src/SchemaText.php:681
+msgid "Line Height"
+msgstr ""
+
+#: src/SchemaText.php:683
+msgid "Linear"
+msgstr ""
+
+#: src/SchemaText.php:685
+msgid "Link Author Avatar"
+msgstr ""
+
+#: src/SchemaText.php:687
+msgid "Link Author Name"
+msgstr ""
+
+#: src/SchemaText.php:689
+msgid "Link Color"
+msgstr ""
+
+#: src/SchemaText.php:691
+msgid "Link Color Hover"
+msgstr ""
+
+#: src/SchemaText.php:693
+msgid "Link Font Size"
+msgstr ""
+
+#: src/SchemaText.php:695
+msgid "Link Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:697
+msgid "Link Margin"
+msgstr ""
+
+#: src/SchemaText.php:699
+msgid "Link Target"
+msgstr ""
+
+#: src/SchemaText.php:701
+msgid "Link color"
+msgstr ""
+
+#: src/SchemaText.php:703
+msgid "Link feature column to more URL"
+msgstr ""
+
+#: src/SchemaText.php:705
+msgid "Link feature title to more URL"
+msgstr ""
+
+#: src/SchemaText.php:707
+msgid "Link hover color"
+msgstr ""
+
+#: src/SchemaText.php:709
+msgid "Link icon to more URL"
+msgstr ""
+
+#: src/SchemaText.php:711
+msgid "Link image"
+msgstr ""
+
+#: src/SchemaText.php:713
+msgid "Link name"
+msgstr ""
+
+#: src/SchemaText.php:715
+msgid "Link title to URL"
+msgstr ""
+
+#: src/SchemaText.php:717
+msgid "LinkedIn"
+msgstr ""
+
+#: src/SchemaText.php:719
+msgid "Links"
+msgstr ""
+
+#: src/SchemaText.php:721
+msgid "List Style"
+msgstr ""
+
+#: src/SchemaText.php:723
+msgid "Load map"
+msgstr ""
+
+#: src/SchemaText.php:725
+msgid "Local roads"
+msgstr ""
+
+#: src/SchemaText.php:727
+msgid "Location"
+msgstr ""
+
+#: src/SchemaText.php:729
+msgid "Log IP Addresses"
+msgstr ""
+
+#: src/SchemaText.php:731
+msgid "Loop"
+msgstr ""
+
+#: src/SchemaText.php:733
+msgid "Loop Items"
+msgstr ""
+
+#: src/SchemaText.php:735
+msgid "Loop slide background videos"
+msgstr ""
+
+#: src/SchemaText.php:737
+msgid "Lottie File"
+msgstr ""
+
+#: src/SchemaText.php:739
+msgid "Low"
+msgstr ""
+
+#: src/SchemaText.php:741
+msgid "MP4"
+msgstr ""
+
+#: src/SchemaText.php:743
+msgid "Man-made landscape"
+msgstr ""
+
+#: src/SchemaText.php:745
+msgid "Map ID"
+msgstr ""
+
+#: src/SchemaText.php:747
+msgid "Map center"
+msgstr ""
+
+#: src/SchemaText.php:749
+msgid "Map styles"
+msgstr ""
+
+#: src/SchemaText.php:751
+msgid "Map type"
+msgstr ""
+
+#: src/SchemaText.php:753
+msgid "Margin"
+msgstr ""
+
+#: src/SchemaText.php:755
+msgid "Marker"
+msgstr ""
+
+#: src/SchemaText.php:757
+msgid "Marker icon"
+msgstr ""
+
+#: src/SchemaText.php:759
+msgid "Marker icon size"
+msgstr ""
+
+#: src/SchemaText.php:761
+msgid "Marker positions"
+msgstr ""
+
+#: src/SchemaText.php:763
+msgid "Markers"
+msgstr ""
+
+#: src/SchemaText.php:765
+msgid "Masonry"
+msgstr ""
+
+#: src/SchemaText.php:767
+msgid "Max Icon Size"
+msgstr ""
+
+#: src/SchemaText.php:769
+msgid "Max Image Size"
+msgstr ""
+
+#: src/SchemaText.php:771
+msgid "Max Width"
+msgstr ""
+
+#: src/SchemaText.php:773
+msgid "Maximum container width"
+msgstr ""
+
+#: src/SchemaText.php:775
+msgid "Maximum image height"
+msgstr ""
+
+#: src/SchemaText.php:777
+msgid "Maximum image width"
+msgstr ""
+
+#: src/SchemaText.php:779
+msgid "Medium"
+msgstr ""
+
+#: src/SchemaText.php:781
+msgid "Middle"
+msgstr ""
+
+#: src/SchemaText.php:783
+msgid "Missing Message"
+msgstr ""
+
+#: src/SchemaText.php:785
+msgid "Mobile"
+msgstr ""
+
+#: src/SchemaText.php:787
+msgid "Mobile Align"
+msgstr ""
+
+#: src/SchemaText.php:789
+msgid "Mobile Button Align"
+msgstr ""
+
+#: src/SchemaText.php:791
+msgid "Mobile Phone"
+msgstr ""
+
+#: src/SchemaText.php:793
+msgid "Mobile alignment"
+msgstr ""
+
+#: src/SchemaText.php:795
+msgid "Mobile zoom level"
+msgstr ""
+
+#: src/SchemaText.php:797
+msgid "More Link"
+msgstr ""
+
+#: src/SchemaText.php:799
+msgid "More link URL"
+msgstr ""
+
+#: src/SchemaText.php:801
+msgid "More link text"
+msgstr ""
+
+#: src/SchemaText.php:803
+msgid "Mouse over"
+msgstr ""
+
+#: src/SchemaText.php:805
+msgid "Name"
+msgstr ""
+
+#: src/SchemaText.php:807
+msgid "Natural landscape landcover"
+msgstr ""
+
+#: src/SchemaText.php:809
+msgid "Natural landscape terrain"
+msgstr ""
+
+#: src/SchemaText.php:811
+msgid "Navigation"
+msgstr ""
+
+#: src/SchemaText.php:813
+msgid "Navigation Arrows"
+msgstr ""
+
+#: src/SchemaText.php:815
+msgid "Navigation Dots"
+msgstr ""
+
+#: src/SchemaText.php:817
+msgid "Navigation color"
+msgstr ""
+
+#: src/SchemaText.php:819
+msgid "Navigation size"
+msgstr ""
+
+#: src/SchemaText.php:821
+msgid "Navigation style"
+msgstr ""
+
+#: src/SchemaText.php:823
+msgid "Network"
+msgstr ""
+
+#: src/SchemaText.php:825
+msgid "Networks"
+msgstr ""
+
+#: src/SchemaText.php:827
+msgid "New window "
+msgstr ""
+
+#: src/SchemaText.php:829
+msgid "No Repeat"
+msgstr ""
+
+#: src/SchemaText.php:831
+#: assets/editor.js:3
+msgid "None"
+msgstr ""
+
+#: src/SchemaText.php:833
+msgid "Normal"
+msgstr ""
+
+#: src/SchemaText.php:835
+msgid "Number"
+msgstr ""
+
+#: src/SchemaText.php:837
+msgid "Number of columns"
+msgstr ""
+
+#: src/SchemaText.php:839
+msgid "Off"
+msgstr ""
+
+#: src/SchemaText.php:841
+#: assets/editor.js:3
+msgid "Offset"
+msgstr ""
+
+#: src/SchemaText.php:843
+msgid "Offset Post Meta"
+msgstr ""
+
+#: src/SchemaText.php:845
+msgid "Ogg"
+msgstr ""
+
+#: src/SchemaText.php:847
+msgid "On"
+msgstr ""
+
+#: src/SchemaText.php:849
+msgid "Onclick"
+msgstr ""
+
+#: src/SchemaText.php:851
+msgid "Open"
+msgstr ""
+
+#: src/SchemaText.php:853
+msgid "Open Button URL in a new window"
+msgstr ""
+
+#: src/SchemaText.php:855
+msgid "Open Post in New Tab"
+msgstr ""
+
+#: src/SchemaText.php:857
+msgid "Open URL in a new window"
+msgstr ""
+
+#: src/SchemaText.php:859
+msgid "Open in a new window"
+msgstr ""
+
+#: src/SchemaText.php:861
+msgid "Open in new window"
+msgstr ""
+
+#: src/SchemaText.php:863
+msgid "Open more URL in a new window"
+msgstr ""
+
+#: src/SchemaText.php:865
+msgid "Optimize waypoints"
+msgstr ""
+
+#: src/SchemaText.php:867
+msgid "Option"
+msgstr ""
+
+#: src/SchemaText.php:869
+msgid "Options"
+msgstr ""
+
+#: src/SchemaText.php:871
+msgid "Origin"
+msgstr ""
+
+#: src/SchemaText.php:873
+msgid "Original price"
+msgstr ""
+
+#: src/SchemaText.php:875
+msgid "Other Attributes and SEO"
+msgstr ""
+
+#: src/SchemaText.php:877
+msgid "Outset"
+msgstr ""
+
+#: src/SchemaText.php:879
+msgid "Overlay Post Category"
+msgstr ""
+
+#: src/SchemaText.php:881
+msgid "Padding"
+msgstr ""
+
+#: src/SchemaText.php:883
+msgid "Pagination"
+msgstr ""
+
+#: src/SchemaText.php:885
+msgid "Pagination alignment"
+msgstr ""
+
+#: src/SchemaText.php:887
+msgid "Panels"
+msgstr ""
+
+#: src/SchemaText.php:889
+msgid "Paragraph"
+msgstr ""
+
+#: src/SchemaText.php:891
+msgid "Patreon"
+msgstr ""
+
+#: src/SchemaText.php:893
+msgid "Per"
+msgstr ""
+
+#: src/SchemaText.php:895
+msgid "Period"
+msgstr ""
+
+#: src/SchemaText.php:897
+#: assets/editor.js:3
+msgid "Phone"
+msgstr ""
+
+#: src/SchemaText.php:899
+msgid "Phone Number"
+msgstr ""
+
+#: src/SchemaText.php:901
+msgid "Pinterest"
+msgstr ""
+
+#: src/SchemaText.php:903
+msgid "Place"
+msgstr ""
+
+#: src/SchemaText.php:905
+msgid "Placement"
+msgstr ""
+
+#: src/SchemaText.php:907
+msgid "Point of interest - Attractions"
+msgstr ""
+
+#: src/SchemaText.php:909
+msgid "Point of interest - Business"
+msgstr ""
+
+#: src/SchemaText.php:911
+msgid "Point of interest - Government"
+msgstr ""
+
+#: src/SchemaText.php:913
+msgid "Point of interest - Medical"
+msgstr ""
+
+#: src/SchemaText.php:915
+msgid "Point of interest - Parks"
+msgstr ""
+
+#: src/SchemaText.php:917
+msgid "Point of interest - Places of worship"
+msgstr ""
+
+#: src/SchemaText.php:919
+msgid "Point of interest - Schools"
+msgstr ""
+
+#: src/SchemaText.php:921
+msgid "Point of interest - Sports complexes"
+msgstr ""
+
+#: src/SchemaText.php:923
+msgid "Portfolio"
+msgstr ""
+
+#: src/SchemaText.php:925
+msgid "Portrait"
+msgstr ""
+
+#: src/SchemaText.php:927
+msgid "Position"
+msgstr ""
+
+#: src/SchemaText.php:929
+msgid "Post"
+msgstr ""
+
+#: src/SchemaText.php:931
+msgid "Post Author"
+msgstr ""
+
+#: src/SchemaText.php:933
+msgid "Post Categories"
+msgstr ""
+
+#: src/SchemaText.php:935
+msgid "Post Comment Count"
+msgstr ""
+
+#: src/SchemaText.php:937
+msgid "Post Content"
+msgstr ""
+
+#: src/SchemaText.php:939
+msgid "Post Content "
+msgstr ""
+
+#: src/SchemaText.php:941
+msgid "Post Date"
+msgstr ""
+
+#: src/SchemaText.php:943
+msgid "Post Date Format"
+msgstr ""
+
+#: src/SchemaText.php:945
+msgid "Post Excerpt"
+msgstr ""
+
+#: src/SchemaText.php:947
+msgid "Post Excerpt Read More Link"
+msgstr ""
+
+#: src/SchemaText.php:949
+msgid "Post Excerpt Trim Indicator"
+msgstr ""
+
+#: src/SchemaText.php:951
+msgid "Post Meta"
+msgstr ""
+
+#: src/SchemaText.php:953
+msgid "Post Meta Color"
+msgstr ""
+
+#: src/SchemaText.php:955
+msgid "Post Meta Font"
+msgstr ""
+
+#: src/SchemaText.php:957
+msgid "Post Meta Font Size"
+msgstr ""
+
+#: src/SchemaText.php:959
+msgid "Post Tags"
+msgstr ""
+
+#: src/SchemaText.php:961
+msgid "Post Thumbnail"
+msgstr ""
+
+#: src/SchemaText.php:963
+msgid "Post Title"
+msgstr ""
+
+#: src/SchemaText.php:965
+msgid "Post Title Color"
+msgstr ""
+
+#: src/SchemaText.php:967
+msgid "Post Title Font"
+msgstr ""
+
+#: src/SchemaText.php:969
+msgid "Post Title Font Size"
+msgstr ""
+
+#: src/SchemaText.php:971
+msgid "Post Title HTML Tag"
+msgstr ""
+
+#: src/SchemaText.php:973
+msgid "Posts Per Load"
+msgstr ""
+
+#: src/SchemaText.php:975
+msgid "Posts Query"
+msgstr ""
+
+#: src/SchemaText.php:977
+msgid "Predefined Styles"
+msgstr ""
+
+#: src/SchemaText.php:979
+msgid "Preloader"
+msgstr ""
+
+#: src/SchemaText.php:981
+msgid "Preloader height"
+msgstr ""
+
+#: src/SchemaText.php:983
+msgid "Preloader icon color"
+msgstr ""
+
+#: src/SchemaText.php:985
+msgid "Preserve viewport"
+msgstr ""
+
+#: src/SchemaText.php:987
+msgid "Price"
+msgstr ""
+
+#: src/SchemaText.php:989
+msgid "Price table theme"
+msgstr ""
+
+#: src/SchemaText.php:991
+msgid "RSS"
+msgstr ""
+
+#: src/SchemaText.php:993
+msgid "Radio"
+msgstr ""
+
+#: src/SchemaText.php:995
+msgid "Raw JSON styles"
+msgstr ""
+
+#: src/SchemaText.php:997
+msgid "Read More Link"
+msgstr ""
+
+#: src/SchemaText.php:999
+msgid "Read More Text"
+msgstr ""
+
+#: src/SchemaText.php:1001
+msgid "Really Simple CAPTCHA"
+msgstr ""
+
+#: src/SchemaText.php:1003
+msgid "Reddit"
+msgstr ""
+
+#: src/SchemaText.php:1005
+msgid "Rel"
+msgstr ""
+
+#: src/SchemaText.php:1007
+msgid "Rel Attribute"
+msgstr ""
+
+#: src/SchemaText.php:1009
+msgid "Repeat"
+msgstr ""
+
+#: src/SchemaText.php:1011
+msgid "Repeat (No Clipping)"
+msgstr ""
+
+#: src/SchemaText.php:1013
+msgid "Repeat Horizontally"
+msgstr ""
+
+#: src/SchemaText.php:1015
+msgid "Repeat Vertically"
+msgstr ""
+
+#: src/SchemaText.php:1017
+msgid "Require consent before loading Maps API"
+msgstr ""
+
+#: src/SchemaText.php:1019
+msgid "Required Field"
+msgstr ""
+
+#: src/SchemaText.php:1021
+msgid "Required Field Indicator Message"
+msgstr ""
+
+#: src/SchemaText.php:1023
+msgid "Required field"
+msgstr ""
+
+#: src/SchemaText.php:1025
+msgid "Resolution"
+msgstr ""
+
+#: src/SchemaText.php:1027
+msgid "Responsive"
+msgstr ""
+
+#: src/SchemaText.php:1029
+msgid "Responsive Breakpoint"
+msgstr ""
+
+#: src/SchemaText.php:1031
+msgid "Responsive Height"
+msgstr ""
+
+#: src/SchemaText.php:1033
+msgid "Responsive breakpoint"
+msgstr ""
+
+#: src/SchemaText.php:1035
+msgid "Responsive layout"
+msgstr ""
+
+#: src/SchemaText.php:1037
+msgid "Ridge"
+msgstr ""
+
+#: src/SchemaText.php:1039
+msgid "Right"
+msgstr ""
+
+#: src/SchemaText.php:1041
+msgid "Round"
+msgstr ""
+
+#: src/SchemaText.php:1043
+msgid "Rounded medium"
+msgstr ""
+
+#: src/SchemaText.php:1045
+msgid "Rounded thick"
+msgstr ""
+
+#: src/SchemaText.php:1047
+msgid "Rounded thin"
+msgstr ""
+
+#: src/SchemaText.php:1049
+msgid "Rounded ultra thin"
+msgstr ""
+
+#: src/SchemaText.php:1051
+msgid "Rounding"
+msgstr ""
+
+#: src/SchemaText.php:1053
+msgid "Row height"
+msgstr ""
+
+#: src/SchemaText.php:1055
+msgid "Row span"
+msgstr ""
+
+#: src/SchemaText.php:1057
+msgid "Sale price"
+msgstr ""
+
+#: src/SchemaText.php:1059
+msgid "Same window "
+msgstr ""
+
+#: src/SchemaText.php:1061
+msgid "Scroll Top"
+msgstr ""
+
+#: src/SchemaText.php:1063
+msgid "Scroll top"
+msgstr ""
+
+#: src/SchemaText.php:1065
+msgid "Select cover image"
+msgstr ""
+
+#: src/SchemaText.php:1067
+msgid "Select element type to style"
+msgstr ""
+
+#: src/SchemaText.php:1069
+msgid "Select video"
+msgstr ""
+
+#: src/SchemaText.php:1071
+msgid "Selected Border Color"
+msgstr ""
+
+#: src/SchemaText.php:1073
+msgid "Selected Border Thickness"
+msgstr ""
+
+#: src/SchemaText.php:1075
+msgid "Self hosted"
+msgstr ""
+
+#: src/SchemaText.php:1077
+msgid "Semi-bold"
+msgstr ""
+
+#: src/SchemaText.php:1081
+msgid "Show error message"
+msgstr ""
+
+#: src/SchemaText.php:1083
+msgid "Show marker at map center"
+msgstr ""
+
+#: src/SchemaText.php:1085
+msgid "Show slide background videos on mobile"
+msgstr ""
+
+#: src/SchemaText.php:1087
+msgid "Side by side"
+msgstr ""
+
+#: src/SchemaText.php:1089
+msgid "Side padding"
+msgstr ""
+
+#: src/SchemaText.php:1091
+msgid "Size"
+msgstr ""
+
+#: src/SchemaText.php:1093
+msgid "Skip Post if No Featured Image"
+msgstr ""
+
+#: src/SchemaText.php:1095
+msgid "Skype"
+msgstr ""
+
+#: src/SchemaText.php:1097
+msgid "Slack"
+msgstr ""
+
+#: src/SchemaText.php:1099
+msgid "Slider Controls"
+msgstr ""
+
+#: src/SchemaText.php:1101
+msgid "Slider frames"
+msgstr ""
+
+#: src/SchemaText.php:1103
+msgid "Slides to Scroll"
+msgstr ""
+
+#: src/SchemaText.php:1105
+msgid "Slides to Show "
+msgstr ""
+
+#: src/SchemaText.php:1107
+msgid "Slideshare"
+msgstr ""
+
+#: src/SchemaText.php:1109
+msgid "Slightly rounded"
+msgstr ""
+
+#: src/SchemaText.php:1111
+msgid "Snapchat"
+msgstr ""
+
+#: src/SchemaText.php:1113
+msgid "Snapchat (Square Version)"
+msgstr ""
+
+#: src/SchemaText.php:1115
+msgid "Solid"
+msgstr ""
+
+#: src/SchemaText.php:1117
+msgid "Soundcloud"
+msgstr ""
+
+#: src/SchemaText.php:1119
+msgid "Sources"
+msgstr ""
+
+#: src/SchemaText.php:1121
+msgid "Space between each feature"
+msgstr ""
+
+#: src/SchemaText.php:1123
+msgid "Space between each feature on mobile"
+msgstr ""
+
+#: src/SchemaText.php:1125
+msgid "Space between icon and text"
+msgstr ""
+
+#: src/SchemaText.php:1127
+msgid "Space between title and text"
+msgstr ""
+
+#: src/SchemaText.php:1129
+msgid "Spam Action"
+msgstr ""
+
+#: src/SchemaText.php:1131
+msgid "Spam Protection"
+msgstr ""
+
+#: src/SchemaText.php:1133
+msgid "Spotify"
+msgstr ""
+
+#: src/SchemaText.php:1137
+msgid "Stack Exchange"
+msgstr ""
+
+#: src/SchemaText.php:1139
+msgid "Stack Overflow"
+msgstr ""
+
+#: src/SchemaText.php:1141
+msgid "Standard"
+msgstr ""
+
+#: src/SchemaText.php:1143
+msgid "Starting point"
+msgstr ""
+
+#: src/SchemaText.php:1145
+msgid "Static image"
+msgstr ""
+
+#: src/SchemaText.php:1147
+msgid "Steam"
+msgstr ""
+
+#: src/SchemaText.php:1149
+msgid "Stopover"
+msgstr ""
+
+#: src/SchemaText.php:1151
+msgid "Strava"
+msgstr ""
+
+#: src/SchemaText.php:1153
+msgid "Style"
+msgstr ""
+
+#: src/SchemaText.php:1155
+msgid "Style Submit Button"
+msgstr ""
+
+#: src/SchemaText.php:1157
+msgid "Styled map name"
+msgstr ""
+
+#: src/SchemaText.php:1159
+msgid "Styles"
+msgstr ""
+
+#: src/SchemaText.php:1161
+msgid "Sub Headline"
+msgstr ""
+
+#: src/SchemaText.php:1163
+msgid "Sub headline"
+msgstr ""
+
+#: src/SchemaText.php:1165
+msgid "Subject"
+msgstr ""
+
+#: src/SchemaText.php:1167
+msgid "Subject Prefix"
+msgstr ""
+
+#: src/SchemaText.php:1169
+msgid "Submit Button"
+msgstr ""
+
+#: src/SchemaText.php:1171
+msgid "Submit Button Text"
+msgstr ""
+
+#: src/SchemaText.php:1173
+msgid "Subtitle"
+msgstr ""
+
+#: src/SchemaText.php:1175
+msgid "Subtitle Color"
+msgstr ""
+
+#: src/SchemaText.php:1177
+msgid "Subtitle Font Family"
+msgstr ""
+
+#: src/SchemaText.php:1179
+msgid "Subtitle Font Size"
+msgstr ""
+
+#: src/SchemaText.php:1181
+msgid "Subtitle HTML Tag"
+msgstr ""
+
+#: src/SchemaText.php:1183
+msgid "Success Message"
+msgstr ""
+
+#: src/SchemaText.php:1185
+msgid "Swipe control"
+msgstr ""
+
+#: src/SchemaText.php:1187
+#: assets/editor.js:3
+msgid "Tablet"
+msgstr ""
+
+#: src/SchemaText.php:1189
+msgid "Tabs"
+msgstr ""
+
+#: src/SchemaText.php:1191
+msgid "Tabs container"
+msgstr ""
+
+#: src/SchemaText.php:1193
+msgid "Tag as spam in subject"
+msgstr ""
+
+#: src/SchemaText.php:1195
+msgid "Taxonomies"
+msgstr ""
+
+#: src/SchemaText.php:1197
+msgid "Telegram"
+msgstr ""
+
+#: src/SchemaText.php:1199
+msgid "Template"
+msgstr ""
+
+#: src/SchemaText.php:1201
+msgid "Testimonial"
+msgstr ""
+
+#: src/SchemaText.php:1203
+msgid "Testimonial background"
+msgstr ""
+
+#: src/SchemaText.php:1205
+msgid "Testimonial layout"
+msgstr ""
+
+#: src/SchemaText.php:1207
+msgid "Testimonials"
+msgstr ""
+
+#: src/SchemaText.php:1209
+msgid "Testimonials per row"
+msgstr ""
+
+#: src/SchemaText.php:1211
+#: assets/editor.js:3
+msgid "Text"
+msgstr ""
+
+#: src/SchemaText.php:1213
+msgid "Text Area"
+msgstr ""
+
+#: src/SchemaText.php:1215
+msgid "Text Area Height"
+msgstr ""
+
+#: src/SchemaText.php:1217
+msgid "Text Color"
+msgstr ""
+
+#: src/SchemaText.php:1219
+msgid "Text Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:1221
+msgid "Text above user"
+msgstr ""
+
+#: src/SchemaText.php:1223
+msgid "Text background"
+msgstr ""
+
+#: src/SchemaText.php:1225
+msgid "Text background radius"
+msgstr ""
+
+#: src/SchemaText.php:1227
+msgid "Text below user"
+msgstr ""
+
+#: src/SchemaText.php:1229
+msgid "Text color"
+msgstr ""
+
+#: src/SchemaText.php:1231
+msgid "Text font"
+msgstr ""
+
+#: src/SchemaText.php:1233
+msgid "Text shadow intensity"
+msgstr ""
+
+#: src/SchemaText.php:1235
+msgid "Text size"
+msgstr ""
+
+#: src/SchemaText.php:1237
+msgid "Thanks for contacting us. We'll get back to you shortly."
+msgstr ""
+
+#: src/SchemaText.php:1239
+msgid "Theme"
+msgstr ""
+
+#: src/SchemaText.php:1241
+msgid "Thick"
+msgstr ""
+
+#: src/SchemaText.php:1243
+msgid "Thickness"
+msgstr ""
+
+#: src/SchemaText.php:1245
+msgid "Thin"
+msgstr ""
+
+#: src/SchemaText.php:1247
+msgid "Threads"
+msgstr ""
+
+#: src/SchemaText.php:1249
+msgid "Thumbnail Overlay Hover Color"
+msgstr ""
+
+#: src/SchemaText.php:1251
+msgid "Thumbnail Overlay Hover Opacity"
+msgstr ""
+
+#: src/SchemaText.php:1253
+msgid "TikTok"
+msgstr ""
+
+#: src/SchemaText.php:1255
+msgid "Tile"
+msgstr ""
+
+#: src/SchemaText.php:1257
+msgid "Timeout"
+msgstr ""
+
+#: src/SchemaText.php:1259
+#: assets/editor.js:3
+msgid "Title"
+msgstr ""
+
+#: src/SchemaText.php:1261
+msgid "Title Alignment"
+msgstr ""
+
+#: src/SchemaText.php:1263
+msgid "Title Attribute"
+msgstr ""
+
+#: src/SchemaText.php:1265
+msgid "Title Color"
+msgstr ""
+
+#: src/SchemaText.php:1267
+msgid "Title Font"
+msgstr ""
+
+#: src/SchemaText.php:1269
+msgid "Title Font Family"
+msgstr ""
+
+#: src/SchemaText.php:1271
+msgid "Title Font Size"
+msgstr ""
+
+#: src/SchemaText.php:1273
+msgid "Title HTML Tag"
+msgstr ""
+
+#: src/SchemaText.php:1275
+msgid "Title Padding"
+msgstr ""
+
+#: src/SchemaText.php:1277
+msgid "Title Position"
+msgstr ""
+
+#: src/SchemaText.php:1279
+msgid "Title alignment"
+msgstr ""
+
+#: src/SchemaText.php:1281
+msgid "Title color"
+msgstr ""
+
+#: src/SchemaText.php:1283
+msgid "Title hover color"
+msgstr ""
+
+#: src/SchemaText.php:1285
+msgid "Title position"
+msgstr ""
+
+#: src/SchemaText.php:1287
+msgid "Title text"
+msgstr ""
+
+#: src/SchemaText.php:1289
+msgid "To Email Address"
+msgstr ""
+
+#: src/SchemaText.php:1291
+msgid "Top"
+msgstr ""
+
+#: src/SchemaText.php:1293
+msgid "Top Margin"
+msgstr ""
+
+#: src/SchemaText.php:1295
+msgid "Top and Bottom Margin"
+msgstr ""
+
+#: src/SchemaText.php:1297
+msgid "Top and bottom padding"
+msgstr ""
+
+#: src/SchemaText.php:1299
+msgid "Top left"
+msgstr ""
+
+#: src/SchemaText.php:1301
+msgid "Top right"
+msgstr ""
+
+#: src/SchemaText.php:1303
+msgid "Transit"
+msgstr ""
+
+#: src/SchemaText.php:1305
+msgid "Transit lines"
+msgstr ""
+
+#: src/SchemaText.php:1307
+msgid "Transit stations"
+msgstr ""
+
+#: src/SchemaText.php:1309
+msgid "Travel mode"
+msgstr ""
+
+#: src/SchemaText.php:1311
+msgid "Trello"
+msgstr ""
+
+#: src/SchemaText.php:1313
+msgid "Trim Manual Excerpt"
+msgstr ""
+
+#: src/SchemaText.php:1315
+msgid "TripAdvisor"
+msgstr ""
+
+#: src/SchemaText.php:1317
+msgid "Tumblr"
+msgstr ""
+
+#: src/SchemaText.php:1319
+msgid "Twitch"
+msgstr ""
+
+#: src/SchemaText.php:1321
+msgid "Twitter (Classic Logo)"
+msgstr ""
+
+#: src/SchemaText.php:1323
+msgid "URL"
+msgstr ""
+
+#: src/SchemaText.php:1325
+msgid "Ultra thin"
+msgstr ""
+
+#: src/SchemaText.php:1327
+msgid "Unmute icon"
+msgstr ""
+
+#: src/SchemaText.php:1329
+msgid "Unmute icon position"
+msgstr ""
+
+#: src/SchemaText.php:1331
+msgid "Use FitText"
+msgstr ""
+
+#: src/SchemaText.php:1333
+msgid "Use FitVids"
+msgstr ""
+
+#: src/SchemaText.php:1335
+msgid "Use hover effects"
+msgstr ""
+
+#: src/SchemaText.php:1337
+msgid "Use icon size for custom icon"
+msgstr ""
+
+#: src/SchemaText.php:1339
+msgid "Use oEmbed"
+msgstr ""
+
+#: src/SchemaText.php:1341
+msgid "User position"
+msgstr ""
+
+#: src/SchemaText.php:1343
+msgid "VK"
+msgstr ""
+
+#: src/SchemaText.php:1345
+msgid "Value"
+msgstr ""
+
+#: src/SchemaText.php:1347
+msgid "Vertically center align slide contents"
+msgstr ""
+
+#: src/SchemaText.php:1349
+msgid "Very high"
+msgstr ""
+
+#: src/SchemaText.php:1351
+msgid "Very rounded"
+msgstr ""
+
+#: src/SchemaText.php:1353
+msgid "Viber"
+msgstr ""
+
+#: src/SchemaText.php:1355
+msgid "Video"
+msgstr ""
+
+#: src/SchemaText.php:1357
+msgid "Video File"
+msgstr ""
+
+#: src/SchemaText.php:1359
+msgid "Video Playback"
+msgstr ""
+
+#: src/SchemaText.php:1361
+msgid "Video URL"
+msgstr ""
+
+#: src/SchemaText.php:1363
+msgid "Video file"
+msgstr ""
+
+#: src/SchemaText.php:1365
+msgid "Video format"
+msgstr ""
+
+#: src/SchemaText.php:1367
+msgid "Video location"
+msgstr ""
+
+#: src/SchemaText.php:1369
+msgid "Vimeo"
+msgstr ""
+
+#: src/SchemaText.php:1371
+msgid "Visible"
+msgstr ""
+
+#: src/SchemaText.php:1373
+msgid "Walking"
+msgstr ""
+
+#: src/SchemaText.php:1375
+msgid "Water"
+msgstr ""
+
+#: src/SchemaText.php:1377
+msgid "Waypoint"
+msgstr ""
+
+#: src/SchemaText.php:1379
+msgid "Waypoints"
+msgstr ""
+
+#: src/SchemaText.php:1381
+msgid "WebM"
+msgstr ""
+
+#: src/SchemaText.php:1383
+msgid "WhatsApp"
+msgstr ""
+
+#: src/SchemaText.php:1385
+msgid "When should Info Windows be displayed?"
+msgstr ""
+
+#: src/SchemaText.php:1387
+#: src/WPBakery.php:60
+msgid "Widget"
+msgstr ""
+
+#: src/SchemaText.php:1389
+#: assets/editor.js:3
+msgid "Width"
+msgstr ""
+
+#: src/SchemaText.php:1391
+msgid "Wire"
+msgstr ""
+
+#: src/SchemaText.php:1393
+msgid "WordPress"
+msgstr ""
+
+#: src/SchemaText.php:1395
+msgid "X (Twitter)"
+msgstr ""
+
+#: src/SchemaText.php:1397
+msgid "Xing"
+msgstr ""
+
+#: src/SchemaText.php:1399
+msgid "Yahoo"
+msgstr ""
+
+#: src/SchemaText.php:1401
+msgid "Yelp"
+msgstr ""
+
+#: src/SchemaText.php:1403
+msgid "YouTube"
+msgstr ""
+
+#: src/SchemaText.php:1405
+msgid "Zoom level"
+msgstr ""
+
+#: src/SchemaText.php:1407
+msgid "dd/mm/yyyy"
+msgstr ""
+
+#: src/SchemaText.php:1409
+msgid "deviantArt"
+msgstr ""
+
+#: src/SchemaText.php:1411
+msgid "explode"
+msgstr ""
+
+#: src/SchemaText.php:1413
+msgid "frame"
+msgstr ""
+
+#: src/SchemaText.php:1415
+msgid "hex"
+msgstr ""
+
+#: src/SchemaText.php:1417
+msgid "mm/dd/yyyy"
+msgstr ""
+
+#: src/SchemaText.php:1419
+msgid "none"
+msgstr ""
+
+#: src/SchemaText.php:1421
+msgid "octagon"
+msgstr ""
+
+#: src/SchemaText.php:1423
+msgid "reCAPTCHA"
+msgstr ""
+
+#: src/SchemaText.php:1425
+msgid "reCAPTCHA v2 Secret Key"
+msgstr ""
+
+#: src/SchemaText.php:1427
+msgid "reCAPTCHA v2 Site Key"
+msgstr ""
+
+#: src/SchemaText.php:1429
+msgid "reCAPTCHA v3 Secret Key"
+msgstr ""
+
+#: src/SchemaText.php:1431
+msgid "reCAPTCHA v3 Site Key"
+msgstr ""
+
+#: src/SchemaText.php:1433
+msgid "round"
+msgstr ""
+
+#: src/SchemaText.php:1435
+msgid "rounded-hex"
+msgstr ""
+
+#: src/SchemaText.php:1437
+msgid "rounded-square"
+msgstr ""
+
+#: src/SchemaText.php:1439
+msgid "rounded-sticker"
+msgstr ""
+
+#: src/SchemaText.php:1441
+msgid "square"
+msgstr ""
+
+#: src/SchemaText.php:1443
+msgid "sticker"
+msgstr ""
+
+#: src/SchemaText.php:1445
+msgid "v2"
+msgstr ""
+
+#: src/SchemaText.php:1447
+msgid "v3"
+msgstr ""
+
+#: src/SchemaText.php:1449
+msgid "yyyy-mm-dd"
+msgstr ""
+
 #. translators: %d is a slide number.
 #. translators: %d is the one-based slide number.
 #: src/SliderWidget.php:204
@@ -944,10 +3833,6 @@ msgstr ""
 
 #: src/WPBakery.php:55
 msgid "Choose a widget and edit its settings."
-msgstr ""
-
-#: src/WPBakery.php:60
-msgid "Widget"
 msgstr ""
 
 #: assets/editor.js:1
@@ -1049,14 +3934,6 @@ msgstr ""
 
 #: assets/editor.js:1
 msgid "Download file"
-msgstr ""
-
-#: assets/editor.js:1
-msgid "Bold"
-msgstr ""
-
-#: assets/editor.js:1
-msgid "Italic"
 msgstr ""
 
 #: assets/editor.js:1
@@ -1285,10 +4162,6 @@ msgid "Author"
 msgstr ""
 
 #: assets/editor.js:3
-msgid "Title"
-msgstr ""
-
-#: assets/editor.js:3
 msgid "Comment count"
 msgstr ""
 
@@ -1314,10 +4187,6 @@ msgstr ""
 
 #: assets/editor.js:3
 msgid "Parent"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "None"
 msgstr ""
 
 #: assets/editor.js:3
@@ -1365,19 +4234,11 @@ msgid "Any"
 msgstr ""
 
 #: assets/editor.js:3
-msgid "All"
-msgstr ""
-
-#: assets/editor.js:3
 msgid "Authors"
 msgstr ""
 
 #: assets/editor.js:3
 msgid "Sticky posts"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Default"
 msgstr ""
 
 #: assets/editor.js:3
@@ -1394,10 +4255,6 @@ msgstr ""
 
 #: assets/editor.js:3
 msgid "Search text"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Offset"
 msgstr ""
 
 #: assets/editor.js:3
@@ -1418,10 +4275,6 @@ msgstr ""
 
 #: assets/editor.js:3
 msgid "Query string"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Item"
 msgstr ""
 
 #: assets/editor.js:3
@@ -1458,14 +4311,6 @@ msgstr ""
 
 #: assets/editor.js:3
 msgid "Undo preset"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Width"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Height"
 msgstr ""
 
 #: assets/editor.js:3
@@ -1570,18 +4415,6 @@ msgid "Convert to WordPress blocks"
 msgstr ""
 
 #: assets/editor.js:3
-msgid "Desktop"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Tablet"
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Phone"
-msgstr ""
-
-#: assets/editor.js:3
 msgid "Preview"
 msgstr ""
 
@@ -1595,8 +4428,4 @@ msgstr ""
 
 #: assets/editor.js:3
 msgid "This widget is unavailable. Its saved content will be preserved."
-msgstr ""
-
-#: assets/editor.js:3
-msgid "Text"
 msgstr ""
