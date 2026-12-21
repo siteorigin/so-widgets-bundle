@@ -35,10 +35,10 @@ final class Media {
 		return array_merge( $attrs, wp_get_loading_optimization_attributes( 'img', $attrs, 'wp_get_attachment_image' ) ) + $defaults;
 	}
 
-	public static function imageArgs( array $data, \SiteOrigin_Widget $widget ): array {
-		$id    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
-		$title = $data['title'];
-		if ( $title === '' && $id && apply_filters( 'siteorigin_widgets_auto_title', true, 'sow-image' ) ) {
+	public static function title( array $data, string $base ): string {
+		$id    = is_numeric( $data['image'] ?? '' ) ? absint( $data['image'] ) : 0;
+		$title = Values::text( $data['title'] ?? '' );
+		if ( $title === '' && $id && apply_filters( 'siteorigin_widgets_auto_title', true, $base ) ) {
 			$title = wp_get_attachment_caption( $id ) ?: '';
 			if ( ! $title && get_post_type( $id ) === 'attachment' ) {
 				$label = get_the_title( $id );
@@ -48,6 +48,12 @@ final class Media {
 				}
 			}
 		}
+		return $title;
+	}
+
+	public static function imageArgs( array $data, \SiteOrigin_Widget $widget ): array {
+		$id    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		$title = self::title( $data, 'sow-image' );
 		$attrs = array(
 			'title' => $title,
 			'alt'   => $data['alt'] === '' && $id ? get_post_meta( $id, '_wp_attachment_image_alt', true ) : $data['alt'],
@@ -228,72 +234,6 @@ final class Media {
 			}
 		}
 		return Html::wrap( $classes, $contents, $styles );
-	}
-
-	public static function masonry( array $data, array $args ): string {
-		$layout  = $data['layout'];
-		$title   = $data['title'];
-		$caption = Css::type( $title ) + array(
-			'padding'    => Css::length( $title['padding'], 4 ),
-			'text-align' => Css::align( $title['alignment'] ),
-		);
-		$gutter  = '';
-		$style   = array( 'direction' => $layout['origin_left'] === 'false' ? 'rtl' : '' );
-		foreach ( array(
-			'desktop' => '',
-			'tablet'  => 'tablet-',
-			'mobile'  => 'mobile-',
-		) as $key => $prefix ) {
-			$size                                 = $layout[ $key ];
-			$style[ '--sow-' . $prefix . 'cols' ] = (int) Values::number( $size['columns'], 1, 24, 1 );
-			if ( $size['gutter'] !== '' ) {
-				$gutter = Css::length( $size['gutter'] );
-			}
-			$style[ '--sow-' . $prefix . 'gap' ] = $gutter;
-			$style[ '--sow-' . $prefix . 'row' ] = Css::length( $size['row_height'] );
-		}
-		$contents = '';
-		foreach ( $data['items'] as $item ) {
-			$src       = Html::image(
-				$item['image'],
-				$item['image_fallback'] ?? '',
-				'full',
-				self::loading(
-					array(
-						'class' => 'sow-masonry-grid-image',
-						'title' => $item['title'],
-						'alt'   => $item['title'],
-					),
-					'masonry_grid',
-					$data,
-					Context::active() ?: Catalog::widget( 'simple-masonry' ),
-					$item['image']
-				)
-			);
-			$image     = Html::link( $item['url'], $src, $item['new_window'] );
-			$contents .= Html::wrap(
-				'sow-masonry-grid-item',
-				self::caption(
-					$title['display'] ? $item['title'] : '',
-					$caption,
-					$title['position'],
-					$image
-				),
-				array(
-					'--span-x' => (int) Values::number( $item['column_span'], 1, 24, 1 ),
-					'--span-y' => (int) Values::number( $item['row_span'], 1, 24, 1 ),
-				)
-			);
-		}
-		return Html::title( $data['widget_title'], $args ) . Html::wrap(
-			'sow-masonry-grid',
-			$contents,
-			$style,
-			array(
-				'data-tablet' => (int) Values::number( $layout['tablet']['break_point'], 1, 4096, 768 ),
-				'data-mobile' => (int) Values::number( $layout['mobile']['break_point'], 1, 4096, 480 ),
-			)
-		);
 	}
 
 	public static function videoArgs( array $data, bool $portable = false ): array {

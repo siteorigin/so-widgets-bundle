@@ -231,6 +231,51 @@ try {
 	$masonry['layout']['mobile']['gutter'] = '0';
 	$contains( $widget( 'simple-masonry' )->html( $masonry ), '--sow-mobile-gap:0', 'Zero disables an inherited gap.' );
 
+	$masonry['layout']['desktop']['columns']    = 4;
+	$masonry['layout']['desktop']['row_height'] = '112px';
+	$masonry['items'][0]['new_window']          = true;
+	$gallery                                    = $widget( 'simple-masonry' );
+	$view                                       = $gallery->get_template_variables( $masonry, array( 'before_title' => '<h2>' ) );
+	$expect( $view['args']['before_title'] === '<h2>' && ! $view['preloader_enabled'] && $view['layout_origin_left'] === 'true', 'A gallery exposes title, loader and origin values to its template.' );
+	$expect(
+		$view['layouts']['desktop'] === array(
+			'numColumns' => 4,
+			'rowHeight'  => 112,
+			'gutter'     => 18,
+		),
+		'Historical desktop sizes can include pixel units.'
+	);
+	$expect( $view['layouts']['tablet']['gutter'] === 8 && $view['layouts']['mobile']['gutter'] === 0, 'The public layout object preserves inherited and explicitly cleared gaps.' );
+	$expect(
+		$view['items'][0]['link_attributes'] === array(
+			'target' => '_blank',
+			'rel'    => 'noopener noreferrer',
+		),
+		'Gallery items offer link attributes to extensions.'
+	);
+	$swap = static function ( $vars ) {
+		$vars['layout_origin_left']                        = 'false';
+		$vars['layouts']['tablet']                         = array(
+			'breakPoint' => 834,
+			'rowHeight'  => 96,
+			'gutter'     => 6,
+			'numColumns' => 3,
+		);
+		$vars['preloader_enabled']                         = true;
+		$vars['items'][0]['link_attributes']['aria-label'] = 'Coast and sea';
+		return $vars;
+	};
+	add_filter( 'siteorigin_widgets_template_variables_sow-simple-masonry', $swap );
+	try {
+		$output = $gallery->html( $masonry );
+		foreach ( array( 'data-tablet="834"', 'direction:rtl', '--sow-tablet-cols:3', '--sow-tablet-row:96px', '--sow-tablet-gap:6px', 'aria-label="Coast and sea"', 'sow-masonry-grid-preloader' )as$detail ) {
+			$contains( $output, $detail, 'Filtered masonry template output preserves ' . $detail );
+		}
+	} finally {
+		remove_filter( 'siteorigin_widgets_template_variables_sow-simple-masonry', $swap );
+	}
+	$expect( strpos( $gallery->html( $masonry ), 'sow-masonry-grid-preloader' ) === false, 'A disabled preloader adds no markup.' );
+
 	// 4e42d5a1 and 73481c50. Map text is decoded separately from map JSON.
 	$expect( Map::plain( 'Sea &amp; Shore' ) === 'Sea & Shore', 'An address can contain an ampersand.' );
 	$expect( Map::plain( 'Bay &#092;n Dock' ) === "Bay \n Dock", 'An encoded line break remains a line break.' );

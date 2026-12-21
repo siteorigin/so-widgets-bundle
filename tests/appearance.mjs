@@ -624,6 +624,82 @@ async function compareCarousel(preview) {
 	assert.equal(await dots.nth(1).getAttribute('aria-label'), 'Show slide 3');
 }
 
+async function compareMasonry(preview, classic) {
+	const base = preview.locator('#appearance-masonry');
+	const grid = base.locator('.sow-masonry-grid');
+	const first = grid.locator('.sow-masonry-grid-item').first();
+	const height = async (el) => (await el.boundingBox()).height;
+	await preview.setViewportSize({ width: 1200, height: 860 });
+	await base.scrollIntoViewIfNeeded();
+	await grid
+		.locator('img')
+		.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+	await base.locator('.sow-masonry-grid[aria-busy]').waitFor({ state: 'hidden' });
+	assert.equal(await grid.evaluate((el) => getComputedStyle(el).direction), 'rtl');
+	assert.equal(await first.locator('a .image-title').count(), classic ? 1 : 0);
+	if (classic) {
+		const tile = await first.boundingBox();
+		assert(Math.abs(tile.width - tile.height) < 1);
+		assert.equal(await height(first.locator('.image-title')), 28);
+		assert(Math.abs((await height(first.locator('img'))) - tile.height + 28) < 1);
+	}
+	for (const [width, mode, expected] of [
+		[780, 'tablet', 191],
+		[390, 'mobile', classic ? 80 : 165],
+	]) {
+		await preview.setViewportSize({ width, height: 860 });
+		await base.locator('.sow-masonry-grid[data-size="' + mode + '"]').waitFor();
+		assert.equal(await height(first), expected);
+	}
+	const sparse = preview.locator('#appearance-masonry-sparse .sow-masonry-grid');
+	assert.equal(await sparse.getAttribute('data-size'), classic ? 'desktop' : 'mobile');
+	const columns = await sparse.evaluate(
+		(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+	);
+	assert.equal(columns, classic ? 3 : 1);
+	// Hold a real image request while a new grid is mounted, then fail its
+	// decode. Grid content must remain visible and the spinner must leave.
+	const pattern = '**/sowb-delayed-masonry.png';
+	let release;
+	const held = new Promise((resolve) => {
+		release = resolve;
+	});
+	await preview.route(pattern, async (route) => {
+		await held;
+		await route.fulfill({ contentType: 'image/png', body: 'Incomplete image' });
+	});
+	try {
+		await base.evaluate((original) => {
+			const copy = original.cloneNode(true);
+			copy.id = 'appearance-masonry-pending';
+			const grid = copy.querySelector('.sow-masonry-grid');
+			grid.replaceChildren(grid.firstElementChild);
+			const img = grid.querySelector('img');
+			img.removeAttribute('srcset');
+			img.loading = 'eager';
+			img.src = '/sowb-delayed-masonry.png';
+			original.after(copy);
+		});
+		const copy = preview.locator('#appearance-masonry-pending');
+		const loader = copy.locator('.sow-masonry-grid-preloader');
+		await loader.waitFor();
+		assert.equal(await loader.evaluate((el) => getComputedStyle(el).color), 'rgb(137, 67, 41)');
+		assert.equal(
+			await height(loader),
+			Math.min(105, await height(copy.locator('.sow-masonry-grid'))),
+		);
+		assert.equal(await copy.locator('[aria-busy=true]').count(), 1);
+		assert(await copy.getByText('Estuary', { exact: true }).isVisible());
+		release();
+		await loader.waitFor({ state: 'hidden', timeout: 4000 });
+		assert.equal(await copy.locator('[aria-busy=true]').count(), 0);
+		await copy.evaluate((el) => el.remove());
+	} finally {
+		release();
+		await preview.unroute(pattern);
+	}
+}
+
 export async function compareAppearance(preview, url, mode) {
 	const initial = preview.viewportSize();
 	try {
@@ -634,6 +710,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareText(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareImages(preview, mode === 'legacy');
+		await compareMasonry(preview, mode === 'legacy');
 		await compareCall(preview, mode === 'legacy');
 		await compareCarousel(preview);
 		await comparePageLinks(preview, mode === 'legacy');

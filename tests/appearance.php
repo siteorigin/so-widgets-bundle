@@ -160,6 +160,57 @@ return ( static function ( int $media, array $articles ) {
 		'padding'         => '6px',
 	);
 	$add( 'image-grid', 'capped', $grid );
+	$masonry = array(
+		'items'     => array(
+			array(
+				'image'       => $media,
+				'title'       => 'Estuary',
+				'url'         => '/estuary/',
+				'column_span' => 2,
+				'row_span'    => 2,
+			),
+			array(
+				'image' => $media,
+				'title' => 'Trees',
+			),
+			array(
+				'image' => $media,
+				'title' => 'Dunes',
+			),
+		),
+		'title'     => array(
+			'display'   => true,
+			'position'  => 'above',
+			'font_size' => '16px',
+			'padding'   => '4px 2px',
+		),
+		'preloader' => array(
+			'enabled' => true,
+			'height'  => '105px',
+			'color'   => '#894329',
+		),
+		'layout'    => array(
+			'origin_left' => 'false',
+			'desktop'     => array(
+				'columns' => 3,
+				'gutter'  => 11,
+			),
+			'tablet'      => array(
+				'break_point' => 824,
+				'columns'     => 2,
+				'row_height'  => 92,
+				'gutter'      => 7,
+			),
+			'mobile'      => array(
+				'break_point' => 540,
+				'columns'     => 1,
+				'row_height'  => 80,
+				'gutter'      => 5,
+			),
+		),
+	);
+	$add( 'simple-masonry', 'masonry', $masonry );
+	$add( 'simple-masonry', 'masonry-sparse', array( 'items' => array_fill( 0, 6, array( 'image' => $media ) ) ) );
 	$cta = array(
 		'title'     => 'Harbour',
 		'sub_title' => 'Choose a route.',

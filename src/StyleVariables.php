@@ -79,6 +79,9 @@ final class StyleVariables {
 			}
 		}
 		switch ( $slug ) {
+			case 'image-grid':
+				$values += TypeStyle::caption( (array) ( $data['display'] ?? array() ), 'title_' );
+				break;
 			case 'video':
 				$values['hide_controls'] = Values::yes( $values['hide_controls'] );
 				break;
@@ -125,7 +128,12 @@ final class StyleVariables {
 		if ( ! $changed ) {
 			return $view;
 		}
-		if ( ! isset( self::MAP[ $slug ] ) ) {
+		if ( $slug === 'image-grid' ) {
+			foreach ( array( 'alignment', 'font', 'font_size', 'color', 'padding' ) as $field ) {
+				$paths[ 'title_' . $field ] = 'display.title_' . $field;
+			}
+		}
+		if ( $slug === 'image-grid' || ! isset( self::MAP[ $slug ] ) ) {
 			$changed = TypeStyle::changes( $slug, $paths, $original, $changed );
 			if ( $slug === 'contact' ) {
 				$changed = ContactStyle::changes( $changed );

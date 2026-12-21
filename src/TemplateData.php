@@ -27,6 +27,8 @@ final class TemplateData {
 				return Blog::template( $data );
 			case 'recent-posts':
 				return RecentPosts::template( $data );
+			case 'simple-masonry':
+				return Masonry::template( $data, $args );
 			case 'video':
 				return Media::videoArgs( $data, ! empty( $args['sow_portable'] ) );
 			case 'accordion':
@@ -73,15 +75,14 @@ final class TemplateData {
 				);
 		}
 		$keys = array(
-			'editor'         => array( 'text' ),
-			'icon'           => array( 'icon', 'url', 'new_window', 'title' ),
-			'image'          => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
-			'image-grid'     => array( 'images' ),
-			'lottie-player'  => array( 'file', 'url', 'new_window' ),
-			'slider'         => array( 'controls', 'frames' ),
-			'testimonial'    => array( 'testimonials', 'settings', 'design' ),
-			'taxonomy'       => array( 'title', 'label', 'display_format', 'new_window' ),
-			'simple-masonry' => array( 'items' ),
+			'editor'        => array( 'text' ),
+			'icon'          => array( 'icon', 'url', 'new_window', 'title' ),
+			'image'         => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
+			'image-grid'    => array( 'images' ),
+			'lottie-player' => array( 'file', 'url', 'new_window' ),
+			'slider'        => array( 'controls', 'frames' ),
+			'testimonial'   => array( 'testimonials', 'settings', 'design' ),
+			'taxonomy'      => array( 'title', 'label', 'display_format', 'new_window' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
@@ -95,6 +96,9 @@ final class TemplateData {
 			$data['title']             = Values::text( $vars['title'] ?? $data['title'] );
 			$data['settings']          = (array) ( $vars['settings'] ?? array() ) + $data['settings'];
 			return $data;
+		}
+		if ( $slug === 'simple-masonry' ) {
+			return Masonry::apply( $data, $vars );
 		}
 		if ( $slug === 'recent-posts' ) {
 			if ( ( $vars['query'] ?? null ) instanceof \WP_Query ) {

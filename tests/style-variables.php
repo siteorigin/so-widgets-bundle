@@ -185,6 +185,76 @@ $override(
 	array( 'justify-content:start', '--sow-padding:13px' )
 );
 $assert_values(
+	'simple-masonry',
+	array(
+		'preloader' => array( 'enabled' => true ),
+		'title'     => array(
+			'display' => true,
+			'font'    => 'Roboto:700italic',
+		),
+	),
+	array(
+		'preloader_enabled' => 'true',
+		'preloader_color'   => '#232323',
+		'preloader_height'  => '250px',
+		'title_font'        => 'Roboto',
+		'title_font_weight' => '700',
+		'title_font_style'  => 'italic',
+		'title_font_size'   => '0.9rem',
+		'title_padding'     => '5px 0px 10px 0px',
+	)
+);
+$override(
+	'simple-masonry',
+	array(
+		'preloader_enabled' => 'true',
+		'preloader_height'  => '136px',
+		'preloader_color'   => '#583151',
+		'title_font'        => 'Georgia',
+		'title_color'       => '#052b32',
+		'title_alignment'   => 'right',
+	),
+	array( 'sow-masonry-grid-preloader', 'height:136px', 'color:#583151', 'font-family:Georgia', 'color:#052b32', 'text-align:right' ),
+	array(
+		'title' => array(
+			'display'  => true,
+			'position' => 'above',
+		),
+	)
+);
+$assert_values(
+	'image-grid',
+	array(
+		'display' => array(
+			'title_display' => true,
+			'title_font'    => 'Roboto:700italic',
+		),
+	),
+	array(
+		'title_alignment'   => 'center',
+		'title_font'        => 'Roboto',
+		'title_font_weight' => '700',
+		'title_font_style'  => 'italic',
+		'title_font_size'   => '0.9rem',
+	)
+);
+$override(
+	'image-grid',
+	array(
+		'title_font'    => 'Georgia',
+		'title_color'   => '#731265',
+		'title_padding' => '12px',
+	),
+	array( 'font-family:Georgia', 'color:#731265', 'padding:12px' ),
+	array(
+		'display' => array(
+			'title_display'  => true,
+			'title_position' => 'below',
+		),
+	)
+);
+
+$assert_values(
 	'icon',
 	array(),
 	array(

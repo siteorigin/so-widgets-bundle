@@ -162,12 +162,40 @@ export function masonry(host: HTMLElement, signal: AbortSignal) {
 	function layout() {
 		const width = innerWidth;
 		host.dataset.size =
-			width <= (Number(host.dataset.mobile) || 480)
+			width <= Number(host.dataset.mobile ?? 480)
 				? 'mobile'
-				: width <= (Number(host.dataset.tablet) || 768)
+				: width <= Number(host.dataset.tablet ?? 768)
 					? 'tablet'
 					: 'desktop';
 	}
 	layout();
 	window.addEventListener('resize', layout, { passive: true, signal });
+
+	// Keep content available even without JavaScript. A broken image, a
+	// deferred off-screen request or a replaced preview must not strand a loader.
+	const loader = host.previousElementSibling;
+	if (!(loader instanceof HTMLElement && loader.classList.contains('sow-masonry-grid-preloader')))
+		return;
+	const pending = Array.from(host.querySelectorAll('img')).filter((image) => !image.complete);
+	if (!pending.length) return;
+	const cleanup = new AbortController();
+	const finish = () => {
+		loader.hidden = true;
+		host.removeAttribute('aria-busy');
+		window.clearTimeout(limit);
+		cleanup.abort();
+		signal.removeEventListener('abort', finish);
+	};
+	const limit = window.setTimeout(finish, 6000);
+	signal.addEventListener('abort', finish, { once: true });
+	loader.hidden = false;
+	host.setAttribute('aria-busy', 'true');
+	const check = () => {
+		if (pending.every((image) => image.complete)) finish();
+	};
+	for (const image of pending) {
+		image.addEventListener('load', check, { once: true, signal: cleanup.signal });
+		image.addEventListener('error', check, { once: true, signal: cleanup.signal });
+	}
+	check();
 }

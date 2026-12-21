@@ -15,6 +15,9 @@ final class TypeStyle {
 
 	public static function paths( string $slug ): array {
 		switch ( $slug ) {
+			case 'simple-masonry':
+				return self::parts( 'preloader_', 'preloader', 'enabled height color' )
+					+ self::parts( 'title_', 'title', 'alignment font font_size color padding' );
 			case 'post-carousel':
 			case 'anything-carousel':
 				return CarouselStyle::paths( $slug );
@@ -130,8 +133,34 @@ final class TypeStyle {
 		}
 	}
 
+	/** Image Grid and Simple Masonry expose the same title choices. */
+	public static function caption( array $values, string $prefix = '' ): array {
+		if ( ! Values::yes( $values[ $prefix . 'display' ] ?? false ) ) {
+			return array();
+		}
+		$vars = array(
+			'title_alignment' => $values[ $prefix . 'alignment' ] ?? '',
+			'title_font'      => '',
+		);
+		self::font( $vars, 'title_font', $values[ $prefix . 'font' ] ?? '', true );
+		foreach ( array( 'font_size', 'color', 'padding' ) as $key ) {
+			$vars[ 'title_' . $key ] = $values[ $prefix . $key ] ?? '';
+		}
+		return $vars;
+	}
+
 	public static function values( $widget, string $slug, array $data ): array {
 		$variables = array();
+		if ( $slug === 'simple-masonry' ) {
+			if ( Values::yes( $data['preloader']['enabled'] ?? false ) ) {
+				$variables = array(
+					'preloader_enabled' => 'true',
+					'preloader_height'  => $data['preloader']['height'] ?? '',
+					'preloader_color'   => $data['preloader']['color'] ?? '',
+				);
+			}
+			return $variables + self::caption( (array) ( $data['title'] ?? array() ) );
+		}
 		if ( $slug === 'headline' || $slug === 'recent-posts' ) {
 			$variables['responsive_breakpoint'] = $widget->get_global_settings( 'responsive_breakpoint' ) ?: '780px';
 		}

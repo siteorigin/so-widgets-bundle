@@ -42,7 +42,7 @@ final class Render {
 			case 'image-grid':
 				return Media::grid( $data );
 			case 'simple-masonry':
-				return Media::masonry( $data, $args );
+				return Masonry::render( $data, $args );
 			case 'video':
 				return Media::video( $data, $args, $portable );
 			case 'lottie-player':

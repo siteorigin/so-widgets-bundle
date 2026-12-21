@@ -163,6 +163,26 @@ final class Classic {
 					}
 				}
 				break;
+			case 'simple-masonry':
+				if ( $block ) {
+					// Unedited native blocks used three columns. A missing
+					// breakpoint left the corresponding layout disabled.
+					$layout            = Values::data( $data['layout'] ?? array() );
+					$layout['desktop'] = Values::data( $layout['desktop'] ?? array() ) + array( 'columns' => 3 );
+					foreach ( array( 'tablet', 'mobile' ) as $device ) {
+						$layout[ $device ] = Values::data( $layout[ $device ] ?? array() ) + array( 'break_point' => 0 );
+					}
+					$data['layout'] = $layout;
+					$title          = Values::data( $data['title'] ?? array() );
+					if ( empty( $title['position'] ) ) {
+						$title['display'] = false;
+					}
+					$data['title'] = $title + array(
+						'font_size' => '',
+						'padding'   => '',
+					);
+				}
+				break;
 			case 'image-grid':
 				$display = Values::data( $data['display'] ?? array() );
 				if ( $block && empty( $display['title_position'] ) ) {
