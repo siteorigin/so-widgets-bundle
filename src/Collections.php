@@ -1,0 +1,260 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Collections {
+	public static function features( array $data, bool $portable, \SiteOrigin_Widget $widget ) : string {
+		$design = $data['fonts'];
+		$breakpoint = Css::length( $widget->get_global_settings( 'responsive_breakpoint' ) ) ?: '780px';
+		$classes = [ 'sow-features-list' ];
+		$classes[] = $data['responsive'] ? 'sow-features-responsive' : 'sow-features-fixed';
+		if ( $data['more_text_bottom_align'] ) {
+			$classes[] = 'sow-features-more-at-bottom';
+		}
+		if ( $breakpoint !== '780px' ) {
+			$class = 'sow-features-' . sanitize_html_class( $breakpoint );
+			$classes[] = $class;
+			Css::queue( '@media(max-width:' . $breakpoint . '){.' . $class . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x)}}' );
+		}
+		$size = Css::length( $data['container_size'] );
+		$cols = (int) Values::number( $data['per_row'], 1, 24, 3 );
+		$gap = Css::length( $data['feature_spacing'], 2 ) ?: '25px';
+		$mobile = Css::length( $data['feature_spacing_mobile'], 2 ) ?: $gap;
+		$desktopGap = explode( ' ', $gap );
+		$mobileGap = explode( ' ', $mobile );
+		$style = [
+			'--cols' => $cols,
+			'--gap-x' => $desktopGap[1] ?? $desktopGap[0],
+			'--gap-y' => $desktopGap[0],
+			'--mobile-gap-x' => $mobileGap[1] ?? $mobileGap[0],
+			'--mobile-gap-y' => $mobileGap[0],
+			'--sow-icon-box' => $size,
+			'--sow-icon-gap' => Css::length( $data['icon_spacing'] ),
+			'justify-content' => $data['center_items'] ? 'center' : '',
+		];
+		$html = '';
+		foreach ( $data['features'] as $feature ) {
+			$position = Values::choices( $feature['container_position'], [ 'top', 'bottom', 'left', 'right' ], 'top' );
+			$url = Html::url( $feature['more_url'] );
+			$blank = $data['new_window'];
+			$icon = Html::image( $feature['icon_image'], $feature['icon_image_fallback'] ?? '', $feature['icon_image_size'], [ 'alt' => $feature['icon_title'] ] );
+			if ( ! $icon && $feature['icon'] ) {
+				$icon = Icons::render( $feature['icon'], [ 'color' => Css::color( $feature['icon_color'] ), 'font-size' => Css::length( $data['icon_size'] ) ], $feature['icon_title'] );
+			}
+			$label = $feature['title'] ?: ( $feature['more_text'] ?: __( 'Learn more', 'so-widgets-bundle' ) );
+			if ( $icon ) {
+				$icon = Html::wrap( 'sow-icon-container sow-container-' . sanitize_html_class( $data['container_shape'] ?: 'none' ), $icon, [
+					'--sow-icon-bg' => Css::color( $feature['container_color'] ),
+				] );
+				if ( $data['icon_link'] && ! $data['link_feature'] ) {
+					$icon = Html::link( $url, $icon, $blank, [ 'aria-label' => $label ] );
+				}
+			}
+			$text = '';
+			if ( $feature['title'] !== '' ) {
+				$heading = wp_kses_post( $feature['title'] );
+				if ( $data['title_link'] && ! $data['link_feature'] ) {
+					$heading = Html::link( $url, $heading, $blank );
+				}
+				$text .= Html::tag( Html::heading( $design['title_options']['tag'] ), [
+					'class' => 'sow-features-feature-title', 'style' => Css::type( $design['title_options'] ),
+				], $heading );
+			}
+			if ( $feature['text'] !== '' ) {
+				$text .= Html::wrap( 'sow-features-feature-text', Html::rich( $feature['text'], false, ! $portable ), Css::type( $design['text_options'] ) );
+			}
+			$more = '';
+			if ( $feature['more_text'] !== '' ) {
+				$more = Html::tag( 'p', [ 'class' => 'sow-more-text', 'style' => Css::type( $design['more_text_options'] ) ],
+					Html::link( $url, esc_html( $feature['more_text'] ), $blank ) );
+			}
+			$overlay = '';
+			if ( ! $portable && $data['link_feature'] && $url ) {
+				$overlay = Html::link( $url, Html::tag( 'span', [ 'class' => 'so-sr-only' ], esc_html( $label ) ), $blank, [ 'class' => 'sow-features-feature-linked-column' ] );
+			} elseif ( $portable && $data['link_feature'] && ! $more ) {
+				$more = Html::link( $url, esc_html( $label ), $blank );
+			}
+			$column = Html::wrap( 'textwidget', $text . ( $data['more_text_bottom_align'] ? '' : $more ) );
+			$body = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column );
+			$html .= Html::tag( 'li', [ 'class' => 'sow-features-feature sow-icon-container-position-' . $position ],
+				$body . ( $data['more_text_bottom_align'] ? $more : '' ) . $overlay );
+		}
+		return Html::tag( 'ul', [ 'class' => $classes, 'style' => $style, 'data-breakpoint' => $breakpoint ], $html );
+	}
+
+	public static function prices( array $data, array $args ) : string {
+		$design = $data['design'];
+		$fonts = $design['fonts'];
+		$columns = '';
+		$maximum = count( $data['columns'] );
+		foreach ( array_values( $data['columns'] ) as $index => $column ) {
+			$featured = $column['featured'] ? 'featured_' : '';
+			$classes = [ 'ow-pt-column', $index % 2 ? 'ow-pt-odd' : 'ow-pt-even' ];
+			if ( ! $index ) {
+				$classes[] = 'ow-pt-first';
+			}
+			if ( $index === $maximum - 1 ) {
+				$classes[] = 'ow-pt-last';
+			}
+			if ( $featured ) {
+				$classes[] = 'ow-pt-featured';
+			}
+			$title = Html::wrap( 'ow-pt-title', esc_html( $column['title'] ), Css::type( $fonts['title'] ) );
+			if ( $column['subtitle'] !== '' ) {
+				$title .= Html::wrap( 'ow-pt-subtitle', esc_html( $column['subtitle'] ), Css::type( $fonts['subtitle'] ) );
+			}
+			$header = Html::wrap( 'ow-pt-heading', $title, [
+				'background-color' => Css::color( $design['header'][ $featured . 'background_color' ] ),
+				'color' => Css::color( $design['header'][ $featured . 'color' ] ),
+			] );
+			$image = Html::image( $column['image'], $column['image_fallback'] ?? '', 'full', [ 'alt' => $column['image_alt'], 'title' => $column['image_title'] ] );
+			$price = esc_html( $column['price'] );
+			if ( $column['sale_price'] !== '' ) {
+				$price = Html::tag( 'del', [ 'class' => 'ow-pt-original-price', 'style' => Css::type( $fonts['original_price'] ) ], $price ) .
+					' ' . Html::tag( 'ins', [ 'class' => 'ow-pt-sale-price', 'style' => Css::type( $fonts['sale_price'] ) ], esc_html( $column['sale_price'] ) );
+			}
+			$details = Html::wrap( 'ow-pt-price', $price, Css::type( $fonts['price'] ) );
+			$details .= Html::wrap( 'ow-pt-per', esc_html( $column['per'] ), Css::type( $fonts['period'] ) );
+			$details = Html::wrap( 'ow-pt-details', $details );
+			$features = '';
+			foreach ( array_values( $column['features'] ) as $i => $feature ) {
+				$icon = Icons::render( $feature['icon_new'], [ 'color' => Css::color( $feature['icon_color'] ) ] );
+				$label = Html::tag( 'span', [ 'class' => 'sow-feature-text' ], wp_kses_post( $feature['text'] ) );
+				$features .= Html::wrap( 'ow-pt-feature ow-pt-feature-' . ( $i % 2 ? 'odd' : 'even' ) . ' ow-pt-feature-index-' . $i,
+					( $icon ? Html::tag( 'span', [ 'class' => 'sow-feature-icon' ], $icon ) : '' ) . $label, [], [ 'title' => $feature['hover'] ] );
+			}
+			$features = Html::wrap( 'ow-pt-features', $features, Css::type( $fonts['features'] ) + [ '--sow-feature-text' => Css::color( $design['feature']['color'] ) ] );
+			$button = '';
+			if ( $column['button'] !== '' ) {
+				$body = Html::link( $column['url'], esc_html( $column['button'] ), $data['button_new_window'], [
+					'class' => 'ow-pt-link', 'style' => Css::type( $fonts['button'] ) + [ 'background-color' => Css::color( $design['button'][ $featured . 'background_color' ] ) ],
+				] );
+				$button = Html::wrap( 'ow-pt-button', $body, [ 'background-color' => Css::color( $design['button']['container_color'] ) ] );
+			}
+			$columns .= Html::tag( 'div', [ 'class' => $classes ], $header . $image . $details . $features . $button );
+		}
+		return Html::title( $data['title'], $args ) . Html::wrap( 'ow-pt-columns-atom', $columns, [ '--sow-cols' => max( 1, $maximum ) ], [
+			'data-equalize' => $data['equalize_row_heights'] ? 'true' : '',
+		] );
+	}
+
+	public static function testimonials( array $data, array $args, bool $portable ) : string {
+		$design = $data['design'];
+		$colors = $design['colors'];
+		$settings = $data['settings'];
+		$style = [
+			'--sow-cols' => (int) Values::number( $settings['per_line'], 1, 24, 3 ),
+			'--sow-avatar' => Css::length( $design['image']['image_size'] ),
+			'--sow-avatar-rounding' => $design['image']['image_shape'] === 'round' ? '50%' : '0',
+			'--sow-pad' => Css::length( $design['padding'] ),
+			'--sow-radius' => Css::length( $design['border_radius'] ),
+		];
+		foreach ( [ 'tablet', 'mobile' ] as $device ) {
+			$values = $settings['responsive'][ $device ];
+			$style[ '--sow-' . $device . '-cols' ] = (int) Values::number( $values['per_line'], 1, 24, 1 );
+			$style[ '--sow-' . $device . '-avatar' ] = Css::length( $values['image_size'] );
+		}
+		$content = '';
+		foreach ( $data['testimonials'] as $item ) {
+			$image = Html::image( $item['image'], $item['image_fallback'] ?? '', 'thumbnail', [ 'alt' => $item['name'] ] );
+			$name = esc_html( $item['name'] );
+			if ( $item['link_name'] ) {
+				$name = Html::link( $item['url'], $name, $item['new_window'] );
+			}
+			if ( $item['link_image'] && $image ) {
+				$image = Html::link( $item['url'], $image, $item['new_window'] );
+			}
+			$user = Html::wrap( 'sow-testimonial-name', $name, [ 'color' => Css::color( $colors['name_color'] ) ] );
+			$user .= Html::wrap( 'sow-testimonial-location', esc_html( $item['location'] ), [ 'color' => Css::color( $colors['location_color'] ) ] );
+			$profile = Html::wrap( 'sow-testimonial-user', $image . Html::wrap( 'sow-text', $user ) );
+			$quote = Html::wrap( 'sow-testimonial-text', Html::rich( $item['text'], true, ! $portable ), [
+				'background-color' => Css::color( $colors['text_background'] ), 'color' => Css::color( $colors['text_color'] ),
+			] );
+			$class = 'sow-testimonial-wrapper sow-user-' . sanitize_key( $design['user_position'] ) . ' sow-layout-' . sanitize_key( $design['layout'] );
+			$content .= Html::wrap( $class, Html::wrap( 'sow-testimonial', $profile . $quote ), [ 'background-color' => Css::color( $colors['testimonial_background'] ) ] );
+		}
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-testimonials', $content, $style );
+	}
+
+	public static function accordion( array $data, array $args, bool $portable ) : string {
+		$design = $data['design'];
+		$header = $design['heading'];
+		$panel = $design['panels'];
+		$styles = [
+			'--sow-head' => Css::color( $header['background_color'] ),
+			'--sow-head-hover' => Css::color( $header['background_hover_color'] ),
+			'--sow-title' => Css::color( $header['title_color'] ),
+			'--sow-title-hover' => Css::color( $header['title_hover_color'] ),
+			'--sow-edge' => Css::color( $header['border_color'] ),
+			'--sow-edge-hover' => Css::color( $header['border_hover_color'] ),
+			'--sow-weight' => Css::length( $header['border_width'] ),
+			'--sow-pane' => Css::color( $panel['background_color'] ),
+			'--sow-pane-text' => Css::color( $panel['font_color'] ),
+			'--sow-pane-edge' => Css::color( $panel['border_color'] ),
+			'--sow-pane-weight' => Css::length( $panel['border_width'] ),
+			'--sow-gap' => Css::length( $panel['margin_bottom'] ),
+		];
+		$content = '';
+		foreach ( $data['panels'] as $row ) {
+			$label = Html::tag( 'span', [ 'class' => 'sow-accordion-title' ], esc_html( $row['title'] ) );
+			$text = Html::rich( $row['content_text'], $row['autop'], ! $portable );
+			$text = apply_filters( 'siteorigin_widgets_accordion_render_panel_content', $text, $row, $data );
+			if ( $portable ) {
+				$content .= Html::tag( 'h4', [], $label ) . $text;
+				continue;
+			}
+			$summary = Html::tag( 'summary', [ 'class' => 'sow-accordion-panel-header-container' ], Html::tag( 'span', [ 'class' => 'sow-accordion-panel-header' ], $label ) );
+			$inner = Html::wrap( 'sow-accordion-panel-content', Html::wrap( 'sow-accordion-panel-border', $text ) );
+			$content .= Html::tag( 'details', [
+				'class' => 'sow-accordion-panel', 'open' => $row['initial_state'] === 'open', 'data-anchor-id' => sanitize_title( $row['title'] ),
+			], $summary . $inner );
+		}
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles );
+	}
+
+	public static function tabs( array $data, array $args, bool $portable ) : string {
+		$design = $data['design'];
+		$list = $design['tabs_container'];
+		$tab = $design['tabs'];
+		$panel = $design['panels'];
+		$styles = [
+			'--sow-list' => Css::color( $list['background_color'] ),
+			'--sow-list-edge' => Css::color( $list['border_color'] ),
+			'--sow-list-weight' => Css::length( $list['border_width'] ),
+			'--sow-head' => Css::color( $tab['background_color'] ),
+			'--sow-head-hover' => Css::color( $tab['background_hover_color'] ),
+			'--sow-title' => Css::color( $tab['title_color'] ),
+			'--sow-title-hover' => Css::color( $tab['title_hover_color'] ),
+			'--sow-edge' => Css::color( $tab['border_color'] ),
+			'--sow-weight' => Css::length( $tab['border_width'] ),
+			'--sow-pane' => Css::color( $panel['background_color'] ),
+			'--sow-pane-text' => Css::color( $panel['font_color'] ),
+			'--sow-pane-edge' => Css::color( $panel['border_color'] ),
+			'--sow-pane-weight' => Css::length( $panel['border_width'] ),
+		];
+		$headers = $contents = '';
+		$first = (int) Values::number( $data['initial_tab_position'], 1, count( $data['tabs'] ), 1 ) - 1;
+		$uid = wp_unique_id( 'sow-tabs-' );
+		foreach ( array_values( $data['tabs'] ) as $i => $entry ) {
+			$label = esc_html( $entry['title'] );
+			$inner = Html::rich( $entry['content_text'], false, ! $portable );
+			$inner = apply_filters( 'siteorigin_widgets_tabs_render_panel_content', $inner, $entry, $data );
+			if ( $portable ) {
+				$contents .= Html::tag( 'h4', [], $label ) . $inner;
+				continue;
+			}
+			$key = $uid . '-' . $i;
+			$headers .= Html::tag( 'button', [
+				'class' => 'sow-tabs-tab' . ( $first === $i ? ' sow-tabs-tab-selected' : '' ), 'type' => 'button', 'role' => 'tab',
+				'id' => $key, 'aria-controls' => $key . '-pane', 'aria-selected' => $first === $i ? 'true' : 'false',
+				'data-anchor-id' => sanitize_title( $entry['title'] ),
+			], Html::tag( 'span', [ 'class' => 'sow-tabs-title' ], $label ) );
+			$contents .= Html::wrap( 'sow-tabs-panel', Html::wrap( 'sow-tabs-panel-content', $inner ), [], [
+				'id' => $key . '-pane', 'role' => 'tabpanel', 'aria-labelledby' => $key, 'tabindex' => '0',
+			] );
+		}
+		$navigators = $headers ? Html::wrap( 'sow-tabs-tab-container', $headers, [], [ 'role' => 'tablist', 'aria-label' => $data['title'] ?: __( 'Sections', 'so-widgets-bundle' ) ] ) : '';
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles );
+	}
+}

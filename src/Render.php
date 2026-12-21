@@ -1,0 +1,83 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** A widget render has an isolated context, even in nested widget trees. */
+final class Render {
+	public static function body( string $slug, array $data, array $args, bool $portable, \SiteOrigin_Widget $widget ) : string {
+		switch ( $slug ) {
+			case 'editor':
+				$title = Html::title( $data['title'], $args );
+				$body = Html::rich( $data['text'], $data['autop'], ! $portable );
+				return $title . Html::wrap( 'siteorigin-widget-tinymce textwidget', $body );
+			case 'headline':
+				return Content::headline( $data );
+			case 'button':
+				return Content::button( $data );
+			case 'button-grid':
+				return Content::buttons( $data, $portable );
+			case 'cta':
+				return Content::action( $data, $portable );
+			case 'icon':
+				return Content::icon( $data );
+			case 'social-media-buttons':
+				return Content::social( $data, $args );
+			case 'features':
+				return Collections::features( $data, $portable, $widget );
+			case 'price-table':
+				return Collections::prices( $data, $args );
+			case 'testimonial':
+				return Collections::testimonials( $data, $args, $portable );
+			case 'accordion':
+				return Collections::accordion( $data, $args, $portable );
+			case 'tabs':
+				return Collections::tabs( $data, $args, $portable );
+			case 'image':
+				return Media::image( $data, $args );
+			case 'image-grid':
+				return Media::grid( $data );
+			case 'simple-masonry':
+				return Media::masonry( $data, $args );
+			case 'video':
+				return Media::video( $data, $args, $portable );
+			case 'lottie-player':
+				return Media::lottie( $data, $portable );
+			case 'google-map':
+				return Map::view( $data, $portable, $widget );
+			case 'hero':
+			case 'layout-slider':
+			case 'slider':
+				return Slides::slider( $slug, $data, $portable );
+			case 'anything-carousel':
+				return Slides::items( $data, $args, $portable );
+			case 'post-carousel':
+			case 'blog':
+			case 'recent-posts':
+				return Posts::listing( $slug, $data, $args, $portable );
+			case 'author-box':
+				return Posts::author( $data, $portable );
+			case 'taxonomy':
+				return Posts::taxonomy( $data, $args, $portable );
+			case 'contact':
+				return Contact::view( $data, $args, $portable );
+		}
+		return '';
+	}
+
+	/** Save the readable subset. Do not make contact forms, embeds or shortcodes live in fallback HTML. */
+	public static function portable( string $body ) : string {
+		$html = wp_kses_post( $body );
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag() ) {
+			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? [] as $key ) {
+				$processor->remove_attribute( $key );
+			}
+			foreach ( [ 'hidden', 'tabindex', 'aria-hidden', 'aria-controls', 'aria-selected', 'aria-expanded' ] as $key ) {
+				$processor->remove_attribute( $key );
+			}
+		}
+		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
+		return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $html );
+	}
+}
