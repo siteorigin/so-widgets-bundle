@@ -837,4 +837,45 @@ $schema = \SiteOrigin\Widgets\Assets::publicFields(
 )['query'];
 $check( ! $schema['show_count'] && $schema['posts_limit'], 'Posts fields can opt out of automatic counts or show their total cap.' );
 $check( $schema['query_fields']['post__in']['remove'] && 5 === $schema['query_fields']['posts_per_page']['default'] && ! isset( $schema['query_fields']['posts_per_page']['sanitize'] ), 'Query control metadata excludes server-only callbacks.' );
+
+$visual_filter = static function ( $settings, $id ) {
+	if ( $id === 'widget-sow-editor-1-text' ) {
+		$settings['toolbar1']             = 'bold,italic';
+		$settings['toolbar3']             = 'charmap';
+		$settings['style_formats']        = '[{"title":"Caption","block":"p"}]';
+		$settings['wordpress_adv_hidden'] = false;
+		$settings['wpautop']              = false;
+		$settings['empty_choice']         = '';
+	}
+	return $settings;
+};
+add_filter( 'user_can_richedit', '__return_true' );
+add_filter( 'tiny_mce_before_init', $visual_filter, 10, 2 );
+try {
+	$visual = \SiteOrigin\Widgets\RichEditor::settings( 'widget-sow-editor-1-text', array() );
+	$check( $visual['toolbar3'] === 'charmap' && $visual['toolbar1'] === 'bold,italic', 'Toolbar rows added by another plugin are retained.' );
+	$check( $visual['wordpress_adv_hidden'] === false && $visual['wpautop'] === true && ! isset( $visual['empty_choice'] ), 'Only the explicit advanced-row visibility flag treats false as a configured value.' );
+	$check( $visual['style_formats'][0]['block'] === 'p', 'A JSON formatting list reaches the visual editor as structured data.' );
+	$check( ! \SiteOrigin\Widgets\RichEditor::settings( 'other', array( 'wpautop' => false ) )['wpautop'], 'Explicit field paragraph preferences are preserved.' );
+	$control = new SiteOrigin_Widget_Field_TinyMCE( 'text', 'widget-sow-editor-1-text', 'widget-sow-editor[1][text]', array( 'label' => 'Article' ) );
+	ob_start();
+	$control->render( '<p>Walk & wait.</p>', array( 'text_selected_editor' => 'html' ) );
+	$control_html = ob_get_clean();
+	$contains( $control_html, '&lt;p&gt;Walk &amp; wait.&lt;/p&gt;', 'The PHP editor field renders the exact source in a textarea.' );
+	$contains( $control_html, 'name="widget-sow-editor[1][text_selected_editor]"', 'The selected editor mode stays next to its field in the same widget.' );
+	$tags = new WP_HTML_Tag_Processor( $control_html );
+	$tags->next_tag( array( 'class_name' => 'sowb-mount' ) );
+	$options = json_decode( $tags->get_attribute( 'data-editor-settings' ), true );
+	$check( $options['selectedEditor'] === 'html' && $options['tinymce']['wordpress_adv_hidden'] === false, 'The dynamic and PHP forms share the filtered settings.' );
+	$check( $options['tinymce']['toolbar3'] === 'charmap' && $options['tinymce']['wp_skip_init'] === false, 'Legacy editor hosts see the filtered toolbar and activation mode.' );
+} finally {
+	remove_filter( 'tiny_mce_before_init', $visual_filter );
+	remove_filter( 'user_can_richedit', '__return_true' );
+}
+add_filter( 'user_can_richedit', '__return_false' );
+try {
+	$check( \SiteOrigin\Widgets\RichEditor::settings( 'widget-sow-editor-1-text', array() ) === array(), 'HTML-only users do not need visual editor settings.' );
+} finally {
+	remove_filter( 'user_can_richedit', '__return_false' );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

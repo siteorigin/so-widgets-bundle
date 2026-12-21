@@ -50,6 +50,11 @@ final class Assets {
 		if ( current_user_can( 'upload_files' ) && ! did_action( 'wp_enqueue_media' ) ) {
 			wp_enqueue_media();
 		}
+		// Use WordPress's dynamic editor API. It loads the classic editor handle
+		// only and does not depend on the block editor package in widget screens.
+		if ( ! did_action( 'wp_enqueue_editor' ) && user_can_richedit() ) {
+			wp_enqueue_editor();
+		}
 		wp_enqueue_style( 'sowb-editor' );
 		wp_enqueue_script( 'sowb-editor' );
 	}
@@ -124,6 +129,10 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( $field['type'] === 'tinymce' ) {
+				$id                    = 'widget-' . ( $widget->id_base ?? 'sow' ) . '-1-' . sanitize_key( $key );
+				$out[ $key ]['visual'] = RichEditor::settings( $id, $field );
+			}
 			if ( $field['type'] === 'widget' ) {
 				$class = Values::text( $field['class'] ?? '' );
 				if ( $class && ! in_array( $class, $stack, true ) ) {

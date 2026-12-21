@@ -3,6 +3,7 @@ import { isHTML } from './dom.ts';
 import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
 import { Fields } from './fields.tsx';
+import { RichField } from './rich.tsx';
 import { object } from './model.ts';
 import type { Schema } from './model.ts';
 
@@ -37,19 +38,68 @@ function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }
 		/>
 	);
 }
+function LegacyRich({ host, input }: { host: HTMLElement; input: HTMLTextAreaElement }) {
+	const selected = host.querySelector<HTMLInputElement>(':scope > .sowb-visual-mode');
+	const [html, setHtml] = useState(selected?.value === 'html');
+	const [value, setValue] = useState(input.value);
+	const [options] = useState(() => object(host.dataset.editorSettings));
+	wp.element.useLayoutEffect(() => {
+		input.hidden = true;
+		return () => {
+			input.hidden = false;
+		};
+	}, [input]);
+	const notify = (node: HTMLElement) => {
+		node.dispatchEvent(new Event('input', { bubbles: true }));
+		node.dispatchEvent(new Event('change', { bubbles: true }));
+	};
+	return (
+		<RichField
+			id={input.id + '-control'}
+			label={input.getAttribute('aria-label') || wp.i18n.__('Text', 'so-widgets-bundle')}
+			field={{
+				type: 'tinymce',
+				rows: input.rows,
+				visual: options.tinymce ? object(options.tinymce) : undefined,
+			}}
+			source={html}
+			mode={(next) => {
+				if (selected) {
+					selected.value = next ? 'html' : 'tinymce';
+					notify(selected);
+				}
+				setHtml(next);
+			}}
+			value={value}
+			change={(next) => {
+				input.value = String(next);
+				setValue(input.value);
+				notify(input);
+			}}
+		/>
+	);
+}
 function bindClassic() {
 	const mounts = new Map<HTMLElement, () => void>();
 	function mount(host: HTMLElement) {
 		const root = host.querySelector<HTMLElement>(':scope > .sowb-fields-root');
-		const input = host.querySelector<HTMLInputElement>(':scope > .sowb-value');
+		const input = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+			':scope > .sowb-value',
+		);
 		if (!root || !input || mounts.has(root) || host.closest('#available-widgets')) return;
+		const content =
+			input instanceof HTMLTextAreaElement ? (
+				<LegacyRich host={host} input={input} />
+			) : (
+				<Classic host={host} input={input} />
+			);
 		root.replaceChildren();
 		if (wp.element.createRoot) {
 			const target = wp.element.createRoot(root);
-			target.render(<Classic host={host} input={input} />);
+			target.render(content);
 			mounts.set(root, () => target.unmount());
 		} else if (wp.element.render) {
-			wp.element.render(<Classic host={host} input={input} />, root);
+			wp.element.render(content, root);
 			mounts.set(root, () => wp.element.render?.(null, root));
 		}
 	}

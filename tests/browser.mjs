@@ -272,6 +272,64 @@ async function run() {
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
 	await bakeryParameter();
+	const beforeEditor = (await value('editor')).text;
+	await expand('editor');
+	const rich = field(side, 'text');
+	const visual = rich.frameLocator('.sowb-visual iframe').locator('body');
+	await visual.waitFor();
+	assert.equal((await value('editor')).text, beforeEditor);
+	assert.equal(
+		await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
+		false,
+	);
+	await rich.getByRole('button', { name: 'HTML', exact: true }).click();
+	assert.equal(await rich.locator('textarea').inputValue(), beforeEditor);
+	await rich.getByRole('button', { name: 'Visual', exact: true }).click();
+	await visual.waitFor();
+	await visual.click();
+	await visual.press('End');
+	await page.keyboard.insertText(' Bring a map.');
+	await close();
+	assert.match((await value('editor')).text, /Bring a map\./);
+	assert.equal((await value('editor')).text_selected_editor, 'tinymce');
+	await expand('editor');
+	await rich.getByRole('button', { name: 'HTML', exact: true }).click();
+	const sourceView = rich.locator('textarea');
+	assert.match(await sourceView.inputValue(), /Bring a map\./);
+	const addMedia = async () => {
+		await rich.getByRole('button', { name: 'Add media' }).click();
+		const modal = page.locator('.media-modal').last();
+		const library = modal.getByRole('tab', { name: 'Media Library' });
+		if (await library.isVisible()) await library.click();
+		await modal
+			.locator('.attachment[data-id="' + fixtures.media + '"]')
+			.first()
+			.click();
+		await modal.locator('.media-button-select').last().click();
+		await modal.waitFor({ state: 'hidden' });
+	};
+	await addMedia();
+	assert.match(await sourceView.inputValue(), /alt="Turn at the blue marker"/);
+	await rich.getByRole('button', { name: 'Visual', exact: true }).click();
+	await visual.waitFor();
+	await visual.click();
+	await visual.press('End');
+	await addMedia();
+	await page.waitForFunction(
+		(id) =>
+			document
+				.querySelector('.sowb-workspace-modal .sowb-visual iframe')
+				?.contentDocument?.body.querySelectorAll('img.wp-image-' + id).length === 2,
+		fixtures.media,
+	);
+	await rich.getByRole('button', { name: 'HTML', exact: true }).click();
+	assert.equal((await sourceView.inputValue()).match(/wp-image-/g)?.length, 2);
+	await sourceView.fill(beforeEditor + '\n<p>Bring a map. [route_note]</p>');
+	await close();
+	assert.equal((await value('editor')).text_selected_editor, 'html');
+	console.log(
+		'Preserved visual editor input on immediate close and switched to exact HTML mode.',
+	);
 	await page.evaluate(() => {
 		wp.hooks.addFilter(
 			'siteorigin.widgets.fieldVisible',
@@ -430,6 +488,13 @@ async function run() {
 	const restored = await load(upgrade, 28);
 	assert(restored.portable >= 23, 'Newly saved widgets retain a portable representation.');
 	assert.equal((await value('button')).text, 'A day on the bay');
+	await expand('editor');
+	assert.equal(
+		await sourceView.inputValue(),
+		beforeEditor + '\n<p>Bring a map. [route_note]</p>',
+	);
+	assert.equal((await value('editor')).text_selected_editor, 'html');
+	await close();
 	assert.match((await value('button')).button_icon.icon_selected, /anchor/);
 	assert.equal((await value('button')).design.button_color, '#047857');
 	assert.equal(Number((await value('image')).size_width), 362);

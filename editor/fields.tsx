@@ -18,14 +18,8 @@ import {
 	set,
 } from './model.ts';
 import type { MediaItem } from './pickers.tsx';
-import {
-	DateRange,
-	IconPicker,
-	LinkPicker,
-	MediaPicker,
-	MultipleMedia,
-	RichField,
-} from './pickers.tsx';
+import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from './pickers.tsx';
+import { RichField } from './rich.tsx';
 import { PostQuery } from './query.tsx';
 import { createVisibility } from './visibility.ts';
 import { t, format } from './i18n.ts';
@@ -627,8 +621,16 @@ function Control(ctx: Single) {
 				return <IconPicker {...props} />;
 			case 'link':
 				return <LinkPicker {...props} />;
-			case 'tinymce':
-				return <RichField {...props} />;
+			case 'tinymce': {
+				const editor = child(name + '_selected_editor');
+				return (
+					<RichField
+						{...props}
+						source={get(root, editor) === 'html'}
+						mode={(source) => commit(set(root, editor, source ? 'html' : 'tinymce'))}
+					/>
+				);
+			}
 			case 'posts':
 				return <PostQuery {...props} />;
 			case 'builder': {

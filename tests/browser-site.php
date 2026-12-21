@@ -35,6 +35,10 @@ if ( $action === 'bakery' ) {
 	return;
 }
 if ( $action === 'cleanup' ) {
+	$media = get_page_by_path( $prefix . 'media', OBJECT, 'attachment' );
+	if ( $media && get_post_meta( $media->ID, '_sowb_browser_test', true ) === $session ) {
+		wp_delete_attachment( $media->ID, true );
+	}
 	foreach ( array_merge( $modes, $articles ) as $mode ) {
 		$post = get_page_by_path( $prefix . strtolower( $mode ), OBJECT, array( 'page', 'post' ) );
 		if ( $post && get_post_meta( $post->ID, '_sowb_browser_test', true ) === $session ) {
@@ -46,6 +50,27 @@ if ( $action === 'cleanup' ) {
 if ( $action !== 'seed' ) {
 	WP_CLI::error( 'Unknown browser test operation.' );
 }
+
+// Use WordPress's own local logo as a disposable Media Library item.
+require_once ABSPATH . 'wp-admin/includes/image.php';
+$file = wp_upload_bits( $prefix . 'media.png', null, file_get_contents( ABSPATH . 'wp-admin/images/w-logo-blue.png' ) );
+if ( ! empty( $file['error'] ) ) {
+	WP_CLI::error( 'A writable uploads directory is required.' );
+}
+$media = wp_insert_attachment(
+	array(
+		'post_name'      => $prefix . 'media',
+		'post_title'     => 'Blue trail marker',
+		'post_mime_type' => 'image/png',
+		'post_status'    => 'inherit',
+		'meta_input'     => array(
+			'_sowb_browser_test'       => $session,
+			'_wp_attachment_image_alt' => 'Turn at the blue marker',
+		),
+	),
+	$file['file']
+);
+wp_update_attachment_metadata( $media, wp_generate_attachment_metadata( $media, $file['file'] ) );
 
 // Seed the same data shapes as earlier versions, before v2 save hooks run.
 remove_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18 );
@@ -196,6 +221,7 @@ echo wp_json_encode(
 		'posts'    => $posts,
 		'classes'  => $classes,
 		'articles' => $article_ids,
+		'media'    => $media,
 		'author'   => wp_get_current_user()->display_name,
 		'category' => get_the_category( $article_ids[0] )[0]->name,
 		'bakery'   => $bakery->siteorigin_widget_form(

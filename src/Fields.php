@@ -351,6 +351,50 @@ class SiteOrigin_Widget_Field_Image_Size extends SiteOrigin_Widget_Field_Select 
 }
 
 class SiteOrigin_Widget_Field_TinyMCE extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected $type = 'tinymce';
+
+	protected function render_field( $value, $instance ) {
+		Assets::editor();
+		$selected = $this->get_selected_editor( $instance );
+		$mode     = substr( $this->element_name, -1 ) === ']' ? substr( $this->element_name, 0, -1 ) . '_selected_editor]' : $this->element_name . '_selected_editor';
+		$visual   = \SiteOrigin\Widgets\RichEditor::settings( (string) $this->element_id, $this->field_options );
+		$settings = array(
+			'selectedEditor' => $selected,
+			'media_buttons'  => current_user_can( 'upload_files' ),
+			'tinymce'        => $visual ? $visual + array( 'wp_skip_init' => false ) : false,
+			'quicktags'      => array( 'buttons' => 'strong,em,link,block,del,ins,img,ul,ol,li,code,more,close' ),
+			'baseURL'        => includes_url( 'js/tinymce' ),
+			'suffix'         => defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min',
+		);
+		echo '<div' . Html::attrs(
+			array(
+				'class'                => 'sowb-mount',
+				'data-sow-type'        => 'rich',
+				'data-editor-settings' => wp_json_encode( $settings ),
+			)
+		) . '>';
+		echo Html::tag(
+			'textarea',
+			array(
+				'class'      => 'widefat sowb-value',
+				'id'         => $this->element_id,
+				'name'       => $this->element_name,
+				'aria-label' => $this->label,
+				'rows'       => max( 2, (int) ( $this->field_options['rows'] ?? 8 ) ),
+			),
+			esc_textarea( Values::text( $value ) )
+		);
+		echo '<input' . Html::attrs(
+			array(
+				'type'  => 'hidden',
+				'class' => 'sowb-visual-mode',
+				'name'  => $mode,
+				'value' => $selected,
+			)
+		) . '>';
+		echo '<div class="sowb-fields-root sowb-fields"></div></div>';
+	}
+
 	public function get_selected_editor_field_name( $base_name ) {
 		return $this->local_name( $base_name ) . '_selected_editor';
 	}

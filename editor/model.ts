@@ -36,6 +36,7 @@ export type Definition = {
 	unit?: string;
 	units?: string[];
 	rows?: number;
+	visual?: Instance;
 	library?: string | string[];
 	class?: string;
 	required?: boolean;

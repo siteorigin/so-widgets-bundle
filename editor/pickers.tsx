@@ -1,10 +1,19 @@
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize } from './model.ts';
 import { t, format } from './i18n.ts';
-const { useEffect, useState, useRef } = wp.element;
+const { useEffect, useState } = wp.element;
 const { Modal, Spinner } = wp.components;
 
-export type MediaItem = { id: number; url: string };
+export type MediaItem = {
+	id: number;
+	url: string;
+	width?: number;
+	height?: number;
+	alt?: string;
+	type?: string;
+	title?: string;
+	filename?: string;
+};
 type PickerProps = {
 	id: string;
 	label: string;
@@ -13,7 +22,11 @@ type PickerProps = {
 	change: (value: unknown) => void;
 };
 
-function filePicker(multi: boolean, field: Definition, change: (items: MediaItem[]) => void) {
+export function filePicker(
+	multi: boolean,
+	field: Definition,
+	change: (items: MediaItem[]) => void,
+) {
 	const frame = wp.media({
 		title: multi ? t('Add files') : t('Select a file'),
 		multiple: multi ? 'add' : false,
@@ -380,55 +393,5 @@ export function LinkPicker({ value, change, id, label, field }: PickerProps) {
 				</ul>
 			</details>
 		</>
-	);
-}
-
-export function RichField({ value, change, id, label, field }: PickerProps) {
-	const area = useRef<HTMLTextAreaElement>(null);
-	const decorate = (prefix: string, suffix: string) => {
-		const input = area.current;
-		if (!input) return;
-		const start = input.selectionStart,
-			end = input.selectionEnd;
-		const raw = input.value;
-		change(raw.slice(0, start) + prefix + raw.slice(start, end) + suffix + raw.slice(end));
-		requestAnimationFrame(() => {
-			input.focus();
-			input.setSelectionRange(start + prefix.length, end + prefix.length);
-		});
-	};
-	const actions = [
-		[t('Bold'), 'editor-bold', '<strong>', '</strong>'],
-		[t('Italic'), 'editor-italic', '<em>', '</em>'],
-		[t('Link'), 'admin-links', '<a href="">', '</a>'],
-		[t('List'), 'editor-ul', '<ul>\n<li>', '</li>\n</ul>'],
-		[t('Quote'), 'editor-quote', '<blockquote>', '</blockquote>'],
-		[t('Subheading'), 'heading', '<h3>', '</h3>'],
-	];
-	return (
-		<div className="sowb-rich">
-			<div className="sowb-controls">
-				{actions.map(([title, icon, open, close]) => (
-					<button
-						key={title}
-						type="button"
-						className="sowb-icon"
-						title={title}
-						aria-label={title}
-						onClick={() => decorate(open, close)}
-					>
-						<span className={'dashicons dashicons-' + icon} aria-hidden="true" />
-					</button>
-				))}
-			</div>
-			<textarea
-				id={id}
-				ref={area}
-				aria-label={label}
-				value={scalar(value)}
-				rows={Math.max(5, Math.min(field.rows || 5, 12))}
-				onChange={(e) => change(e.target.value)}
-			/>
-		</div>
 	);
 }

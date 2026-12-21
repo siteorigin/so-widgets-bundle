@@ -29,6 +29,7 @@ declare global {
 		hooks: any;
 		plugins: any;
 		editor: any;
+		oldEditor?: any;
 		editPost: any;
 	};
 	namespace JSX {
