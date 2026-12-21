@@ -16,7 +16,7 @@ msgstr ""
 #: so-widgets-bundle.php:3
 #: src/Abilities.php:31
 #: src/Admin.php:14
-#: src/Admin.php:38
+#: src/Admin.php:43
 msgid "SiteOrigin Widgets Bundle"
 msgstr ""
 
@@ -115,48 +115,52 @@ msgstr ""
 msgid "SiteOrigin Widgets"
 msgstr ""
 
-#: src/Admin.php:40
+#: src/Admin.php:45
 msgid "Changes saved."
 msgstr ""
 
-#: src/Admin.php:46
+#: src/Admin.php:51
 msgid "All widgets"
 msgstr ""
 
-#: src/Admin.php:51
+#: src/Admin.php:56
 msgid "Choose the widgets that appear in your inserter. Existing pages continue to display their widgets."
 msgstr ""
 
-#: src/Admin.php:52
+#: src/Admin.php:57
 msgid "Filter widgets"
 msgstr ""
 
-#: src/Admin.php:52
+#: src/Admin.php:57
 msgid "Find a widget"
 msgstr ""
 
-#: src/Admin.php:53
+#: src/Admin.php:58
 msgid "Enable all"
 msgstr ""
 
-#: src/Admin.php:54
+#: src/Admin.php:59
 msgid "Disable all"
 msgstr ""
 
-#: src/Admin.php:55
+#: src/Admin.php:60
 msgid "Save changes"
 msgstr ""
 
-#: src/Admin.php:71
+#: src/Admin.php:76
 #: src/SchemaText.php:1079
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:83
-msgid "You cannot manage these settings."
+#: src/Admin.php:86
+msgid "Enable SiteOrigin Installer"
 msgstr ""
 
 #: src/Admin.php:95
+msgid "You cannot manage these settings."
+msgstr ""
+
+#: src/Admin.php:107
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -643,6 +647,107 @@ msgstr ""
 
 #: src/ImageShapes.php:33
 msgid "Hexagon"
+msgstr ""
+
+#: src/Installer/Admin.php:53
+msgid "Installer"
+msgstr ""
+
+#: src/Installer/Admin.php:74
+msgid "Browse SiteOrigin plugins and themes"
+msgstr ""
+
+#: src/Installer/Admin.php:77
+msgid "Dismiss this notice"
+msgstr ""
+
+#: src/Installer/Admin.php:88
+msgid "You cannot change these settings."
+msgstr ""
+
+#: src/Installer/Admin.php:137
+msgid "Activate"
+msgstr ""
+
+#: src/Installer/Admin.php:138
+msgid "Install"
+msgstr ""
+
+#: src/Installer/Admin.php:139
+msgid "Update"
+msgstr ""
+
+#: src/Installer/Admin.php:147
+msgid "View SiteOrigin Premium"
+msgstr ""
+
+#: src/Installer/Admin.php:163
+msgid "The Installer is unavailable."
+msgstr ""
+
+#: src/Installer/Admin.php:170
+msgid "SiteOrigin Installer"
+msgstr ""
+
+#: src/Installer/Admin.php:171
+msgid "Install a plugin or theme, then activate it when you are ready to use it."
+msgstr ""
+
+#: src/Installer/Admin.php:173
+msgid "Plugins"
+msgstr ""
+
+#: src/Installer/Admin.php:174
+msgid "Themes"
+msgstr ""
+
+#: src/Installer/Admin.php:191
+#: src/SchemaText.php:805
+msgid "Name"
+msgstr ""
+
+#: src/Installer/Admin.php:191
+msgid "Status"
+msgstr ""
+
+#: src/Installer/Admin.php:191
+msgid "Actions"
+msgstr ""
+
+#: src/Installer/Admin.php:197
+msgid "Active"
+msgstr ""
+
+#: src/Installer/Admin.php:197
+msgid "Installed"
+msgstr ""
+
+#: src/Installer/Admin.php:197
+msgid "Available"
+msgstr ""
+
+#: src/Installer/Admin.php:203
+msgid "View demo"
+msgstr ""
+
+#: src/Installer/Admin.php:206
+msgid "Documentation"
+msgstr ""
+
+#: src/Installer/Products.php:134
+msgid "WordPress could not confirm this download. Open the directory to check availability."
+msgstr ""
+
+#: src/Installer/Products.php:141
+msgid "The SiteOrigin Installer is unavailable for this account."
+msgstr ""
+
+#: src/Installer/Products.php:146
+msgid "That action is no longer available. Refresh the Installer and check the current status."
+msgstr ""
+
+#: src/Installer/Products.php:181
+msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
 #: src/Legacy.php:188
@@ -2534,10 +2639,6 @@ msgstr ""
 
 #: src/SchemaText.php:803
 msgid "Mouse over"
-msgstr ""
-
-#: src/SchemaText.php:805
-msgid "Name"
 msgstr ""
 
 #: src/SchemaText.php:807

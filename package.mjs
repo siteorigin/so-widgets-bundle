@@ -52,6 +52,9 @@ for (const [folder, pattern] of Object.entries(allowed)) {
 }
 assert.equal(files.filter((item) => item.startsWith('schema/')).length, 28);
 for (const file of [
+	'src/Installer/Loader.php',
+	'src/Installer/Admin.php',
+	'src/Installer/Products.php',
 	'assets/editor.js',
 	'assets/editor.css',
 	'assets/front.js',
