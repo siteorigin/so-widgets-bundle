@@ -1227,6 +1227,68 @@ async function editImageDimensions() {
 	);
 }
 
+async function extensionVariables() {
+	let loads = 0;
+	const count = (request) => {
+		if (
+			request.url().includes('admin-ajax.php') &&
+			new URLSearchParams(request.postData() || '').get('action') ===
+				'sow_get_javascript_variables'
+		)
+			++loads;
+	};
+	page.on('request', count);
+	try {
+		const observed = await page.evaluate(async () => {
+			const name = 'SiteOrigin_Widget_SocialMediaButtons_Widget';
+			const api = window.sowbForms;
+			const read = (key) =>
+				new Promise((resolve) => api.fetchWidgetVariable(key, name, resolve));
+			const alreadyLoaded = !!window.sowVars?.[name];
+			const [networks, missing] = await Promise.all([read('networks'), read('unavailable')]);
+			let reused = false;
+			api.fetchWidgetVariable('networks', name, (value) => {
+				reused = !!value && value === networks;
+			});
+			const form = document.createElement('section');
+			document.body.append(form);
+			try {
+				let dismissed = false;
+				api.displayNotice(form, 'Island', 'Walking route', [
+					{
+						label: 'Dismiss',
+						callback: (notice) => {
+							(notice[0] || notice).remove();
+							dismissed = true;
+						},
+					},
+				]);
+				const button = form.querySelector('button');
+				const notice = button?.closest('[role="status"]')?.textContent;
+				button?.click();
+				return {
+					alreadyLoaded,
+					networks: !!networks?.facebook,
+					missing: missing === undefined,
+					reused,
+					dismissed: dismissed && !form.firstChild,
+					notice,
+				};
+			} finally {
+				form.remove();
+			}
+		});
+		assert.equal(loads, observed.alreadyLoaded ? 0 : 1);
+		assert.equal(observed.networks, true);
+		assert.equal(observed.missing, true);
+		assert.equal(observed.reused, true);
+		assert.equal(observed.dismissed, true);
+		assert.equal(observed.notice, 'IslandDismissWalking route');
+	} finally {
+		page.off('request', count);
+	}
+}
+
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
@@ -1236,6 +1298,7 @@ async function run() {
 	await editImageDimensions();
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
+	await extensionVariables();
 	await extensionDateField();
 	await extensionQueryFields();
 	assert.equal(initial.portable, 0);

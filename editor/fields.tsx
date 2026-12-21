@@ -60,11 +60,13 @@ function Tool({ title, icon, disabled, onClick }: Action) {
 }
 
 function Group({
+	widget,
 	label,
 	open = false,
 	children,
 }: {
 	label: string;
+	widget?: boolean;
 	open?: boolean;
 	children: ReactNode;
 }) {
@@ -72,6 +74,7 @@ function Group({
 	return (
 		<details
 			className="sowb-group"
+			data-sowb-widget={widget || undefined}
 			open={expanded}
 			onToggle={(e) => {
 				if (e.currentTarget === e.target) setExpanded(e.currentTarget.open);
@@ -852,7 +855,11 @@ function Control(ctx: Single) {
 					}
 				: {};
 		return (
-			<Group label={label} open={slug === 'headline' && name === 'headline'}>
+			<Group
+				widget={type === 'widget'}
+				label={label}
+				open={slug === 'headline' && name === 'headline'}
+			>
 				{Object.keys(schema).length ? (
 					<Stack {...ctx} {...scope} schema={schema} />
 				) : (

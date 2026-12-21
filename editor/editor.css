@@ -887,3 +887,15 @@ body.wp-customizer .sowb-icon-overlay {
 		--sow-user-items: center;
 	}
 }
+.sowb-form .siteorigin-widget-form-notification {
+	background: var(--sowb-soft);
+	border-inline-start: 3px solid var(--sowb-accent);
+	margin-block-end: 12px;
+	padding: 10px;
+}
+.sowb-form .siteorigin-widget-form-notification > span {
+	font-weight: 600;
+}
+.sowb-form .siteorigin-widget-form-notification > .button {
+	margin-inline-start: 8px;
+}

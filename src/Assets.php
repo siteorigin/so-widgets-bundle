@@ -195,12 +195,19 @@ final class Assets {
 		self::$localized = true;
 		$active          = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
 		$definitions     = array();
+		$variables       = array();
+		$reader          = new FieldVariables();
 		foreach ( Catalog::enrolled() as $class => $id ) {
 			$widget = Catalog::widget( $class );
 			if ( ! $widget ) {
 				continue;
 			}
-			$slug                  = Catalog::slug( $class );
+			$slug     = Catalog::slug( $class );
+			$fields   = $widget->form_options();
+			$declared = $reader->collect( $widget, $fields );
+			if ( $declared ) {
+				$variables[ $class ] = $declared;
+			}
 			$definitions[ $class ] = array(
 				'name'        => wp_strip_all_tags( $widget->name ),
 				'id'          => $id,
@@ -209,7 +216,7 @@ final class Assets {
 				'active'      => $slug === '' || ! empty( $active[ $slug ] ),
 				'blockName'   => Catalog::block( $class ),
 				'icon'        => Catalog::all()[ $slug ][3] ?? 'screenoptions',
-				'fields'      => self::publicFields( $widget->form_options(), $widget ),
+				'fields'      => self::publicFields( $fields, $widget ),
 				'defaults'    => Legacy::upgrade( $slug, array() ),
 			);
 		}
@@ -230,6 +237,12 @@ final class Assets {
 
 			'editor'    => did_action( 'enqueue_block_editor_assets' ) > 0,
 		) + ( self::$icon_config ?? Icons::editor() );
+		if ( $variables ) {
+			$fields = wp_json_encode( $variables, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+			if ( $fields ) {
+				wp_add_inline_script( 'sowb-editor', 'window.sow_field_javascript_variables=Object.assign(Object.create(null),' . $fields . ',window.sow_field_javascript_variables||{});', 'before' );
+			}
+		}
 		wp_add_inline_script( 'sowb-editor', 'window.sowbConfig=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 

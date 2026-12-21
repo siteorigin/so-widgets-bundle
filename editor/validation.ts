@@ -2,7 +2,14 @@ import { isHTML } from './dom.ts';
 import type { Instance, Schema, Row } from './model.ts';
 import { patchForm, requiredMessages, richSource } from './form-data.ts';
 
-type Form = HTMLElement | { 0?: HTMLElement };
+import {
+	displayNotice,
+	element,
+	fetchWidgetVariable,
+	getContainerFieldId,
+	getWidgetFieldVariable,
+} from './form-extensions.ts';
+import type { Form } from './form-extensions.ts';
 type Snapshot = {
 	root: HTMLElement;
 	widgetClass: string;
@@ -16,6 +23,10 @@ type Flusher = (field: Form, options: Instance) => unknown;
 type EventState = { preventDefault(): void; isDefaultPrevented(): boolean };
 type Dialog = { el?: HTMLElement };
 type LegacyForms = {
+	displayNotice?: typeof displayNotice;
+	fetchWidgetVariable?: typeof fetchWidgetVariable;
+	getContainerFieldId?: typeof getContainerFieldId;
+	getWidgetFieldVariable?: typeof getWidgetFieldVariable;
 	getWidgetFormValues?: (form: Form) => Instance | undefined;
 	getWidgetFormSnapshot?: (form: Form, options?: Instance) => Promise<Instance | undefined>;
 	setWidgetFormValues?: (
@@ -79,11 +90,6 @@ export function trackForm(
 		forms.set(root, { root, widgetClass, id, values, schema, visible, update });
 		connectCanvas(root);
 	}
-}
-
-function element(form: Form) {
-	if (!form || typeof form !== 'object') return;
-	return isHTML(form as HTMLElement) ? (form as HTMLElement) : (form as { 0?: HTMLElement })[0];
 }
 
 function snapshot(form: Form, widgetClass?: string): Snapshot | undefined {
@@ -192,6 +198,10 @@ function validate(form: Form, showPrompt = true): boolean {
 }
 
 const bridge: LegacyForms = {
+	displayNotice,
+	fetchWidgetVariable,
+	getContainerFieldId,
+	getWidgetFieldVariable,
 	getWidgetFormValues: values,
 	getWidgetFormSnapshot: async (form, options) => {
 		const initial = snapshot(form);
@@ -228,6 +238,8 @@ export function connectCanvas(node: HTMLElement) {
 	if (!view || view === window || view.frameElement?.getAttribute('name') !== 'editor-canvas')
 		return;
 	if (!view.sowbForms) view.sowbForms = bridge;
+	if (!view.sow_field_javascript_variables && window.sow_field_javascript_variables)
+		view.sow_field_javascript_variables = window.sow_field_javascript_variables;
 	if (!view._widgetFieldFlushers) view._widgetFieldFlushers = callbacks;
 }
 

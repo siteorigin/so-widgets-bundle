@@ -179,6 +179,28 @@ try {
 	$names   = $custom->get_widget_form();
 	$control = $factory->create_field( 'route', $names['route'], $custom );
 	$check( $control instanceof SOWB_Test_Field_Route_Id, 'A custom field loads from an extension directory.' );
+	$publisher = new SiteOrigin\Widgets\FieldVariables();
+	$variables = $publisher->collect(
+		$custom,
+		$names + array(
+			'stops' => array(
+				'type'   => 'repeater',
+				'fields' => array(
+					'walk'    => $names['route'],
+					'caption' => array(
+						'type'                 => 'text',
+						'default'              => 'untouched',
+						'javascript_variables' => array( 'units' => 'm' ),
+					),
+				),
+			),
+		)
+	);
+	$check( 0 === $variables['route']['multiplier'] && false === $variables['route']['enabled'], 'Editor field variables retain explicit zero and false.' );
+	$check( 'Waves & winds' === $variables['route']['symbols'] && 'walk' === $variables['stops']['walk']['route'], 'The editor reads a field provider for each nested control.' );
+	$check( false !== strpos( $variables['stops']['walk']['field'], '[stops][#stops#][walk]' ), 'Repeated control variables receive the full field name.' );
+	$check( array( 'units' => 'm' ) === $variables['stops']['caption'], 'A standard field exposes only its declared public variables.' );
+	$check( ! isset( $variables['station'], $variables['code'] ), 'Fields with ordinary settings alone are omitted from the variable table.' );
 	$check( $control->sanitize( 'River', array(), 'A' ) === 'a-river', 'Custom field sanitizers see the old value.' );
 	$check( $control->sanitize( 'Cliff' ) === '-cliff', 'Old field values do not escape their invocation.' );
 	$check( $control->get_related_instance_keys() === array( 'route_zone' ), 'A field declares a related setting.' );

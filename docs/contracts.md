@@ -70,3 +70,13 @@ Post Carousel and Anything Carousel expose an absolute `settings.item_template` 
 A Post Carousel extension can replace the first list through `siteorigin_post_carousel_item_template` and later pages through `siteorigin_post_carousel_ajax_item_template`. The second filter receives `tpl/item.php` and the stored instance. Return the default unchanged or select an absolute local PHP path from a registered theme or plugin. You can wrap the built-in list by including `SOW_BUNDLE_DIR . 'widgets/post-carousel/tpl/item.php'` or `SOW_BUNDLE_DIR . 'widgets/anything-carousel/tpl/item.php'` inside your template.
 
 The file choice belongs to the PHP provider. Later pages resolve it again independently of saved page content and browser requests. Public deactivation copies use plain markup without invoking the theme.
+## Extension data and notices
+
+The form bridge supports the following calls in the normal editor and the WordPress canvas.
+
+- `getContainerFieldId(field, type, selector)` reads or assigns the nearest matching container’s identifier. Repeater and widget containers have separate sequences.
+- `getWidgetFieldVariable(widgetClass, elementName, key)` reads a field’s declared `javascript_variables` or its PHP `get_javascript_variables()` result. Use the real bracketed element name. Repeater rows share their field definition.
+- `fetchWidgetVariable(key, widgetClass, callback)` loads the widget’s public editor data through the authenticated WordPress endpoint. Calls in progress share one request per widget. Later reads can invoke the callback synchronously. Missing values return `undefined`.
+- `displayNotice(container, title, message, buttons, before)` inserts an accessible notice above a field or at the start of the container. Use plain text, and a list of objects with `label`, optional `url` and optional `callback`. The callback receives the notice as a jQuery object when available, otherwise a native element.
+
+Declare only data intended for editors. Keep private server settings and stored post-specific values out of JavaScript variable providers.

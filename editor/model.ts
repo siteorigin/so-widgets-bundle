@@ -78,6 +78,8 @@ export type Props = {
 	onChange: (value: Instance) => void;
 };
 export interface Settings {
+	ajax?: string;
+	nonces?: { widgets?: string; images?: string };
 	widgets: Record<string, Widget>;
 	postId?: number;
 	fonts: string[];
