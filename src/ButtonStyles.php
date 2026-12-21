@@ -14,6 +14,38 @@ final class ButtonStyles {
 		return (array) apply_filters( 'siteorigin_widgets_less_variables_' . $widget->id_base, $vars, $data, $widget ) + $vars;
 	}
 
+	/**
+	 * Theme stops use the selected hover color and retain its alpha channel.
+	 * Highlights are bounded before the lower border is shaded.
+	 */
+	public static function classic( array $style, string $theme, bool $hover ): array {
+		$base              = $style['--sow-bg'] ?: '#41a9d5';
+		$active            = $style['--sow-active-bg'] ?: $base;
+		$style['--sow-bg'] = $base;
+		if ( $theme === 'atom' ) {
+			$style['--sow-shade'] = Css::lightness( $base, -10 );
+			if ( $hover ) {
+				$style['--sow-active-bg']     = Css::lightness( $active, 2 );
+				$style['--sow-active-shade']  = Css::lightness( $active, -8 );
+				$style['--sow-active-border'] = implode(
+					' ',
+					array(
+						Css::lightness( $active, 4 ),
+						$style['--sow-active-bg'],
+						Css::lightness( $style['--sow-active-bg'], -3 ) ?: Css::lightness( $active, -1 ),
+					)
+				);
+			}
+		} elseif ( $theme === 'flat' && $hover ) {
+			$style['--sow-active-bg']     = Css::lightness( $active, 4 );
+			$style['--sow-active-border'] = $style['--sow-active-bg'];
+		}
+		if ( ! $hover ) {
+			unset( $style['--sow-active-bg'], $style['--sow-active-text'] );
+		}
+		return $style;
+	}
+
 	/** Return the same class for every instance sharing this media query. */
 	public static function responsive( array $vars, string $kind ): string {
 		$breakpoint = Css::length( $vars['responsive_breakpoint'] ?? '' );

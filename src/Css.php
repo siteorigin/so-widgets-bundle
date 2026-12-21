@@ -15,6 +15,36 @@ final class Css {
 		return '';
 	}
 
+	/**
+	 * Adjust HSL lightness while preserving hue, saturation and alpha. In sRGB,
+	 * each channel's distance from the midpoint scales with the new chroma.
+	 */
+	public static function lightness( string $color, $delta ): string {
+		$color = self::color( $color );
+		if ( ! $color || ! is_numeric( $delta ) ) {
+			return '';
+		}
+		if ( $color[0] !== '#' ) {
+			// Resolve theme variables and non-hex colors at paint time.
+			$offset = ( $delta < 0 ? '- ' : '+ ' ) . abs( $delta );
+			return 'hsl(from ' . $color . ' h s calc(l ' . $offset . '))';
+		}
+		$hex = substr( $color, 1 );
+		if ( strlen( $hex ) <= 4 ) {
+			$hex = preg_replace( '/(.)/', '$1$1', $hex );
+		}
+		$rgb   = array_map( 'hexdec', str_split( substr( $hex, 0, 6 ), 2 ) );
+		$light = ( max( $rgb ) + min( $rgb ) ) / 2;
+		$next  = max( 0, min( 255, $light + $delta * 255 / 100 ) );
+		$range = min( $light, 255 - $light );
+		$scale = $range ? min( $next, 255 - $next ) / $range : 0;
+		$stop  = '#';
+		foreach ( $rgb as $channel ) {
+			$stop .= sprintf( '%02x', round( $next + ( $channel - $light ) * $scale ) );
+		}
+		return $stop . substr( $hex, 6 );
+	}
+
 	public static function length( $input, int $count = 1 ): string {
 		$tokens = preg_split( '/\s+/', trim( Values::text( $input ) ) );
 		if ( ! $tokens || count( $tokens ) > $count ) {

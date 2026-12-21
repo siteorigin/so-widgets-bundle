@@ -17,3 +17,20 @@
 	height: 1em;
 	object-fit: contain;
 }
+.sow-button-classic:is(.sow-button-icon-only, .sow-button-with-icon) .sowb-button > span {
+	display: flex;
+	align-items: start;
+	gap: normal;
+}
+.sow-button-classic .sowb-button [data-sow-icon]::before {
+	display: block;
+}
+.sow-button-classic.sow-button-icon-only .sowb-button {
+	padding-inline: var(--sow-padding, 1em);
+}
+.sow-button-classic:not(.sow-button-icon-only) .ow-icon-placement-left :is(img, [data-sow-icon]) {
+	margin: -0.1em 0.75em -0.2em -0.75em;
+}
+.sow-button-classic:not(.sow-button-icon-only) .ow-icon-placement-right :is(img, [data-sow-icon]) {
+	margin: -0.1em -0.75em -0.2em 0.75em;
+}

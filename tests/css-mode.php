@@ -58,6 +58,37 @@ try {
 	CssMode::discover();
 	$expect( get_option( CssMode::MARKER ) && get_option( CssMode::OPTION, null ) === null, 'Replacing the files preserves a release site without choosing a mode for its owner.' );
 	$expect( siteorigin_widgets_css_mode() === 'legacy' && $legacy( $render() ), 'Previously installed sites preserve their original presentation.' );
+	$button = $render();
+	$expect( strpos( $button, 'data-theme="atom"' ) !== false && strpos( $button, '--sow-align:inherit' ) !== false, 'An instance saved before the Flat default still inherits alignment and uses Atom.' );
+	$expect( strpos( $button, '--sow-bg:#41a9d5' ) !== false && strpos( $button, '--sow-shade:#298fba' ) !== false && strpos( $button, 'ow-button-hover' ) === false, 'A sparse button keeps its original gradient without automatic hover.' );
+	$classic = $instance + array(
+		'design' => array(
+			'hover'                  => true,
+			'button_color'           => '#801009',
+			'hover_background_color' => '#9a164b',
+			'rounding'               => 0.2,
+		),
+	);
+	$hovered = $widget->html( $classic );
+	$expect( strpos( $hovered, '--sow-active-bg:#a3174f' ) !== false && strpos( $hovered, '--sow-active-shade:#76113a' ) !== false, 'Atom computes both stops from the saved hover color.' );
+	$expect( strpos( $hovered, '--sow-active-border:#ac1954 #a3174f #961549' ) !== false && strpos( $hovered, 'border-radius:0.2em' ) !== false, 'Each edge retains its own highlight and old numeric radii use the original unit.' );
+	$cta = Catalog::widget( 'cta' )->html(
+		array(
+			'title'  => 'A short walk',
+			'button' => $instance,
+		)
+	);
+	$expect( strpos( $cta, 'data-theme="atom"' ) !== false, 'Nested CTAs do not lose the original sparse button data during default expansion.' );
+	$flat = $widget->html(
+		$instance + array(
+			'design' => array(
+				'theme' => 'flat',
+				'hover' => true,
+			),
+		)
+	);
+	$expect( strpos( $flat, 'data-theme="flat"' ) !== false && strpos( $flat, '--sow-active-bg:#52b1d9' ) !== false, 'An explicitly saved Flat theme keeps its hover highlight.' );
+	$expect( $widget->form_options()['design']['fields']['theme']['default'] === 'flat' && ! isset( $instance['design'] ), 'Rendering sparse data does not alter the stored source or the new widget defaults.' );
 	$before = $clears;
 	CssMode::discover();
 	$expect( $before === $clears, 'Repeated discovery cannot invalidate page caches.' );

@@ -84,15 +84,15 @@ final class Content {
 	}
 
 	public static function button( array $data, bool $portable = false ): string {
-		$design    = $data['design'];
-		$icon      = $data['button_icon'];
-		$vars      = ButtonStyles::variables( $data );
-		$align     = Css::align( $vars['align'], 'center' );
-		$mobile    = Css::align( $vars['mobile_align'], $align );
-		$base      = 'ow-button-base ow-button-align-' . $align . ButtonStyles::responsive( $vars, 'button' );
-		$theme     = Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'flat' );
-		$width     = Css::length( $vars['button_width'] ) ?: 'auto';
-		$style     = ButtonStyles::font( $vars, 'button_font' ) + array(
+		$design = $data['design'];
+		$icon   = $data['button_icon'];
+		$vars   = ButtonStyles::variables( $data );
+		$align  = Css::align( $vars['align'], 'center' );
+		$mobile = Css::align( $vars['mobile_align'], $align );
+		$base   = 'ow-button-base ow-button-align-' . $align . ButtonStyles::responsive( $vars, 'button' );
+		$theme  = Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'flat' );
+		$width  = Css::length( $vars['button_width'] ) ?: 'auto';
+		$style  = ButtonStyles::font( $vars, 'button_font' ) + array(
 			'--sow-bg'           => Css::color( $vars['button_color'] ),
 			'--sow-text'         => Css::color( $vars['text_color'] ),
 			'--sow-active-bg'    => Css::color( $vars['hover_background_color'] ),
@@ -104,12 +104,20 @@ final class Content {
 			'--sow-width'        => $align === 'justify' ? '100%' : $width,
 			'--sow-mobile-width' => $mobile === 'justify' ? '100%' : $width,
 		);
+		if ( Context::legacy() ) {
+			$base .= ' sow-button-classic';
+			$hover = in_array( 'ow-button-hover', (array) ( $data['_sow_link_props']['class'] ?? array() ), true );
+			$style = ButtonStyles::classic( $style, $theme, $hover );
+		}
 		$pictogram = Html::image( $data['_sow_icon_source'] ?? '', '', 'thumbnail', array( 'alt' => '' ) );
 		if ( ! $portable && ! $pictogram && $icon['icon_selected'] ) {
 			$pictogram = Icons::render( $icon['icon_selected'], array( 'color' => Css::color( $icon['icon_color'] ) ) );
 		}
 		if ( ! $portable && $pictogram ) {
 			Assets::styles( 'button-icon' );
+			if ( Context::legacy() ) {
+				$base .= trim( wp_strip_all_tags( $data['text'] ) ) === '' ? ' sow-button-icon-only' : ' sow-button-with-icon';
+			}
 		}
 		$label = Html::tag(
 			'span',

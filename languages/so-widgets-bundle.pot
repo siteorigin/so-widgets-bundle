@@ -497,18 +497,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:229
+#: src/Content.php:237
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:255
+#: src/Content.php:263
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:257
+#: src/Content.php:265
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -4012,7 +4012,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:547
+#: src/Widget.php:550
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

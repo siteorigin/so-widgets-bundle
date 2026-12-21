@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
+import { compareAppearance } from './appearance.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -755,6 +756,7 @@ async function preferences() {
 						mode === 'legacy',
 					);
 					await compareBlogAppearance(preview, mode);
+					await compareAppearance(preview, fixtures.posts.appearance.url, mode);
 				}
 			} finally {
 				await preview.close();

@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'contact-options', 'slide-sizing' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -459,7 +459,9 @@ foreach ( $typography as $slug => $configuration ) {
 	);
 	$contents['typography'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 }
-$contents['ordinary'] = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
+
+$contents['appearance'] = require __DIR__ . '/appearance.php';
+$contents['ordinary']   = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
 for ( $i = 1; $i <= 10; ++$i ) {
 	foreach ( array( 'button', 'editor' ) as $slug ) {
 		$attrs               = array(

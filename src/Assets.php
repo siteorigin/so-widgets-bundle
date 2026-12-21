@@ -16,7 +16,7 @@ final class Assets {
 	const SHEETS = array(
 		'fonts'        => array( 'icon' ),
 		'headline'     => array( 'headline' ),
-		'button'       => array( 'button', 'social-media-buttons' ),
+		'button'       => array( 'button' ),
 		'button-grid'  => array( 'button-grid' ),
 		'button-icon'  => array( 'button-icon' ),
 		'cta'          => array( 'cta' ),
