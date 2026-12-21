@@ -74,12 +74,19 @@ const setups: Record<string, Setup> = {
 		};
 		for (const button of buttons)
 			button.addEventListener('click', () => show(button), { signal });
+		// A paged or appended view can replace the entire menu while retaining a choice.
+		const chosen = menu.querySelector<HTMLButtonElement>(
+			'button[data-sow-term][aria-pressed="true"]',
+		);
+		show(chosen ?? buttons[0]);
 		menu.hidden = false;
 		signal.addEventListener(
 			'abort',
 			() => {
 				menu.hidden = true;
-				show(buttons[0]);
+				// A replacement is mounted before disconnected nodes are cleaned up.
+				const current = blog.querySelector(':scope > .sow-portfolio-filter-terms');
+				if (!current || current === menu) show(buttons[0]);
 			},
 			{ once: true },
 		);

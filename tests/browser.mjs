@@ -1105,6 +1105,34 @@ async function run() {
 	await filters.getByRole('button', { name: /Marsh walks/ }).click();
 	assert.equal(await cliff.getAttribute('aria-pressed'), 'false');
 	assert.deepEqual(await displayed(), ['Trail West']);
+	// A paged view replaces an entire menu. A clone may retain its state or
+	// deliberately select another term synchronously when the replacement mounts.
+	const replaceMenu = async (change) => {
+		await filters.evaluate((old, choose) => {
+			const menu = old.cloneNode(true);
+			menu.removeAttribute('data-test-ready');
+			menu.addEventListener(
+				'sowb:ready',
+				() => {
+					if (choose) {
+						const other = Array.from(menu.querySelectorAll('button')).find((item) =>
+							item.textContent.includes('Cliff'),
+						);
+						other.click();
+					}
+					menu.dataset.testReady = 'true';
+				},
+				{ once: true },
+			);
+			old.replaceWith(menu);
+		}, change);
+		await portfolio.locator('[data-test-ready="true"]').waitFor();
+	};
+	await replaceMenu(false);
+	assert.deepEqual(await displayed(), ['Trail West']);
+	await replaceMenu(true);
+	assert.deepEqual(await displayed(), ['Trail East']);
+	assert.equal(await cliff.getAttribute('aria-pressed'), 'true');
 	await filters.getByRole('button', { name: 'All', exact: true }).click();
 	assert.deepEqual(await displayed(), ['Trail North', 'Trail East', 'Trail West']);
 	const gardenPage = await portfolio.locator('.sow-blog-pagination .next').getAttribute('href');
