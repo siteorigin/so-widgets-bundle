@@ -71,5 +71,38 @@ return ( static function ( int $media ) {
 		)
 	);
 
+	$paragraphs = array( 'text' => "Walk south.\n\nLook left." );
+	$add( 'editor', 'words', $paragraphs );
+	$add( 'editor', 'paragraphs', array( 'autop' => true ) + $paragraphs );
+	$add( 'editor', 'plain', array( 'autop' => false ) + $paragraphs );
+	$headline = array(
+		'headline'     => array( 'text' => 'Walk by the sea' ),
+		'sub_headline' => array( 'text' => 'Look out for dolphins' ),
+	);
+	$add( 'headline', 'untagged', $headline );
+	$headline['headline']     += array(
+		'tag'       => 'h2',
+		'font_size' => '25px',
+	);
+	$headline['sub_headline'] += array(
+		'tag'       => 'p',
+		'font_size' => '15px',
+	);
+	$add(
+		'headline',
+		'divider',
+		array(
+			'order'   => array( 'sub_headline', 'headline', 'divider' ),
+			'divider' => array(
+				'style'        => 'dashed',
+				'thickness'    => 3,
+				'width'        => '60%',
+				'margin'       => '11px',
+				'align'        => 'left',
+				'mobile_align' => 'right',
+			),
+		) + $headline
+	);
+	$add( 'headline', 'hidden', array( 'divider' => array( 'style' => 'none' ) ) + $headline );
 	return $page;
 } )( $media );

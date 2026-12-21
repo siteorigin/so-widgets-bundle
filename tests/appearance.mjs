@@ -91,12 +91,70 @@ async function compareButtons(preview, classic) {
 	assert.equal(await full('wire'), false);
 }
 
+async function compareText(preview, classic) {
+	for (const [id, count] of [
+		['words', classic ? 0 : 2],
+		['paragraphs', 2],
+		['plain', 0],
+	]) {
+		const text = preview.locator('#appearance-' + id + ' .textwidget');
+		assert.equal(await text.locator('p').count(), count);
+		assert.match(await text.textContent(), /Walk south\.\s+Look left\./);
+	}
+	const untagged = preview.locator('#appearance-untagged');
+	const expected = classic
+		? await untagged.evaluate((node) => getComputedStyle(node).textAlign)
+		: 'center';
+	assert.equal(
+		await untagged
+			.locator('h2.sow-headline')
+			.evaluate((node) => getComputedStyle(node).textAlign),
+		expected,
+	);
+	assert.equal(
+		await untagged
+			.locator('.decoration-inside')
+			.evaluate((node) => getComputedStyle(node).borderTopWidth),
+		classic ? '0px' : '1px',
+	);
+	assert.equal(await preview.locator('#appearance-hidden .decoration').count(), 0);
+	const title = preview.locator('#appearance-divider');
+	const metrics = () =>
+		title.evaluate((host) => {
+			const row = host.querySelector('.sow-headline-container');
+			const gap = row.querySelector('.decoration');
+			const rule = gap.firstElementChild;
+			const label = row.querySelector('h2');
+			return {
+				order: [...row.children].map((child) => child.tagName),
+				width: Math.round((100 * rule.getBoundingClientRect().width) / gap.clientWidth),
+				height: rule.getBoundingClientRect().height,
+				thickness: getComputedStyle(rule).borderTopWidth,
+				align: getComputedStyle(gap).textAlign,
+				margin: getComputedStyle(gap).margin,
+				lineHeight: getComputedStyle(label).lineHeight,
+			};
+		});
+	const wide = await metrics();
+	assert.deepEqual(wide.order, ['P', 'H2', 'DIV']);
+	assert.equal(wide.width, 60);
+	assert.equal(wide.height, classic ? 4 : 3);
+	assert.equal(wide.thickness, '3px');
+	assert.equal(wide.align, 'left');
+	assert.equal(wide.margin, classic ? '11px 0px 0px' : '11px 0px');
+	if (classic) assert.equal(wide.lineHeight, '35px');
+	await preview.setViewportSize({ width: 390, height: 860 });
+	assert.equal((await metrics()).align, 'right');
+}
+
 export async function compareAppearance(preview, url, mode) {
 	const initial = preview.viewportSize();
 	try {
 		await preview.goto(url);
 		await preview.evaluate(() => document.fonts.ready);
 		await compareButtons(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
+		await compareText(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

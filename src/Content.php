@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Content {
 	public static function headline( array $data ): string {
+		$classic  = Context::legacy();
 		$elements = array();
 		$order    = $data['order'] ?: array( 'headline', 'divider', 'sub_headline' );
 		$visible  = array();
@@ -30,6 +31,9 @@ final class Content {
 				'line-height'        => Css::length( $item['line_height'] ),
 			);
 			$margin = Css::length( $item['margin'], 4 );
+			if ( $classic ) {
+				$margin = explode( ' ', $margin )[0];
+			}
 			if ( strpos( $margin, ' ' ) !== false ) {
 				$styles['margin'] = $margin;
 			} elseif ( $margin !== '' ) {
@@ -47,7 +51,10 @@ final class Content {
 		}
 		$divider = $data['divider'];
 		$gap     = Css::length( $divider['margin'], 4 );
-		if ( $gap !== '' && strpos( $gap, ' ' ) === false ) {
+		if ( $classic ) {
+			$size = $gap === '' ? '20px' : explode( ' ', $gap )[0];
+			$gap  = ( reset( $visible ) === 'divider' ? '0' : $size ) . ' 0 ' . ( end( $visible ) === 'divider' ? '0' : $size );
+		} elseif ( $gap !== '' && strpos( $gap, ' ' ) === false ) {
 			$gap .= ' 0';
 		}
 		$type = Css::keyword( $divider['style'], array( 'solid', 'dotted', 'dashed', 'double', 'groove', 'inset', 'outset', 'ridge' ) );
@@ -80,7 +87,7 @@ final class Content {
 		foreach ( $visible as $name ) {
 			$inside .= $elements[ Values::text( $name ) ] ?? '';
 		}
-		return Html::wrap( 'sow-headline-container' . Responsive::classes( 'headline', $data ), $inside );
+		return Html::wrap( 'sow-headline-container' . ( $classic ? ' sow-headline-classic' : '' ) . Responsive::classes( 'headline', $data ), $inside );
 	}
 
 	public static function button( array $data, bool $portable = false ): string {

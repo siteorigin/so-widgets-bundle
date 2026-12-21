@@ -11,6 +11,28 @@ defined( 'ABSPATH' ) || exit;
 final class Classic {
 	public static function design( string $slug, array $data ): array {
 		switch ( $slug ) {
+			case 'editor':
+				// A new Editor uses the configured insertion default. An older
+				// instance with no flag displayed its original text verbatim.
+				return $data + array( 'autop' => false );
+			case 'headline':
+				foreach ( array( 'headline', 'sub_headline' ) as $part ) {
+					$item = Values::data( $data[ $part ] ?? array() );
+					if ( $part === 'headline' && empty( $item['tag'] ) ) {
+						// Untagged headlines inherited the theme's H2 style.
+						$item += array( 'align' => 'inherit' );
+					} elseif ( ( $item['line_height'] ?? '' ) === '' ) {
+						$item['line_height'] = '1.4em';
+					}
+					$data[ $part ] = $item;
+				}
+				$divider = Values::data( $data['divider'] ?? array() );
+				if ( ( $divider['style'] ?? 'solid' ) === '' ) {
+					$divider['style']     = 'solid';
+					$divider['thickness'] = 0;
+				}
+				$data['divider'] = $divider + array( 'thickness' => 0 );
+				break;
 			case 'button':
 				return self::button( $data );
 			case 'cta':

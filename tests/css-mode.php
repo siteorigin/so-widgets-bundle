@@ -89,6 +89,24 @@ try {
 	);
 	$expect( strpos( $flat, 'data-theme="flat"' ) !== false && strpos( $flat, '--sow-active-bg:#52b1d9' ) !== false, 'An explicitly saved Flat theme keeps its hover highlight.' );
 	$expect( $widget->form_options()['design']['fields']['theme']['default'] === 'flat' && ! isset( $instance['design'] ), 'Rendering sparse data does not alter the stored source or the new widget defaults.' );
+	$editor  = Catalog::widget( 'editor' );
+	$autop   = static function () {
+		return array( 'autop_default' => false );
+	};
+	$setting = 'pre_option_so_widget_settings[' . get_class( $editor ) . ']';
+	add_filter( $setting, $autop );
+	try {
+		$expect( $editor->form_options()['autop']['default'] === false, 'The Editor uses the site choice for new controls.' );
+		$explicit = $editor->html(
+			array(
+				'text'  => "Walk south.\n\nLook left.",
+				'autop' => true,
+			)
+		);
+		$expect( substr_count( $explicit, '<p>' ) === 2, 'The global paragraph setting cannot override a saved choice.' );
+	} finally {
+		remove_filter( $setting, $autop );
+	}
 	$before = $clears;
 	CssMode::discover();
 	$expect( $before === $clears, 'Repeated discovery cannot invalidate page caches.' );

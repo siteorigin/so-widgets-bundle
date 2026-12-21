@@ -78,7 +78,13 @@ require_once __DIR__ . '/PublishingWidgets.php';
 require_once __DIR__ . '/ButtonWidgets.php';
 require_once __DIR__ . '/ContactFields.php';
 require_once __DIR__ . '/ContactWidget.php';
-class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_widget_form() {
+		$fields                     = parent::get_widget_form();
+		$fields['autop']['default'] = SiteOrigin\Widgets\Values::yes( $this->get_global_settings( 'autop_default' ) );
+		return $fields;
+	}
+}
 class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	public function get_template_variables( $instance, $args ) {
