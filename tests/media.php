@@ -71,6 +71,7 @@ try {
 	$metadata = wp_get_attachment_metadata( $attachment );
 	$path     = get_attached_file( $attachment );
 	$photo    = Catalog::widget( 'image' );
+	require __DIR__ . '/fixtures/image-copy.php';
 	// Theme templates receive current Media Library markup once per item.
 	$gallery       = Catalog::widget( 'image-grid' );
 	$input         = array(
