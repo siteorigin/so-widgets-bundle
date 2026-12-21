@@ -192,3 +192,6 @@ function siteorigin_widget_shortcode( $attr, $content = '' ) {
 	$instance = $widget->update_without_saving( $data['instance'] ?? $data );
 	return $widget->html( $instance );
 }
+function siteorigin_widget_post_selector_sanitize_relations( $clauses, $type, $depth = 0 ) {
+	return is_array( $clauses ) ? Queries::relations( $clauses, Values::text( $type ), (int) $depth ) : [];
+}
