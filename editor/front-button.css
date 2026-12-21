@@ -50,7 +50,6 @@
 }
 .ow-button-base .sowb-button.ow-button-hover:is(:hover, :focus-visible) {
 	color: var(--sow-active-text, var(--sow-text, #fff));
-	background-color: var(--sow-active-bg, var(--sow-background));
 	background-color: var(--sow-active-bg, color-mix(in srgb, var(--sow-background), black 12%));
 	border-color: var(--sow-active-border, transparent);
 }
