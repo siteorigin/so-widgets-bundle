@@ -55,16 +55,7 @@ final class BlogClient {
 		if ( ! self::valid( $source ) ) {
 			return '';
 		}
-		$json = wp_json_encode( $source );
-		if ( ! $json || strlen( $json ) > 262144 ) {
-			return '';
-		}
-		$key   = wp_hash( $json );
-		$cache = 'sow_inst[' . $widget->id_base . '][' . $key . ']';
-		if ( get_transient( $cache ) === false && ! set_transient( $cache, $source, 2 * DAY_IN_SECONDS ) ) {
-			return '';
-		}
-		return $key;
+		return InstanceStore::write( $widget, $source, 2 * DAY_IN_SECONDS );
 	}
 
 	public static function attributes( array $data, \WP_Query $posts ): array {

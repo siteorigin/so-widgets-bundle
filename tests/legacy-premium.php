@@ -164,4 +164,25 @@ if ( (int) wp_count_posts( 'page' )->publish >= 4 && ! is_admin() ) {
 		$expect( $path === siteorigin_widget_get_plugin_dir_path( 'sow-blog' ) . 'tpl/' . $layout . '.php' && is_readable( $path ), 'Available Blog item template ' . $layout );
 	}
 }
+
+$theme_check = Catalog::widget( 'blog' );
+$layout      = array(
+	'template' => 'masonry',
+	'posts'    => 'post_type=page&posts_per_page=2',
+	'settings' => array(
+		'pagination'        => 'links',
+		'pagination_reload' => 'page',
+		'filter_categories' => true,
+		'content'           => 'excerpt',
+	),
+);
+$themed      = $theme_check->html( $layout );
+$expect( strpos( $themed, 'sow-masonry-filtering' ) !== false, 'The Premium masonry view can replace the full widget template.' );
+$styled = $theme_check->get_instance_css( $theme_check->add_defaults( $theme_check->form_options(), $layout ) );
+$expect( strpos( $styled, '.so-widget-sow-blog-masonry-' ) !== false && strpos( $styled, '.sow-post-navigation' ) !== false, 'The Premium navigation stylesheet remains scoped to this Blog instance.' );
+$map_form                                   = Catalog::widget( 'contact' );
+$fields                                     = $map_form->add_defaults( $map_form->form_options(), $examples['sow-contact-form'] );
+$fields['design']['fields']['multi_margin'] = '8px 10px 14px 6px';
+$contact_styles                             = $map_form->get_instance_css( $fields );
+$expect( strpos( $contact_styles, '.sow-google-map-canvas{margin:8px 10px 14px 6px' ) !== false, 'A Premium field extension retains its four margin settings.' );
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );

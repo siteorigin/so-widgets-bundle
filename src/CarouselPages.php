@@ -55,10 +55,9 @@ final class CarouselPages {
 			$instance['_sow_theme_options'] = $data['_sow_carousel_theme']->stored();
 		}
 		$instance = $widget->modify_stored_instance( $instance );
-		$key      = wp_hash( wp_json_encode( $instance ) );
-		$cache    = 'sow_inst[' . $widget->id_base . '][' . $key . ']';
-		if ( get_transient( $cache ) === false ) {
-			set_transient( $cache, $instance, 2 * DAY_IN_SECONDS );
+		$key      = is_array( $instance ) ? InstanceStore::write( $widget, $instance, 2 * DAY_IN_SECONDS ) : '';
+		if ( ! $key ) {
+			return '';
 		}
 		return add_query_arg(
 			array(

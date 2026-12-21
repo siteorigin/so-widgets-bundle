@@ -17,26 +17,14 @@ final class CarouselTheme {
 	}
 
 	public static function from( array $settings, bool $ajax = false, array $instance = array() ) {
-		$file = $ajax ? apply_filters( 'siteorigin_post_carousel_ajax_item_template', '', $instance ) : ( $settings['item_template'] ?? '' );
-		if ( ! is_string( $file ) || $file === '' || wp_is_stream( $file ) || strpos( $file, "\0" ) !== false ) {
+		$file  = $ajax ? apply_filters( 'siteorigin_post_carousel_ajax_item_template', '', $instance ) : ( $settings['item_template'] ?? '' );
+		$roots = defined( 'SITEORIGIN_PREMIUM_BASE_FILE' ) ? array( dirname( SITEORIGIN_PREMIUM_BASE_FILE ) ) : array();
+		$file  = ExtensionFiles::resolve( $file, array( 'php' ), $roots );
+		if ( ! $file ) {
 			return null;
 		}
-		$file = realpath( $file );
-		if ( ! $file || pathinfo( $file, PATHINFO_EXTENSION ) !== 'php' || ! is_file( $file ) || ! is_readable( $file ) ) {
-			return null;
-		}
-		$roots = array( WP_PLUGIN_DIR, get_template_directory(), get_stylesheet_directory() );
-		if ( defined( 'SITEORIGIN_PREMIUM_BASE_FILE' ) ) {
-			$roots[] = dirname( SITEORIGIN_PREMIUM_BASE_FILE );
-		}
-		foreach ( $roots as $root ) {
-			$folder = realpath( $root );
-			if ( $folder && strpos( $file, $folder . DIRECTORY_SEPARATOR ) === 0 ) {
-				unset( $settings['item_template'], $settings['posts'], $settings['args'] );
-				return new self( $file, $settings );
-			}
-		}
-		return null;
+		unset( $settings['item_template'], $settings['posts'], $settings['args'] );
+		return new self( $file, $settings );
 	}
 
 	public function stored(): array {

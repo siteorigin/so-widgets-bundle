@@ -1545,4 +1545,69 @@ foreach ( $networks as $key => $settings ) {
 		'Built-in network form and profile metadata agree for ' . $key
 	);
 }
+
+require_once __DIR__ . '/fixtures/route/methods.php';
+$timetable = new SOWB_Test_Timetable();
+$stop      = array(
+	'station'     => 'Quay',
+	'color'       => '#205688',
+	'panels_info' => array( 'id' => 22 ),
+);
+$css       = $timetable->get_instance_css( $stop );
+$selector  = 'sow-test-timetable-default-' . $timetable->get_style_hash( $stop );
+$contains( $css, '.so-widget-' . $selector . ' .sowb-stop{color:#205688', 'A widget providing declarations via a method receives the scoped style.' );
+$markup = $timetable->html( $stop );
+$contains( $markup, 'data-selector="' . $selector . '"', 'A widget-provided HTML method receives the matching selector.' );
+$contains( $markup, 'Quay', 'A method-only widget renders without a template directory.' );
+if ( ! is_admin() && ! Context::isPreview() ) {
+	preg_match( '/data-handle="([^"]+)"/', $markup, $matches );
+	$handle = $matches[1] ?? '';
+	$check( $handle !== '', 'Opted-in third-party widgets receive an opaque storage handle.' );
+	try {
+		$saved = $timetable->get_stored_instance( $handle );
+		$check( $saved && $saved['prepared'] && $saved['station'] === 'Quay' && ! isset( $saved['panels_info'] ) && ! isset( $saved['color'] ), 'Store only the settings retained by the widget, without layout placement.' );
+		$preview_markup = Context::preview(
+			static function () use ( $timetable, $stop ) {
+				return $timetable->html( $stop );
+			}
+		);
+		$contains( $preview_markup, 'data-handle=""', 'A preview does not expose a storage handle.' );
+		$check( strpos( $timetable->html( $stop, array(), true ), $handle ) === false, 'No handle is written to a portable document.' );
+	} finally {
+		delete_transient( 'sow_inst[sow-test-timetable][' . $handle . ']' );
+	}
+}
+$theme_button          = Catalog::widget( 'button' );
+$theme_button_template = static function ( $path, $data, $widget ) use ( $check, $theme_button ) {
+	$check( $widget === $theme_button && basename( $path ) === 'default.php' && $data['text'] === 'Field notes', 'Theme template selector receives the conventional path, prepared data and widget.' );
+	return __DIR__ . '/fixtures/route/button.php';
+};
+$theme_button_style    = static function () {
+	return __DIR__ . '/fixtures/route/theme.css';
+};
+$theme_button_vars     = static function ( $vars ) {
+	$vars['ink'] = '#184263';
+	return $vars;
+};
+$theme_button_more     = static function ( $text, $variables ) {
+	return $text . '.test-theme-button:hover{background-color:' . $variables['ink'] . ';}';
+};
+add_filter( 'siteorigin_widgets_template_file_sow-button', $theme_button_template, 10, 3 );
+add_filter( 'siteorigin_widgets_less_file_sow-button', $theme_button_style );
+add_filter( 'siteorigin_widgets_less_variables_sow-button', $theme_button_vars );
+add_filter( 'siteorigin_widgets_less_vars_sow-button', $theme_button_more, 10, 2 );
+try {
+	$theme_item = array( 'text' => 'Field notes' );
+	$theme_html = $theme_button->html( $theme_item );
+	$contains( $theme_html, 'class="test-theme-button" data-widget="sow-button">Field notes</strong>', 'The theme can present a built-in widget using its own PHP file.' );
+	$check( strpos( $theme_button->html( $theme_item, array(), true ), 'test-theme-button' ) === false, 'A public portable copy remains independent of an active theme template.' );
+	$theme_css = $theme_button->get_instance_css( $theme_item );
+	$contains( $theme_css, ' .test-theme-button{color:#184263', 'A theme stylesheet can override a built-in presentation.' );
+	$contains( $theme_css, ' .test-theme-button:hover{background-color:#184263', 'Extension declarations receive the filtered presentation variables.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_template_file_sow-button', $theme_button_template );
+	remove_filter( 'siteorigin_widgets_less_file_sow-button', $theme_button_style );
+	remove_filter( 'siteorigin_widgets_less_variables_sow-button', $theme_button_vars );
+	remove_filter( 'siteorigin_widgets_less_vars_sow-button', $theme_button_more );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

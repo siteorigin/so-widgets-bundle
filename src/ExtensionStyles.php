@@ -20,30 +20,45 @@ final class ExtensionStyles {
 	private $index      = 0;
 	private $tokens     = array();
 
-	public static function render( $widget, $folder, array $instance ): string {
+	public static function filtered( string $base ): bool {
+		foreach ( array( 'less_file_' . $base, 'less_vars_' . $base, 'less_' . $base, 'styles', 'styles_vars' ) as $hook ) {
+			if ( has_filter( 'siteorigin_widgets_' . $hook ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static function read( $widget, $folder, string $name, array $instance ): string {
+		if ( ! is_string( $folder ) || ! $folder || wp_is_stream( $folder ) || strpos( $folder, "\0" ) !== false ) {
+			return '';
+		}
+		$styles  = trailingslashit( $folder ) . 'styles/';
+		$default = $styles . $name . '.less';
+		$choice  = apply_filters( 'siteorigin_widgets_less_file_' . $widget->id_base, $default, $instance, $widget );
+		$file    = ExtensionFiles::resolve( $choice, array( 'less', 'css' ), array( $folder ) );
+		if ( ! $file ) {
+			return '';
+		}
+		if ( $choice === $default ) {
+			$directory = realpath( $styles );
+			$root      = realpath( $folder );
+			if ( ! $directory || ! $root || strpos( $directory, $root . DIRECTORY_SEPARATOR ) !== 0 || strpos( $file, $directory . DIRECTORY_SEPARATOR ) !== 0 ) {
+				return '';
+			}
+		}
+		$text = file_get_contents( $file, false, null, 0, self::MAX_BYTES + 1 );
+		return is_string( $text ) && strlen( $text ) <= self::MAX_BYTES ? $text : '';
+	}
+
+	public static function render( $widget, $folder, array $instance, $content = null ): string {
 		$name = $widget->get_style_name( $instance );
-		if ( ! is_string( $folder ) || ! $folder || ! is_string( $name ) || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $name ) ) {
-			return '';
-		}
-		if ( wp_is_stream( $folder ) ) {
-			return '';
-		}
-		$root   = realpath( $folder );
-		$styles = realpath( trailingslashit( $folder ) . 'styles' );
-		if ( ! $root || ! $styles || strpos( $styles, $root . DIRECTORY_SEPARATOR ) !== 0 ) {
+		if ( ! is_string( $name ) || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $name ) ) {
 			return '';
 		}
 		$base = $widget->id_base;
-		$file = apply_filters( 'siteorigin_widgets_less_file_' . $base, $styles . DIRECTORY_SEPARATOR . $name . '.less', $instance, $widget );
-		if ( ! is_string( $file ) || wp_is_stream( $file ) ) {
-			return '';
-		}
-		$file = realpath( $file );
-		if ( ! $file || strpos( $file, $styles . DIRECTORY_SEPARATOR ) !== 0 || ! preg_match( '/\.(?:less|css)$/D', $file ) || ! is_file( $file ) || ! is_readable( $file ) ) {
-			return '';
-		}
-		$text = file_get_contents( $file, false, null, 0, self::MAX_BYTES + 1 );
-		if ( ! $text || strlen( $text ) > self::MAX_BYTES ) {
+		$text = $content === null ? self::read( $widget, $folder, $name, $instance ) : $content;
+		if ( ! is_string( $text ) || strlen( $text ) > self::MAX_BYTES || ( $text === '' && ! self::filtered( $base ) ) ) {
 			return '';
 		}
 		$vars  = (array) apply_filters( 'siteorigin_widgets_less_variables_' . $base, $widget->get_less_variables( $instance ), $instance, $widget );

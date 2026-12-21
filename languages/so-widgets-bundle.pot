@@ -3876,7 +3876,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:495
+#: src/Widget.php:520
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

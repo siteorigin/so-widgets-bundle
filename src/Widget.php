@@ -277,12 +277,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			if ( ! $portable ) {
 				$this->enqueue_frontend_scripts( $data );
 			}
-			$context = $this->get_template_variables( $data, $args );
-			$context = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
-			$style   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
-			$body    = $this->body( $data, $args, $context, $style, $portable );
-			$body    = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
-			$body    = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
+			$context                 = $this->get_template_variables( $data, $args );
+			$context                 = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			$context['storage_hash'] = $portable || $this->slug ? '' : SiteOrigin\Widgets\InstanceStore::extension( $this, $data );
+			$style                   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
+			$body                    = $this->body( $data, $args, $context, $style, $portable );
+			$body                    = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
+			$body                    = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
 			if ( $portable ) {
 				$wrapper = Blocks::wrapper( $args );
 				if ( $wrapper ) {
@@ -327,34 +328,56 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	private function body( $instance, $args, $template_vars, $css_name, $portable ) {
-		if ( $this->slug ) {
-			$view = SiteOrigin\Widgets\TemplateData::apply( $this->slug, $instance, $template_vars );
-			return Render::body( $this->slug, $view, $args, $portable, $this );
-		}
 		if ( method_exists( $this, 'get_html_content' ) ) {
 			return $this->get_html_content( $instance, $args, $template_vars, $css_name );
 		}
-		if ( $this instanceof SiteOrigin_Widget_Base_Carousel && isset( $template_vars['settings']['posts'] ) ) {
+		if ( ! $this->slug && $this instanceof SiteOrigin_Widget_Base_Carousel && isset( $template_vars['settings']['posts'] ) ) {
 			return $this->carousel_markup( $template_vars['settings'], $args, $instance, $portable );
 		}
-		$root = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
+		if ( ! $this->slug || ( ! $portable && has_filter( 'siteorigin_widgets_template_file_' . $this->id_base ) ) ) {
+			$file = $this->template_file( $instance );
+			if ( $file ) {
+				if ( $this->slug === 'blog' && ( $template_vars['posts'] ?? null ) instanceof WP_Query ) {
+					$client                        = SiteOrigin\Widgets\BlogClient::attributes( $instance, $template_vars['posts'] );
+					$template_vars['storage_hash'] = $client['data-hash'];
+				}
+				return $this->template( $file, $instance, $args, $template_vars, $css_name );
+			}
+		}
+		if ( ! $this->slug ) {
+			return '';
+		}
+		$view = SiteOrigin\Widgets\TemplateData::apply( $this->slug, $instance, $template_vars );
+		return Render::body( $this->slug, $view, $args, $portable, $this );
+	}
+
+	private function template_file( $instance ): string {
+		$root = $this->slug ? SOW_BUNDLE_DIR . 'widgets/' . $this->slug : ( $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base ) );
 		$dir  = $this->get_template_dir( $instance );
 		$base = $this->get_template_name( $instance );
-		if ( ! $root || ! is_string( $dir ) || ! is_string( $base ) || ! preg_match( '~^[\w/-]+$~D', $dir . '/' . $base ) ) {
+		if ( ! is_string( $root ) || ! $root || wp_is_stream( $root ) || ! is_string( $dir ) || ! is_string( $base ) || ! preg_match( '~^[\w/-]+$~D', $dir . '/' . $base ) ) {
 			return '';
 		}
-		$folder = realpath( trailingslashit( $root ) . $dir );
-		if ( ! $folder ) {
+		$folder = trailingslashit( $root ) . $dir;
+		$path   = trailingslashit( $folder ) . $base . '.php';
+		$file   = apply_filters( 'siteorigin_widgets_template_file_' . $this->id_base, $path, $instance, $this );
+		if ( $file !== $path ) {
+			return SiteOrigin\Widgets\ExtensionFiles::resolve( $file, array( 'php' ), array( $root ) );
+		}
+		// Built-in templates are renderer methods. Only a deliberate override uses PHP here.
+		if ( $this->slug ) {
 			return '';
 		}
-		$path = realpath( $folder . DIRECTORY_SEPARATOR . $base . '.php' );
-		if ( ! $path || strpos( $path, $folder . DIRECTORY_SEPARATOR ) !== 0 || ! is_file( $path ) ) {
+		$directory = realpath( $folder );
+		$local     = realpath( $path );
+		if ( ! $directory || ! $local || strpos( $local, $directory . DIRECTORY_SEPARATOR ) !== 0 ||
+			pathinfo( $local, PATHINFO_EXTENSION ) !== 'php' || ! is_file( $local ) || ! is_readable( $local ) ) {
 			return '';
 		}
-		$file = apply_filters( 'siteorigin_widgets_template_file_' . $this->id_base, $path, $instance, $this );
-		if ( ! is_string( $file ) || ! is_file( $file ) || pathinfo( $file, PATHINFO_EXTENSION ) !== 'php' ) {
-			return '';
-		}
+		return $local;
+	}
+
+	private function template( $file, $instance, $args, $template_vars, $css_name ): string {
 		// phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Third-party templates expect named local variables. EXTR_SKIP protects the resolved file and context.
 		extract( $template_vars, EXTR_SKIP );
 		ob_start();
@@ -393,10 +416,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function get_instance_css( $instance ) {
-		$css = '';
-		if ( ! $this->slug ) {
-			$folder = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
-			$css    = SiteOrigin\Widgets\ExtensionStyles::render( $this, $folder, (array) $instance );
+		$css    = '';
+		$custom = method_exists( $this, 'get_less_content' );
+		if ( ! $this->slug || $custom || SiteOrigin\Widgets\ExtensionStyles::filtered( $this->id_base ) ) {
+			$folder = $this->slug ? SOW_BUNDLE_DIR . 'widgets/' . $this->slug : ( $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base ) );
+			$source = $custom ? $this->get_less_content( $instance ) : null;
+			$css    = SiteOrigin\Widgets\ExtensionStyles::render( $this, $folder, (array) $instance, $source );
 		}
 		return apply_filters( 'siteorigin_widgets_instance_css', $css, $instance, $this );
 	}

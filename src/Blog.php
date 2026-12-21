@@ -29,12 +29,7 @@ final class Blog {
 		$layout  = Values::choices( $data['template'] ?? '', self::LAYOUTS, 'standard' );
 		$default = SOW_BUNDLE_DIR . 'widgets/blog/tpl/' . $layout . '.php';
 		$custom  = apply_filters( 'siteorigin_widgets_blog_template_file', $default, $data );
-		if ( $custom === $default || ! is_string( $custom ) || strpos( $custom, "\0" ) !== false || wp_is_stream( $custom ) ||
-			pathinfo( $custom, PATHINFO_EXTENSION ) !== 'php' ) {
-			return $default;
-		}
-		$path = realpath( $custom );
-		return $path && is_file( $path ) && is_readable( $path ) && pathinfo( $path, PATHINFO_EXTENSION ) === 'php' ? $path : $default;
+		return $custom === $default ? $default : ( ExtensionFiles::resolve( $custom, array( 'php' ) ) ?: $default );
 	}
 
 	public static function renderer( array $instance, \WP_Query $posts ): callable {

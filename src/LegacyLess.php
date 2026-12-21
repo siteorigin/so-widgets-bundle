@@ -83,20 +83,7 @@ class SiteOrigin_LessC {
 
 	/** Only a local theme or plugin style may be the root of a compilation. */
 	private function source( $file ) {
-		if ( ! is_string( $file ) || wp_is_stream( $file ) || strpos( $file, "\0" ) !== false ) {
-			return false;
-		}
-		$path = realpath( $file );
-		if ( ! $path || ! preg_match( '/\.(?:less|css)$/iD', $path ) || ! is_file( $path ) || ! is_readable( $path ) ) {
-			return false;
-		}
-		foreach ( array( WP_PLUGIN_DIR, SOW_BUNDLE_DIR, get_template_directory(), get_stylesheet_directory() ) as $directory ) {
-			$root = realpath( $directory );
-			if ( $root && strpos( $path, $root . DIRECTORY_SEPARATOR ) === 0 ) {
-				return $path;
-			}
-		}
-		return false;
+		return \SiteOrigin\Widgets\ExtensionFiles::resolve( $file, array( 'less', 'css' ) ) ?: false;
 	}
 
 	public function compileFile( $fname, $outFname = null ) {
