@@ -4,7 +4,7 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Posts {
-	private static $rendering = false;
+	private static $rendering = array();
 
 	/** Give post-level filters the correct loop context and restore every changed global. */
 	public static function withPost( \WP_Query $query, \WP_Post $post, callable $render ) {
@@ -31,12 +31,25 @@ final class Posts {
 	}
 
 	public static function listing( string $slug, array $data, array $args, bool $portable ): string {
-		$title = Html::title( $data['title'], $args );
-		if ( self::$rendering ) {
-			return $title;
+		// A card or a full article can contain a different listing. Stop a
+		// repeated query in the same ancestry without hiding its siblings.
+		$key = md5(
+			(string) wp_json_encode(
+				array(
+					$slug,
+					$data['template'] ?? '',
+					$data['settings']['content'] ?? '',
+					$data['design']['theme'] ?? '',
+					$data['posts'] ?? $data['recent_query'] ?? '',
+				)
+			)
+		);
+		if ( isset( self::$rendering[ $key ] ) || count( self::$rendering ) >= 4 ) {
+			return '';
 		}
-		self::$rendering = true;
+		self::$rendering[ $key ] = true;
 		try {
+			$title    = Html::title( $data['title'], $args );
 			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? $data['_sow_blog_query'] ?? null;
 			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'], $data['_sow_blog_query'] );
 			if ( $prepared instanceof \WP_Query ) {
@@ -104,7 +117,7 @@ final class Posts {
 			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
 			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive() . ( Context::legacy() ? ' sow-blog-classic' : '' ), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
-			self::$rendering = false;
+			unset( self::$rendering[ $key ] );
 		}
 	}
 

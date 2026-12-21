@@ -5,6 +5,8 @@ defined( 'ABSPATH' ) || exit;
 
 /** WordPress loop helpers shared by theme templates and the built-in layouts. */
 final class BlogParts {
+	private static $bodies = array();
+
 	public static function more( array $settings, \WP_Post $post, bool $excerpt ): string {
 		$default = Context::legacy() ? __( 'Continue reading', 'so-widgets-bundle' ) : __( 'Read more', 'so-widgets-bundle' );
 		$label   = Values::text( $settings['read_more_text'] ?? '' ) ?: $default;
@@ -79,7 +81,17 @@ final class BlogParts {
 		if ( ! apply_filters( 'siteorigin_widgets_blog_show_content', true, $settings, $post ) ) {
 			return '';
 		}
-		$article = ( $settings['content'] ?? '' ) === 'full' ? self::full( $settings, $post ) : self::excerpt( $settings, $post );
+		// Different selectors can still resolve to an ancestor post. Allow its
+		// title and permalink, but never enter the same body twice.
+		if ( isset( self::$bodies[ $post->ID ] ) ) {
+			return '';
+		}
+		self::$bodies[ $post->ID ] = true;
+		try {
+			$article = ( $settings['content'] ?? '' ) === 'full' ? self::full( $settings, $post ) : self::excerpt( $settings, $post );
+		} finally {
+			unset( self::$bodies[ $post->ID ] );
+		}
 		return Html::wrap(
 			'sow-entry-content',
 			$article,

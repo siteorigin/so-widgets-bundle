@@ -809,6 +809,36 @@ try {
 	$expect( $observed === array( array( $ids[0], $ids[0] ), array( $ids[1], $ids[1] ) ), 'Blog add-ons see the post being rendered.' );
 	$contains( $blog, 'Original article 0', 'Blog full content is rendered.' );
 	$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The outer post returns after the Blog finishes.' );
+	// Related posts and post carousels can use a second, distinct query.
+	$outer_index = array(
+		'template' => 'standard',
+		'posts'    => 'posts_per_page=1&post__in=' . $ids[0],
+		'settings' => array( 'content' => 'full' ),
+	);
+	$inner_index = array(
+		'template' => 'grid',
+		'posts'    => 'posts_per_page=1&post__in=' . $ids[1],
+		'settings' => array( 'content' => 'full' ),
+	);
+	$seen_posts  = array();
+	$nested_grid = static function ( $body, $item ) use ( &$seen_posts, $outer_index, $inner_index, $widget, $ids, $expect ) {
+		$seen_posts[] = $item->ID;
+		$expect( count( $seen_posts ) <= 2, 'A duplicate nested selector must stop before rendering the post body.' );
+		$nested = $widget( 'blog' )->html( $item->ID === $ids[0] ? $inner_index : $outer_index );
+		$expect( get_the_ID() === $item->ID, 'Nested post loops restore the parent post.' );
+		return $body . $nested;
+	};
+	add_filter( 'siteorigin_widgets_blog_post_content', $nested_grid, 10, 2 );
+	try {
+		$nested_html = $widget( 'blog' )->html( $outer_index );
+		$expect( $seen_posts === array( $ids[0], $ids[1] ), 'A distinct Grid can appear inside a full article.' );
+		$expect( substr_count( $nested_html, 'sow-blog-layout-standard' ) === 1 && substr_count( $nested_html, 'sow-blog-layout-grid' ) === 1, 'A circular pair of blog queries returns each listing once.' );
+		$contains( $nested_html, 'Original article 1', 'The related article appears.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_post_content', $nested_grid );
+	}
+	$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The original document is restored after nested grids.' );
+	$contains( $widget( 'blog' )->html( $outer_index ), 'Original article 0', 'A sibling listing with the same settings renders independently.' );
 	// 1fc62736, 06807af0, b264e609. Offset and page keys belong to this widget.
 	$archive       = $widget( 'blog' );
 	$archive_input = array(
