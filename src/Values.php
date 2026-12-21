@@ -106,7 +106,7 @@ final class Values {
 	}
 
 	/** A field not in the active schema cannot write new data. */
-	public static function clean( array $fields, array $data, array $stored = array(), int $depth = 0 ): array {
+	public static function clean( array $fields, array $data, array $stored = array(), int $depth = 0, $widget = null ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
 			return array();
 		}
@@ -118,19 +118,33 @@ final class Values {
 			$kind = $field['type'] ?? 'text';
 			$old  = $stored[ $name ] ?? null;
 			if ( array_key_exists( $name, $data ) ) {
-				$value = $data[ $name ];
+				$value  = $data[ $name ];
+				$custom = self::extension( $kind, $widget, $name, $field );
+				if ( $custom ) {
+					$out[ $name ] = $custom->sanitize( $value, $data, $old );
+					$extra        = $custom->sanitize_instance( $data );
+					foreach ( $custom->get_related_instance_keys() as $key ) {
+						if ( is_string( $key ) && isset( $extra[ $key ] ) && ! isset( $fields[ $key ] ) ) {
+							$out[ $key ] = self::safeTree( $extra[ $key ] );
+						}
+					}
+					continue;
+				}
 				if ( $kind === 'repeater' ) {
 					$list = array();
 					foreach ( self::data( $value ) as $key => $row ) {
 						if ( is_array( $row ) ) {
-							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1 );
+							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1, $widget );
 						}
 					}
 					$out[ $name ] = $list;
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1 );
+					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1, $widget );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
+				}
+				if ( ! empty( $field['sanitize'] ) && array_key_exists( $name, $out ) ) {
+					$out[ $name ] = \SiteOrigin_Widget_Field_Factory::filter_value( $out[ $name ], $field['sanitize'], $old );
 				}
 			}
 			if ( in_array( $kind, array( 'image-size', 'image_size' ), true ) ) {
@@ -163,6 +177,18 @@ final class Values {
 			}
 		}
 		return $out;
+	}
+
+	private static function extension( $kind, $widget, $name, array $options ) {
+		if ( ! $widget instanceof \SiteOrigin_Widget ) {
+			return null;
+		}
+		$factory = \SiteOrigin_Widget_Field_Factory::single();
+		$class   = $factory->class_name( $kind );
+		if ( ! $class || ( new \ReflectionClass( $class ) )->getFileName() === SOW_BUNDLE_DIR . 'src/Fields.php' ) {
+			return null;
+		}
+		return $factory->create_field( $name, $options, $widget );
 	}
 
 	public static function safeTree( $value, int $level = 0 ) {

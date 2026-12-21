@@ -39,6 +39,9 @@ spl_autoload_register(
 
 require_once SOW_BUNDLE_DIR . 'src/functions.php';
 require_once SOW_BUNDLE_DIR . 'src/Widget.php';
+require_once SOW_BUNDLE_DIR . 'src/Fields.php';
+require_once SOW_BUNDLE_DIR . 'src/FieldFactory.php';
+require_once SOW_BUNDLE_DIR . 'src/MetaBox.php';
 require_once SOW_BUNDLE_DIR . 'src/BuiltinWidgets.php';
 require_once SOW_BUNDLE_DIR . 'src/Actions.php';
 require_once SOW_BUNDLE_DIR . 'src/BundleAdmin.php';
@@ -53,6 +56,8 @@ require_once SOW_BUNDLE_DIR . 'src/Resource.php';
 require_once SOW_BUNDLE_DIR . 'src/WidgetBlock.php';
 require_once SOW_BUNDLE_DIR . 'src/Compatibility.php';
 
+SiteOrigin_Widget_Field_Class_Loader::single();
+add_action( 'init', 'siteorigin_widgets_load_meta_box_manager' );
 SiteOrigin_Widgets_Bundle::single();
 SiteOrigin_Widgets_Bundle_Actions::register();
 SiteOrigin_Widgets_Rest_Routes::single();

@@ -159,4 +159,100 @@ foreach ( array( 'so_widgets_preview', 'so_widgets_search_posts', 'so_widgets_se
 	$check( has_action( 'wp_ajax_' . $action ), $action . ' is registered.' );
 	$check( ! has_action( 'wp_ajax_nopriv_' . $action ), $action . ' is limited to signed-in users.' );
 }
+
+$loader = SiteOrigin_Widget_Field_Class_Loader::single();
+$loader->add_class_prefixes( array( 'SOWB_Test_Field_' ), 'test' );
+$loader->add_class_paths( array( __DIR__ . '/fixtures/fields' ), 'test' );
+$prefix = static function ( $items ) {
+	$items[] = 'SOWB_Test_Field_';
+	return $items;
+};
+add_filter( 'siteorigin_widgets_field_class_prefixes', $prefix );
+$old_post = $_POST;
+$draft    = 0;
+try {
+	require_once __DIR__ . '/fixtures/route/route.php';
+	$custom = Catalog::widget( 'SOWB_Test_Route' );
+	$check( $custom instanceof SiteOrigin_Widget, 'Registered third-party widgets are supported.' );
+	$check( $custom->id_base === 'sow-test-route', 'The custom widget id is stable.' );
+	$factory = SiteOrigin_Widget_Field_Factory::single();
+	$names   = $custom->get_widget_form();
+	$control = $factory->create_field( 'route', $names['route'], $custom );
+	$check( $control instanceof SOWB_Test_Field_Route_Id, 'A custom field loads from an extension directory.' );
+	$check( $control->sanitize( 'River', array(), 'A' ) === 'a-river', 'Custom field sanitizers see the old value.' );
+	$check( $control->sanitize( 'Cliff' ) === '-cliff', 'Old field values do not escape their invocation.' );
+	$check( $control->get_related_instance_keys() === array( 'route_zone' ), 'A field declares a related setting.' );
+	$submitted = array(
+		'route'      => 'Cliff',
+		'route_zone' => '6',
+		'station'    => 'Harbour',
+		'code'       => '12',
+		'count'      => '0',
+	);
+	$stored    = array(
+		'route' => 'ROCK',
+		'code'  => 'A',
+		'count' => '7',
+	);
+	$result    = $custom->update( $submitted, $stored );
+	$check( $result['route'] === 'rock-cliff', 'Updates use extension field objects.' );
+	$check( $result['route_zone'] === 6, 'Related values use their declared sanitizer.' );
+	$check( $result['station'] === 'HARBOUR', 'Internal one-argument sanitizers receive one argument.' );
+	$check( $result['code'] === 'A:12', 'Callable field sanitizers receive the stored value.' );
+	$check( $result['count'] === 0, 'Zero is a valid numeric value.' );
+	$contains( $custom->html( $result ), 'HARBOUR', 'Extension template variables reach the resolved template.' );
+	$photo = $factory->create_field(
+		'image',
+		array( 'type' => 'media' ),
+		$custom,
+		array(
+			array(
+				'name' => 'photo',
+				'type' => 'section',
+			),
+		)
+	);
+	$contains( $photo->element_name, '[photo][image]', 'Field names retain their bracket nesting.' );
+	$check( $photo->get_fallback_field_name( 'item][photo][image' ) === 'image_fallback', 'Nested media fallback keys use the local field name.' );
+	$check( $photo->get_related_instance_keys() === array( 'image_fallback' ), 'Media fallback keys are declared.' );
+	$editor = $factory->create_field( 'body', array( 'type' => 'tinymce' ), $custom );
+	$check( $editor->get_related_instance_keys() === array( 'body_selected_editor' ), 'Rich text mode survives nested updates.' );
+	$color = $factory->create_field( 'sky', array( 'type' => 'color' ), $custom );
+	$check( $color->sanitize( '#09c' ) === '#09c', 'PHP inputs use the editor color contract.' );
+	$manager = SiteOrigin_Widget_Meta_Box_Manager::single();
+	$manager->append_to_form( 'route', array( 'distance' => array( 'type' => 'number' ) ), array( 'page' ) );
+	$manager->append_to_form( 'route', array( 'city' => array( 'type' => 'text' ) ), array( 'post' ) );
+	$draft = wp_insert_post(
+		array(
+			'post_title'  => 'Test route',
+			'post_status' => 'draft',
+			'post_type'   => 'page',
+		)
+	);
+	$check( $draft > 0, 'A temporary test draft was created.' );
+	$_POST['_widget_post_meta_nonce'] = wp_create_nonce( 'widget_post_meta_save' );
+	$_POST['widget_post_meta']        = wp_slash(
+		wp_json_encode(
+			array(
+				'route_distance' => '45',
+				'route_city'     => 'Port',
+			)
+		)
+	);
+	$manager->save_widget_post_meta( $draft );
+	$check( $manager->get_widget_post_meta( $draft, 'route', 'distance' ) === 45, 'Meta box values save with drafts.' );
+	$check( $manager->get_widget_post_meta( $draft, 'route', 'city' ) === '', 'Meta box fields cannot cross post types.' );
+	ob_start();
+	$manager->render_widgets_meta_box( get_post( $draft ) );
+	$panel = ob_get_clean();
+	$contains( $panel, 'data-sow-schema', 'Meta boxes expose the shared control schema.' );
+	$contains( $panel, 'route_distance', 'Applicable fields appear in the panel.' );
+	$check( strpos( $panel, 'route_city' ) === false, 'Other post types are omitted from the panel.' );
+} finally {
+	$_POST = $old_post;
+	remove_filter( 'siteorigin_widgets_field_class_prefixes', $prefix );
+	if ( $draft ) {
+		wp_delete_post( $draft, true );
+	}
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

@@ -136,7 +136,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		}
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
-		$clean  = Values::clean( $fields, $data, $old );
+		$clean  = Values::clean( $fields, $data, $old, 0, $this );
 		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
 		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
 		if ( ! is_array( $clean ) ) {
@@ -173,7 +173,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 		}
 		$parts[] = $field_name;
-		$name    = $this->get_field_name( implode( '][', $parts ) );
+		$first   = array_shift( $parts );
+		$key     = $parts ? $first . '[' . implode( '][', $parts ) . ']' : $first;
+		$name    = $this->get_field_name( $key );
 		$name    = apply_filters( 'siteorigin_widgets_get_field_name', $name );
 		return apply_filters( 'siteorigin_widgets_get_field_name_' . $this->id_base, $name );
 	}
