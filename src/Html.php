@@ -5,6 +5,17 @@ defined( 'ABSPATH' ) || exit;
 
 /** Small DOM vocabulary shared by the server renderers. */
 final class Html {
+	/** Collect echoed extension content without changing the caller's output buffer. */
+	public static function action( string $name, ...$args ): string {
+		ob_start();
+		try {
+			do_action( $name, ...$args );
+			return ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+	}
+
 	public static function attrs( array $attrs ): string {
 		$out = '';
 		foreach ( $attrs as $key => $value ) {

@@ -20,8 +20,9 @@ final class Posts {
 			} else {
 				$vars['no_found_rows'] = true;
 			}
-			$query = new \WP_Query( $vars );
-			$items = array();
+			$query  = new \WP_Query( $vars );
+			$before = $slug === 'blog' && ! $portable ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
+			$items  = array();
 			foreach ( $query->posts as $post ) {
 				if ( ! Queries::visible( $post ) || $portable && $post->post_password !== '' ) {
 					continue;
@@ -58,15 +59,23 @@ final class Posts {
 				);
 				$body  .= Html::wrap( 'sow-blog-pagination', (string) $links );
 			}
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $body );
+			$after = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $before . $body . $after );
 		} finally {
 			self::$rendering = false;
 		}
 	}
 
-	private static function excerpt( $post, int $length, string $end ): string {
-		$source = $post->post_excerpt ?: strip_shortcodes( $post->post_content );
-		return esc_html( wp_trim_words( wp_strip_all_tags( $source ), max( 1, $length ), $end ) );
+	public static function excerpt( $post, int $length, string $end, bool $trim_manual = true ): string {
+		$manual = Values::text( $post->post_excerpt ?? '' );
+		if ( $manual !== '' && ! $trim_manual ) {
+			return wp_kses_post( $manual );
+		}
+		if ( $length <= 0 ) {
+			return '';
+		}
+		$source = $manual ?: strip_shortcodes( $post->post_content );
+		return esc_html( wp_trim_words( wp_strip_all_tags( $source ), $length, $end ) );
 	}
 
 	private static function recent( array $data, $post ): string {
@@ -114,7 +123,7 @@ final class Posts {
 					'datetime' => get_the_date( 'c', $post ),
 					'style'    => Css::type( $design['date'] ),
 				),
-				esc_html( get_the_date( $options['date_output_format'] ?: get_option( 'date_format' ), $post ) )
+				esc_html( get_the_date( Values::text( $options['date_output_format'] ?? '' ), $post ) )
 			);
 		}
 		if ( $options['post_content'] === 'excerpt' ) {
@@ -200,7 +209,7 @@ final class Posts {
 					'class'    => 'sow-posted-on',
 					'datetime' => get_the_date( 'c', $post ),
 				),
-				esc_html( get_the_date( '', $post ) )
+				esc_html( get_the_date( Values::text( $options['date_output_format'] ?? '' ), $post ) )
 			);
 		}
 		if ( $options['author'] ) {
@@ -221,12 +230,16 @@ final class Posts {
 		$article = '';
 		if ( $data['template'] !== 'portfolio' && apply_filters( 'siteorigin_widgets_blog_show_content', true, $options ) ) {
 			if ( $options['content'] === 'full' ) {
-				$body = do_shortcode( wpautop( do_blocks( $post->post_content ) ) );
+				$content = wpautop( do_blocks( $post->post_content ) );
+				$body    = Context::isPreview() ? wp_kses_post( $content ) : do_shortcode( $content );
 			} else {
-				$body = self::excerpt( $post, (int) apply_filters( 'siteorigin_widgets_blog_excerpt_length', $options['excerpt_length'] ), '…' );
+				$length = (int) apply_filters( 'siteorigin_widgets_blog_excerpt_length', $options['excerpt_length'] );
+				$suffix = apply_filters( 'siteorigin_widgets_blog_excerpt_trim', $length ? '...' : '' );
+				$body   = self::excerpt( $post, $length, Values::text( $suffix ), ! empty( $options['trim_manual_excerpt'] ) );
 			}
 			if ( $options['read_more'] ) {
-				$body .= ' ' . Html::link( $url, esc_html__( 'Read more', 'so-widgets-bundle' ), false, array( 'class' => 'sow-read-more' ) );
+				$read_more = Values::text( $options['read_more_text'] ?? '' ) ?: __( 'Read more', 'so-widgets-bundle' );
+				$body     .= ' ' . Html::link( $url, esc_html( $read_more ), false, array( 'class' => 'sow-read-more sow-more-link more-link' ) );
 			}
 			$article = Html::wrap( 'sow-entry-content', $body, Css::type( $design['content'] ) );
 		}
@@ -252,13 +265,28 @@ final class Posts {
 		$design   = $data['design'];
 		$profile  = get_author_posts_url( $author );
 		$name     = esc_html( get_the_author_meta( 'display_name', $author ) );
+		$hook     = static function ( $part ) use ( $data, $portable ) {
+			return $portable ? '' : Html::action( 'siteorigin_widgets_author_box_' . $part, $data );
+		};
+		$before   = $hook( 'before' );
 		$avatar   = '';
 		if ( $settings['avatar'] && ! $portable ) {
-			$picture = get_avatar( $author, (int) Values::number( $design['avatar']['size'], 16, 512, 100 ) );
+			$size    = (int) Values::number( $design['avatar']['size'], 16, 512, 100 );
+			$picture = get_avatar(
+				$author,
+				$size,
+				'',
+				'',
+				array(
+					'size'   => $size,
+					'height' => $size,
+					'width'  => $size,
+				)
+			);
 			if ( $settings['link_avatar'] ) {
 				$picture = Html::link( $profile, $picture, false, array( 'aria-label' => $name ) );
 			}
-			$avatar = Html::wrap( 'sow-author-box-avatar', $picture, array( '--sow-avatar-radius' => (int) $design['avatar']['border_radius'] . '%' ) );
+			$avatar = Html::wrap( 'sow-author-box-avatar', $hook( 'avatar_above' ) . $picture . $hook( 'avatar_below' ), array( '--sow-avatar-radius' => (int) $design['avatar']['border_radius'] . '%' ) );
 		}
 		$heading = Html::tag(
 			Html::heading( $design['name']['tag'] ),
@@ -268,7 +296,7 @@ final class Posts {
 			),
 			$settings['link_name'] ? Html::link( $profile, $name, false, array( 'class' => 'sow-author-box-author' ) ) : $name
 		);
-		$copy    = Html::wrap( 'sow-author-box-title-wrapper', $heading );
+		$copy    = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading . $hook( 'description_inline' ) );
 		if ( $settings['link_all_posts'] ) {
 			$copy .= Html::wrap(
 				'sow-author-box-info',
@@ -284,12 +312,13 @@ final class Posts {
 			);
 		}
 		if ( $settings['author_bio'] ) {
-			$copy .= Html::wrap( 'sow-author-box-bio', wp_kses_post( get_the_author_meta( 'description', $author ) ), Css::type( $design['bio'] ) );
+			$bio   = $hook( 'description_bio_before' ) . wp_kses_post( get_the_author_meta( 'description', $author ) ) . $hook( 'description_bio_after' );
+			$copy .= Html::wrap( 'sow-author-box-bio', $bio, Css::type( $design['bio'] ) );
 		}
 		$container = $design['container'];
 		return Html::wrap(
 			'sow-author-box',
-			$avatar . Html::wrap( 'sow-author-box-description', $copy ),
+			$before . $avatar . Html::wrap( 'sow-author-box-description', $copy . $hook( 'description_below' ) ) . $hook( 'after' ),
 			array(
 				'background-color' => Css::color( $container['background_color'] ),
 				'border-color'     => Css::color( $container['border_color'] ),

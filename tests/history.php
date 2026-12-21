@@ -340,4 +340,85 @@ try {
 	$_POST                     = $old_post;
 	$GLOBALS['post']           = $previous;
 }
+
+// 8c1c1e18 and cbcb5c04. Capture extension markup and guard date formats.
+$stops       = array( 'before', 'avatar_above', 'avatar_below', 'description_above', 'description_inline', 'description_bio_before', 'description_bio_after', 'description_below', 'after' );
+$fired       = array();
+$author_hook = static function ( $instance ) use ( &$fired ) {
+	$fired[] = substr( current_filter(), strlen( 'siteorigin_widgets_author_box_' ) );
+	echo '<span>Contributor note</span>';
+};
+$before      = static function ( $settings ) {
+	echo '<p>Index start</p>';
+};
+$after       = static function ( $settings ) {
+	echo '<p>Index end</p>';
+};
+$ending      = static function () {
+	return ' (more)';
+};
+$sample      = 0;
+foreach ( $stops as $part ) {
+	add_action( 'siteorigin_widgets_author_box_' . $part, $author_hook );
+}
+add_action( 'siteorigin_widgets_blog_output_before', $before );
+add_action( 'siteorigin_widgets_blog_output_after', $after );
+add_filter( 'siteorigin_widgets_blog_excerpt_trim', $ending );
+try {
+	$author = $widget( 'author-box' )->html(
+		array(
+			'settings' => array(
+				'avatar'     => true,
+				'author_bio' => true,
+			),
+		),
+		array( 'sow_author' => get_current_user_id() )
+	);
+	$expect( $fired === $stops, 'Author extension positions execute in order.' );
+	$expect( substr_count( $author, 'Contributor note' ) === count( $stops ), 'Echoed author content stays inside the widget.' );
+	$sample   = wp_insert_post(
+		array(
+			'post_title'   => 'A walk through the wetlands',
+			'post_content' => 'Kingfishers visit every spring.',
+			'post_excerpt' => 'Our bird guide',
+			'post_status'  => 'publish',
+			'post_type'    => 'post',
+		)
+	);
+	$settings = array(
+		'date'                => true,
+		'date_output_format'  => 'Y',
+		'content'             => 'excerpt',
+		'read_more'           => true,
+		'read_more_text'      => 'Read the guide',
+		'excerpt_length'      => 1,
+		'trim_manual_excerpt' => true,
+	);
+	$instance = array(
+		'template' => 'standard',
+		'settings' => $settings,
+		'posts'    => array( 'post__in' => array( $sample ) ),
+	);
+	$blog     = $widget( 'blog' )->html( $instance );
+	$contains( $blog, 'Index start', 'Blog output-before hook is rendered.' );
+	$contains( $blog, 'Index end', 'Blog output-after hook is rendered.' );
+	$contains( $blog, 'Read the guide', 'Custom read-more text is retained.' );
+	$contains( $blog, '>' . get_the_date( 'Y', $sample ) . '</time>', 'Custom date formatting is honored.' );
+	$contains( $blog, 'Our (more)', 'Blog suffix filter applies to trimmed excerpts.' );
+	$instance['settings']['trim_manual_excerpt'] = false;
+	$instance['settings']['date_output_format']  = array();
+	$blog                                        = $widget( 'blog' )->html( $instance );
+	$contains( $blog, 'Our bird guide', 'The full manual excerpt is used when trimming is off.' );
+	$contains( $blog, '>' . get_the_date( '', $sample ) . '</time>', 'Invalid format types use the site date format.' );
+} finally {
+	foreach ( $stops as $part ) {
+		remove_action( 'siteorigin_widgets_author_box_' . $part, $author_hook );
+	}
+	remove_action( 'siteorigin_widgets_blog_output_before', $before );
+	remove_action( 'siteorigin_widgets_blog_output_after', $after );
+	remove_filter( 'siteorigin_widgets_blog_excerpt_trim', $ending );
+	if ( $sample ) {
+		wp_delete_post( $sample, true );
+	}
+}
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

@@ -69,6 +69,11 @@ final class Legacy {
 					$data['design']['layout']['desktop'] = $design['button_align'];
 				}
 				break;
+			case 'blog':
+				if ( isset( $data['settings']['date_format'] ) && ! isset( $data['settings']['date_output_format'] ) ) {
+					$data['settings']['date_output_format'] = Values::text( $data['settings']['date_format'] );
+				}
+				break;
 			case 'recent-posts':
 				if ( isset( $data['recent_settings']['date_format'] ) && ! isset( $data['recent_settings']['date_output_format'] ) ) {
 					$data['recent_settings']['date_output_format'] = $data['recent_settings']['date_format'];
