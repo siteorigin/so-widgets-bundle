@@ -362,6 +362,9 @@ async function run() {
 				this.settings = settings;
 				this.mapTypes = new Map();
 			}
+			setCenter(point) {
+				this.center = point;
+			}
 			setMapTypeId(id) {
 				this.style = this.mapTypes.get(id);
 			}
@@ -372,6 +375,17 @@ async function run() {
 		window.google = {
 			maps: {
 				Map: MapStub,
+				Marker: class {
+					constructor(options) {
+						this.position = options.position;
+					}
+					setPosition(point) {
+						this.position = point;
+					}
+					setMap(map) {
+						this.map = map;
+					}
+				},
 				StyledMapType: class {
 					constructor(rules, options) {
 						this.name = options.name;
@@ -383,12 +397,14 @@ async function run() {
 		const map = document.createElement('div');
 		map.className = 'sow-google-map-canvas';
 		map.style.height = '120px';
+		map.innerHTML =
+			'<div class="sow-map-fallback">Map</div><div class="sow-map-consent"><button type="button" class="sow-map-load">Show garden map</button></div>';
 		map.dataset.options = JSON.stringify({
 			address: '1, 2',
 			apiKey: 'local',
 			styledMapName: 'Greenways',
 			mapStyles: [{ featureType: 'road' }],
-			markerAtCenter: false,
+			markerAtCenter: true,
 			markerPositions: [],
 			zoom: 6,
 			mobileZoom: 5,
@@ -399,6 +415,11 @@ async function run() {
 			(event) => {
 				if (
 					event.detail.map instanceof MapStub &&
+					event.detail.centerMarker?.position?.lat === 1 &&
+					event.detail.recenter({ lat: 3, lng: 4 }) === true &&
+					event.detail.map.center.lng === 4 &&
+					event.detail.centerMarker.position.lat === 3 &&
+					event.detail.recenter({ lat: 91, lng: 0 }) === false &&
 					event.detail.map.style.name === 'Greenways' &&
 					event.detail.map.style.rules[0].featureType === 'road' &&
 					!event.detail.signal.aborted
@@ -411,8 +432,48 @@ async function run() {
 		document.body.append(map);
 		map.scrollIntoView();
 	});
+	const consent = front.getByRole('button', { name: 'Show garden map' });
+	await consent.waitFor();
+	assert.equal(await front.locator('#sowb-map-fixture .sow-map-live').count(), 0);
+	await consent.click();
 	await front.locator('#sowb-map-fixture[data-sowb-test=ready]').waitFor();
-	await front.locator('#sowb-map-fixture').evaluate((node) => node.remove());
+	assert.equal(await consent.isVisible(), false);
+	await front.locator('#sowb-map-fixture').evaluate((node) => {
+		class Pin {
+			constructor(settings) {
+				this.map = settings.map;
+				this.position = settings.position;
+			}
+		}
+		window.google.maps.importLibrary = async (name) =>
+			name === 'marker' ? { AdvancedMarkerElement: Pin } : undefined;
+		const advanced = document.createElement('div');
+		const settings = JSON.parse(node.dataset.options);
+		settings.mapId = 'local-test-map';
+		advanced.id = 'sowb-advanced-marker';
+		advanced.className = node.className;
+		advanced.style.height = '120px';
+		advanced.dataset.options = JSON.stringify(settings);
+		advanced.addEventListener('sowb:map', (event) => {
+			const { map, centerMarker, recenter, signal } = event.detail;
+			if (
+				centerMarker instanceof Pin &&
+				recenter({ lat: -2, lng: 1 }) &&
+				centerMarker.position.lat === -2 &&
+				map.center.lng === 1
+			)
+				advanced.dataset.sowbTest = 'advanced';
+			signal.addEventListener('abort', () => {
+				if (centerMarker.map === null && !recenter({ lat: 1, lng: 1 }))
+					document.body.dataset.sowbDetached = 'yes';
+			});
+		});
+		node.replaceWith(advanced);
+		advanced.scrollIntoView();
+	});
+	await front.locator('#sowb-advanced-marker[data-sowb-test=advanced]').waitFor();
+	await front.locator('#sowb-advanced-marker').evaluate((node) => node.remove());
+	await front.waitForFunction(() => document.body.dataset.sowbDetached === 'yes');
 	console.log('Verified the Lottie player and a local Maps extension fixture.');
 	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
 	const more = carousel.getByRole('button', { name: 'Load more posts' });

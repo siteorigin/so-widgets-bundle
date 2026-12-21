@@ -156,7 +156,7 @@
 	color: #263238;
 	border-radius: 4px;
 }
-.sow-google-map-canvas .sow-map-consent {
+.sow-google-map-canvas .sow-map-consent:not([hidden]) {
 	position: absolute;
 	inset: 0;
 	overflow: auto;

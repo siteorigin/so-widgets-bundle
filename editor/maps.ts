@@ -43,6 +43,7 @@ interface MapView {
 	setMapTypeId?(id: string): void;
 	fitBounds(bounds: unknown): void;
 	setZoom(zoom: number): void;
+	setCenter(point: LatLng): void;
 }
 interface MapsLibrary {
 	importLibrary?(name: string): Promise<any>;
@@ -146,15 +147,16 @@ async function markerFactory(
 ) {
 	const library =
 		options.mapId && maps.importLibrary ? await maps.importLibrary('marker') : undefined;
-	const geocoder = new maps.Geocoder();
+	let geocoder: InstanceType<MapsLibrary['Geocoder']> | undefined;
 	const locate = async (place: string) => {
 		const literal = coords(place);
 		if (literal) return literal;
+		geocoder ??= new maps.Geocoder();
 		return (await geocoder.geocode({ address: place })).results[0]?.geometry.location;
 	};
 	let current: { close(): void } | undefined;
-	return async (node: Marker) => {
-		const position = await locate(node.place);
+	return async (node: Marker, initial?: LatLng) => {
+		const position = initial || (await locate(node.place));
 		if (!position || signal.aborted) return;
 		const icon = node.icon || options.markerIcon;
 		const settings = { position, map, title: node.place };
@@ -178,6 +180,15 @@ async function markerFactory(
 				icon: icon ? publicURL(icon) : undefined,
 			});
 		}
+		if (marker)
+			signal.addEventListener(
+				'abort',
+				() => {
+					if (typeof marker.setMap === 'function') marker.setMap(null);
+					else marker.map = null;
+				},
+				{ once: true },
+			);
 		if (marker && node.info) {
 			const info = new maps.InfoWindow({
 				content: details(node.info),
@@ -196,6 +207,7 @@ async function markerFactory(
 				else marker.addListener('mouseover', open);
 			}
 		}
+		return marker;
 	};
 }
 async function route(
@@ -298,12 +310,6 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 	}
 	if (consent) consent.hidden = true;
 	if (fallback) fallback.hidden = true;
-	host.dispatchEvent(new CustomEvent('sowb:map', { bubbles: true, detail: { map, signal } }));
-	const create = await markerFactory(maps, map, options, signal);
-	const pins = options.markerPositions.slice(0, 200);
-	if (options.markerAtCenter) pins.unshift({ place: options.address });
-	await Promise.allSettled(pins.map(create));
-	if (options.directions) await route(maps, map, options.directions, signal);
 	let zoom = size(host, options);
 	const observer = new ResizeObserver(() => {
 		const next = size(host, options);
@@ -317,6 +323,36 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		observer.disconnect();
 		canvas.remove();
 	});
+	const pins = options.markerPositions.slice(0, 200);
+	const create = await markerFactory(maps, map, options, signal);
+	const centerMarker = options.markerAtCenter
+		? await create({ place: options.address }, location)
+		: undefined;
+	if (signal.aborted) return;
+	function recenter(point: LatLng) {
+		if (
+			signal.aborted ||
+			!Number.isFinite(point?.lat) ||
+			!Number.isFinite(point?.lng) ||
+			Math.abs(point.lat) > 90 ||
+			Math.abs(point.lng) > 180
+		)
+			return false;
+		map.setCenter(point);
+		if (centerMarker) {
+			if (typeof centerMarker.setPosition === 'function') centerMarker.setPosition(point);
+			else centerMarker.position = point;
+		}
+		return true;
+	}
+	host.dispatchEvent(
+		new CustomEvent('sowb:map', {
+			bubbles: true,
+			detail: { map, signal, centerMarker, recenter },
+		}),
+	);
+	await Promise.allSettled(pins.map((pin) => create(pin)));
+	if (!signal.aborted && options.directions) await route(maps, map, options.directions, signal);
 }
 export function map(host: HTMLElement, signal: AbortSignal) {
 	let options: MapOptions;
