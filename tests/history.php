@@ -490,4 +490,11 @@ $contains( $output, 'opacity:0.25', 'The overlay respects fractional opacity.' )
 $expect( substr_count( $output, 'sow-slider-image-overlay' ) === 1, 'A frame without an image has no empty overlay.' );
 $contains( $output, 'so-widget-fittext-wrapper', 'Legacy fit text selector is present.' );
 $contains( $output, 'data-fit-text-compressor="0.85"', 'Fit text settings survive in the wrapper.' );
+
+$layout = $examples['sow-layout-slider'];
+$contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:20px', 'Layout Slider starts with the saved side padding.' );
+$layout['layout']['desktop']['padding_sides'] = '';
+$contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:10px', 'An intentional blank leaves the original gutter.' );
+$layout['layout']['desktop']['padding_sides'] = '0';
+$contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:0', 'A zero gutter remains explicit.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

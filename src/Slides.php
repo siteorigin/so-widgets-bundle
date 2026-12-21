@@ -438,6 +438,10 @@ final class Slides {
 			'--sow-link'           => Css::color( $design['link_color'] ?? '' ),
 			'--sow-link-hover'     => Css::color( $design['link_color_hover'] ?? '' ),
 		);
+		// Clearing side padding restores the original Layout Slider gutter.
+		if ( $slug === 'layout-slider' && $style['--sow-inset'] === '' ) {
+			$style['--sow-inset'] = '10px';
+		}
 		if ( ! $data['frames'] ) {
 			return '';
 		}

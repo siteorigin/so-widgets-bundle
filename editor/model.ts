@@ -181,15 +181,20 @@ export function applyPreset(root: Instance, path: Row, field: Definition, key: s
 	return set(set(root, parent, merge(target, changes)), path, key);
 }
 
-/** A preset is an initial choice only for a fresh form. Existing blanks are intentional. */
+/** Materialize defaults only when creating a widget or a repeated item. Blanks are intentional. */
 export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = []): Instance {
 	if (path.length > 24) return initial;
 	let value = initial;
 	for (const [name, field] of Object.entries(fields)) {
 		const current = [...path, name];
-		if (field.type === 'presets' && field.default_preset && get(value, current) === undefined) {
-			value = applyPreset(value, current, field, field.default_preset);
-		} else if (field.type === 'section' && field.fields) {
+		if (get(value, current) === undefined) {
+			if (field.type === 'presets' && field.default_preset) {
+				value = applyPreset(value, current, field, field.default_preset);
+			} else if (field.default !== undefined) {
+				value = set(value, current, field.default);
+			}
+		}
+		if (field.fields && ['section', 'widget', 'tabs', 'toggle'].includes(field.type)) {
 			value = newDefaults(field.fields, value, current);
 		}
 	}

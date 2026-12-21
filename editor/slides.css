@@ -401,3 +401,23 @@
 		opacity: 0;
 	}
 }
+.sow-slider-base[data-kind='layout-slider']
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	padding-inline: 0;
+}
+.sow-slider-base[data-kind='layout-slider'][data-multiple]
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	padding-inline: 36px;
+}
+.sow-slider-base[data-kind='layout-slider']
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container
+	> .sow-slider-image-wrapper {
+	box-sizing: border-box;
+	padding-inline: var(--sow-current-inset, var(--sow-inset, 10px));
+}

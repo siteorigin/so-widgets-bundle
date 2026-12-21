@@ -174,7 +174,11 @@ function Repeater(ctx: Single) {
 				);
 			})}
 			<div className="sowb-controls">
-				<button type="button" className="sowb-button" onClick={() => add({})}>
+				<button
+					type="button"
+					className="sowb-button"
+					onClick={() => add(newDefaults(field.fields || {}))}
+				>
 					<span className="dashicons dashicons-plus-alt2" aria-hidden="true" />
 					{format('Add %s', itemTitle)}
 				</button>
@@ -759,9 +763,10 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 	const fields = schema || widget?.fields;
 	if (!fields) return <p>{t('Widget unavailable. Your data is preserved.')}</p>;
 	const initial = !schema && widget ? widget.defaults : {};
-	const root = Object.keys(record(value)).length
-		? { ...initial, ...record(value) }
-		: newDefaults(fields, initial);
+	const saved = { ...initial, ...record(value) };
+	const root = Object.keys(record(value)).some((key) => Object.hasOwn(fields, key))
+		? saved
+		: newDefaults(fields, saved);
 	return (
 		<div className="sowb-fields">
 			<Stack

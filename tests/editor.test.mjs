@@ -169,3 +169,28 @@ test('preset scopes preserve row boundaries, root settings and intentional blank
 		controls: { autoplay: '' },
 	});
 });
+test('new frame and layout defaults are stored while explicit blank values stay blank', () => {
+	const row = {
+		background: { type: 'section', fields: { color: { type: 'color', default: '#333333' } } },
+	};
+	const field = {
+		layout: {
+			type: 'section',
+			fields: {
+				desktop: {
+					type: 'section',
+					fields: { padding_sides: { type: 'measurement', default: '20px' } },
+				},
+			},
+		},
+	};
+	const draft = newDefaults(field, { panels_info: { id: 'abc' } });
+	assert.deepEqual(draft, {
+		panels_info: { id: 'abc' },
+		layout: { desktop: { padding_sides: '20px' } },
+	});
+	assert.deepEqual(newDefaults(row), { background: { color: '#333333' } });
+	assert.deepEqual(newDefaults(row, { background: { color: '' } }), {
+		background: { color: '' },
+	});
+});
