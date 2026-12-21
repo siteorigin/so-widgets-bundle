@@ -160,5 +160,34 @@ return ( static function ( int $media ) {
 		'padding'         => '6px',
 	);
 	$add( 'image-grid', 'capped', $grid );
+	$add(
+		'anything-carousel',
+		'pages',
+		array(
+			'items'             => array_map(
+				static function ( $number ) {
+					return array( 'content_text' => 'Waypoint ' . $number );
+				},
+				range( 1, 5 )
+			),
+			'carousel_settings' => array(
+				'autoplay'        => 'off',
+				'arrows'          => true,
+				'dots'            => true,
+				'loop'            => false,
+				'animation_speed' => 0,
+			),
+			'responsive'        => array(
+				'desktop' => array(
+					'slides_to_show'   => 2,
+					'slides_to_scroll' => 2,
+				),
+				'mobile'  => array(
+					'slides_to_show'   => 1,
+					'slides_to_scroll' => 1,
+				),
+			),
+		)
+	);
 	return $page;
 } )( $media );

@@ -22,7 +22,13 @@ import {
 	queryItems,
 	changeQuery,
 } from '../editor/model.ts';
-import { carouselSource, geometry, position, thumbnailWindow } from '../editor/slider.ts';
+import {
+	carouselSource,
+	geometry,
+	pageStart,
+	position,
+	thumbnailWindow,
+} from '../editor/slider.ts';
 import { providerCommand } from '../editor/slide-media.ts';
 
 test('media commands are provider-specific and scoped to the player origin', () => {
@@ -169,10 +175,27 @@ test('base carousel reserves the crop size and bounds its final scroll step', ()
 
 test('carousels wrap only at either endpoint and partial pages stop at the last item', () => {
 	assert.equal(position(2, 1, 2, 3, true), 3);
+	assert.equal(position(3, -1, 2, 3, true), 2);
+	assert.equal(position(1, -1, 2, 3, true), 0);
+	assert.equal(position(1, 1, 2, 3, false), 2);
 	assert.equal(position(3, 1, 2, 3, true), 0);
 	assert.equal(position(3, 1, 2, 3, false), 3);
 	assert.equal(position(0, -1, 2, 3, true), 3);
 	assert.equal(position(0, -1, 2, 3, false), 0);
+});
+
+test('carousel pages follow the step across item loads, swipes and changes of width', () => {
+	const stops = (count, visible, step) =>
+		Array.from({ length: count }, (_, i) => i).filter(
+			(i) => pageStart(i, step, count - visible) === i,
+		);
+	assert.deepEqual(stops(4, 2, 2), [0, 2]);
+	assert.deepEqual(stops(5, 2, 2), [0, 2, 3]);
+	assert.deepEqual(stops(6, 2, 2), [0, 2, 4]);
+	assert.deepEqual(stops(5, 1, 1), [0, 1, 2, 3, 4]);
+	assert.deepEqual(stops(5, 5, 2), [0]);
+	assert.equal(pageStart(1, 2, 3), 0);
+	assert.equal(pageStart(3, 2, 3), 3);
 });
 test('post carousel requests stay on the same WordPress installation', () => {
 	const home = 'https://site.test/wordpress/page/';

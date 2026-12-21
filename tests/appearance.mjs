@@ -193,6 +193,29 @@ async function compareImages(preview, classic) {
 	assert.deepEqual(await dimensions('photo'), classic ? [64, 64] : [64, 48]);
 }
 
+async function compareCarousel(preview) {
+	const host = preview.locator('#appearance-pages .sow-carousel-container');
+	const dots = host.locator('.sow-carousel-dots button:visible');
+	const targets = async () =>
+		dots.evaluateAll((nodes) => nodes.map((node) => Number(node.dataset.goto)));
+	const selected = () =>
+		host.locator('.sow-carousel-dots [aria-current=true]:visible').getAttribute('data-goto');
+	await host.scrollIntoViewIfNeeded();
+	await dots.nth(4).waitFor({ state: 'visible' });
+	assert.deepEqual(await targets(), [0, 1, 2, 3, 4]);
+	await dots.nth(1).click();
+	assert.equal(await selected(), '1');
+	await preview.setViewportSize({ width: 1470, height: 860 });
+	await dots.nth(3).waitFor({ state: 'hidden' });
+	assert.deepEqual(await targets(), [0, 2, 3]);
+	assert.equal(await selected(), '0');
+	await dots.last().click();
+	assert.equal(await selected(), '3');
+	await host.locator('[data-action=prev]').click();
+	assert.equal(await selected(), '2');
+	assert.equal(await dots.nth(1).getAttribute('aria-label'), 'Show slide 3');
+}
+
 export async function compareAppearance(preview, url, mode) {
 	const initial = preview.viewportSize();
 	try {
@@ -203,6 +226,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareText(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareImages(preview, mode === 'legacy');
+		await compareCarousel(preview);
 	} finally {
 		await preview.setViewportSize(initial);
 	}

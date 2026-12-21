@@ -37,6 +37,10 @@
 	order: -1;
 	margin-inline-end: auto;
 }
+.sow-carousel-container .sow-carousel-dots li {
+	margin: 0;
+	padding: 0;
+}
 .sow-carousel-container .sow-carousel-dots button::before {
 	background: var(--sow-dot, #aaa);
 }

@@ -68,6 +68,11 @@ export function geometry(
 	};
 }
 
+/** Partial final pages have a separate stop even when the previous page overlaps. */
+export function pageStart(index: number, step: number, last: number) {
+	return index >= last ? last : index - (index % step);
+}
+
 export function position(
 	current: number,
 	direction: number,
@@ -77,7 +82,8 @@ export function position(
 ) {
 	if (current >= end && direction > 0) return loop ? 0 : end;
 	if (current <= 0 && direction < 0) return loop ? end : 0;
-	return Math.max(0, Math.min(end, current + direction * step));
+	if (direction < 0) return pageStart(current - 1, step, end);
+	return Math.min(end, pageStart(current, step, end) + step);
 }
 
 export function carouselSource(source: string | undefined, base: string) {
@@ -174,7 +180,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			more.hidden = !hasMore || (options.last > 0 && options.arrows && Boolean(next));
 			more.disabled = loading;
 		}
-		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(index === n)));
+		const selected = pageStart(index, options.step, options.last);
+		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(selected === n)));
 		if (reported !== index) {
 			reported = index;
 			host.dispatchEvent(new CustomEvent('sowb:slide', { detail: { index } }));
@@ -267,7 +274,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			track.append(...added);
 			resize();
 			if (index === previousIndex && added.length)
-				go(Math.min(options.last, previousIndex + options.step));
+				go(position(previousIndex, 1, options.step, options.last, false));
 		} catch {
 			if (!signal.aborted) hasMore = false;
 		} finally {
@@ -331,7 +338,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			}
 			dots.forEach((dot, n) => {
 				const item = dot.parentElement;
-				if (item) item.hidden = !options.dots || n > options.last;
+				if (item)
+					item.hidden = !options.dots || n !== pageStart(n, options.step, options.last);
 			});
 		}
 		go(index, true);
