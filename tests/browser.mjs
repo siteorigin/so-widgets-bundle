@@ -642,6 +642,40 @@ async function run() {
 	assert.match(converted, /On the trail above the sea/);
 	assert.match(converted, /wp:(?:paragraph|html|group)/);
 	console.log('Converted a widget to native WordPress blocks, then reopened the document.');
+	const target = String(conversion.id);
+	const source = () => wp('post', 'get', target, '--field=post_content');
+	const beforePreparation = source();
+	const preview = JSON.parse(wp('siteorigin-widgets', 'rollback', target, '--format=json'));
+	assert.equal(Number(preview[0].changed), 2);
+	assert.equal(preview[0].action, 'preview prepare');
+	assert.equal(source(), beforePreparation);
+	const prepare = async (restore) => {
+		await page.goto(
+			'/wp-admin/tools.php?page=sowb-rollback&after=' +
+				(Number(target) - 1) +
+				'&restore=' +
+				Number(restore),
+		);
+		const form = page
+			.locator('form')
+			.filter({ has: page.locator('input[name=target][value="' + target + '"]') });
+		await form
+			.getByRole('button', { name: restore ? 'Restore snapshot' : 'Prepare for downgrade' })
+			.click();
+		await page.waitForURL(/updated=1/);
+		assert.match(
+			await page.locator('.wrap .notice-success').first().textContent(),
+			/selected content has been updated/,
+		);
+	};
+	await prepare(false);
+	assert.doesNotMatch(source(), /<!-- \/wp:sowb\//);
+	assert.match(source(), /On the trail above the sea/);
+	assert.match(source(), /"widgetData"/);
+	await prepare(true);
+	assert.equal(source(), beforePreparation);
+	await load(conversion, 2);
+	console.log('Previewed, prepared and restored a mixed document in the rollback dashboard.');
 	if (process.env.SOWB_TEST_TOGGLE === '1') {
 		await page.goto('about:blank');
 		let inactive = false;

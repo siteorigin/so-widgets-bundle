@@ -44,16 +44,17 @@ final class Blocks {
 					'align'           => array( 'full', 'wide' ),
 				),
 				'attributes'      => array(
-					'widgetClass'    => array( 'type' => 'string' ),
-					'widgetData'     => array( 'type' => 'object' ),
-					'widgetMarkup'   => array( 'type' => 'string' ),
-					'widgetNotFound' => array( 'type' => 'boolean' ),
-					'widgetIcons'    => array( 'type' => 'array' ),
-					'anchor'         => array( 'type' => 'string' ),
-					'className'      => array( 'type' => 'string' ),
-					'align'          => array( 'type' => 'string' ),
-					'sowVersion'     => array( 'type' => 'number' ),
-					'fallback'       => array(
+					'widgetClass'     => array( 'type' => 'string' ),
+					'widgetData'      => array( 'type' => 'object' ),
+					'widgetMarkup'    => array( 'type' => 'string' ),
+					'widgetNotFound'  => array( 'type' => 'boolean' ),
+					'widgetIcons'     => array( 'type' => 'array' ),
+					'anchor'          => array( 'type' => 'string' ),
+					'className'       => array( 'type' => 'string' ),
+					'align'           => array( 'type' => 'string' ),
+					'sowVersion'      => array( 'type' => 'number' ),
+					'sowFallbackHash' => array( 'type' => 'string' ),
+					'fallback'        => array(
 						'type'   => 'string',
 						'source' => 'html',
 					),
@@ -126,7 +127,7 @@ final class Blocks {
 	}
 
 	public static function save( $post, $input ) {
-		if ( empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
+		if ( ( $post['post_type'] ?? '' ) === 'revision' || empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
 			return $post;
 		}
 		$id       = absint( $input['ID'] ?? 0 );

@@ -20,7 +20,9 @@ final class BlockContent {
 			}
 			$parser->offset = $start + $length;
 			if ( $pending && $kind === 'block-closer' && $name === $pending['name'] ) {
-				$pending['length'] = $parser->offset - $pending['start'];
+				$pending['opening'] = $pending['length'];
+				$pending['closing'] = $length;
+				$pending['length']  = $parser->offset - $pending['start'];
 				yield $pending;
 			}
 			$pending = null;
@@ -96,9 +98,16 @@ final class BlockContent {
 			// v1 reads the optional cache. An empty cache restores dynamic rendering.
 			$attrs['widgetMarkup'] = '';
 			$attrs['widgetIcons']  = array();
-			$out                  .= substr( $content, $position, $token['start'] - $position );
-			$out                  .= get_comment_delimited_block_content( $token['name'], $attrs + $wrapper, $portable );
-			$position              = $token['start'] + $token['length'];
+			// Permit a later rollback to recognize this exact fallback after
+			// linked pages, media or dynamic list results have changed.
+			$attrs['sowVersion'] = 2;
+			unset( $attrs['sowFallbackHash'] );
+			if ( $portable !== '' ) {
+				$attrs['sowFallbackHash'] = hash( 'sha256', $portable );
+			}
+			$out     .= substr( $content, $position, $token['start'] - $position );
+			$out     .= get_comment_delimited_block_content( $token['name'], $attrs + $wrapper, $portable );
+			$position = $token['start'] + $token['length'];
 		}
 		return $out . substr( $content, $position );
 	}

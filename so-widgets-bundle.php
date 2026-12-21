@@ -67,6 +67,7 @@ SiteOrigin_Widgets_Bundle_Actions::register();
 SiteOrigin_Widgets_Rest_Routes::single();
 SiteOrigin_Widgets_Bundle_Widget_Block::single();
 SiteOrigin_Widgets_Bundle_Compatibility::single();
+SiteOrigin\Widgets\RollbackTools::register();
 SiteOrigin_Widgets_Abilities::single();
 SiteOrigin_Widgets_Block_Abilities::single();
 SiteOrigin_Widgets_Bundle_AI_Exposure::single();

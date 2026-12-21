@@ -444,6 +444,7 @@ export function registerBlocks() {
 			attributes: {
 				...shared,
 				sowVersion: { type: 'number' },
+				sowFallbackHash: { type: 'string' },
 				fallback: { type: 'string', source: 'html' },
 			},
 			edit: (props: EditorProps) => <Editor fixed={fixed} {...props} />,

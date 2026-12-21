@@ -44,6 +44,10 @@ Widget blocks saved by version 2 include a static representation. Older blocks w
 
 Keep the production site unchanged while testing. Compare desktop, tablet and phone layouts, translated pages, custom widget styles, links and contact forms. Test a rollback on the staging copy before scheduling an upgrade.
 
+= Can I return to Widgets Bundle 1.x? =
+
+Before downgrading, back up the site and use Tools > SiteOrigin Widgets rollback on staging while version 2 is active. Preparation removes generated block HTML so the earlier editor can open the document. It preserves the widget data and a private snapshot. Prepare Widgets Bundle before Page Builder when downgrading both. Restore the snapshots in reverse order, before making further edits.
+
 == Changelog ==
 
 = 2.0.0 development =
