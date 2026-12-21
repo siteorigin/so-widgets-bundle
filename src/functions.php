@@ -1,0 +1,194 @@
+<?php
+
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Css;
+use SiteOrigin\Widgets\Html;
+use SiteOrigin\Widgets\Icons;
+use SiteOrigin\Widgets\Queries;
+use SiteOrigin\Widgets\Values;
+
+defined( 'ABSPATH' ) || exit;
+
+function siteorigin_widget_register( $id, $path, $class = false ) {
+	return SiteOrigin_Widgets_Widget_Manager::single()->register( $id, $path, $class );
+}
+
+function siteorigin_widget_get_plugin_path( $id ) {
+	return SiteOrigin_Widgets_Widget_Manager::single()->get_plugin_path( $id );
+}
+
+function siteorigin_widget_get_plugin_dir_path( $id ) {
+	return SiteOrigin_Widgets_Widget_Manager::single()->get_plugin_dir_path( $id );
+}
+
+function siteorigin_widget_get_plugin_dir_url( $id ) {
+	return SiteOrigin_Widgets_Widget_Manager::single()->get_plugin_dir_url( $id );
+}
+
+function siteorigin_widgets_url( $path = '' ) {
+	return plugins_url( ltrim( $path, '/' ), SOW_BUNDLE_BASE_FILE );
+}
+
+function siteorigin_widgets_can_render_builder_field() {
+	return function_exists( 'siteorigin_panels_render' );
+}
+
+function siteorigin_widgets_render_fallback( $class, $instance ) {
+	$widget = Catalog::widget( $class );
+	return $widget ? $widget->html( $instance, [], true ) : '';
+}
+
+function siteorigin_widgets_array_insert( &$array, $position, $insert ) {
+	$at = is_int( $position ) ? $position : array_search( $position, array_keys( $array ), true );
+	$at = false === $at ? 0 : $at;
+	$array = array_merge( array_slice( $array, 0, $at ), $insert, array_slice( $array, $at ) );
+}
+
+function siteorigin_widgets_underscores_to_camel_case( $array ) {
+	$result = [];
+	foreach ( (array) $array as $key => $value ) {
+		$name = preg_replace_callback( '/_(\w)/', 'siteorigin_widgets_match_to_upper', $key );
+		$result[ $name ] = is_array( $value ) ? siteorigin_widgets_underscores_to_camel_case( $value ) : $value;
+	}
+	return $result;
+}
+
+function siteorigin_widgets_match_to_upper( $matches ) {
+	return strtoupper( $matches[1] );
+}
+
+function siteorigin_widget_valid_tag( $tag, $fallback = null, $valid_tags = [] ) {
+	return Values::choices( $tag, $valid_tags ?: [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ], $fallback );
+}
+
+function siteorigin_sanitize_attribute_key( $attr ) {
+	$key = sanitize_key( Values::text( $attr ) );
+	return stripos( $key, 'on' ) === 0 ? '' : $key;
+}
+
+function siteorigin_widget_add_inline_css( $css ) {
+	Css::queue( $css );
+}
+
+function siteorigin_widget_print_styles() {
+	Css::flush();
+}
+
+function sow_get_allowed_esc_url_protocols() {
+	return apply_filters( 'siteorigin_esc_url_protocols', array_unique( array_merge( wp_allowed_protocols(), [ 'skype', 'steam' ] ) ) );
+}
+
+function sow_esc_url_raw( $url ) {
+	return esc_url_raw( Values::text( $url ), sow_get_allowed_esc_url_protocols() );
+}
+
+function sow_esc_url( $url ) {
+	return esc_url( Html::url( $url ), sow_get_allowed_esc_url_protocols() );
+}
+
+function sow_esc_attr( $text, $quote_style = ENT_QUOTES, $charset = false, $double_encode = false ) {
+	return htmlspecialchars( wp_check_invalid_utf8( Values::text( $text ) ), $quote_style, $charset ?: 'UTF-8', $double_encode );
+}
+
+function siteorigin_widgets_get_image_sizes() {
+	return array_merge( wp_get_registered_image_subsizes(), [ 'full' => [ 'width' => 0, 'height' => 0, 'crop' => false ] ] );
+}
+
+function siteorigin_widgets_get_image_size( $size ) {
+	return siteorigin_widgets_get_image_sizes()[ $size ] ?? false;
+}
+
+function siteorigin_widgets_get_attachment_image_src( $attachment, $size = 'full', $fallback = false, $fallback_size = [] ) {
+	if ( is_numeric( $attachment ) ) {
+		$image = wp_get_attachment_image_src( absint( $attachment ), $size ?: 'full' );
+		if ( $image ) {
+			return $image;
+		}
+	} elseif ( ! $fallback ) {
+		$fallback = $attachment;
+	}
+	$url = esc_url_raw( Values::text( $fallback ), [ 'http', 'https' ] );
+	return $url ? [ $url, absint( $fallback_size[0] ?? 0 ), absint( $fallback_size[1] ?? 0 ), false ] : false;
+}
+
+function siteorigin_widgets_get_attachment_image( $attachment, $size, $fallback, $atts = [] ) {
+	return Html::image( $attachment, $fallback, $size, $atts );
+}
+
+function siteorigin_widget_get_icon( $icon_value, $icon_styles = false, $title = null ) {
+	return Icons::render( Values::text( $icon_value ), (array) $icon_styles, Values::text( $title ) ) ?: false;
+}
+
+function siteorigin_widgets_font_families() {
+	return apply_filters( 'siteorigin_widgets_font_families', [
+		'Arial' => 'Arial, Helvetica, sans-serif',
+		'Georgia' => 'Georgia, serif',
+		'Courier New' => 'Courier New, monospace',
+		'Helvetica Neue' => 'Helvetica Neue, Helvetica, Arial, sans-serif',
+		'Lucida Grande' => 'Lucida Grande, Verdana, sans-serif',
+		'Times New Roman' => 'Times New Roman, Times, serif',
+	] );
+}
+
+function siteorigin_widgets_fonts_google_webfonts() {
+	return apply_filters( 'siteorigin_widgets_google_webfonts', [] );
+}
+
+function siteorigin_widgets_is_google_webfont( $font_value ) {
+	$family = explode( ':', Values::text( $font_value ) )[0];
+	return isset( siteorigin_widgets_fonts_google_webfonts()[ $family ] );
+}
+
+function siteorigin_widget_get_font( $font_value ) {
+	$text = trim( Values::text( $font_value ) );
+	list( $name, $style ) = array_pad( explode( ':', $text, 2 ), 2, '' );
+	if ( $name === 'default' || ! preg_match( '/^[\pL\pN .\-]+$/uD', $name ) ) {
+		return [ 'family' => 'default' ];
+	}
+	$font = [ 'family' => siteorigin_widgets_font_families()[ $name ] ?? $name ];
+	if ( preg_match( '/^([1-9]00)?(italic)?$/', $style, $matches ) && $style !== '' ) {
+		$font['weight'] = $style;
+		$font['weight_raw'] = $matches[1] ?? '';
+		$font['style'] = $matches[2] ?? '';
+	}
+	return apply_filters( 'siteorigin_widgets_font', $font, $font_value );
+}
+
+function siteorigin_widgets_get_measurements_list() {
+	return apply_filters( 'siteorigin_widgets_measurements', [ 'px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'pc', 'ex', 'cm', 'mm', 'in' ] );
+}
+
+function siteorigin_widget_post_selector_process_query( $query, $exclude_current = true ) {
+	return Queries::args( $query, $exclude_current );
+}
+
+function siteorigin_widget_post_selector_all_post_types() {
+	return get_post_types( [ 'public' => true ], 'objects' );
+}
+
+function siteorigin_widget_post_selector_count_posts( $query ) : int {
+	return (int) ( new WP_Query( Queries::args( $query ) + [ 'fields' => 'ids' ] ) )->found_posts;
+}
+
+function siteorigin_widget_shortcode_register() {
+	if ( ! shortcode_exists( 'siteorigin_widget' ) ) {
+		add_shortcode( 'siteorigin_widget', 'siteorigin_widget_shortcode' );
+	}
+}
+
+function siteorigin_widget_shortcode_panels_cache_shortcode( $shortcode, $widget ) {
+	return $widget instanceof SiteOrigin_Widget ? 'siteorigin_widget' : $shortcode;
+}
+
+function siteorigin_widget_shortcode( $attr, $content = '' ) {
+	$name = html_entity_decode( Values::text( $attr['class'] ?? '' ), ENT_QUOTES, 'UTF-8' );
+	$widget = Catalog::widget( $name );
+	if ( ! $widget || ! is_string( $content ) ) {
+		return '';
+	}
+	$parser = new WP_HTML_Tag_Processor( $content );
+	$raw = $parser->next_tag() ? $parser->get_attribute( 'value' ) : $content;
+	$data = Values::data( $raw );
+	$instance = $widget->update_without_saving( $data['instance'] ?? $data );
+	return $widget->html( $instance );
+}

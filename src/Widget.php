@@ -1,0 +1,339 @@
+<?php
+
+use SiteOrigin\Widgets\Assets;
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Css;
+use SiteOrigin\Widgets\Html;
+use SiteOrigin\Widgets\Legacy;
+use SiteOrigin\Widgets\Render;
+use SiteOrigin\Widgets\Values;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Public compatibility class for bundles, plugins and themes. The core render
+ * path returns a string so previews and nested layouts can share it safely.
+ */
+abstract class SiteOrigin_Widget extends WP_Widget {
+	public static $css_expire = 604800;
+	protected $slug = '';
+	protected $widget_class;
+	protected $base_folder;
+	protected $form_options;
+	protected $fields = [];
+	protected $field_ids = [];
+	protected $frontend_styles = [];
+	protected $frontend_scripts = [];
+	protected $generated_css = [];
+	protected $instance_storage;
+	protected $current_instance;
+
+	public function __construct( $id, $name, $widget_options = [], $control_options = [], $form_options = [], $base_folder = false ) {
+		$this->widget_class = $this->widget_class ?: get_class( $this );
+		$this->form_options = $form_options;
+		$this->base_folder = $base_folder;
+		parent::__construct( $id, $name, (array) $widget_options + [ 'has_preview' => true ], (array) $control_options + [ 'width' => 580 ] );
+		$this->initialize();
+		do_action( 'siteorigin_widgets_initialize_widget_' . $this->id_base, $this );
+	}
+
+	public function initialize() {}
+	public function get_widget_form() { return $this->form_options; }
+	public function modify_form( $form ) { return $form; }
+	public function modify_child_widget_form( $child_widget_form, $child_widget ) { return $child_widget_form; }
+	public function modify_instance( $instance ) { return $instance; }
+	public function modify_stored_instance( $instance ) { return $instance; }
+	public function get_template_name( $instance ) { return 'default'; }
+	public function get_template_dir( $instance ) { return 'tpl'; }
+	public function get_template_variables( $instance, $args ) { return []; }
+	public function get_style_name( $instance ) { return 'default'; }
+	public function get_less_variables( $instance ) { return []; }
+	public function get_javascript_variables() { return []; }
+	public function enqueue_admin_scripts() {}
+	public function show_preview_button() { return apply_filters( 'siteorigin_widgets_form_show_preview_button', ! empty( $this->widget_options['has_preview'] ), $this ); }
+
+	public function form_options( $parent = false ) {
+		$schema = $this->modify_form( $this->form_options ?: $this->get_widget_form() );
+		if ( $parent instanceof self ) {
+			$schema = $parent->modify_child_widget_form( $schema, $this );
+		}
+		return $this->filters( 'form_options', $schema );
+	}
+
+	public function get_form( $form_type ) {
+		if ( $form_type === 'widget' ) {
+			return $this->form_options();
+		}
+		$fields = is_callable( [ $this, 'get_settings_form' ] ) ? $this->get_settings_form() : [];
+		return $this->filters( 'settings_form', $fields );
+	}
+
+	public function has_form( $form_type = 'widget' ) {
+		return count( $this->get_form( $form_type ) ) > 0;
+	}
+
+	private function filters( $hook, $value ) {
+		$base = 'siteorigin_widgets_' . $hook;
+		$value = apply_filters( $base, $value, $this );
+		return (array) apply_filters( $base . '_' . $this->id_base, $value, $this );
+	}
+
+	public function get_global_settings( $key = null ) {
+		$saved = get_option( 'so_widget_settings[' . $this->widget_class . ']', [] );
+		$settings = $this->add_defaults( $this->get_form( 'settings' ), $saved );
+		return $key === null ? $settings : ( $settings[ $key ] ?? null );
+	}
+
+	public function save_global_settings( $values ) {
+		$items = $this->update( $values, $this->get_global_settings(), 'settings' );
+		unset( $items['_sow_form_id'], $items['_sow_form_timestamp'] );
+		update_option( 'so_widget_settings[' . $this->widget_class . ']', $items );
+		return $items;
+	}
+
+	public function add_defaults( $form, $instance = [], $level = 0 ) {
+		return Values::defaults( (array) $form, $instance, $level );
+	}
+
+	protected function normalize_container_values( $form, $instance, $level = 0 ) {
+		return Values::containers( (array) $form, $instance, $level );
+	}
+
+	private function prepare( $input, $schema ) {
+		$instance = $this->normalize_container_values( $schema, $input );
+		$instance = Legacy::upgrade( $this->slug, $instance );
+		return (array) $this->modify_instance( $instance );
+	}
+
+	public function update_without_saving( $instance ) {
+		return $this->update( $instance, [] );
+	}
+
+	public function update( $new_instance, $old_instance, $form_type = 'widget' ) {
+		$old = Values::data( $old_instance );
+		if ( isset( $new_instance['_sow_data'] ) ) {
+			$payload = json_decode( Values::text( $new_instance['_sow_data'] ), true, 64 );
+			if ( ! is_array( $payload ) ) {
+				return $old;
+			}
+			$new_instance = $payload;
+		}
+		if ( ! is_array( $new_instance ) ) {
+			return $old;
+		}
+		$fields = $this->get_form( $form_type );
+		$data = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
+		$clean = Values::clean( $fields, $data, $old );
+		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
+		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
+		if ( ! is_array( $clean ) ) {
+			return $old;
+		}
+		if ( $form_type === 'widget' ) {
+			if ( isset( $old['_sow_form_timestamp'] ) ) {
+				$clean['_sow_form_timestamp'] = $old['_sow_form_timestamp'];
+			}
+			if ( $clean != $old ) {
+				$clean['_sow_form_timestamp'] = (int) round( microtime( true ) * 1000 );
+			}
+		}
+		return $clean;
+	}
+
+	public function form( $instance, $form_type = 'widget' ) {
+		$this->enqueue_scripts( $form_type );
+		$fields = $this->get_form( $form_type );
+		$input = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
+		$input = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
+		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '">';
+		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input ) ) . '">';
+		echo '<div class="sowb-fields-root"></div></div>';
+		return '';
+	}
+
+	public function so_get_field_name( $field_name, $container = [] ) {
+		$parts = [];
+		foreach ( $container as $item ) {
+			$parts[] = $item['name'];
+			if ( ( $item['type'] ?? '' ) === 'repeater' ) {
+				$parts[] = '#' . $item['name'] . '#';
+			}
+		}
+		$parts[] = $field_name;
+		$name = $this->get_field_name( implode( '][', $parts ) );
+		$name = apply_filters( 'siteorigin_widgets_get_field_name', $name );
+		return apply_filters( 'siteorigin_widgets_get_field_name_' . $this->id_base, $name );
+	}
+
+	public function so_get_field_id( $field_name, $container = [], $is_template = false ) {
+		$keys = wp_list_pluck( $container, 'name' );
+		$keys[] = $field_name;
+		return $this->get_field_id( implode( '-', $keys ) ) . ( $is_template ? '-_id_' : '' );
+	}
+
+	public function widget( $args, $instance ) {
+		echo $this->html( $instance, $args );
+	}
+
+	/** Render without mutating the source widget, its saved data or the current query. */
+	public function html( $instance, $args = [], $portable = false ) {
+		static $depth = 0;
+		if ( $depth >= 16 ) {
+			return '';
+		}
+		$depth++;
+		try {
+			$fields = $this->form_options();
+			$data = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
+			$data = $this->add_defaults( $fields, $data );
+			$args = (array) $args + [ 'before_widget' => '', 'after_widget' => '', 'before_title' => '<h3 class="widget-title">', 'after_title' => '</h3>' ];
+			$args['instance'] = $data;
+			$args['id_base'] = $this->id_base;
+			$context = $this->get_template_variables( $data, $args );
+			$context = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			if ( ! $portable ) {
+				$this->enqueue_frontend_scripts( $data );
+			}
+			$style = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
+			$body = $this->body( $data, $args, $context, $style, $portable );
+			$body = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
+			$body = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
+			if ( $portable ) {
+				return Render::portable( $body );
+			}
+			$classes = [ 'so-widget-' . $this->id_base, 'so-widget-' . $style ];
+			if ( ! empty( $args['className'] ) ) {
+				$classes = array_merge( $classes, preg_split( '/\s+/', Values::text( $args['className'] ) ) );
+			}
+			$attrs = [
+				'id' => apply_filters( 'siteorigin_widgets_wrapper_id_' . $this->id_base, $args['anchor'] ?? '', $data, $this ),
+				'class' => (array) apply_filters( 'siteorigin_widgets_wrapper_classes_' . $this->id_base, $classes, $data, $this ),
+			];
+			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, [], $data, $this ) as $name => $value ) {
+				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value ) : $value;
+			}
+			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );
+			$html = $args['before_widget'] . Html::tag( 'div', $attrs, $body ) . $args['after_widget'];
+			$html = apply_filters( 'siteorigin_widgets_rendered_html_' . $this->id_base, $html, $data, $this, $args );
+			do_action( 'siteorigin_widgets_after_widget_' . $this->id_base, $data, $this );
+			return $html;
+		} finally {
+			$depth--;
+		}
+	}
+
+	private function body( $instance, $args, $template_vars, $css_name, $portable ) {
+		if ( $this->slug ) {
+			return Render::body( $this->slug, $instance, $args, $portable, $this );
+		}
+		if ( method_exists( $this, 'get_html_content' ) ) {
+			return $this->get_html_content( $instance, $args, $template_vars, $css_name );
+		}
+		$root = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
+		$dir = $this->get_template_dir( $instance );
+		$base = $this->get_template_name( $instance );
+		if ( ! $root || ! is_string( $dir ) || ! is_string( $base ) || ! preg_match( '~^[\w/-]+$~D', $dir . '/' . $base ) ) {
+			return '';
+		}
+		$path = trailingslashit( $root ) . $dir . '/' . $base . '.php';
+		$file = apply_filters( 'siteorigin_widgets_template_file_' . $this->id_base, $path, $instance, $this );
+		if ( ! is_string( $file ) || ! is_file( $file ) || pathinfo( $file, PATHINFO_EXTENSION ) !== 'php' ) {
+			return '';
+		}
+		extract( $template_vars, EXTR_SKIP );
+		ob_start();
+		try {
+			include $file;
+			return ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+	}
+
+	public function sub_widget( $class, $args, $instance, $return = false ) {
+		$widget = Catalog::widget( $class );
+		$html = $widget ? $widget->html( $instance, $args ) : '';
+		if ( $return ) {
+			return $html;
+		}
+		echo $html;
+	}
+
+	public function get_style_hash( $instance ) {
+		$custom = apply_filters( 'siteorigin_widgets_widget_style_hash', '', $this );
+		$vars = method_exists( $this, 'get_style_hash_variables' ) ? $this->get_style_hash_variables( $instance ) : $this->get_less_variables( $instance );
+		return $custom ?: substr( md5( wp_json_encode( $vars ) . ( $this->version ?? '' ) ), 0, 12 );
+	}
+
+	public function generate_and_enqueue_instance_styles( $instance ) {
+		$css = $this->get_instance_css( $instance );
+		$name = $this->id_base . '-' . $this->get_style_name( $instance );
+		if ( $css ) {
+			$name .= '-' . $this->get_style_hash( $instance );
+			Css::queue( $css );
+		}
+		return $name;
+	}
+
+	public function get_instance_css( $instance ) {
+		return apply_filters( 'siteorigin_widgets_instance_css', '', $instance, $this );
+	}
+
+	public function register_frontend_scripts( $scripts ) {
+		foreach ( $scripts as $entry ) {
+			$this->frontend_scripts[ $entry[0] ] = $entry;
+		}
+	}
+
+	public function register_frontend_styles( $styles ) {
+		foreach ( $styles as $entry ) {
+			$this->frontend_styles[ $entry[0] ] = $entry;
+		}
+	}
+
+	public function enqueue_registered_scripts( $instance ) {
+		$entries = apply_filters( 'siteorigin_widgets_frontend_scripts_' . $this->id_base, $this->frontend_scripts, $instance, $this );
+		foreach ( $entries as $entry ) {
+			wp_enqueue_script( ...array_values( $entry ) );
+		}
+	}
+
+	public function enqueue_registered_styles( $instance ) {
+		$entries = apply_filters( 'siteorigin_widgets_frontend_styles_' . $this->id_base, $this->frontend_styles, $instance, $this );
+		foreach ( $entries as $entry ) {
+			wp_enqueue_style( ...array_values( $entry ) );
+		}
+	}
+
+	public function enqueue_frontend_scripts( $instance ) {
+		Assets::frontend( $this->slug );
+		$this->enqueue_registered_scripts( $instance );
+		$this->enqueue_registered_styles( $instance );
+		do_action( 'siteorigin_widgets_enqueue_frontend_scripts_' . $this->id_base, $instance, $this );
+	}
+
+	public function enqueue_scripts( $form_type = false ) {
+		Assets::editor();
+		$this->enqueue_admin_scripts();
+	}
+
+	public function is_preview( $instance = [] ) {
+		return apply_filters( 'siteorigin_widgets_is_preview', is_preview() || is_customize_preview() || ! empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ), $this );
+	}
+
+	public static function clear_file_cache( $force_delete = false ) {
+		SiteOrigin_Widgets_Bundle::clear_file_cache( $force_delete );
+	}
+
+	public function get_stored_instance( $hash ) {
+		return get_transient( 'sow_inst[' . $this->id_base . '][' . $hash . ']' );
+	}
+
+	public static function premium_url( $featured_addon = '' ) {
+		return add_query_arg( 'featured_addon', sanitize_key( $featured_addon ), 'https://siteorigin.com/premium/' );
+	}
+
+	public function display_siteorigin_premium_teaser() {
+		return ! defined( 'SITEORIGIN_PREMIUM_VERSION' ) && apply_filters( 'siteorigin_premium_upgrade_teaser', true );
+	}
+}

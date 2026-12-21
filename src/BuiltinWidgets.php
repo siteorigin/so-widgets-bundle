@@ -1,0 +1,68 @@
+<?php
+
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Keep concrete class names for the WordPress registry, integrations that
+ * subclass widgets and old pages with PHP class names in their content.
+ */
+abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
+	public function __construct() {
+		$slug = Catalog::slug( get_class( $this ) );
+		if ( ! $slug ) {
+			$slug = Catalog::slug( get_parent_class( $this ) );
+		}
+		$this->slug = $slug;
+		$definition = Catalog::all()[ $slug ];
+		parent::__construct( $definition[1], $definition[2], [
+			'description' => $definition[2],
+			'show_instance_in_rest' => false,
+		], [], [], SOW_BUNDLE_DIR );
+	}
+
+	public function get_widget_form() {
+		return Catalog::schema( $this->slug );
+	}
+
+	public function get_settings_form() {
+		return Catalog::schema( $this->slug, 'settings' );
+	}
+
+	public function get_style_name( $instance ) {
+		if ( 'button' === $this->slug ) {
+			return sanitize_key( $instance['design']['theme'] ?? 'flat' );
+		}
+		return 'base';
+	}
+}
+
+class SiteOrigin_Widget_Accordion_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Author_Box_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Button_Grid_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Cta_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Features_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_GoogleMap_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Hero_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_LayoutSlider_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Simple_Masonry_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Slider_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Tabs_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Taxonomy_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Video_Widget extends SiteOrigin_Bundled_Widget {}

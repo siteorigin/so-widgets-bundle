@@ -1,0 +1,90 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Restrict user-picked values to CSS tokens appropriate to the property. */
+final class Css {
+	private static $queued = [];
+
+	public static function color( $input ) : string {
+		$value = trim( Values::text( $input ) );
+		if ( preg_match( '/^(?:#[a-f0-9]{3,4}|#[a-f0-9]{6}|#[a-f0-9]{8}|[a-z]{3,22}|var\(--[a-z0-9_-]+\)|(?:rgb|hsl)a?\([0-9\s.,%\/-]+\))$/iD', $value ) ) {
+			return $value === 'default' ? '' : $value;
+		}
+		return '';
+	}
+
+	public static function length( $input, int $count = 1 ) : string {
+		$tokens = preg_split( '/\s+/', trim( Values::text( $input ) ) );
+		if ( ! $tokens || count( $tokens ) > $count ) {
+			return '';
+		}
+		foreach ( $tokens as $index => $part ) {
+			if ( is_numeric( $part ) && (float) $part !== 0.0 ) {
+				$tokens[ $index ] .= 'px';
+			}
+			if ( ! preg_match( '/^(?:auto|inherit|initial|normal|unset|0|-?(?:\d+|\d*\.\d+)(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|cqw|lh)|var\(--[a-z0-9_-]+\))$/iD', $tokens[ $index ] ) ) {
+				return '';
+			}
+		}
+		return implode( ' ', $tokens );
+	}
+
+	public static function keyword( $value, array $valid, $fallback = '' ) {
+		return Values::choices( $value, $valid, $fallback );
+	}
+
+	public static function align( $value, $default = '' ) : string {
+		return self::keyword( $value, [ 'left', 'right', 'center', 'start', 'end', 'justify', 'inherit' ], $default );
+	}
+
+	public static function font( $input ) : array {
+		$font = siteorigin_widget_get_font( Values::text( $input ) );
+		$family = $font['family'] ?? '';
+		if ( $family === 'default' || ! preg_match( '/^[\pL\pN ,.\\-]+$/uD', $family ) ) {
+			return [];
+		}
+		return [
+			'font-family' => $family,
+			'font-weight' => $font['weight_raw'] ?? '',
+			'font-style' => $font['style'] ?? '',
+		];
+	}
+
+	public static function type( array $options ) : array {
+		return self::font( $options['font'] ?? '' ) + [
+			'color' => self::color( $options['color'] ?? '' ),
+			'font-size' => self::length( $options['size'] ?? $options['font_size'] ?? '' ),
+			'margin-bottom' => self::length( $options['margin_bottom'] ?? '' ),
+			'--sow-link-hover' => self::color( $options['color_hover'] ?? $options['hover_color'] ?? '' ),
+		];
+	}
+
+	public static function style( array $rules ) : string {
+		$result = [];
+		foreach ( $rules as $property => $value ) {
+			if ( ! is_scalar( $value ) || (string) $value === '' || ! preg_match( '/^[a-z-][a-z0-9_-]+$/iD', $property ) ) {
+				continue;
+			}
+			if ( preg_match( '/[;{}<>\\\\]|(?:url|expression)\s*\(/i', (string) $value ) ) {
+				continue;
+			}
+			$result[] = $property . ':' . $value;
+		}
+		return implode( ';', $result );
+	}
+
+	public static function queue( $content ) {
+		if ( is_string( $content ) && $content !== '' && strpos( $content, '<' ) === false ) {
+			self::$queued[ $content ] = true;
+		}
+	}
+
+	public static function flush() {
+		if ( self::$queued ) {
+			echo '<style id="sowb-inline">' . implode( "\n", array_keys( self::$queued ) ) . '</style>';
+			self::$queued = [];
+		}
+	}
+}

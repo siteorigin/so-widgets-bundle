@@ -1,0 +1,43 @@
+<?php
+/**
+ * Plugin Name: SiteOrigin Widgets Bundle
+ * Plugin URI: https://siteorigin.com/widgets-bundle/
+ * Description: Create content with 28 SiteOrigin blocks and widgets in WordPress and Page Builder.
+ * Version: 2.0.0
+ * Author: SiteOrigin
+ * Author URI: https://siteorigin.com/
+ * Requires at least: 6.6
+ * Requires PHP: 7.0
+ * License: GPL-3.0-or-later
+ * Text Domain: so-widgets-bundle
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'SOW_BUNDLE_VERSION', '2.0.0' );
+define( 'SOW_BUNDLE_BASE_FILE', __FILE__ );
+define( 'SOW_BUNDLE_DIR', __DIR__ . '/' );
+defined( 'SOW_BUNDLE_JS_SUFFIX' ) || define( 'SOW_BUNDLE_JS_SUFFIX', '' );
+defined( 'SITEORIGIN_WIDGETS_ICONS' ) || define( 'SITEORIGIN_WIDGETS_ICONS', true );
+
+spl_autoload_register( static function ( $class ) {
+	$prefix = 'SiteOrigin\\Widgets\\';
+	if ( strpos( $class, $prefix ) !== 0 ) {
+		return;
+	}
+	$local = substr( $class, strlen( $prefix ) );
+	if ( ! preg_match( '/^[A-Za-z_][A-Za-z_0-9]*(?:\\\\[A-Za-z_][A-Za-z_0-9]*)*$/D', $local ) ) {
+		return;
+	}
+	$file = SOW_BUNDLE_DIR . 'src/' . str_replace( '\\', '/', $local ) . '.php';
+	if ( is_file( $file ) ) {
+		require_once $file;
+	}
+} );
+
+require_once SOW_BUNDLE_DIR . 'src/functions.php';
+require_once SOW_BUNDLE_DIR . 'src/Widget.php';
+require_once SOW_BUNDLE_DIR . 'src/BuiltinWidgets.php';
+require_once SOW_BUNDLE_DIR . 'src/Bundle.php';
+
+SiteOrigin_Widgets_Bundle::single();

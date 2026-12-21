@@ -1,0 +1,237 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Interpret the same data contract in blocks, classic widgets, Page Builder
+ * and widget previews. Expansion is a read operation and never saves defaults.
+ */
+final class Values {
+	const MAX_DEPTH = 24;
+
+	public static function text( $value ) : string {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	public static function data( $value ) : array {
+		if ( is_string( $value ) && $value !== '' ) {
+			$value = json_decode( $value, true, 64 );
+		}
+		return is_array( $value ) ? $value : [];
+	}
+
+	public static function yes( $value ) : bool {
+		return in_array( $value, [ true, 1, '1', 'on', 'true', 'yes', 'enabled' ], true );
+	}
+
+	public static function choices( $value, array $options, $default = '' ) {
+		return in_array( $value, $options, true ) ? $value : $default;
+	}
+
+	public static function number( $value, $min, $max, $default ) {
+		return is_numeric( $value ) && is_finite( (float) $value ) ? min( $max, max( $min, $value + 0 ) ) : $default;
+	}
+
+	public static function children( array $field ) : array {
+		if ( ( $field['type'] ?? '' ) === 'widget' && isset( $field['class'] ) ) {
+			$child = Catalog::widget( $field['class'] );
+			if ( $child ) {
+				return $child->form_options();
+			}
+		}
+		return (array) ( $field['fields'] ?? [] );
+	}
+
+	/** Normalize container types before old instance migrations run. */
+	public static function containers( array $fields, $value, int $depth = 0 ) : array {
+		$data = self::data( $value );
+		if ( $depth >= self::MAX_DEPTH ) {
+			return [];
+		}
+		foreach ( $fields as $name => $field ) {
+			if ( ! isset( $data[ $name ] ) || ! is_array( $field ) ) {
+				continue;
+			}
+			$kind = $field['type'] ?? '';
+			if ( $kind === 'repeater' ) {
+				$items = [];
+				foreach ( self::data( $data[ $name ] ) as $key => $item ) {
+					if ( is_array( $item ) ) {
+						$items[ $key ] = self::containers( self::children( $field ), $item, $depth + 1 );
+					}
+				}
+				$data[ $name ] = $items;
+			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+				$data[ $name ] = self::containers( self::children( $field ), $data[ $name ], $depth + 1 );
+			}
+		}
+		return $data;
+	}
+
+	public static function defaults( array $fields, $value, int $depth = 0 ) : array {
+		if ( $depth >= self::MAX_DEPTH ) {
+			return [];
+		}
+		$data = self::data( $value );
+		foreach ( $fields as $name => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			$kind = $field['type'] ?? 'text';
+			$raw = $data[ $name ] ?? $field['default'] ?? '';
+			if ( $kind === 'repeater' ) {
+				$items = [];
+				foreach ( self::data( $raw ) as $key => $item ) {
+					if ( is_array( $item ) ) {
+						$items[ $key ] = self::defaults( self::children( $field ), $item, $depth + 1 );
+					}
+				}
+				$raw = $items;
+			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+				$raw = self::defaults( self::children( $field ), $raw, $depth + 1 );
+			} elseif ( in_array( $kind, [ 'checkbox', 'toggle' ], true ) ) {
+				$raw = self::yes( $raw );
+			} elseif ( in_array( $kind, [ 'order', 'checkboxes', 'date-range', 'date_range' ], true ) || ! empty( $field['multiple'] ) ) {
+				$raw = self::data( $raw );
+			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, [ 'posts', 'location', 'builder' ], true ) ) {
+				$raw = '';
+			}
+			$data[ $name ] = $raw;
+		}
+		return $data;
+	}
+
+	/** A field not in the active schema cannot write new data. */
+	public static function clean( array $fields, array $data, array $stored = [], int $depth = 0 ) : array {
+		if ( $depth >= self::MAX_DEPTH ) {
+			return [];
+		}
+		$out = [];
+		foreach ( $fields as $name => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			$kind = $field['type'] ?? 'text';
+			$old = $stored[ $name ] ?? null;
+			if ( array_key_exists( $name, $data ) ) {
+				$value = $data[ $name ];
+				if ( $kind === 'repeater' ) {
+					$list = [];
+					foreach ( self::data( $value ) as $key => $row ) {
+						if ( is_array( $row ) ) {
+							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? [] ), $depth + 1 );
+						}
+					}
+					$out[ $name ] = $list;
+				} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1 );
+				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
+					$out[ $name ] = self::field( $value, $field, $old );
+				}
+			}
+			if ( $kind === 'media' && isset( $data[ $name . '_fallback' ] ) ) {
+				$out[ $name . '_fallback' ] = esc_url_raw( self::text( $data[ $name . '_fallback' ] ), [ 'https', 'http' ] );
+			}
+			if ( $kind === 'tinymce' && isset( $data[ $name . '_selected_editor' ] ) ) {
+				$out[ $name . '_selected_editor' ] = self::choices( $data[ $name . '_selected_editor' ], [ 'html', 'tinymce' ], 'tinymce' );
+			}
+		}
+		foreach ( [ '_sow_form_id', 'so_field_container_state' ] as $key ) {
+			if ( isset( $data[ $key ] ) ) {
+				$out[ $key ] = sanitize_text_field( self::text( $data[ $key ] ) );
+			}
+		}
+		// Keep unchanged fields from an unavailable extension on a genuine update.
+		foreach ( array_diff_key( $stored, $fields ) as $key => $old ) {
+			if ( $key !== 'panels_info' && array_key_exists( $key, $data ) && $old === $data[ $key ] && ! isset( $out[ $key ] ) ) {
+				$out[ $key ] = self::safeTree( $old );
+			}
+		}
+		return $out;
+	}
+
+	public static function safeTree( $value, int $level = 0 ) {
+		if ( $level >= self::MAX_DEPTH || is_object( $value ) || is_resource( $value ) ) {
+			return null;
+		}
+		if ( is_array( $value ) ) {
+			$clean = [];
+			foreach ( $value as $key => $item ) {
+				if ( ! in_array( $key, [ '__proto__', 'prototype', 'constructor' ], true ) ) {
+					$clean[ $key ] = self::safeTree( $item, $level + 1 );
+				}
+			}
+			return $clean;
+		}
+		return is_string( $value ) ? wp_kses_post( $value ) : $value;
+	}
+
+	public static function field( $value, array $field, $old = null ) {
+		$type = $field['type'] ?? 'text';
+		$text = self::text( $value );
+		$options = (array) ( $field['options'] ?? [] );
+		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'order' ) {
+			$result = [];
+			foreach ( (array) $value as $selection ) {
+				if ( is_scalar( $selection ) && ( ! $options || array_key_exists( $selection, $options ) ) ) {
+					$result[] = sanitize_text_field( (string) $selection );
+				}
+			}
+			return array_values( array_unique( $result ) );
+		}
+		switch ( $type ) {
+			case 'checkbox':
+			case 'toggle':
+				return self::yes( $value );
+			case 'number':
+			case 'slider':
+				return self::number( $value, $field['min'] ?? -PHP_INT_MAX, $field['max'] ?? PHP_INT_MAX, '' );
+			case 'link':
+				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );
+			case 'media':
+				return is_numeric( $text ) ? absint( $text ) : esc_url_raw( $text, [ 'http', 'https' ] );
+			case 'icon':
+				return sanitize_html_class( $text );
+			case 'color':
+				return Css::color( $text );
+			case 'measurement':
+			case 'multi-measurement':
+				return Css::length( $text, $type === 'measurement' ? 1 : 4 );
+			case 'radio':
+			case 'select':
+				if ( $options && ! array_key_exists( $text, $options ) && $old !== $text ) {
+					return $field['default'] ?? '';
+				}
+				return sanitize_text_field( $text );
+			case 'tinymce':
+			case 'html':
+			case 'code':
+				return current_user_can( 'unfiltered_html' ) ? $text : wp_kses_post( $text );
+			case 'textarea':
+				return empty( $field['allow_html'] ) ? sanitize_textarea_field( $text ) : wp_kses_post( $text );
+			case 'posts':
+				if ( is_array( $value ) ) {
+					return self::safeTree( $value );
+				}
+				// Preserve percent-encoded query values and the legacy separator.
+				return wp_strip_all_tags( $text );
+			case 'date-range':
+			case 'date_range':
+			case 'location':
+				return self::safeTree( $value );
+			case 'builder':
+				$layout = self::data( $value );
+				if ( class_exists( 'SiteOrigin_Panels_Admin' ) && is_callable( [ 'SiteOrigin_Panels_Admin', 'validate_layout_structure' ] ) ) {
+					$layout = \SiteOrigin_Panels_Admin::validate_layout_structure( $layout );
+					if ( ! is_array( $layout ) ) {
+						return $old ?: [];
+					}
+				}
+				$layout = self::safeTree( $layout );
+				return is_string( $value ) ? wp_json_encode( $layout ) : $layout;
+			default:
+				return ! empty( $field['allow_html'] ) ? wp_kses_post( $text ) : sanitize_text_field( $text );
+		}
+	}
+}
