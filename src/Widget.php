@@ -209,7 +209,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$fields = $this->get_form( $form_type );
 		$input  = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
 		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
-		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '">';
+		$schema = '';
+		// A settings dialog can instantiate the same unregistered class with a
+		// different set of fields on every request. Keep its schema local.
+		if ( $form_type !== 'widget' || ! isset( Catalog::enrolled()[ $this->widget_class ] ) ) {
+			$schema = ' data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $fields, $this ), JSON_HEX_AMP ) ) . '"';
+		}
+		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '"' . $schema . '>';
 		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input, JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 		return '';

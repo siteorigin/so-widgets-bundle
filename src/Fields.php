@@ -303,7 +303,17 @@ class SiteOrigin_Widget_Field_Color extends SiteOrigin_Widget_Field_Text_Input_B
 class SiteOrigin_Widget_Field_Date_Range extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Error extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Font extends SiteOrigin_Widget_Field_Base {}
-class SiteOrigin_Widget_Field_Html extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Html extends SiteOrigin_Widget_Field_Base {
+	protected $markup = '';
+
+	protected function render_field( $value, $instance ) {
+		echo Assets::instructions( $this->markup );
+	}
+
+	protected function sanitize_field_input( $value, $instance ) {
+		return '';
+	}
+}
 class SiteOrigin_Widget_Field_Icon extends SiteOrigin_Widget_Field_Base {
 	public static function get_icon_families() {
 		return (array) apply_filters( 'siteorigin_widgets_icon_families', array() );

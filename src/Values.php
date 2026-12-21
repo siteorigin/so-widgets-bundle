@@ -138,7 +138,11 @@ final class Values {
 				continue;
 			}
 			$kind = $field['type'] ?? 'text';
-			$old  = $stored[ $name ] ?? null;
+			if ( $kind === 'html' && isset( $field['markup'] ) ) {
+				// Instructions are supplied by the extension and have no input value.
+				continue;
+			}
+			$old = $stored[ $name ] ?? null;
 			if ( array_key_exists( $name, $data ) ) {
 				$value  = $data[ $name ];
 				$custom = self::extension( $kind, $widget, $name, $field );

@@ -10,6 +10,7 @@ export type Definition = {
 	type: string;
 	label?: string;
 	description?: string;
+	markup?: string;
 	placeholder?: string;
 	default?: unknown;
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;

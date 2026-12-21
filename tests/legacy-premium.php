@@ -185,4 +185,16 @@ $fields                                     = $map_form->add_defaults( $map_form
 $fields['design']['fields']['multi_margin'] = '8px 10px 14px 6px';
 $contact_styles                             = $map_form->get_instance_css( $fields );
 $expect( strpos( $contact_styles, '.sow-google-map-canvas{margin:8px 10px 14px 6px' ) !== false, 'A Premium field extension retains its four margin settings.' );
+
+ob_start();
+try {
+	$meta->form( $defaults );
+	$markup = ob_get_contents();
+} finally {
+	ob_end_clean();
+}
+preg_match( '/data-sow-schema="([^"]+)"/', $markup, $tokens );
+$modal = json_decode( html_entity_decode( $tokens[1] ?? '', ENT_QUOTES ), true );
+$expect( isset( $modal['widget']['fields']['template']['options']['grid']['values']['widget']['settings'] ), 'A standalone Premium settings form carries its own nested field tree.' );
+$expect( strpos( $markup, 'name="so-addon-related-posts-settings[c00][_sow_data]"' ) !== false, 'The original form prefix is preserved through the hidden data field.' );
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );

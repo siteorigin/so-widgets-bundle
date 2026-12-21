@@ -1610,4 +1610,22 @@ try {
 	remove_filter( 'siteorigin_widgets_less_variables_sow-button', $theme_button_vars );
 	remove_filter( 'siteorigin_widgets_less_vars_sow-button', $theme_button_more );
 }
+
+$help         = array(
+	'type'   => 'html',
+	'markup' => '<p><strong>Directions</strong></p><ul><li>Use <code>{route}</code></li></ul><a href="https://example.org/map">Map</a>',
+);
+$instructions = $factory->create_field( 'details', $help, $theme_button );
+ob_start();
+try {
+	$instructions->render( '' );
+	$display = ob_get_contents();
+} finally {
+	ob_end_clean();
+}
+$contains( $display, '<strong>Directions</strong>', 'The HTML field displays instructional markup.' );
+$check( strpos( $display, '<input' ) === false && strpos( $display, '<textarea' ) === false, 'Instructions do not submit form controls.' );
+$help_schema = \SiteOrigin\Widgets\Assets::publicFields( array( 'details' => $help ), $theme_button );
+$contains( $help_schema['details']['markup'], '<a href="https://example.org/map">Map</a>', 'Extension help links survive the field schema transport.' );
+$check( \SiteOrigin\Widgets\Values::clean( array( 'details' => $help ), array( 'details' => 'ignore this note' ) ) === array(), 'A static note never changes settings.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

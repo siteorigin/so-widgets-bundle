@@ -778,6 +778,16 @@ function Control(ctx: Single) {
 			}
 		}
 	};
+	if (type === 'html' && field.markup !== undefined) {
+		// PHP supplies strictly filtered instructional markup, never an instance value.
+		return (
+			<div
+				className="sowb-instructions"
+				data-field={name}
+				dangerouslySetInnerHTML={{ __html: field.markup }}
+			/>
+		);
+	}
 	if (type === 'toggle' && field.fields) {
 		const enabled = checked(raw.enabled ?? record(field.default).enabled);
 		return (

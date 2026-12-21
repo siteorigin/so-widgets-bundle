@@ -151,6 +151,19 @@ final class Assets {
 		return array_values( $result );
 	}
 
+	/** Extension help text supports lists, code samples and links, without form controls. */
+	public static function instructions( $value ): string {
+		$inline    = array( 'b', 'i', 'em', 'strong', 'span', 'small', 'p', 'br', 'div', 'ul', 'ol', 'li', 'code', 'pre', 'h3', 'h4', 'h5', 'h6' );
+		$tags      = array_fill_keys( $inline, array() );
+		$tags['a'] = array(
+			'href'   => true,
+			'title'  => true,
+			'rel'    => true,
+			'target' => true,
+		);
+		return wp_kses( Values::text( $value ), $tags, array( 'http', 'https', 'mailto' ) );
+	}
+
 	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
@@ -162,6 +175,9 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( $field['type'] === 'html' && isset( $field['markup'] ) ) {
+				$out[ $key ]['markup'] = self::instructions( $field['markup'] );
+			}
 			if ( $field['type'] === 'color' && isset( $field['palettes'] ) ) {
 				$out[ $key ]['palettes'] = $field['palettes'] === false ? false : self::swatches( $field['palettes'] );
 			}

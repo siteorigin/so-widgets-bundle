@@ -70,3 +70,102 @@ if (process.env.SOWB_LEGACY_HTTP === '1') {
 		fixture('clean');
 	}
 }
+if (process.env.SOWB_LEGACY_UI === '1') {
+	const { chromium } = await import('playwright');
+	const { randomBytes } = await import('node:crypto');
+	const token = randomBytes(11).toString('hex');
+	const file = fileURLToPath(new URL('fixtures/legacy-dialog.php', import.meta.url));
+	const fixture = (action) => run('eval-file', file, action, token);
+	const password = process.env.SOWB_TEST_PASS;
+	assert(password, 'Provide a local SOWB_TEST_PASS for the editor test.');
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage({ viewport: { width: 1320, height: 920 } });
+		page.setDefaultTimeout(15000);
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(e.name));
+		await page.route('**/*', (route) =>
+			new URL(route.request().url()).origin === site.origin
+				? route.continue()
+				: route.fulfill({ status: 204 }),
+		);
+		await page.goto(new URL('wp-login.php', site).href);
+		await page.locator('#user_login').fill(user);
+		await page.locator('#user_pass').fill(password);
+		await page.locator('#wp-submit').click();
+		await page.waitForURL('**/wp-admin/**');
+		const addons = new URL('wp-admin/admin.php?page=siteorigin-premium-addons', site);
+		const dialog = page.locator('#siteorigin-premium-settings-dialog');
+		await page.goto(addons.href);
+		const panels = page.locator('.so-addon-settings:visible');
+		const total = await panels.count();
+		assert(total >= 10, 'Use the full set of old Premium modules.');
+		for (let index = 0; index < total; index++) {
+			const button = panels.nth(index);
+			await button.click();
+			const form = dialog.locator('.so-content:not(.so-loading) .sowb-fields').first();
+			await form.waitFor();
+			assert(
+				!(await form.innerText()).includes('Widget unavailable.'),
+				'Dynamic schema loads without registration.',
+			);
+			if ((await button.getAttribute('data-form-url')).includes('cross-domain-copy-paste')) {
+				assert(
+					await form.locator('.sowb-instructions').count(),
+					'Static HTML field renders help.',
+				);
+				assert.equal(
+					await form
+						.locator('.sowb-instructions input, .sowb-instructions textarea')
+						.count(),
+					0,
+				);
+			}
+			await dialog.locator('.so-close').first().click();
+			await form.waitFor({ state: 'hidden' });
+		}
+		console.log('Checked ' + total + ' older Premium settings dialogs.');
+		const open = async () => {
+			await page.goto(addons.href);
+			await page
+				.locator('.so-addon-settings[data-form-url*="related-posts"]')
+				.first()
+				.click();
+			await dialog.locator('.so-content .sowb-fields').first().waitFor();
+			await dialog.locator('summary').first().click();
+			const title = dialog.locator('[data-field="title"] input').first();
+			const template = dialog.locator('[data-field="template"] select').first();
+			await title.waitFor();
+			return { title, template };
+		};
+		const label = 'Walks ' + token + ' & routes';
+		fixture('start');
+		try {
+			const fields = await open();
+			await fields.template.selectOption('masonry');
+			await fields.title.fill(label);
+			const saved = page.waitForResponse(
+				(reply) =>
+					reply.request().method() === 'POST' &&
+					reply.request().frame().name() === 'so-premium-addon-settings-save',
+			);
+			await dialog.locator('.so-save').click();
+			assert((await saved).ok(), 'Saved through the original Premium form.');
+			fixture('verify');
+			const reopened = await open();
+			assert(
+				(await reopened.title.inputValue()) === label &&
+					(await reopened.template.inputValue()) === 'masonry',
+				'Nested Blog fields survived a full page reload.',
+			);
+			assert.equal(errors.length, 0, 'No exceptions when editing legacy Premium settings.');
+			console.log(
+				'Verified a Related Posts preset, edited nested title, actual save and reopen.',
+			);
+		} finally {
+			fixture('restore');
+		}
+	} finally {
+		await browser.close();
+	}
+}
