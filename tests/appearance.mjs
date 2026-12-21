@@ -85,7 +85,36 @@ async function compareButtons(preview, classic) {
 		'rgb(233, 238, 243)',
 		'rgb(52, 86, 119)',
 	]);
+	const signs = preview.locator('#appearance-signs .sow-buttons-grid');
+	const sizes = async () =>
+		signs.evaluate((host) => {
+			const cells = [...host.querySelectorAll('.ow-button-base')];
+			return {
+				align: cells.map((item) => getComputedStyle(item).textAlign),
+				gap: getComputedStyle(host).gap,
+				vertical: getComputedStyle(host).alignItems,
+				width: cells.map((item) =>
+					Math.round(item.querySelector('a').getBoundingClientRect().width),
+				),
+			};
+		});
+	await preview.setViewportSize({ width: 1370, height: 870 });
+	const desktop = await sizes();
+	assert.deepEqual(
+		desktop.align,
+		classic ? ['right', 'right', 'right', 'right'] : ['right', 'left', 'right', 'justify'],
+	);
+	assert.equal(desktop.gap, classic ? '20px' : '0px');
+	assert.equal(desktop.vertical, classic ? 'center' : 'stretch');
+	assert.equal(desktop.width[3] === 118, classic);
 	await preview.setViewportSize({ width: 390, height: 860 });
+	const mobile = await sizes();
+	assert.deepEqual(
+		mobile.align,
+		classic ? ['left', 'right', 'justify', 'right'] : ['left', 'center', 'justify', 'center'],
+	);
+	assert.equal(mobile.gap, '0px');
+	assert.equal(mobile.width[2] === 118, classic);
 	assert.equal(await align('light'), 'center');
 	assert.equal(await align('wire'), 'right');
 	assert.equal(await full('wire'), false);

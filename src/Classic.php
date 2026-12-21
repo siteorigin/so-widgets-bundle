@@ -249,10 +249,34 @@ final class Classic {
 				}
 				break;
 			case 'button-grid':
+				$layout = Values::data( $data['layout'] ?? array() );
+				foreach ( array( 'desktop', 'mobile' ) as $device ) {
+					$part = Values::data( $layout[ $device ] ?? array() );
+					$gap  = trim( Values::text( $part['gap'] ?? '' ) );
+					if ( ! $gap || ( $block && preg_match( '/^0(?:\s+0)+$/D', $gap ) ) ) {
+						$part['gap'] = '20px 20px';
+					} elseif ( is_numeric( $gap ) && 0.0 === (float) $gap ) {
+						$part['gap'] = '0px';
+					} elseif ( ! $block && preg_match( '/(?:^|\s)[1-9]\d*(?:\s|$)/D', $gap ) ) {
+						// An unqualified gap in a direct call fell back to CSS normal.
+						$part['gap'] = 'normal';
+					}
+					$layout[ $device ] = $part;
+				}
+				$data['layout'] = $layout;
 				foreach ( $data['buttons'] ?? array() as $key => $item ) {
 					if ( isset( $item['widget'] ) ) {
-						$button                            = Legacy::upgrade( 'button', Values::data( $item['widget'] ) );
-						$data['buttons'][ $key ]['widget'] = self::button( $button, $block, true );
+						$button = Legacy::upgrade( 'button', Values::data( $item['widget'] ), true );
+						$button = self::button( $button, $block, true );
+						// Direct forms used "default" for both inherited controls.
+						// An unsaved block child had no mobile selector.
+						if ( $block ) {
+							$button['design'] += array(
+								'align'        => '',
+								'mobile_align' => '',
+							);
+						}
+						$data['buttons'][ $key ]['widget'] = $button;
 					}
 				}
 				break;
@@ -267,7 +291,7 @@ final class Classic {
 		}
 		if ( $block && ! $grid ) {
 			$design['align']        = Css::align( $design['align'] ?? '', 'inherit' );
-			$design['mobile_align'] = Css::align( $design['mobile_align'] ?? '', $design['align'] );
+			$design['mobile_align'] = 'inherit' === $design['align'] ? 'inherit' : Css::align( $design['mobile_align'] ?? '', $design['align'] );
 		}
 		if ( is_numeric( $design['rounding'] ?? '' ) ) {
 			$design['rounding'] .= 'em';

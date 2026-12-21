@@ -16,7 +16,7 @@ final class Legacy {
 		}
 	}
 
-	public static function upgrade( string $slug, array $data ): array {
+	public static function upgrade( string $slug, array $data, bool $nested = false ): array {
 		switch ( $slug ) {
 			case 'button':
 				foreach ( array( 'design', 'button_icon', 'attributes' ) as $section ) {
@@ -26,7 +26,7 @@ final class Legacy {
 						$data[ $section ] = $group;
 					}
 				}
-				if ( isset( $data['design']['align'] ) && empty( $data['design']['mobile_align'] ) ) {
+				if ( ! $nested && isset( $data['design']['align'] ) && empty( $data['design']['mobile_align'] ) ) {
 					$data['design']['mobile_align'] = $data['design']['align'];
 				}
 				// The first controls stored bare em values. Newer forms stored

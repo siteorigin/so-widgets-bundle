@@ -120,6 +120,17 @@ class SiteOrigin_Widget_Button_Grid_Widget extends SiteOrigin_Bundled_Widget {
 			'align'        => Css::align( $design['align'] ?? '' ) ?: Css::align( $grid['desktop_alignment'] ?? '', 'center' ),
 			'mobile_align' => Css::align( $design['mobile_align'] ?? '' ) ?: Css::align( $grid['mobile_alignment'] ?? '', 'center' ),
 		);
+		if ( \SiteOrigin\Widgets\Context::legacy() ) {
+			// The original grid assigned the desktop class to each button.
+			// Its phone rule applied only when the child selector matched.
+			$desktop                   = Css::align( $grid['desktop_alignment'] ?? '', 'center' );
+			$selected                  = $design['align'] ?? 'default';
+			$phone                     = $design['mobile_align'] ?? 'default';
+			$this->alignments['align'] = $desktop;
+			if ( $selected !== 'default' && ( $selected !== $desktop || $phone === '' ) ) {
+				$this->alignments['mobile_align'] = $desktop;
+			}
+		}
 		try {
 			return $this->override_button_less_variables( $design, array( 'design' => $design ), $this );
 		} finally {

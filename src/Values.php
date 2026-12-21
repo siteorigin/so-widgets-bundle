@@ -103,7 +103,7 @@ final class Values {
 				// Saving the parent also sanitizes nested values. Recover the
 				// old Button units before a measurement field assigns pixels.
 				if ( $kind === 'widget' && ( $field['class'] ?? '' ) === 'SiteOrigin_Widget_Button_Widget' ) {
-					$data[ $name ] = Legacy::upgrade( 'button', $data[ $name ] );
+					$data[ $name ] = Legacy::upgrade( 'button', $data[ $name ], true );
 				}
 			}
 		}

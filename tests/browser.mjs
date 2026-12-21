@@ -1672,8 +1672,11 @@ async function run() {
 	const controlWide = await controlsView();
 	assert.equal(controlWide.columns, 2);
 	assert.equal(controlWide.gap, '20px 14px');
-	assert.deepEqual(controlWide.align, ['right', 'justify', classic ? 'start' : 'center']);
-	assert.equal(controlWide.width[1], 'full');
+	assert.deepEqual(
+		controlWide.align,
+		classic ? ['right', 'right', 'start'] : ['right', 'justify', 'center'],
+	);
+	assert.equal(controlWide.width[1], classic ? 120 : 'full');
 	assert.notEqual(controlWide.width[2], 'full');
 	assert.equal(controlWide.social, 'center');
 	assert.equal(controlWide.order, 'row-reverse');
@@ -1710,9 +1713,12 @@ async function run() {
 	const controlNarrow = await controlsView();
 	assert.equal(controlNarrow.columns, 1);
 	assert.equal(controlNarrow.gap, '8px 4px');
-	assert.deepEqual(controlNarrow.align, ['left', 'center', 'justify']);
+	assert.deepEqual(
+		controlNarrow.align,
+		classic ? ['right', 'right', 'start'] : ['left', 'center', 'justify'],
+	);
 	assert.equal(controlNarrow.width[1], 120);
-	assert.equal(controlNarrow.width[2], 'full');
+	assert.equal(controlNarrow.width[2], classic ? controlWide.width[2] : 'full');
 	assert.equal(controlNarrow.social, 'right');
 	assert.equal(controlNarrow.order, 'column');
 	assert.ok(

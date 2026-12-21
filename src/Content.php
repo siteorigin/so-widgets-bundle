@@ -113,6 +113,13 @@ final class Content {
 		);
 		if ( Context::legacy() ) {
 			$base .= ' sow-button-classic';
+			if ( ! empty( $data['_sow_in_grid'] ) ) {
+				if ( $width === 'auto' ) {
+					$base .= ' sow-grid-natural';
+				} else {
+					$style['--sow-mobile-width'] = $width;
+				}
+			}
 			$hover = in_array( 'ow-button-hover', (array) ( $data['_sow_link_props']['class'] ?? array() ), true );
 			$style = ButtonStyles::classic( $style, $theme, $hover );
 		}
@@ -164,7 +171,8 @@ final class Content {
 		foreach ( $data['buttons'] as $item ) {
 			$button = $item['widget'];
 			if ( $grid instanceof \SiteOrigin_Widget_Button_Grid_Widget ) {
-				$button['design'] = $grid->child_design( $button['design'] ?? array(), $vars );
+				$button['_sow_in_grid'] = true;
+				$button['design']       = $grid->child_design( $button['design'] ?? array(), $vars );
 			}
 			$html .= self::child( $button, $portable );
 		}
@@ -177,7 +185,8 @@ final class Content {
 			$style[ '--sow-' . $prefix . 'gap' ]   = Css::length( $vars[ $device . '_gap' ], 2 );
 			$style[ '--sow-' . $prefix . 'align' ] = Css::align( $vars[ $device . '_alignment' ] );
 		}
-		return Html::wrap( 'sow-buttons-grid' . ButtonStyles::responsive( $vars, 'grid' ), $html, $style );
+		$class = 'sow-buttons-grid' . ButtonStyles::responsive( $vars, 'grid' );
+		return Html::wrap( $class . ( Context::legacy() ? ' sow-buttons-classic' : '' ), $html, $style );
 	}
 
 	public static function action( array $data, bool $portable ): string {

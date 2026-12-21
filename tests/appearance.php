@@ -53,6 +53,44 @@ return ( static function ( int $media, array $articles ) {
 	foreach ( $designs as $key => $design ) {
 		$add( 'button', $key, $button + array( 'design' => $design ) );
 	}
+	$grid = array();
+	foreach ( array(
+		array( 'default', 'default' ),
+		array( 'left', 'center' ),
+		array( 'right', 'justify' ),
+		array( 'justify', 'center' ),
+	) as list( $wide, $phone ) ) {
+		$grid[] = array(
+			'widget' => array(
+				'text'   => 'Visit',
+				'url'    => '/park/',
+				'design' => array(
+					'align'        => $wide,
+					'mobile_align' => $phone,
+					'width'        => '118px',
+				),
+			),
+		);
+	}
+	$add(
+		'button-grid',
+		'signs',
+		array(
+			'layout'  => array(
+				'desktop' => array(
+					'columns'   => 2,
+					'alignment' => 'right',
+					'gap'       => '0',
+				),
+				'mobile'  => array(
+					'columns'   => 1,
+					'alignment' => 'left',
+					'gap'       => '0px',
+				),
+			),
+			'buttons' => $grid,
+		)
+	);
 	$add(
 		'button',
 		'camera',

@@ -100,7 +100,7 @@ final class ButtonStyles {
 		$s     = '.' . $class;
 		switch ( $kind ) {
 			case 'grid':
-				$rules = $s . '.sow-buttons-grid{grid-template-columns:repeat(var(--sow-mobile-cols,1),minmax(0,1fr));gap:var(--sow-mobile-gap,var(--sow-gap,1em));justify-items:var(--sow-mobile-align,center)}';
+				$rules = $s . '.sow-buttons-grid{grid-template-columns:repeat(var(--sow-mobile-cols,1),minmax(var(--sow-button-track-min,0),1fr));gap:var(--sow-mobile-gap,var(--sow-gap,1em));justify-items:var(--sow-mobile-align,center)}';
 				break;
 			case 'cta':
 				$rules = $s . '.sow-cta-base:is([data-mobile=above],[data-mobile=below]) .sow-cta-wrapper{flex-direction:var(--sow-mobile-direction);text-align:center}' .
