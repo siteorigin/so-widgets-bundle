@@ -132,6 +132,8 @@ final class Values {
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$source = $kind === 'toggle' ? self::toggle( $raw, $field ) : $raw;
 				$raw    = self::defaults( self::children( $field, $widget ), $source, $depth + 1, $widget );
+			} elseif ( $kind === 'builder' && $widget && Context::active() === $widget ) {
+				$raw = BuilderField::display( $raw );
 			} elseif ( in_array( $kind, array( 'checkbox', 'toggle' ), true ) ) {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
@@ -237,7 +239,10 @@ final class Values {
 		return $factory->create_field( $name, $options, $widget );
 	}
 
-	public static function safeTree( $value, int $level = 0 ) {
+	public static function safeTree( $value, int $level = 0, bool $layout = false ) {
+		if ( $layout && $value instanceof \stdClass ) {
+			$value = get_object_vars( $value );
+		}
 		if ( $level >= self::MAX_DEPTH || is_object( $value ) || is_resource( $value ) ) {
 			return null;
 		}
@@ -245,12 +250,21 @@ final class Values {
 			$clean = array();
 			foreach ( $value as $key => $item ) {
 				if ( ! in_array( $key, array( '__proto__', 'prototype', 'constructor' ), true ) ) {
-					$clean[ $key ] = self::safeTree( $item, $level + 1 );
+					$clean[ $key ] = self::safeTree( $item, $level + 1, $layout );
 				}
 			}
 			return $clean;
 		}
-		return is_string( $value ) ? wp_kses_post( $value ) : $value;
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+		$clean = wp_kses_post( $value );
+		// The child widget will escape a plain title, address or query later.
+		// Keep literal ampersands only when KSES changed nothing else.
+		if ( $layout && false === strpos( $value, '<' ) && $clean === str_replace( '&', '&amp;', $value ) ) {
+			return $value;
+		}
+		return $clean;
 	}
 
 	public static function field( $value, array $field, $old = null ) {
@@ -318,15 +332,7 @@ final class Values {
 			case 'location':
 				return self::safeTree( $value );
 			case 'builder':
-				$layout = self::data( $value );
-				if ( class_exists( 'SiteOrigin_Panels_Admin' ) && is_callable( array( 'SiteOrigin_Panels_Admin', 'validate_layout_structure' ) ) ) {
-					$layout = \SiteOrigin_Panels_Admin::validate_layout_structure( $layout );
-					if ( ! is_array( $layout ) ) {
-						return $old ?: array();
-					}
-				}
-				$layout = self::safeTree( $layout );
-				return is_string( $value ) ? wp_json_encode( $layout ) : $layout;
+				return BuilderField::sanitize( $value, $old );
 			default:
 				return ! empty( $field['allow_html'] ) ? wp_kses_post( $text ) : sanitize_text_field( $text );
 		}

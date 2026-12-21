@@ -141,6 +141,10 @@ For Buttons, including the ones inside Hero, a complete CSS length such as `1em`
 
 Themes can enable Layout Slider typography with `sow_layout_slider_show_heading_fields`. The public variable filters accept the earlier Layout Slider `slide_padding_top_responsive` name, Hero’s `slide_padding_extra_top_responsive`, separate font weights and styles, and per-widget responsive breakpoints. The slider uses the same breakpoint in the initial HTML, editor and interactive controls.
 
+### Nested builder fields
+
+A PHP Builder field returns the layout array and sets `panels_info.builder` on its direct children. An intentional blank stays blank. If a form encoded an existing JSON string a second time, the PHP field removes one layer. Native blocks keep their submitted representation. Templates receive a normalized layout copy, including the builder marker, and the source document keeps its existing placement data. Reusing the same third-party widget in a sidebar on multiple pages produces a common selector and stylesheet for a given design.
+
 ### Contact design and linked options
 
 The contact widget exposes the original design names through `get_less_variables()` and `siteorigin_widgets_less_variables_sow-contact-form`. The renderer validates filtered values by property before using them. Labels, fields and success messages retain separate font variants. Set `design.submit.styled` to false to leave both idle and hover styling to the theme. A zero gradient or highlight disables that effect independently.

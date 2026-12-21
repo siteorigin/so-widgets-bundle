@@ -1810,6 +1810,7 @@ $stop      = array(
 $css       = $timetable->get_instance_css( $stop );
 $selector  = 'sow-test-timetable-default-' . $timetable->get_style_hash( $stop );
 $contains( $css, '.so-widget-' . $selector . ' .sowb-stop{color:#205688', 'A widget providing declarations via a method receives the scoped style.' );
+require __DIR__ . '/fixtures/builder-field.php';
 $markup = $timetable->html( $stop );
 $contains( $markup, 'data-selector="' . $selector . '"', 'A widget-provided HTML method receives the matching selector.' );
 $contains( $markup, 'Quay', 'A method-only widget renders without a template directory.' );

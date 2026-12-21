@@ -258,7 +258,7 @@ final class BlockContent {
 			if ( $old === $input ) {
 				$instance = $input;
 			} else {
-				$instance = $widget->update( $input, $old ?: array() );
+				$instance = BuilderField::updateBlock( $widget, $input, $old ?: array() );
 				// A block uses the post revision for conflict detection. Do not
 				// generate a different timestamp on every serialization.
 				unset( $instance['_sow_form_timestamp'] );

@@ -303,7 +303,7 @@ final class Slides {
 	}
 
 	public static function nested( $data, bool $portable ): string {
-		$layout = Values::data( $data );
+		$layout = Values::data( BuilderField::display( $data ) );
 		if ( isset( $layout['panels_data'] ) ) {
 			$layout = Values::data( $layout['panels_data'] );
 		}

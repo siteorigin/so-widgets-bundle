@@ -275,7 +275,11 @@ abstract class SiteOrigin_Widget_Field_Container_Base extends SiteOrigin_Widget_
 }
 
 class SiteOrigin_Widget_Field_Autocomplete extends SiteOrigin_Widget_Field_Text_Input_Base {}
-class SiteOrigin_Widget_Field_Builder extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Builder extends SiteOrigin_Widget_Field_Base {
+	protected function sanitize_field_input( $value, $instance ) {
+		return \SiteOrigin\Widgets\BuilderField::sanitize( $value, $this->old_value );
+	}
+}
 class SiteOrigin_Widget_Field_Checkbox extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Checkboxes extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Code extends SiteOrigin_Widget_Field_Text_Input_Base {}
