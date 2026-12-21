@@ -23,6 +23,15 @@ final class Rest {
 			( current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' ) || current_user_can( 'edit_theme_options' ) );
 	}
 
+	private static function safePreview( string $html ) : string {
+		$allowed = wp_kses_allowed_html( 'post' );
+		$fields = array_fill_keys( [ 'class', 'role', 'type', 'style', 'placeholder', 'title', 'aria-label', 'aria-hidden', 'disabled', 'checked', 'required', 'selected', 'rows', 'data-*' ], true );
+		foreach ( [ 'button', 'label', 'fieldset', 'legend', 'textarea', 'input', 'select', 'option' ] as $tag ) {
+			$allowed[ $tag ] = $fields;
+		}
+		return wp_kses( $html, $allowed );
+	}
+
 	public static function preview( $request ) {
 		$widget = Catalog::widget( $request['widgetClass'] );
 		if ( ! $widget ) {
@@ -37,7 +46,7 @@ final class Rest {
 		try {
 			$data = $widget->update_without_saving( (array) $request['widgetData'] );
 			return rest_ensure_response( [
-				'html' => wp_kses_post( $widget->html( $data ) ),
+				'html' => self::safePreview( $widget->html( $data ) ),
 				'fallback' => $widget->html( $data, [], true ),
 			] );
 		} finally {

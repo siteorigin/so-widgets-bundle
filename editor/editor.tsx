@@ -1,3 +1,4 @@
+import { registerBlocks } from './blocks.tsx';
 import { Fields } from './fields.tsx';
 import { object } from './model.ts';
 import type { Schema } from './model.ts';
@@ -89,7 +90,9 @@ function init() {
 		widgets: config.widgets,
 		hasWidget: (name) => Object.hasOwn(config.widgets, name),
 	};
+	registerBlocks();
 	wp.domReady(() => {
+		registerBlocks();
 		bindAdmin();
 		bindClassic();
 	});

@@ -214,12 +214,13 @@ function Control(ctx: Single) {
 	const { root, path, name, commit, field, slug } = ctx;
 	const id = 'sowb-' + useId();
 	const { type } = field;
+	const multi = field.multiple || type === 'multi-select';
 	const label = field.label || humanize(name);
 	const options = choices(field);
 	const value =
 		get(root, path) ??
 		field.default ??
-		(type === 'select' && !field.multiple ? options[0]?.[0] : '') ??
+		(type === 'select' && !multi ? options[0]?.[0] : '') ??
 		'';
 	const parent = path.slice(0, -1);
 	const child = (key: string) => [...parent, key];
@@ -296,6 +297,7 @@ function Control(ctx: Single) {
 					</div>
 				);
 			}
+			case 'multi-select':
 			case 'select':
 			case 'image_shape':
 			case 'image-size':
@@ -314,10 +316,10 @@ function Control(ctx: Single) {
 				return (
 					<select
 						id={id}
-						multiple={field.multiple}
-						value={field.multiple ? keys(value) : text}
+						multiple={multi}
+						value={multi ? keys(value) : text}
 						onChange={(e) =>
-							field.multiple
+							multi
 								? change(
 										Array.from(
 											e.target.selectedOptions,
@@ -327,7 +329,7 @@ function Control(ctx: Single) {
 								: update(e.target.value)
 						}
 					>
-						{!field.multiple && !choices.some(([key]) => key === text) && (
+						{!multi && !choices.some(([key]) => key === text) && (
 							<option value={text}>{text || t('Choose…')}</option>
 						)}
 						{choices.map(([key, title]) => (
@@ -562,6 +564,23 @@ function Control(ctx: Single) {
 			}
 		}
 	};
+	if (type === 'toggle' && field.fields) {
+		const enabled = checked(raw.enabled ?? record(field.default).enabled);
+		return (
+			<div className="sowb-stack">
+				<label className="sowb-check">
+					<input
+						id={id}
+						type="checkbox"
+						checked={enabled}
+						onChange={(e) => change({ ...raw, enabled: e.target.checked })}
+					/>
+					<span>{label}</span>
+				</label>
+				{enabled && <Stack {...ctx} schema={field.fields} />}
+			</div>
+		);
+	}
 	if (type === 'section' || type === 'widget' || type === 'tabs') {
 		const nested = field.class && window.sowbConfig.widgets[field.class];
 		const schema = field.fields || (nested ? nested.fields : {});

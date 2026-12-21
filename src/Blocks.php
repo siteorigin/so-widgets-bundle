@@ -31,6 +31,7 @@ final class Blocks {
 		}
 		register_block_type( $name, [
 			'api_version' => 3,
+			'uses_context' => [ 'postId', 'postType' ],
 			'title' => $title,
 			'category' => 'siteorigin',
 			'supports' => [ 'html' => false, 'anchor' => true, 'customClassName' => true, 'inserter' => $insert, 'align' => [ 'full', 'wide' ] ],
@@ -38,6 +39,7 @@ final class Blocks {
 				'widgetClass' => [ 'type' => 'string' ],
 				'widgetData' => [ 'type' => 'object' ],
 				'widgetMarkup' => [ 'type' => 'string' ],
+				'widgetNotFound' => [ 'type' => 'boolean' ],
 				'widgetIcons' => [ 'type' => 'array' ],
 				'anchor' => [ 'type' => 'string' ],
 				'className' => [ 'type' => 'string' ],

@@ -1,0 +1,441 @@
+import type { Instance, Widget } from './model.ts';
+import { record, scalar, set } from './model.ts';
+import { Fields } from './fields.tsx';
+import { t, format } from './i18n.ts';
+
+const { useState, useEffect, useRef, RawHTML } = wp.element;
+const { Button, ToolbarButton, Modal, Spinner, PanelBody } = wp.components;
+const legacy = 'sowb/widget-block';
+interface Attributes {
+	widgetClass?: string;
+	widgetData?: Instance;
+	widgetMarkup?: string;
+	widgetIcons?: unknown[];
+	sowVersion?: number;
+	fallback?: string;
+	className?: string;
+	anchor?: string;
+	align?: string;
+}
+type Preview = { html: string; fallback: string };
+type EditorProps = {
+	attributes: Attributes;
+	setAttributes: (next: Attributes) => void;
+	isSelected: boolean;
+	clientId: string;
+	context?: { postId?: number | string };
+};
+function clean(name: string, value: Instance): Attributes {
+	return {
+		widgetClass: name,
+		widgetData: value,
+		sowVersion: 2,
+		widgetMarkup: '',
+		widgetIcons: [],
+		fallback: '',
+	};
+}
+function usePreview(name: string, data: Instance, postId: number) {
+	const [preview, setPreview] = useState<Preview>();
+	const [busy, setBusy] = useState(true);
+	const [error, setError] = useState(false);
+	const [retry, setRetry] = useState(0);
+	const payload = JSON.stringify({
+		widgetClass: name,
+		widgetData: data,
+		...(postId > 0 ? { postId } : {}),
+	});
+	useEffect(() => {
+		if (!name) return;
+		const controller = new AbortController();
+		setError(false);
+		setBusy(true);
+		const timer = setTimeout(() => {
+			wp.apiFetch<Preview>({
+				path: '/sowb/v2/preview',
+				method: 'POST',
+				data: JSON.parse(payload),
+				signal: controller.signal,
+			})
+				.then((result) => {
+					if (!controller.signal.aborted) setPreview(result);
+				})
+				.catch(() => {
+					if (!controller.signal.aborted) setError(true);
+				})
+				.finally(() => {
+					if (!controller.signal.aborted) setBusy(false);
+				});
+		}, 280);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}, [payload, retry, name]);
+	return { preview, busy, error, refresh: () => setRetry(retry + 1) };
+}
+
+function Screen({
+	state,
+	definition,
+	open,
+}: {
+	state: ReturnType<typeof usePreview>;
+	definition: Widget;
+	open?: () => void;
+}) {
+	const view = useRef<HTMLDivElement>(null);
+	const { preview, busy, error, refresh } = state;
+	useEffect(() => {
+		view.current?.setAttribute('inert', '');
+	}, [preview]);
+	const visible =
+		!!preview?.html?.replace(/<[^>]+>/g, '').trim() ||
+		/<(?:img|iframe|video|svg|input|canvas|hr)\b|data-sow-icon|sow-lottie/i.test(
+			preview?.html || '',
+		);
+	return (
+		<div className="sowb-screen" aria-busy={busy}>
+			{visible && preview && (
+				<div
+					ref={view}
+					className="sowb-result"
+					dangerouslySetInnerHTML={{ __html: preview.html }}
+				/>
+			)}
+			{!visible && !error && (
+				<div className="sowb-empty">
+					<span className={'dashicons dashicons-' + definition.icon} aria-hidden="true" />
+					<strong>{definition.name}</strong>
+					{open && !busy && (
+						<Button variant="primary" onClick={open}>
+							{t('Edit widget')}
+						</Button>
+					)}
+				</div>
+			)}
+			{busy && (
+				<span className="sowb-spinner">
+					<Spinner />
+				</span>
+			)}
+			{error && (
+				<div className="sowb-issue" role="alert">
+					<span>{t('Preview unavailable. Your settings are preserved.')}</span>
+					<Button variant="link" onClick={refresh}>
+						{t('Retry')}
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}
+function Inspector({
+	definition,
+	widgetClass,
+	value,
+	change,
+	expand,
+	portable,
+	convert,
+}: {
+	definition: Widget;
+	widgetClass: string;
+	value: Instance;
+	change: (data: Instance) => void;
+	expand: () => void;
+	portable: boolean;
+	convert: () => void;
+}) {
+	const { InspectorControls } = wp.blockEditor;
+	return (
+		<InspectorControls>
+			<PanelBody title={definition.name}>
+				<div className="sowb-inspector">
+					<Button variant="secondary" icon="editor-expand" onClick={expand}>
+						{t('Open full editor')}
+					</Button>
+					<Fields widgetClass={widgetClass} value={value} onChange={change} />
+				</div>
+			</PanelBody>
+			{portable && (
+				<PanelBody title={t('Convert widget')} initialOpen={false}>
+					<p>
+						{t(
+							'Keep the visible content as WordPress blocks. Interactive features and widget settings will be removed. You can undo this change.',
+						)}
+					</p>
+					<Button variant="secondary" onClick={convert}>
+						{t('Convert to WordPress blocks')}
+					</Button>
+				</PanelBody>
+			)}
+		</InspectorControls>
+	);
+}
+function Workspace({
+	definition,
+	widgetClass,
+	value,
+	change,
+	close,
+	state,
+}: {
+	definition: Widget;
+	widgetClass: string;
+	value: Instance;
+	change: (data: Instance) => void;
+	close: () => void;
+	state: ReturnType<typeof usePreview>;
+}) {
+	const [size, setSize] = useState('100%');
+	const modes = [
+		['100%', t('Desktop'), 'desktop'],
+		['740px', t('Tablet'), 'tablet'],
+		['375px', t('Phone'), 'smartphone'],
+	];
+	return (
+		<Modal title={definition.name} className="sowb-workspace-modal" onRequestClose={close}>
+			<div className="sowb-workspace">
+				<div className="sowb-side">
+					<Fields widgetClass={widgetClass} value={value} onChange={change} />
+				</div>
+				<div className="sowb-stage">
+					<div className="sowb-workbar">
+						<strong>{t('Preview')}</strong>
+						<div className="sowb-modes">
+							{modes.map(([key, label, icon]) => (
+								<Button
+									key={key}
+									label={label}
+									icon={icon}
+									isPressed={size === key}
+									onClick={() => setSize(key)}
+								/>
+							))}
+						</div>
+						<Button variant="primary" onClick={close}>
+							{t('Done')}
+						</Button>
+					</div>
+					<div className="sowb-scroll">
+						<div className="sowb-canvas" style={{ maxWidth: size }}>
+							<Screen definition={definition} state={state} />
+						</div>
+					</div>
+				</div>
+			</div>
+		</Modal>
+	);
+}
+
+function InlineText({ data, change }: { data: Instance; change: (value: Instance) => void }) {
+	const { RichText } = wp.blockEditor;
+	return (
+		<div className="sowb-inline">
+			{scalar(data.title) && (
+				<RichText
+					tagName="h3"
+					value={scalar(data.title)}
+					onChange={(title: string) => change({ ...data, title })}
+					allowedFormats={[]}
+					placeholder={t('Title')}
+				/>
+			)}
+			<RichText
+				tagName="div"
+				className="siteorigin-widget-tinymce textwidget"
+				value={scalar(data.text)}
+				onChange={(text: string) => change({ ...data, text })}
+				placeholder={t('Write text…')}
+			/>
+		</div>
+	);
+}
+function Editor({
+	fixed,
+	attributes,
+	setAttributes,
+	isSelected,
+	clientId,
+	context,
+}: EditorProps & { fixed: string }) {
+	const { useBlockProps, BlockControls } = wp.blockEditor;
+	const props = useBlockProps({ className: 'sowb-editable' });
+	const widgetClass = fixed || attributes.widgetClass || '';
+	const definition = window.sowbConfig.widgets[widgetClass];
+	const value = { ...definition?.defaults, ...record(attributes.widgetData) };
+	const state = usePreview(definition ? widgetClass : '', value, Number(context?.postId));
+	const [expanded, setExpanded] = useState(false);
+	const open = () => setExpanded(true);
+	const change = (next: Instance) => setAttributes(clean(widgetClass, next));
+	useEffect(() => {
+		if (isSelected && definition && attributes.widgetData === undefined) change(value);
+	}, [isSelected, widgetClass]);
+	if (!definition)
+		return (
+			<div {...props}>
+				<p>{t('This widget is unavailable. Its saved content will be preserved.')}</p>
+			</div>
+		);
+	const convert = () => {
+		const html = state.preview?.fallback;
+		if (!html || state.busy || state.error) return;
+		const converted = wp.blocks.rawHandler({ HTML: html });
+		const blocks =
+			converted.length &&
+			!converted.some((block: { name: string }) => block.name === 'core/missing')
+				? converted
+				: [wp.blocks.createBlock('core/html', { content: html })];
+		wp.data.dispatch('core/block-editor').replaceBlocks([clientId], blocks);
+	};
+	const inline =
+		definition.slug === 'editor' &&
+		!/<(?:address|blockquote|div|figure|iframe|li|ol|p|pre|table|ul|h[1-6])\b|[\n\[]/i.test(
+			scalar(value.text),
+		);
+	return (
+		<>
+			<BlockControls group="other">
+				<ToolbarButton icon="edit" label={t('Edit widget')} onClick={open} />
+			</BlockControls>
+			{isSelected && !expanded && (
+				<Inspector
+					definition={definition}
+					widgetClass={widgetClass}
+					value={value}
+					change={change}
+					expand={open}
+					portable={
+						!!state.preview?.fallback &&
+						!state.busy &&
+						!state.error &&
+						definition.slug !== 'contact'
+					}
+					convert={convert}
+				/>
+			)}
+			<div {...props}>
+				{inline && isSelected ? (
+					<InlineText data={value} change={change} />
+				) : (
+					<Screen state={state} definition={definition} open={open} />
+				)}
+				{isSelected && (
+					<div className="sowb-block-bar">
+						<Button variant="secondary" icon="edit" onClick={open}>
+							{t('Edit widget')}
+						</Button>
+					</div>
+				)}
+			</div>
+			{expanded && (
+				<Workspace
+					definition={definition}
+					widgetClass={widgetClass}
+					value={value}
+					change={change}
+					state={state}
+					close={() => setExpanded(false)}
+				/>
+			)}
+		</>
+	);
+}
+
+function transforms(widgetClass: string, definition: Widget) {
+	const from = (source: string, translate: (attrs: Instance) => Instance) => ({
+		type: 'block',
+		blocks: [source],
+		transform: (attrs: Instance) =>
+			wp.blocks.createBlock(definition.blockName, clean(widgetClass, translate(attrs))),
+	});
+	switch (definition.slug) {
+		case 'editor':
+			return {
+				from: [
+					from('core/paragraph', (attrs) => ({
+						text: scalar(attrs.content),
+						autop: true,
+					})),
+				],
+			};
+		case 'headline':
+			return {
+				from: [
+					from('core/heading', (attrs) => ({
+						headline: { text: scalar(attrs.content), tag: 'h' + (attrs.level || 2) },
+					})),
+				],
+			};
+		case 'image':
+			return {
+				from: [
+					from('core/image', (attrs) => ({
+						image: attrs.id || '',
+						image_fallback: attrs.url || '',
+						alt: attrs.alt || '',
+						size: attrs.sizeSlug || 'full',
+						url: attrs.href || '',
+					})),
+				],
+			};
+		case 'button':
+			return {
+				from: [
+					from('core/button', (attrs) => ({
+						text: scalar(attrs.text),
+						url: attrs.url || '',
+						new_window: attrs.linkTarget === '_blank',
+					})),
+				],
+			};
+		default:
+			return {};
+	}
+}
+
+export function registerBlocks() {
+	if (!wp.blocks || !wp.blockEditor || !window.sowbConfig.editor) return;
+	const definitions = Object.entries(window.sowbConfig.widgets);
+	const shared = {
+		widgetClass: { type: 'string' },
+		widgetData: { type: 'object' },
+		widgetMarkup: { type: 'string' },
+		widgetIcons: { type: 'array' },
+		widgetNotFound: { type: 'boolean' },
+		anchor: { type: 'string' },
+		className: { type: 'string' },
+		align: { type: 'string' },
+	};
+	const register = (fixed: string, widget?: Widget) => {
+		const name = widget?.blockName || legacy;
+		if (wp.blocks.getBlockType(name)) return;
+		wp.blocks.registerBlockType(name, {
+			apiVersion: 3,
+			title: widget?.name || t('SiteOrigin Widget'),
+			category: 'siteorigin',
+			icon: widget?.icon || 'screenoptions',
+			usesContext: ['postId', 'postType'],
+			supports: {
+				inserter: !!widget?.active,
+				anchor: true,
+				align: ['wide', 'full'],
+				html: false,
+				customClassName: true,
+			},
+			attributes: {
+				...shared,
+				sowVersion: { type: 'number' },
+				fallback: { type: 'string', source: 'html' },
+			},
+			edit: (props: EditorProps) => <Editor fixed={fixed} {...props} />,
+			save: ({ attributes }: EditorProps) =>
+				attributes.fallback ? <RawHTML>{attributes.fallback}</RawHTML> : null,
+			deprecated: [{ attributes: shared, save: () => null }],
+			transforms: widget?.active ? transforms(fixed, widget) : {},
+		});
+	};
+	definitions.forEach(([name, widget]) => register(name, widget));
+	register('');
+}

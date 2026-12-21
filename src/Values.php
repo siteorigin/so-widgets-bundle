@@ -40,6 +40,9 @@ final class Values {
 				return $child->form_options();
 			}
 		}
+		if ( ( $field['type'] ?? '' ) === 'toggle' && ! empty( $field['fields'] ) ) {
+			return [ 'enabled' => [ 'type' => 'checkbox' ] ] + (array) $field['fields'];
+		}
 		return (array) ( $field['fields'] ?? [] );
 	}
 
@@ -62,7 +65,7 @@ final class Values {
 					}
 				}
 				$data[ $name ] = $items;
-			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$data[ $name ] = self::containers( self::children( $field ), $data[ $name ], $depth + 1 );
 			}
 		}
@@ -88,11 +91,11 @@ final class Values {
 					}
 				}
 				$raw = $items;
-			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$raw = self::defaults( self::children( $field ), $raw, $depth + 1 );
 			} elseif ( in_array( $kind, [ 'checkbox', 'toggle' ], true ) ) {
 				$raw = self::yes( $raw );
-			} elseif ( in_array( $kind, [ 'order', 'checkboxes', 'date-range', 'date_range' ], true ) || ! empty( $field['multiple'] ) ) {
+			} elseif ( in_array( $kind, [ 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ], true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
 			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, [ 'posts', 'location', 'builder' ], true ) ) {
 				$raw = '';
@@ -124,7 +127,7 @@ final class Values {
 						}
 					}
 					$out[ $name ] = $list;
-				} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) ) {
+				} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1 );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
@@ -171,7 +174,7 @@ final class Values {
 		$type = $field['type'] ?? 'text';
 		$text = self::text( $value );
 		$options = (array) ( $field['options'] ?? [] );
-		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'order' ) {
+		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'multi-select' || $type === 'order' ) {
 			$result = [];
 			foreach ( (array) $value as $selection ) {
 				if ( is_scalar( $selection ) && ( ! $options || array_key_exists( $selection, $options ) ) ) {
