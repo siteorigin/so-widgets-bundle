@@ -548,6 +548,7 @@
 		'Segoe UI',
 		sans-serif;
 	container-type: inline-size;
+	container-name: sowb-preview;
 }
 .sowb-canvas p {
 	font-size: inherit;
@@ -835,4 +836,37 @@ body.wp-customizer .sowb-icon-overlay {
 	box-shadow:
 		0 0 0 1px white,
 		0 0 0 3px var(--sowb-accent);
+}
+/* The preview width selector resizes the canvas inside a wider admin page. */
+@container sowb-preview (max-width: 780px) {
+	.sowb-canvas
+		.sow-headline-container:not(.sow-size-custom)
+		:is(.sow-headline, .sow-sub-headline, .decoration) {
+		text-align: var(--sow-mobile-align, var(--sow-align, inherit));
+	}
+	.sowb-canvas ul.sow-features-responsive:not(.sow-size-custom) {
+		--sow-count: 1;
+		--sow-gap-y: var(--mobile-gap-y);
+		--sow-gap-x: var(--mobile-gap-x);
+	}
+	.sowb-canvas .sow-author-box:not(.sow-size-custom) {
+		--sow-author-flow: column;
+		--sow-author-align: center;
+		--sow-author-items: center;
+	}
+}
+@container sowb-preview (max-width: 800px) {
+	.sowb-canvas .sow-testimonials:not(.sow-size-custom) {
+		--sow-current-cols: var(--sow-tablet-cols, 2);
+		--sow-current-avatar: var(--sow-tablet-avatar, var(--sow-avatar));
+	}
+}
+@container sowb-preview (max-width: 480px) {
+	.sowb-canvas .sow-testimonials:not(.sow-size-custom) {
+		--sow-current-cols: var(--sow-mobile-cols, 1);
+		--sow-current-avatar: var(--sow-mobile-avatar, var(--sow-avatar));
+		--sow-side-flow: column;
+		--sow-user-width: 100%;
+		--sow-user-items: center;
+	}
 }

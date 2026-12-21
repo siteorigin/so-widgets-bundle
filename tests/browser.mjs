@@ -363,6 +363,128 @@ async function fontSettings(form, original) {
 		page.off('request', observe);
 	}
 }
+async function typography() {
+	wp('eval-file', file, 'responsive', session);
+	const post = fixtures.posts.typography;
+	const front = await context.newPage();
+	const properties = async (selector, props) =>
+		front
+			.locator(selector)
+			.first()
+			.evaluate((node, names) => {
+				const style = getComputedStyle(node);
+				return names.map((name) => style[name]);
+			}, props);
+	const layout = async (width, columns, narrow) => {
+		await front.setViewportSize({ width, height: 940 });
+		const actual = await front.evaluate(() => {
+			const css = (selector) => getComputedStyle(document.querySelector(selector));
+			const reviews = css('.sow-testimonials');
+			const texts = Array.from(
+				document.querySelectorAll('.sow-testimonial-text'),
+				(el) => el.clientHeight,
+			);
+			const features = Array.from(
+				document.querySelectorAll('.sow-features-feature'),
+				(el) => el.offsetTop,
+			);
+			return {
+				headline: css('.sow-headline').textAlign,
+				secondary: css('.sow-sub-headline').textAlign,
+				decoration: css('.decoration').textAlign,
+				author: css('.sow-author-box').textAlign,
+				reviewColumns: reviews.gridTemplateColumns.split(' ').length,
+				reviewFlow: css('.sow-testimonial').flexDirection,
+				equalRows: texts[0] === texts[1],
+				featureColumns: features.filter((top) => top === features[0]).length,
+				avatar: css('.sow-testimonial-user img').width,
+			};
+		});
+		assert.equal(actual.headline, narrow ? 'right' : 'left', 'Headline at ' + width);
+		assert.equal(actual.secondary, narrow ? 'center' : 'right');
+		assert.equal(actual.decoration, narrow ? 'right' : 'left');
+		assert.equal(actual.author, narrow ? 'center' : 'right');
+		assert.equal(actual.reviewColumns, columns, 'Review columns at ' + width);
+		assert.equal(actual.reviewFlow, columns === 1 ? 'column' : 'row');
+		if (columns > 1) assert(actual.equalRows);
+		assert.equal(actual.featureColumns, narrow ? 1 : 3, 'Feature columns at ' + width);
+		assert.equal(actual.avatar, { 1: '33px', 2: '45px', 3: '54px' }[columns]);
+	};
+	try {
+		await front.goto(post.url);
+		await layout(1370, 3, false);
+		assert.deepEqual(await properties('.sow-headline', ['lineHeight', 'marginBottom']), [
+			'42px',
+			'12px',
+		]);
+		assert.deepEqual(await properties('.decoration', ['marginTop', 'marginBottom']), [
+			'11px',
+			'11px',
+		]);
+		assert.deepEqual(await properties('.sow-author-box-title-wrapper', ['marginBottom']), [
+			'17px',
+		]);
+		assert.deepEqual(await properties('.sow-author-box-title a', ['color']), [
+			'rgb(18, 67, 103)',
+		]);
+		assert.deepEqual(await properties('.sow-author-box-author-all', ['color', 'margin']), [
+			'rgb(168, 67, 35)',
+			'7px 0px 18px',
+		]);
+		assert.deepEqual(await properties('.sow-author-box-avatar img', ['borderRadius']), [
+			'16px',
+		]);
+		assert.deepEqual(await properties('.sow-icon-container .sow-icon-image', ['width']), [
+			'32px',
+		]);
+		await front.locator('.sow-author-box-title a').first().hover();
+		assert.deepEqual(await properties('.sow-author-box-title a', ['color']), [
+			'rgb(17, 153, 68)',
+		]);
+		await layout(781, 3, false);
+		await layout(780, 2, false);
+		await layout(636, 2, false);
+		await layout(635, 2, true);
+		await layout(461, 2, true);
+		await layout(460, 1, true);
+		await layout(390, 1, true);
+
+		await load(post, 4);
+		await expand('headline');
+		const bar = page.locator('.sowb-workbar');
+		const heading = page.locator('.sowb-canvas .sow-headline');
+		await heading.waitFor();
+		await bar.getByRole('button', { name: 'Phone' }).click();
+		await page.waitForFunction(
+			() =>
+				getComputedStyle(document.querySelector('.sowb-canvas .sow-headline')).textAlign ===
+				'right',
+		);
+		await bar.getByRole('button', { name: 'Desktop' }).click();
+		await page.waitForFunction(
+			() =>
+				getComputedStyle(document.querySelector('.sowb-canvas .sow-headline')).textAlign ===
+				'left',
+		);
+		const group = await openGroup(side, /^Headline$/);
+		await field(group, 'text').locator('input,textarea').first().fill('Hillside trails');
+		await close();
+		await save();
+		await load(post, 4);
+		const title = (await value('headline')).headline;
+		assert.equal(title.text, 'Hillside trails');
+		assert.match(String(title.line_height), /^42(px)?$/);
+		await front.reload();
+		await layout(750, 2, false);
+		assert.deepEqual(await properties('.sow-headline', ['lineHeight']), ['42px']);
+		console.log(
+			'Verified responsive headings, authors, features and testimonials across saved breakpoints and preview sizes.',
+		);
+	} finally {
+		await front.close();
+		await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
+	}
+}
 async function preferences() {
 	const before = JSON.parse(wp('eval-file', file, 'settings', session));
 	try {
@@ -371,6 +493,7 @@ async function preferences() {
 		const installer = form.locator('input.installer_status[type=checkbox]');
 		assert.equal(await installer.count(), before.visible ? 1 : 0);
 		await fontSettings(form, before.fonts);
+		await typography();
 		if (!before.visible) return;
 		assert.equal(await installer.isChecked(), before.enabled);
 		assert(await installer.getAttribute('data-nonce'));

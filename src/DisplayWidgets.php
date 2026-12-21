@@ -69,6 +69,14 @@ class SiteOrigin_Widget_Features_Widget extends SiteOrigin_Bundled_Widget {
 }
 
 class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_widget_form() {
+		$fields = parent::get_widget_form();
+		foreach ( array( 'headline', 'sub_headline', 'divider' ) as $part ) {
+			$fields[ $part ]['fields']['margin']['max_lengths'] = 4;
+		}
+		return $fields;
+	}
+
 	public function wrapper_class_filter( $classes, $instance ) {
 		$classes = (array) $classes;
 		if ( Values::yes( $instance['fittext'] ?? false ) && ! in_array( 'so-widget-fittext-wrapper', $classes, true ) ) {

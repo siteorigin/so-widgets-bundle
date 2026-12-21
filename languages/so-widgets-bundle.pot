@@ -403,11 +403,11 @@ msgstr ""
 msgid "SiteOrigin Video Player"
 msgstr ""
 
-#: src/Collections.php:52
+#: src/Collections.php:57
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:386
+#: src/Collections.php:392
 msgid "Sections"
 msgstr ""
 
@@ -491,18 +491,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:206
+#: src/Content.php:229
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:232
+#: src/Content.php:255
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:234
+#: src/Content.php:257
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -815,7 +815,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:191
+#: src/Posts.php:198
 msgid "View all posts"
 msgstr ""
 

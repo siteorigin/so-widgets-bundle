@@ -172,19 +172,26 @@ final class Posts {
 			if ( $settings['link_avatar'] ) {
 				$picture = Html::link( $profile, $picture, false, array( 'aria-label' => $name ) );
 			}
-			$avatar = Html::wrap( 'sow-author-box-avatar', $hook( 'avatar_above' ) . $picture . $hook( 'avatar_below' ), array( '--sow-avatar-radius' => (int) $design['avatar']['border_radius'] . '%' ) );
+			$avatar = Html::wrap( 'sow-author-box-avatar', $hook( 'avatar_above' ) . $picture . $hook( 'avatar_below' ), array( '--sow-avatar-radius' => TypeStyle::pixels( $design['avatar']['border_radius'], '0px' ) ) );
 		}
+		$nameStyle  = Css::type( $design['name'] );
+		$headingGap = $nameStyle['margin-bottom'];
+		unset( $nameStyle['margin-bottom'] );
 		$heading = Html::tag(
 			Html::heading( $design['name']['tag'] ),
 			array(
 				'class' => 'sow-author-box-title',
-				'style' => Css::type( $design['name'] ),
+				'style' => $nameStyle,
 			),
 			$settings['link_name'] ? Html::link( $profile, $name, false, array( 'class' => 'sow-author-box-author' ) ) : $name
 		);
-		$copy    = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading . $hook( 'description_inline' ) );
+		$copy    = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading . $hook( 'description_inline' ), array( 'margin-bottom' => $headingGap ) );
 		if ( $settings['link_all_posts'] ) {
-			$copy .= Html::wrap(
+			$linkStyle                      = Css::type( $design['all'] );
+			$linkStyle['--sow-author-link'] = $linkStyle['color'];
+			unset( $linkStyle['color'] );
+			$linkStyle['margin'] = TypeStyle::spacing( $design['all']['spacing'] );
+			$copy               .= Html::wrap(
 				'sow-author-box-info',
 				Html::link(
 					$profile,
@@ -192,18 +199,25 @@ final class Posts {
 					false,
 					array(
 						'class' => 'sow-author-box-author-all',
-						'style' => Css::type( $design['all'] ),
+						'style' => $linkStyle,
 					)
 				)
 			);
 		}
 		if ( $settings['author_bio'] ) {
 			$bio   = $hook( 'description_bio_before' ) . wp_kses_post( get_the_author_meta( 'description', $author ) ) . $hook( 'description_bio_after' );
-			$copy .= Html::wrap( 'sow-author-box-bio', $bio, Css::type( $design['bio'] ) );
+			$copy .= Html::wrap(
+				'sow-author-box-bio',
+				$bio,
+				Css::type( $design['bio'] ) + array(
+					'--sow-author-link'      => Css::color( $design['bio']['link'] ),
+					'--sow-author-bio-hover' => Css::color( $design['bio']['link_hover'] ),
+				)
+			);
 		}
 		$container = $design['container'];
 		return Html::wrap(
-			'sow-author-box',
+			'sow-author-box' . Responsive::classes( 'author-box', $data ),
 			$before . $avatar . Html::wrap( 'sow-author-box-description', $copy . $hook( 'description_below' ) ) . $hook( 'after' ),
 			array(
 				'background-color' => Css::color( $container['background_color'] ),

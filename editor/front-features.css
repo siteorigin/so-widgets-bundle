@@ -170,12 +170,6 @@ ul.sow-features-fixed > .sow-position-inherit {
 		--sow-gap-x: var(--mobile-gap-x);
 	}
 }
-@container (max-width:620px) {
-	.sowb-canvas ul.sow-features-responsive {
-		--sow-count: 1;
-		--sow-gap-y: var(--mobile-gap-y);
-	}
-}
 .sow-features-feature .sow-features-feature-text > :first-child,
 .sow-features-feature .sow-features-feature-text > :first-child:is(ul, ol) > li:first-child {
 	margin-top: 0;

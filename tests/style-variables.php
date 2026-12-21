@@ -35,7 +35,7 @@ $override      = static function ( string $slug, array $changes, array $parts, a
 	try {
 		$after = $widget->get_style_hash( $basics );
 		$expect( $before !== $after && $seen, 'Filtered style identity and context for ' . $slug );
-		$html = $widget->html( $basics );
+		$html = $widget->html( $basics, array( 'sow_author' => get_current_user_id() ) );
 		foreach ( $parts as $fragment ) {
 			$expect( strpos( $html, $fragment ) !== false, 'Missing presentation override for ' . $slug . ' ' . $fragment );
 		}
@@ -243,4 +243,210 @@ foreach ( array(
 		}
 	}
 }
+$assert_values(
+	'headline',
+	array(
+		'headline'     => array(
+			'font'        => 'Lato:700italic',
+			'font_size'   => '33px',
+			'line_height' => '1.2em',
+		),
+		'sub_headline' => array( 'font' => 'Work Sans:300' ),
+		'divider'      => array( 'thickness' => 3 ),
+	),
+	array(
+		'headline_tag'             => 'h2',
+		'headline_font'            => 'Lato',
+		'headline_font_weight'     => '700',
+		'headline_font_style'      => 'italic',
+		'headline_font_size'       => '33px',
+		'headline_line_height'     => '1.2em',
+		'sub_headline_font'        => 'Work Sans',
+		'sub_headline_font_weight' => '300',
+		'sub_headline_font_style'  => '',
+		'divider_width'            => '80%',
+		'divider_thickness'        => '3px',
+	)
+);
+$override(
+	'headline',
+	array(
+		'headline_font'         => 'Georgia',
+		'headline_font_weight'  => '700',
+		'headline_font_style'   => 'italic',
+		'headline_color'        => '#375171',
+		'divider_thickness'     => '4px',
+		'responsive_breakpoint' => '52em',
+	),
+	array( 'font-family:Georgia, Times, Times New Roman, serif', 'font-weight:700', 'font-style:italic', 'color:#375171', 'border-top-width:4px', 'sow-headline-breakpoint-52em' )
+);
+$assert_values(
+	'features',
+	array(
+		'fonts'                  => array(
+			'title_options' => array(
+				'font'          => 'Lato:700italic',
+				'margin_bottom' => '14px',
+			),
+		),
+		'icon_size_custom'       => true,
+		'icon_spacing'           => '7px',
+		'more_text_bottom_align' => true,
+	),
+	array(
+		'title_font'             => 'Lato',
+		'title_font_weight'      => '700',
+		'title_font_style'       => 'italic',
+		'title_margin_bottom'    => '14px',
+		'text_font'              => 'default',
+		'more_text_font'         => 'default',
+		'container_size'         => '84px',
+		'use_icon_size'          => 'true',
+		'icon_spacing'           => '7px',
+		'icon_spacing_custom'    => 'true',
+		'spacing_rules'          => '2',
+		'more_text_bottom_align' => 'true',
+		'feature_spacing_mobile' => '25px',
+	)
+);
+$override(
+	'features',
+	array(
+		'title_color'         => '#321456',
+		'title_margin_bottom' => '13px',
+		'feature_spacing'     => '17px 28px',
+		'per_row'             => 2,
+	),
+	array( 'color:#321456', 'margin-bottom:13px', '--gap-y:17px', '--gap-x:28px', '--cols:2' )
+);
+$assert_values(
+	'author-box',
+	array(
+		'design' => array(
+			'avatar' => array(
+				'position'      => 'right',
+				'border_radius' => 25,
+			),
+			'all'    => array( 'spacing' => '9px 13px' ),
+			'bio'    => array( 'font' => 'Lato:italic' ),
+		),
+	),
+	array(
+		'name_link'                  => true,
+		'avatar_border_radius'       => '25px',
+		'avatar_border_position'     => 'right',
+		'container_border_thickness' => '1px 0 0 0',
+		'container_padding'          => '40px 0 0 0',
+		'bio_font'                   => 'Lato',
+		'bio_font_weight'            => '',
+		'bio_font_style'             => 'italic',
+		'all_spacing'                => '9px 0 13px',
+	)
+);
+$override(
+	'author-box',
+	array(
+		'name_color'         => '#167345',
+		'name_margin_bottom' => '9px',
+		'bio_link'           => '#008844',
+		'all_spacing'        => '7px 0 14px',
+	),
+	array( 'color:#167345', 'margin-bottom:9px', '--sow-author-link:#008844', 'margin:7px 0 14px' )
+);
+$assert_values(
+	'recent-posts',
+	array(
+		'recent_design' => array(
+			'list_style' => array(
+				'icon'           => 'image',
+				'image_fallback' => '/marker.png',
+			),
+			'title'      => array( 'font' => 'Lato:700' ),
+			'date'       => array( 'font' => 'Georgia' ),
+		),
+	),
+	array(
+		'date'                            => '',
+		'list_style_icon'                 => 'image',
+		'list_style_indent'               => '10px',
+		'list_style_image'                => 'url( "/marker.png")',
+		'title_font'                      => 'Lato',
+		'title_font_style'                => '',
+		'title_font_weight'               => '700',
+		'date_font'                       => 'Georgia, Times, Times New Roman, serif',
+		'featured_image'                  => true,
+		'featured_image_gutter'           => '12px',
+		'featured_image_border_thickness' => '1px',
+	)
+);
+$no_image = $values( 'recent-posts', array( 'recent_settings' => array( 'featured_image' => false ) ) );
+$expect( ! isset( $no_image['featured_image'] ) && ! isset( $no_image['featured_image_gutter'] ), 'Disabled thumbnails omit their dimensions.' );
+$assert_values(
+	'testimonial',
+	array(
+		'settings' => array(
+			'per_line'   => 6,
+			'responsive' => array(
+				'tablet' => array( 'per_line' => 3 ),
+				'mobile' => array(
+					'per_line' => 2,
+					'width'    => 420,
+				),
+			),
+		),
+		'design'   => array(
+			'equalize_testimonial_height' => true,
+			'colors'                      => array(
+				'name_color'     => '#112233',
+				'location_color' => '#334455',
+			),
+		),
+	),
+	array(
+		'image_size'                  => '50px',
+		'testimonial_size'            => '16.6667%',
+		'testimonial_padding'         => '10px',
+		'equalize_testimonial_height' => 'true',
+		'text_border_radius'          => '4px',
+		'tablet_testimonial_size'     => '33.3333%',
+		'tablet_width'                => '800px',
+		'mobile_testimonial_size'     => '50%',
+		'mobile_width'                => '420px',
+		'name_color'                  => '#112233',
+		'location_color'              => '#334455',
+	)
+);
+$override(
+	'testimonial',
+	array(
+		'image_size'                  => '65px',
+		'name_color'                  => '#551177',
+		'testimonial_size'            => '25%',
+		'equalize_testimonial_height' => 'true',
+	),
+	array( '--sow-avatar:65px', 'color:#551177', '--sow-cols:4', 'sow-equal-height' )
+);
+
+$reviews                = Catalog::widget( 'testimonial' );
+$page                   = array(
+	'settings' => array(
+		'responsive' => array(
+			'tablet' => array( 'width' => 812 ),
+			'mobile' => array( 'width' => 462 ),
+		),
+	),
+) + $examples['sow-testimonials'];
+list( $output, $media ) = SiteOrigin\Widgets\Responsive::preview(
+	static function () use ( $reviews, $page ) {
+		return $reviews->html( $page ) . $reviews->html( $page );
+	}
+);
+$expect( strpos( $output, 'sow-reviews-812px-462px' ) !== false, 'The generated class represents both breakpoints.' );
+$expect( substr_count( $media, '@media(max-width:812px)' ) === 1 && substr_count( $media, '@container sowb-preview (max-width:462px)' ) === 1, 'The editor receives each native media rule only once.' );
+list( $fallback, $empty ) = SiteOrigin\Widgets\Responsive::preview(
+	static function () use ( $reviews, $page ) {
+		return $reviews->html( $page, array(), true );
+	}
+);
+$expect( $empty === '' && strpos( $fallback, 'sow-reviews-812px' ) === false, 'Portable copies leave the preview media queue empty.' );
 WP_CLI::success( $checks . ' public style values and filter checks.' );

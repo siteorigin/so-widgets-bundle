@@ -19,7 +19,13 @@ interface Attributes {
 	anchor?: string;
 	align?: string;
 }
-type Preview = { html: string; fallback: string; fonts?: string[]; unavailableFonts?: boolean };
+type Preview = {
+	html: string;
+	fallback: string;
+	media?: string;
+	fonts?: string[];
+	unavailableFonts?: boolean;
+};
 type EditorProps = {
 	attributes: Attributes;
 	setAttributes: (next: Attributes) => void;
@@ -135,6 +141,7 @@ function Screen({
 		);
 	return (
 		<div className="sowb-screen" aria-busy={busy}>
+			{visible && preview?.media && <style>{preview.media}</style>}
 			{visible && preview && (
 				<div
 					ref={view}

@@ -5,18 +5,14 @@ defined( 'ABSPATH' ) || exit;
 
 final class Collections {
 	public static function features( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
-		$design     = $data['fonts'];
-		$breakpoint = Css::length( $widget->get_global_settings( 'responsive_breakpoint' ) ) ?: '780px';
-		$classes    = array( 'sow-features-list' );
-		$classes[]  = $data['responsive'] ? 'sow-features-responsive' : 'sow-features-fixed';
+		$design    = $data['fonts'];
+		$classes   = array( 'sow-features-list' );
+		$classes[] = $data['responsive'] ? 'sow-features-responsive' : 'sow-features-fixed';
 		if ( $data['more_text_bottom_align'] ) {
 			$classes[] = 'sow-features-more-at-bottom';
 		}
-		if ( $breakpoint !== '780px' ) {
-			$class     = 'sow-features-breakpoint-' . sanitize_html_class( $breakpoint );
-			$classes[] = $class;
-			Css::queue( '@media(max-width:' . $breakpoint . '){.' . $class . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x)}}' );
-		}
+		$breakpoint = Responsive::size( $data['_sow_breakpoint'] ?? $widget->get_global_settings( 'responsive_breakpoint' ) );
+		$classes    = array_merge( $classes, explode( ' ', Responsive::classes( 'features', array( '_sow_breakpoint' => $breakpoint ) ) ) );
 		$size       = Css::length( $data['container_size'] );
 		$cols       = (int) Values::number( $data['per_row'], 1, 24, 3 );
 		$gap        = Css::length( $data['feature_spacing'], 2 ) ?: '25px';
@@ -38,7 +34,16 @@ final class Collections {
 			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), 'top' );
 			$url      = Html::url( $feature['more_url'] );
 			$blank    = $data['new_window'];
-			$icon     = Html::image( $feature['icon_image'], $feature['icon_image_fallback'] ?? '', $feature['icon_image_size'], array( 'alt' => $feature['icon_title'] ) );
+			$icon     = Html::image(
+				$feature['icon_image'],
+				$feature['icon_image_fallback'] ?? '',
+				$feature['icon_image_size'],
+				array(
+					'alt'   => $feature['icon_title'],
+					'class' => 'sow-icon-image',
+					'style' => $data['icon_size_custom'] ? Css::style( array( 'width' => Css::length( $data['icon_size'] ) ) ) : '',
+				)
+			);
 			if ( ! $icon && $feature['icon'] ) {
 				$icon = Icons::render(
 					$feature['icon'],
@@ -269,7 +274,8 @@ final class Collections {
 			$class    = 'sow-testimonial-wrapper ' . self::testimonialClasses( $design );
 			$content .= Html::wrap( $class, Html::wrap( 'sow-testimonial', $profile . $quote ), array( 'background-color' => Css::color( $colors['testimonial_background'] ) ) );
 		}
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-testimonials', $content, $style );
+		$class = 'sow-testimonials' . ( $design['equalize_testimonial_height'] ? ' sow-equal-height' : '' );
+		return Html::title( $data['title'], $args ) . Html::wrap( $class . Responsive::testimonials( $settings ), $content, $style );
 	}
 
 	public static function accordion( array $data, array $args, bool $portable ): string {

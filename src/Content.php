@@ -6,18 +6,36 @@ defined( 'ABSPATH' ) || exit;
 final class Content {
 	public static function headline( array $data ): string {
 		$elements = array();
+		$order    = $data['order'] ?: array( 'headline', 'divider', 'sub_headline' );
+		$visible  = array();
+		foreach ( $order as $slot ) {
+			$slot = Values::text( $slot );
+			if ( $slot === 'divider' ) {
+				if ( $data['divider']['style'] !== 'none' && ( $data['divider']['style'] || ( $data['headline']['text'] !== '' && $data['sub_headline']['text'] !== '' ) ) ) {
+					$visible[] = $slot;
+				}
+			} elseif ( ( $data[ $slot ]['text'] ?? '' ) !== '' ) {
+				$visible[] = $slot;
+			}
+		}
 		foreach ( array( 'headline', 'sub_headline' ) as $name ) {
 			$item = $data[ $name ];
 			if ( $item['text'] === '' ) {
 				continue;
 			}
-			$label             = Html::link( $item['destination_url'], wp_kses_post( $item['text'] ), $item['new_window'] );
-			$styles            = Css::type( $item ) + array(
+			$label  = Html::link( $item['destination_url'], wp_kses_post( $item['text'] ), $item['new_window'] );
+			$styles = Css::type( $item ) + array(
 				'--sow-align'        => Css::align( $item['align'], 'center' ),
 				'--sow-mobile-align' => Css::align( $item['mobile_align'] ),
-				'line-height'        => is_numeric( $item['line_height'] ) ? $item['line_height'] : Css::length( $item['line_height'] ),
-				'margin'             => Css::length( $item['margin'], 4 ),
+				'line-height'        => Css::length( $item['line_height'] ),
 			);
+			$margin = Css::length( $item['margin'], 4 );
+			if ( strpos( $margin, ' ' ) !== false ) {
+				$styles['margin'] = $margin;
+			} elseif ( $margin !== '' ) {
+				$styles['margin-top']    = $name === reset( $visible ) ? '0' : $margin;
+				$styles['margin-bottom'] = $name === end( $visible ) ? '0' : $margin;
+			}
 			$elements[ $name ] = Html::tag(
 				Html::heading( $item['tag'] ),
 				array(
@@ -28,7 +46,11 @@ final class Content {
 			);
 		}
 		$divider = $data['divider'];
-		$type    = Css::keyword( $divider['style'], array( 'solid', 'dotted', 'dashed', 'double', 'groove', 'inset', 'outset', 'ridge' ) );
+		$gap     = Css::length( $divider['margin'], 4 );
+		if ( $gap !== '' && strpos( $gap, ' ' ) === false ) {
+			$gap .= ' 0';
+		}
+		$type = Css::keyword( $divider['style'], array( 'solid', 'dotted', 'dashed', 'double', 'groove', 'inset', 'outset', 'ridge' ) );
 		if ( $type !== '' ) {
 			$elements['divider'] = Html::wrap(
 				'decoration',
@@ -37,13 +59,14 @@ final class Content {
 					'',
 					array(
 						'border-top-style' => $type,
-						'border-top-width' => Values::number( $divider['thickness'], 0, 200, 1 ) . 'px',
+						'border-top-width' => TypeStyle::pixels( $divider['thickness'], '0px' ),
 						'border-top-color' => Css::color( $divider['color'] ),
 						'width'            => Css::length( $divider['width'] ),
-						'margin'           => Css::length( $divider['margin'], 4 ),
 					)
 				),
 				array(
+					'margin'             => $gap,
+					'padding'            => $gap !== '' ? '0' : '',
 					'--sow-align'        => Css::align( $divider['align'], 'center' ),
 					'--sow-mobile-align' => Css::align( $divider['mobile_align'] ),
 				)
@@ -51,13 +74,13 @@ final class Content {
 		}
 		// A saved empty style is a spacer. An explicit "none" removes it.
 		if ( $divider['style'] === '' && isset( $elements['headline'], $elements['sub_headline'] ) ) {
-			$elements['divider'] = Html::wrap( 'decoration sow-headline-spacer', '', array( 'margin' => Css::length( $divider['margin'], 4 ) ), array( 'aria-hidden' => 'true' ) );
+			$elements['divider'] = Html::wrap( 'decoration sow-headline-spacer', '', array( 'margin' => $gap ), array( 'aria-hidden' => 'true' ) );
 		}
 		$inside = '';
-		foreach ( $data['order'] ?: array( 'headline', 'divider', 'sub_headline' ) as $name ) {
+		foreach ( $visible as $name ) {
 			$inside .= $elements[ Values::text( $name ) ] ?? '';
 		}
-		return Html::wrap( 'sow-headline-container', $inside );
+		return Html::wrap( 'sow-headline-container' . Responsive::classes( 'headline', $data ), $inside );
 	}
 
 	public static function button( array $data, bool $portable = false ): string {

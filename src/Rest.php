@@ -146,14 +146,20 @@ final class Rest {
 			static function () use ( $widget, $request ) {
 				$data                              = $widget->update_without_saving( (array) $request['widgetData'] );
 				$restricted                        = Audience::document( (int) $request['postId'] ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
-				list( $html, $fonts, $suppressed ) = Fonts::preview(
+				list( $output, $media )            = Responsive::preview(
 					static function () use ( $widget, $data ) {
-						return self::safePreview( $widget->html( $data ) );
+						return Fonts::preview(
+							static function () use ( $widget, $data ) {
+								return self::safePreview( $widget->html( $data ) );
+							}
+						);
 					}
 				);
+				list( $html, $fonts, $suppressed ) = $output;
 				return rest_ensure_response(
 					array(
 						'html'             => $html,
+						'media'            => $media,
 						'fonts'            => $fonts,
 						'unavailableFonts' => $suppressed,
 						'fallback'         => $restricted ? '' : $widget->html( $data, array(), true ),

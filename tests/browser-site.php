@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -35,9 +35,30 @@ if ( $action === 'bakery' ) {
 	);
 	return;
 }
+$snapshot_keys = array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' );
+$breakpoints   = array();
+foreach ( array( 'headline', 'author-box', 'features' ) as $module ) {
+	if ( Catalog::widget( $module ) ) {
+		$key             = 'so_widget_settings[' . get_class( Catalog::widget( $module ) ) . ']';
+		$breakpoints[]   = $key;
+		$snapshot_keys[] = $key;
+	}
+}
+if ( $action === 'responsive' ) {
+	$saved = get_transient( $prefix . 'preferences' );
+	if ( ! is_array( $saved ) || array_diff( $breakpoints, array_keys( $saved ) ) ) {
+		WP_CLI::error( 'Back up the temporary widget settings first.' );
+	}
+	foreach ( $breakpoints as $key ) {
+		$current                          = (array) get_option( $key, array() );
+		$current['responsive_breakpoint'] = '635px';
+		update_option( $key, $current );
+	}
+	return;
+}
 if ( $action === 'settings' ) {
 	$snapshot = array();
-	foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' ) as $name ) {
+	foreach ( $snapshot_keys as $name ) {
 		$snapshot[ $name ] = get_option( $name, null );
 	}
 	if ( ! set_transient( $prefix . 'preferences', $snapshot, HOUR_IN_SECONDS ) ) {
@@ -55,7 +76,7 @@ if ( $action === 'settings' ) {
 if ( $action === 'cleanup' || $action === 'restore' ) {
 	$snapshot = get_transient( $prefix . 'preferences' );
 	if ( is_array( $snapshot ) ) {
-		foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' ) as $name ) {
+		foreach ( $snapshot_keys as $name ) {
 			if ( array_key_exists( $name, $snapshot ) ) {
 				if ( $snapshot[ $name ] === null ) {
 					delete_option( $name );
@@ -313,6 +334,115 @@ foreach ( array( 'Lato:700italic', 'Lato:300', 'Lato:700italic' ) as $i => $fami
 		),
 		''
 	);
+}
+$reviews  = array();
+$features = array();
+foreach ( array( 'Dunes', 'Pines', 'Lagoon', 'Bluff' ) as $index => $name ) {
+	$reviews[]  = array(
+		'name'     => 'Guide ' . $name,
+		'location' => $name,
+		'image'    => $media,
+		'text'     => str_repeat( 'Excellent picnic spots. ', $index === 0 ? 5 : 1 ),
+	);
+	$features[] = array(
+		'title'           => $name,
+		'icon_image'      => $media,
+		'icon_image_size' => 'full',
+		'text'            => 'Shaded path.',
+	);
+}
+$typography = array(
+	'headline'    => array(
+		'headline'     => array(
+			'text'         => 'Trail notes',
+			'font'         => 'Georgia',
+			'align'        => 'left',
+			'mobile_align' => 'right',
+			'margin'       => '12px',
+			'line_height'  => '42',
+			'font_size'    => '38px',
+		),
+		'sub_headline' => array(
+			'text'         => 'Coastal paths',
+			'align'        => 'right',
+			'mobile_align' => 'center',
+		),
+		'divider'      => array(
+			'style'        => 'solid',
+			'thickness'    => 3,
+			'margin'       => '11px',
+			'width'        => '65%',
+			'align'        => 'left',
+			'mobile_align' => 'right',
+		),
+	),
+	'author-box'  => array(
+		'settings' => array( 'avatar' => true ),
+		'design'   => array(
+			'avatar' => array(
+				'border_radius' => 16,
+				'position'      => 'right',
+				'size'          => 68,
+			),
+			'name'   => array(
+				'color'         => '#124367',
+				'font'          => 'Georgia',
+				'margin_bottom' => '17px',
+				'color_hover'   => '#119944',
+			),
+			'all'    => array(
+				'size'        => '17px',
+				'spacing'     => '7px 18px',
+				'color'       => '#a84323',
+				'color_hover' => '#b84133',
+			),
+		),
+	),
+	'features'    => array(
+		'features'               => $features,
+		'icon_size'              => '32px',
+		'icon_size_custom'       => true,
+		'icon_spacing'           => '12px',
+		'per_row'                => 3,
+		'container_size'         => '56px',
+		'feature_spacing'        => '14px 34px',
+		'feature_spacing_mobile' => '17px',
+	),
+	'testimonial' => array(
+		'testimonials' => $reviews,
+		'design'       => array(
+			'padding'                     => 8,
+			'equalize_testimonial_height' => true,
+			'user_position'               => 'left',
+			'layout'                      => 'side',
+			'image'                       => array(
+				'image_shape' => 'round',
+				'image_size'  => 54,
+			),
+		),
+		'settings'     => array(
+			'per_line'   => 3,
+			'responsive' => array(
+				'tablet' => array(
+					'width'      => 780,
+					'image_size' => 45,
+					'per_line'   => 2,
+				),
+				'mobile' => array(
+					'width'      => 460,
+					'image_size' => 33,
+					'per_line'   => 1,
+				),
+			),
+		),
+	),
+);
+foreach ( $typography as $slug => $configuration ) {
+	$attrs                   = array(
+		'widgetClass' => $classes[ $slug ],
+		'widgetData'  => $configuration,
+	);
+	$contents['typography'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 }
 $contents['ordinary'] = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
 for ( $i = 1; $i <= 10; ++$i ) {

@@ -64,6 +64,9 @@ final class StyleVariables {
 	);
 
 	public static function values( $widget, string $slug, array $data ): array {
+		if ( ! isset( self::MAP[ $slug ] ) ) {
+			return TypeStyle::values( $widget, $slug, $data );
+		}
 		$values = array();
 		foreach ( self::MAP[ $slug ] ?? array() as $name => $path ) {
 			$value           = _wp_array_get( $data, explode( '.', $path ), '' );
@@ -103,8 +106,9 @@ final class StyleVariables {
 	}
 
 	public static function apply( $widget, string $slug, array $source, array $view ): array {
-		$hook = 'siteorigin_widgets_less_variables_' . $widget->id_base;
-		if ( ! isset( self::MAP[ $slug ] ) || ! has_filter( $hook ) ) {
+		$hook  = 'siteorigin_widgets_less_variables_' . $widget->id_base;
+		$paths = self::MAP[ $slug ] ?? TypeStyle::paths( $slug );
+		if ( ! $paths || ! has_filter( $hook ) ) {
 			return $view;
 		}
 		$original = $widget->get_less_variables( $source );
@@ -118,7 +122,12 @@ final class StyleVariables {
 		if ( ! $changed ) {
 			return $view;
 		}
-		$paths = self::MAP[ $slug ];
+		if ( ! isset( self::MAP[ $slug ] ) ) {
+			$changed = TypeStyle::changes( $slug, $paths, $original, $changed );
+			if ( isset( $changed['responsive_breakpoint'] ) ) {
+				$view['_sow_breakpoint'] = Css::length( $changed['responsive_breakpoint'] );
+			}
+		}
 		if ( $slug === 'image' ) {
 			$view['_sow_dimensions'] = array();
 			$paths                  += array(

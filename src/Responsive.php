@@ -1,0 +1,86 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Only the native, generated media rules are shared with the block preview. */
+final class Responsive {
+	private static $preview;
+
+	public static function preview( callable $render ): array {
+		$before        = self::$preview;
+		self::$preview = array();
+		try {
+			$output = $render();
+			return array( $output, implode( "\n", array_keys( self::$preview ) ) );
+		} finally {
+			self::$preview = $before;
+		}
+	}
+
+	public static function size( $input, string $fallback = '780px' ): string {
+		$size = Css::length( $input );
+		return preg_match( '/^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem))$/D', $size ) ? $size : $fallback;
+	}
+
+	public static function media( string $size, string $rules ) {
+		if ( Context::portable() || self::size( $size, '' ) === '' || preg_match( '/[<>\\\\]|url\s*\(/i', $rules ) ) {
+			return;
+		}
+		$block = '(max-width:' . $size . '){' . $rules . '}';
+		if ( is_array( self::$preview ) ) {
+			self::$preview[ '@media' . $block . '@container sowb-preview ' . $block ] = true;
+		} else {
+			Css::queue( '@media' . $block );
+		}
+	}
+
+	public static function classes( string $kind, array $data ): string {
+		if ( Context::portable() ) {
+			return '';
+		}
+		$widget = Context::active();
+		$size   = self::size( $data['_sow_breakpoint'] ?? ( $widget ? $widget->get_global_settings( 'responsive_breakpoint' ) : '' ) );
+		if ( $size === '780px' ) {
+			return '';
+		}
+		$name     = 'sow-' . $kind . '-breakpoint-' . str_replace( '.', '-', $size );
+		$selector = '.' . $name;
+		switch ( $kind ) {
+			case 'headline':
+				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
+				break;
+			case 'features':
+				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x)}';
+				break;
+			case 'author-box':
+				$rules = $selector . '.sow-author-box{--sow-author-flow:column;--sow-author-align:center;--sow-author-items:center}';
+				break;
+			default:
+				return '';
+		}
+		self::media( $size, $rules );
+		return ' sow-size-custom ' . $name;
+	}
+
+	public static function testimonials( array $settings ): string {
+		$tablet = self::size( $settings['responsive']['tablet']['width'] ?? '', '800px' );
+		$mobile = self::size( $settings['responsive']['mobile']['width'] ?? '', '480px' );
+		if ( Context::portable() || ( $tablet === '800px' && $mobile === '480px' ) ) {
+			return '';
+		}
+		$name = 'sow-reviews-' . str_replace( '.', '-', $tablet . '-' . $mobile );
+		foreach ( array(
+			'tablet' => $tablet,
+			'mobile' => $mobile,
+		) as $device => $size ) {
+			$selector = '.sow-testimonials.' . $name;
+			$rules    = $selector . '{--sow-current-cols:var(--sow-' . $device . '-cols);--sow-current-avatar:var(--sow-' . $device . '-avatar)';
+			if ( $device === 'mobile' ) {
+				$rules .= ';--sow-side-flow:column;--sow-user-width:100%;--sow-user-items:center';
+			}
+			self::media( $size, $rules . '}' );
+		}
+		return ' sow-size-custom ' . $name;
+	}
+}

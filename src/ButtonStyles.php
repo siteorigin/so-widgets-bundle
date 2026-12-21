@@ -34,7 +34,7 @@ final class ButtonStyles {
 				$rules = $s . ':is(.ow-button-base,.social-media-button-container){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}' .
 					$s . '.ow-button-base .sowb-button{width:var(--sow-mobile-width,auto)}';
 		}
-		Css::queue( '@media(max-width:' . $breakpoint . '){' . $rules . '}' );
+		Responsive::media( $breakpoint, $rules );
 		return ' sow-controls-custom ' . $class;
 	}
 
