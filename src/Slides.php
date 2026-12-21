@@ -114,6 +114,9 @@ final class Slides {
 		if ( isset( $settings['theme'] ) ) {
 			$data['design']['theme'] = sanitize_key( Values::text( $settings['theme'] ) );
 		}
+		if ( 'anything' === ( $settings['attributes']['widget'] ?? '' ) && isset( $settings['navigation'] ) ) {
+			$data['design']['navigation']['arrows_location'] = in_array( $settings['navigation'], array( 'container', 'bottom_right' ), true ) ? 'bottom_right' : 'left_right';
+		}
 		if ( isset( $settings['container_classes'] ) ) {
 			$data['_sow_classes'] = array_map( 'sanitize_html_class', array_filter( (array) $settings['container_classes'], 'is_string' ) );
 		}
@@ -236,9 +239,13 @@ final class Slides {
 			'--sow-item-margin'    => Css::length( $design['item']['margin'] ?? '', 4 ),
 		);
 		if ( $slug === 'post-carousel' ) {
-			list( $width, $height )            = \SiteOrigin_Widget_PostCarousel_Widget::dimensions( $data['image_size'] );
-			$styles['--sow-thumbnail-width']   = $width . 'px';
-			$styles['--sow-thumbnail-ratio']   = $width . '/' . $height;
+			if ( 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ) ) {
+				$styles += CarouselStyle::thumbnail( $data );
+			} else {
+				list( $width, $height )          = \SiteOrigin_Widget_PostCarousel_Widget::dimensions( $data['image_size'] );
+				$styles['--sow-thumbnail-width'] = $width . 'px';
+				$styles['--sow-thumbnail-ratio'] = $width . '/' . $height;
+			}
 			$styles['--sow-thumbnail-color']   = Css::color( $design['thumbnail']['thumbnail_overlay_hover_color'] ?? '' );
 			$styles['--sow-thumbnail-opacity'] = Values::number( $design['thumbnail']['thumbnail_overlay_hover_opacity'] ?? '', 0, 1, 0.5 );
 		}
@@ -255,7 +262,7 @@ final class Slides {
 		$track = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
 		$more  = Values::text( $args['sow_more'] ?? '' );
 		$count = $more ? max( 2, count( $items ) ) : count( $items );
-		$nav   = self::nav( $count, $controls['arrows'], ! empty( $controls['dots'] ), $autoplay, true );
+		$nav   = self::nav( $count, $controls['arrows'] && $controls['autoplay'] !== 'continuous', ! empty( $controls['dots'] ), $autoplay, true );
 		if ( $more ) {
 			$nav .= Html::tag(
 				'button',

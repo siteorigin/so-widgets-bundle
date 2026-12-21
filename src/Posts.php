@@ -137,7 +137,7 @@ final class Posts {
 				'class' => 'sow-carousel-item-title',
 				'style' => Css::type( $style ),
 			),
-			Html::link( $url, esc_html( $name ), $new )
+			Html::link( $url, esc_html( $name ), $new, array( 'style' => array( 'color' => Css::color( $style['color'] ?? '' ) ) ) )
 		);
 		return apply_filters( 'siteorigin_widgets_post_carousel_item_content', $html, $post, $data );
 	}

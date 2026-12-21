@@ -280,6 +280,19 @@ $items['sow-slider']['frames'][0]['background_videos'] = array(
 	),
 );
 $items['sow-post-carousel']['posts']                   = 'posts_per_page=1&posts_limit=3&orderby=post__in&post__in=' . implode( ',', $article_ids );
+$items['sow-post-carousel']['default_thumbnail']       = $media;
+$items['sow-post-carousel']['design']                  = array(
+	'item_title' => array(
+		'tag'   => 'h6',
+		'font'  => 'Georgia',
+		'size'  => '24px',
+		'color' => '#236389',
+	),
+	'thumbnail'  => array(
+		'thumbnail_overlay_hover_color'   => '#295533',
+		'thumbnail_overlay_hover_opacity' => 0.3,
+	),
+);
 $items['sow-post-carousel']['carousel_settings']       = array(
 	'autoplay' => 'off',
 	'loop'     => false,

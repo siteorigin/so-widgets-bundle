@@ -1,12 +1,15 @@
 <?php
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\CarouselPages;
+use SiteOrigin\Widgets\CarouselStyle;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Posts;
 use SiteOrigin\Widgets\Queries;
 use SiteOrigin\Widgets\Slides;
+use SiteOrigin\Widgets\StyleVariables;
 use SiteOrigin\Widgets\TemplateData;
 use SiteOrigin\Widgets\Values;
 
@@ -147,7 +150,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 		$visible = array();
 		foreach ( $this->devices( $responsive ) as $device => $values ) {
 			if ( isset( $values['breakpoint'] ) ) {
-				$flat[ $device . '_breakpoint' ] = (int) Values::number( $values['breakpoint'], 1, 10000, 780 );
+				$flat[ $device . '_breakpoint' ] = (int) Values::number( preg_replace( '/px$/iD', '', Values::text( $values['breakpoint'] ) ), 1, 10000, 780 );
 			}
 			$flat[ $device . '_slides_to_scroll' ] = (int) Values::number( $values['slides_to_scroll'] ?? '', 1, 24, 1 );
 			if ( isset( $values['slides_to_show'] ) && $values['slides_to_show'] !== '' ) {
@@ -185,21 +188,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function get_less_variables( $instance ) {
-		$design = $instance['design'] ?? array();
-		$title  = $design['item_title'] ?? array();
-		$vars   = array(
-			'item_title_tag'       => Html::heading( $title['tag'] ?? '' ),
-			'item_title_font_size' => Css::length( $title['size'] ?? '' ),
-			'item_title_font'      => $title['font'] ?? '',
-			'item_title_color'     => Css::color( $title['color'] ?? '' ),
-			'bottom_margin'        => Css::length( $title['bottom_margin'] ?? '' ),
-		);
-		foreach ( $design['item'] ?? array() as $key => $value ) {
-			$vars[ 'item_' . $key ] = $value;
-		}
-		foreach ( $design['navigation'] ?? array() as $key => $value ) {
-			$vars[ strpos( $key, 'navigation_' ) === 0 ? $key : 'navigation_' . $key ] = $value;
-		}
+		$vars = CarouselStyle::values( $this->carousel_type(), (array) $instance );
 		return $this->responsive_less_variables( $vars, $instance );
 	}
 
@@ -208,9 +197,14 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function carousel_markup( $settings, $args, $instance, $portable = false ) {
-		$slug = $this->carousel_type();
-		$data = $this->add_defaults( Catalog::schema( $slug ), $instance );
-		$data = TemplateData::apply( $slug, $data, array( 'settings' => $settings ) );
+		$slug     = $this->carousel_type();
+		$portable = $portable || Context::portable();
+		$source   = $this->add_defaults( Catalog::schema( $slug ), $instance );
+		$data     = TemplateData::apply( $slug, $source, array( 'settings' => $settings ) );
+		if ( ! $portable ) {
+			Assets::frontend( $slug );
+			$data = StyleVariables::apply( $this, $slug, $source, $data );
+		}
 		return $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, $portable ) : Slides::items( $data, (array) $args, $portable );
 	}
 
@@ -231,16 +225,17 @@ class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Widget_Base_
 		$options                     = $instance['carousel_settings'];
 		$controls                    = $this->carousel_settings_template_variables( $options, false );
 		$controls['adaptive_height'] = ! empty( $options['adaptive_height'] );
-		$controls['appendDots']      = false;
+		$below                       = 'bottom_right' === $instance['design']['navigation']['arrows_location'];
+		$controls['appendDots']      = $below;
 		$settings                    = array(
 			'title'             => $instance['title'],
 			'items'             => $instance['items'],
 			'item_template'     => '',
 			'item_title_tag'    => Html::heading( $instance['design']['item_title']['tag'], 'h4' ),
-			'navigation'        => $instance['design']['navigation']['arrows_location'] === 'bottom_right' ? 'bottom_right' : 'side',
+			'navigation'        => $below ? 'container' : 'side',
 			'navigation_arrows' => $options['arrows'],
 			'navigation_dots'   => $options['dots'],
-			'container_classes' => array(),
+			'container_classes' => $below ? array( 'sow-anything-carousel-nav-bottom-right' ) : array(),
 			'attributes'        => array(
 				'widget'            => 'anything',
 				'item_count'        => count( $instance['items'] ),

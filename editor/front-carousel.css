@@ -8,7 +8,21 @@
 	padding: var(--sow-item-margin, 0 8px);
 }
 .sow-carousel-item > .sow-carousel-item-title {
-	margin: 0.75em 0;
+	margin: 0 0 0.75em;
+}
+.sow-carousel-container.sow-post-carousel-base > .sow-carousel-wrapper > .sow-carousel-items {
+	gap: 15px;
+}
+.sow-post-carousel-base > .sow-carousel-wrapper > .sow-carousel-items > .sow-carousel-item {
+	flex-basis: min(100%, var(--sow-thumbnail-width, 244.8px));
+	padding: 0;
+}
+.sow-post-carousel-base .sow-carousel-item > .sow-carousel-item-title {
+	text-align: center;
+	margin: 10px 0 0;
+}
+.sow-post-carousel-base .sow-carousel-thumbnail > a:is(:hover, :focus-visible) > img {
+	transform: scale(var(--sow-thumbnail-zoom-x, 1), var(--sow-thumbnail-zoom-y, 1));
 }
 .sow-carousel-item > .sow-carousel-content > *:first-child {
 	margin-top: 0;
@@ -93,5 +107,8 @@
 @media (prefers-reduced-motion: no-preference) {
 	.sow-carousel-thumbnail > a::after {
 		transition: opacity 0.18s;
+	}
+	.sow-post-carousel-base .sow-carousel-thumbnail > a > img {
+		transition: transform 0.3s;
 	}
 }

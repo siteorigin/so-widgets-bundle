@@ -15,6 +15,9 @@ final class TypeStyle {
 
 	public static function paths( string $slug ): array {
 		switch ( $slug ) {
+			case 'post-carousel':
+			case 'anything-carousel':
+				return CarouselStyle::paths( $slug );
 			case 'slider':
 			case 'hero':
 			case 'layout-slider':

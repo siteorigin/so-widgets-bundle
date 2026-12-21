@@ -129,6 +129,8 @@ final class StyleVariables {
 			$changed = TypeStyle::changes( $slug, $paths, $original, $changed );
 			if ( $slug === 'contact' ) {
 				$changed = ContactStyle::changes( $changed );
+			} elseif ( 'post-carousel' === $slug || 'anything-carousel' === $slug ) {
+				$changed = CarouselStyle::changes( $changed );
 			}
 			if ( isset( $changed['responsive_breakpoint'] ) ) {
 				$view['_sow_breakpoint'] = Css::length( $changed['responsive_breakpoint'] );

@@ -18,35 +18,53 @@ const bounded = (input: unknown, min: number, max: number, fallback: number) => 
 	return Number.isFinite(number) && number >= min ? Math.min(Math.floor(number), max) : fallback;
 };
 
+/** Fixed post thumbnails can leave part of the following item in view. */
+export function thumbnailWindow(width: number, crop: number, gap: number) {
+	if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(crop) || crop <= 0) return null;
+	const spacing = Number.isFinite(gap) ? Math.max(0, gap) : 0;
+	const stride = Math.min(crop, width) + spacing;
+	const count = Math.floor((width + spacing + 0.25) / stride);
+	return {
+		stride,
+		visible: Math.min(24, Math.max(1, count)),
+		partial: width - count * stride > 1,
+	};
+}
+
 export function geometry(
 	settings: Responsive,
 	width: number,
 	available: number,
 	defaults: { visible: number; step: number },
+	fixed?: ReturnType<typeof thumbnailWindow>,
 ) {
 	const { desktop, tablet, mobile } = settings;
-	let current = desktop;
-	let fallback = defaults.visible;
-	if (mobile && width <= bounded(mobile.breakpoint, 1, 10000, 480)) {
-		current = mobile;
-		fallback = 1;
-	} else if (tablet?.portrait && width <= bounded(tablet.portrait.breakpoint, 1, 10000, 1025)) {
-		current = tablet.portrait;
-		fallback = Math.min(fallback, 2);
-	} else if (tablet?.landscape && width <= bounded(tablet.landscape.breakpoint, 1, 10000, 1366)) {
-		current = tablet.landscape;
-		fallback = Math.min(fallback, 3);
-	}
+	// The previous carousel changed item counts below a breakpoint. Its
+	// navigation styles used an inclusive CSS max-width at the same point.
+	const screens: [Device | undefined, number, number][] = [
+		[mobile, 480, 1],
+		[tablet?.portrait, 1025, 2],
+		[tablet?.landscape, 1366, 3],
+	];
+	const range = (inclusive: boolean) =>
+		screens.find(([screen, fallback]) => {
+			const edge = bounded(screen?.breakpoint, 1, 10000, fallback);
+			return screen && (inclusive ? width <= edge : width < edge);
+		});
+	const selected = range(false);
+	const current = selected?.[0] ?? desktop;
+	const controls = range(true)?.[0] ?? desktop;
+	const fallback = Math.min(defaults.visible, selected?.[2] ?? defaults.visible);
 	const visible = Math.min(
 		Math.max(1, available),
-		bounded(current?.slides_to_show, 1, 24, fallback),
+		fixed?.visible ?? bounded(current?.slides_to_show, 1, 24, fallback),
 	);
 	return {
 		visible,
 		step: Math.min(visible, bounded(current?.slides_to_scroll, 1, 24, defaults.step)),
 		last: Math.max(available - visible, 0),
-		arrows: current?.navigation !== false,
-		dots: current?.navigation_dots !== false,
+		arrows: controls?.navigation !== false,
+		dots: controls?.navigation_dots !== false,
 	};
 }
 
@@ -123,13 +141,18 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		hover = false,
 		visible = false;
 	const direction = rtl ? -1 : 1;
-	const distance = () => track.clientWidth / options.visible || 1;
+	const fixedCrop = host.classList.contains('sow-post-carousel-base');
+	let fixed: ReturnType<typeof thumbnailWindow> = null;
+	const distance = () => fixed?.stride ?? (track.clientWidth / options.visible || 1);
 
 	function update() {
 		if (!track) return;
 		items.forEach((item, n) => {
 			const active = n >= index && n < index + options.visible;
-			if (!item.contains(document.activeElement)) item.inert = !active;
+			const edge =
+				fixed?.partial &&
+				(index === options.last ? n === index - 1 : n === index + options.visible);
+			if (!item.contains(document.activeElement)) item.inert = !active && !edge;
 			item.classList.toggle('sow-current', active);
 			media.update(
 				item,
@@ -189,7 +212,9 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		if (!track) return;
 		stopAnimation();
 		index = Math.max(0, Math.min(options.last, target));
-		const left = direction * distance() * index;
+		const left =
+			direction *
+			Math.min(distance() * index, Math.max(0, track.scrollWidth - track.clientWidth));
 		const start = track.scrollLeft;
 		if (immediate || reduced.matches || !speed || Math.abs(left - start) < 1) {
 			track.scrollLeft = left;
@@ -263,9 +288,21 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	}
 	more?.addEventListener('click', () => void loadMore(), { signal });
 	function resize() {
-		if (Number.isFinite(thumbnail) && thumbnail > 0 && !responsive.desktop?.slides_to_show)
+		if (!track) return;
+		if (fixedCrop) {
+			fixed = thumbnailWindow(
+				track.clientWidth,
+				thumbnail,
+				parseFloat(getComputedStyle(track).columnGap),
+			);
+		} else if (
+			Number.isFinite(thumbnail) &&
+			thumbnail > 0 &&
+			!responsive.desktop?.slides_to_show
+		) {
 			defaults.visible = Math.min(24, Math.max(1, Math.floor(host.clientWidth / thumbnail)));
-		options = geometry(responsive, innerWidth, items.length, defaults);
+		}
+		options = geometry(responsive, innerWidth, items.length, defaults, fixed);
 		if (settings.kind) {
 			settings.small = mobile.matches ? '1' : '0';
 			settings.alwaysShow =
@@ -391,10 +428,12 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			scrollFrame = requestAnimationFrame(() => {
 				scrollFrame = 0;
 				if (animation) return;
-				const current = Math.min(
-					options.last,
-					Math.max(0, Math.round(Math.abs(track.scrollLeft) / distance())),
-				);
+				const offset = Math.abs(track.scrollLeft);
+				const atEnd = offset > 0 && offset >= track.scrollWidth - track.clientWidth - 1;
+				const current =
+					fixed && atEnd
+						? options.last
+						: Math.min(options.last, Math.round(offset / distance()));
 				if (index !== current) {
 					index = current;
 					update();

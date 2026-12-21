@@ -751,4 +751,168 @@ foreach ( array( 'hero', 'layout-slider' ) as $slug ) {
 	$expect( $reopened['layout']['desktop']['height'] === '' && $reopened['layout']['mobile']['height_responsive'] === '', $slug . ' never revives a cleared height from old design keys.' );
 }
 
+// Post Carousel's public font stem differs from Anything Carousel's.
+$carousel_title    = array(
+	'font'  => 'Lato:700italic',
+	'color' => '#235578',
+	'tag'   => 'h6',
+	'size'  => 23,
+);
+$carousel_settings = array(
+	'carousel_settings' => array( 'arrows' => false ),
+	'responsive'        => array(
+		'desktop' => array( 'navigation' => false ),
+		'tablet'  => array(
+			'portrait' => array(
+				'breakpoint'      => 690,
+				'navigation_dots' => false,
+			),
+		),
+		'mobile'  => array(
+			'breakpoint' => 413,
+			'navigation' => true,
+		),
+	),
+);
+$carousel_vars     = array(
+	'item_title_tag'                  => 'h6',
+	'item_title_color'                => '#235578',
+	'item_title_font_size'            => 23,
+	'navigation_arrows'               => false,
+	'navigation_desktop'              => false,
+	'navigation_dots_tablet_portrait' => false,
+	'breakpoint_tablet_portrait'      => '690px',
+	'breakpoint_mobile'               => '413px',
+	'navigation_mobile'               => true,
+);
+$assert_values(
+	'anything-carousel',
+	$carousel_settings + array(
+		'design' => array(
+			'item_title' => $carousel_title + array( 'bottom_margin' => 0 ),
+			'item'       => array(
+				'font'   => 'Georgia',
+				'size'   => '1em',
+				'margin' => '8px 0 10px 4px',
+			),
+		),
+	),
+	$carousel_vars + array(
+		'item_title_font'        => 'Lato',
+		'item_title_font_weight' => '700',
+		'item_title_font_style'  => 'italic',
+		'bottom_margin'          => 0,
+		'item_font'              => 'Georgia, Times, Times New Roman, serif',
+		'item_size'              => '1em',
+		'item_margin'            => '8px 0 10px 4px',
+	)
+);
+$assert_values(
+	'post-carousel',
+	$carousel_settings + array( 'design' => array( 'item_title' => $carousel_title ) ),
+	$carousel_vars + array(
+		'title_font'             => 'Lato',
+		'title_font_style'       => 'italic',
+		'title_font_weight'      => '700',
+		'thumbnail_width'        => '244.8px',
+		'thumbnail_height'       => '163.8px',
+		'thumbnail_hover_width'  => '272px',
+		'thumbnail_hover_height' => '182px',
+	)
+);
+$override(
+	'anything-carousel',
+	array(
+		'item_title_tag'               => 'h5',
+		'item_title_font'              => 'Georgia',
+		'item_title_font_size'         => '29px',
+		'item_title_font_weight'       => '600',
+		'item_title_font_style'        => 'italic',
+		'item_title_color'             => '#13579b',
+		'bottom_margin'                => '1.25rem',
+		'item_size'                    => '18px',
+		'item_color'                   => '#164630',
+		'item_margin'                  => '3px 0 6px 10px',
+		'navigation_arrow_margin'      => '11px',
+		'navigation_arrow_color'       => '#335566',
+		'navigation_arrow_color_hover' => '#467812',
+		'navigation_dots_color'        => '#aacc11',
+		'navigation_dots_color_hover'  => '#8899bb',
+		'navigation_mobile'            => 'false',
+		'breakpoint_mobile'            => '414px',
+	),
+	array(
+		'<h5 class="sow-carousel-item-title"',
+		'font-family:Georgia, Times, Times New Roman, serif',
+		'font-size:29px',
+		'font-weight:600',
+		'font-style:italic',
+		'color:#13579b',
+		'margin-block-end:1.25rem',
+		'font-size:18px',
+		'color:#164630',
+		'--sow-item-margin:3px 0 6px 10px',
+		'--sow-arrow-margin:11px',
+		'--sow-nav:#335566',
+		'--sow-nav-hover:#467812',
+		'--sow-dot:#aacc11',
+		'--sow-active-dot:#8899bb',
+		'&quot;navigation&quot;:false',
+		'&quot;breakpoint&quot;:414',
+	)
+);
+$below = Catalog::widget( 'anything-carousel' )->get_template_variables(
+	array( 'design' => array( 'navigation' => array( 'arrows_location' => 'bottom_right' ) ) ),
+	array()
+)['settings'];
+$expect( 'container' === $below['navigation'] && in_array( 'sow-anything-carousel-nav-bottom-right', $below['container_classes'], true ), 'The bottom-right layout exposes an independent navigation container.' );
+$expect( true === json_decode( $below['attributes']['carousel_settings'], true )['appendDots'], 'Bottom navigation allows dots and arrows to share their container.' );
+$article = wp_insert_post(
+	array(
+		'post_title'  => 'Carousel title',
+		'post_status' => 'publish',
+		'post_type'   => 'post',
+	)
+);
+try {
+	$override(
+		'post-carousel',
+		array(
+			'item_title_tag'                  => 'h5',
+			'item_title_color'                => '#337721',
+			'title_font'                      => 'Arial',
+			'title_font_style'                => 'italic',
+			'thumbnail_width'                 => '216px',
+			'thumbnail_height'                => '135px',
+			'thumbnail_hover_width'           => '270px',
+			'thumbnail_hover_height'          => '162px',
+			'thumbnail_overlay_hover_color'   => '#335599',
+			'thumbnail_overlay_hover_opacity' => 0.25,
+			'navigation_color'                => '#112233',
+			'navigation_background'           => '#224466',
+			'navigation_color_hover'          => '#567812',
+			'navigation_hover_background'     => '#7a12ab',
+		),
+		array(
+			'<h5 class="sow-carousel-item-title"',
+			'font-family:Arial, Helvetica Neue, Helvetica, sans-serif',
+			'font-style:italic',
+			'color:#337721',
+			'--sow-thumbnail-width:216px',
+			'--sow-thumbnail-ratio:216/135',
+			'--sow-thumbnail-zoom-x:1.25',
+			'--sow-thumbnail-zoom-y:1.2',
+			'--sow-thumbnail-color:#335599',
+			'--sow-thumbnail-opacity:0.25',
+			'--sow-nav:#112233',
+			'--sow-nav-bg:#224466',
+			'--sow-nav-hover:#567812',
+			'--sow-nav-hover-bg:#7a12ab',
+		),
+		array( 'posts' => array( 'post__in' => array( $article ) ) )
+	);
+} finally {
+	wp_delete_post( $article, true );
+}
+
 WP_CLI::success( $checks . ' public style values and filter checks.' );

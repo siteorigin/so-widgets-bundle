@@ -22,7 +22,7 @@ import {
 	queryItems,
 	changeQuery,
 } from '../editor/model.ts';
-import { carouselSource, geometry, position } from '../editor/slider.ts';
+import { carouselSource, geometry, position, thumbnailWindow } from '../editor/slider.ts';
 import { providerCommand } from '../editor/slide-media.ts';
 
 test('media commands are provider-specific and scoped to the player origin', () => {
@@ -145,6 +145,26 @@ test('carousel breakpoints select finite, bounded item windows', () => {
 	});
 	assert.equal(geometry(settings, 1440, 2, options).last, 0);
 	assert.equal(geometry({}, 1110, 0, options).visible, 1);
+});
+
+test('base carousel reserves the crop size and bounds its final scroll step', () => {
+	const settings = {
+		desktop: { slides_to_show: 3 },
+		mobile: { breakpoint: 455, navigation: false, navigation_dots: false, slides_to_show: 1 },
+	};
+	const options = { step: 1, visible: 4 };
+	const fixed = thumbnailWindow(640, 244.8, 15);
+	assert.deepEqual(fixed, { stride: 259.8, visible: 2, partial: true });
+	assert.deepEqual(thumbnailWindow(180, 244.8, 15), { stride: 195, visible: 1, partial: false });
+	assert.equal(thumbnailWindow(0, 244.8, 15), null);
+	assert.equal(thumbnailWindow(640, NaN, 15), null);
+	assert.equal(thumbnailWindow(504.6, 244.8, 15).partial, false);
+	assert.equal(geometry(settings, 940, 8, options, fixed).last, 6);
+	assert.equal(geometry(settings, 940, 1, options, fixed).last, 0);
+	assert.equal(geometry(settings, 455, 8, options).visible, 3);
+	assert.equal(geometry(settings, 455, 8, options).arrows, false);
+	assert.equal(geometry(settings, 454, 8, options).visible, 1);
+	assert.equal(geometry(settings, 456, 8, options).dots, true);
 });
 
 test('carousels wrap only at either endpoint and partial pages stop at the last item', () => {

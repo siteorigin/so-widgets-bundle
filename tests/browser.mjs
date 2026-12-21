@@ -1616,6 +1616,28 @@ async function run() {
 	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
 	const more = carousel.getByRole('button', { name: 'Load more posts' });
 	await carousel.scrollIntoViewIfNeeded();
+	const carouselImage = carousel.locator('.sow-carousel-thumbnail img').first();
+	const carouselTitle = carousel.locator('h6.sow-carousel-item-title a').first();
+	assert.equal(
+		await carouselTitle.evaluate((el) => getComputedStyle(el).color),
+		'rgb(35, 99, 137)',
+	);
+	assert.match(await carouselTitle.evaluate((el) => getComputedStyle(el).fontFamily), /^Georgia/);
+	assert.equal(await carouselTitle.evaluate((el) => getComputedStyle(el).fontSize), '24px');
+	const normal = await carouselImage.boundingBox();
+	assert.ok(Math.abs(normal.width - 244.8) < 1 && Math.abs(normal.height - 163.8) < 1);
+	await carouselImage.hover();
+	await front.waitForFunction(() => {
+		const image = document.querySelector(
+			'.so-widget-sow-post-carousel .sow-carousel-thumbnail img',
+		);
+		return (
+			image &&
+			Math.abs(image.getBoundingClientRect().width - 272) < 1 &&
+			parseFloat(getComputedStyle(image.parentElement, '::after').opacity) === 0.3
+		);
+	});
+	await front.mouse.move(0, 0);
 	for (const name of ['Trail East', 'Trail West']) {
 		await more.click();
 		await carousel.getByText(name, { exact: true }).waitFor();
@@ -1623,7 +1645,48 @@ async function run() {
 	assert.equal(await carousel.locator('.sow-carousel-item').count(), 3);
 	assert.equal(await more.count(), 0);
 	assert.equal(await carousel.getByText('Trail South').count(), 0);
-	console.log('Loaded additional post carousel pages up to a configured limit.');
+	assert.equal(
+		await carousel
+			.locator('h6.sow-carousel-item-title a')
+			.last()
+			.evaluate((el) => getComputedStyle(el).color),
+		'rgb(35, 99, 137)',
+	);
+	const stripTrack = carousel.locator('.sow-carousel-items');
+	const stripLast = carousel.locator('.sow-carousel-item').last();
+	await stripTrack.press('End');
+	await front.waitForFunction(() => {
+		const strip = document.querySelector('.so-widget-sow-post-carousel .sow-carousel-items');
+		return (
+			strip &&
+			strip.lastElementChild?.classList.contains('sow-current') &&
+			strip.scrollWidth - Math.abs(strip.scrollLeft) <= strip.clientWidth + 1
+		);
+	});
+	assert.equal(await stripLast.evaluate((el) => el.inert), false);
+	await carousel.evaluate((el) => (el.style.width = '177px'));
+	await front.waitForFunction(() => {
+		const section = document.querySelector('.so-widget-sow-post-carousel .sow-carousel-items');
+		const image = section?.querySelector('.sow-carousel-thumbnail');
+		return (
+			section &&
+			image &&
+			section.clientWidth <= 177 &&
+			image.getBoundingClientRect().width <= section.clientWidth
+		);
+	});
+	await stripTrack.press('Home');
+	await front.waitForFunction(
+		() =>
+			Math.abs(
+				document.querySelector('.so-widget-sow-post-carousel .sow-carousel-items')
+					.scrollLeft,
+			) < 1,
+	);
+	await carousel.evaluate((el) => el.style.removeProperty('width'));
+	console.log(
+		'Checked a post thumbnail, hover zoom, title link, AJAX page limit, keyboard navigation and a narrow column.',
+	);
 	const hiddenControls = front.getByRole('button', { name: 'Play or pause video' });
 	await hiddenControls.scrollIntoViewIfNeeded();
 	const player = front.locator('video[data-toggle-playback]');
