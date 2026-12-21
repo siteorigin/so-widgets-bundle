@@ -412,7 +412,19 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
-	$add( 'accordion', 'questions', array( 'panels' => $items ) );
+	$add(
+		'accordion',
+		'questions',
+		array(
+			'panels' => $items,
+			'design' => array(
+				'heading' => array(
+					'icon_open'  => '',
+					'icon_close' => '',
+				),
+			),
+		)
+	);
 	$add(
 		'tabs',
 		'routes',

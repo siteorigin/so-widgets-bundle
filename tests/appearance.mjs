@@ -544,6 +544,19 @@ async function comparePanels(preview, classic) {
 	const accordion = preview.locator('#appearance-questions .sow-accordion');
 	const summary = accordion.locator('summary').first();
 	const opened = () => accordion.locator('details[open]').count();
+	for (const heading of await accordion.locator('summary').all()) {
+		const title = await heading.locator('.sow-accordion-title').textContent();
+		assert.equal(await heading.textContent(), title);
+		assert.equal((await heading.innerText()).trim(), title.trim());
+		assert.doesNotMatch(await heading.ariaSnapshot(), /[+−]/);
+	}
+	if (classic)
+		assert.equal(
+			await summary
+				.locator('.sow-accordion-open-close-button[aria-hidden=true] [data-sow-icon]')
+				.count(),
+			2,
+		);
 	assert.equal(await opened(), classic ? 1 : 0);
 	assert.equal(
 		await summary.evaluate((node) => getComputedStyle(node).backgroundColor),

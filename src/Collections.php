@@ -345,16 +345,18 @@ final class Collections {
 			$styles = self::borders( $styles );
 		}
 		if ( $classic && ! empty( $data['panels'] ) ) {
-			$open  = Icons::render( Values::text( $header['icon_open'] ?? '' ) );
-			$close = Icons::render( Values::text( $header['icon_close'] ?? '' ) );
+			// Empty picks used the bundled icons. An unavailable family must
+			// never turn both controls into literal text in feeds or copies.
+			$open  = Icons::render( Values::text( $header['icon_open'] ?? '' ) ?: 'ionicons-plus' );
+			$close = Icons::render( Values::text( $header['icon_close'] ?? '' ) ?: 'ionicons-minus' );
 			$icons = Html::tag(
 				'span',
 				array(
 					'class'       => 'sow-accordion-open-close-button',
 					'aria-hidden' => 'true',
 				),
-				Html::tag( 'span', array( 'class' => 'sow-accordion-open-button' ), $open ?: '+' ) .
-				Html::tag( 'span', array( 'class' => 'sow-accordion-close-button' ), $close ?: '−' )
+				Html::tag( 'span', array( 'class' => 'sow-accordion-open-button' ), $open ) .
+				Html::tag( 'span', array( 'class' => 'sow-accordion-close-button' ), $close )
 			);
 		}
 		$content = '';
@@ -367,7 +369,7 @@ final class Collections {
 			);
 			$text  = self::panel( 'accordion', $row, $data, $portable );
 			if ( $portable ) {
-				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . $text;
+				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . "\n" . $text . "\n";
 				continue;
 			}
 			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label . $icons ) );
@@ -379,10 +381,10 @@ final class Collections {
 					'open'           => in_array( $row['initial_state'], array( 'open', '' ), true ),
 					'data-anchor-id' => sanitize_title( $row['title'] ),
 				),
-				$summary . $inner
-			);
+				$summary . "\n" . $inner
+			) . "\n";
 		}
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
+		return "\n" . Html::title( $data['title'], $args ) . "\n" . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 
 	public static function tabs( array $data, array $args, bool $portable ): string {

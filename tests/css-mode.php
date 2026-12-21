@@ -86,6 +86,25 @@ try {
 	$expect( strpos( $classic_panes, '--sow-head:#757575' ) !== false && ! preg_match( '/<details[^>]* open/', $classic_panes ), 'Sparse sidebar and Page Builder accordions use the original picker and closed state.' );
 	$expect( strpos( $block_panes, '--sow-head:' ) === false && preg_match_all( '/<details[^>]* open/', $block_panes ) === 1, 'Old native blocks displayed incomplete rows open and explicitly closed rows closed.' );
 	$expect( false !== strpos( $block_panes, 'sow-icon-ionicons' ) && false !== strpos( $block_panes, 'sow-accordion-open-button' ), 'The older disclosure icon pair is available to themes and extensions.' );
+	foreach ( array( '', 'unavailable-icon' ) as $pick ) {
+		$controls   = $panes + array(
+			'design' => array(
+				'heading' => array(
+					'icon_open'  => $pick,
+					'icon_close' => $pick,
+				),
+			),
+		);
+		$published  = $questions->html( $controls );
+		$block_view = $questions->html( $controls, $native );
+		foreach ( array( $published, $block_view, $questions->html( $controls, array(), true ) ) as $copy ) {
+			$text = wp_strip_all_tags( $copy );
+			$expect( trim( preg_replace( '/\s+/u', ' ', $text ) ) === 'First Start here. Next Continue.', 'No decorative control text in feed, copy or portable representations.' );
+		}
+		if ( '' === $pick ) {
+			$expect( substr_count( $published, 'sow-icon-ionicons' ) === 4, 'Each empty pair uses the two historical Ionicons.' );
+		}
+	}
 	$expect( wp_style_is( 'sowb-front-classic-panels' ) && wp_style_is( 'sowb-front-panels' ), 'Classic disclosures load the original spacing and accessible behavior together.' );
 	$direct = $widget->html( $instance );
 	$expect( strpos( $direct, 'data-theme="flat"' ) !== false && strpos( $direct, '--sow-align:center' ) !== false && strpos( $direct, 'ow-button-hover' ) !== false, 'The original widget API expanded missing Button settings before rendering.' );
