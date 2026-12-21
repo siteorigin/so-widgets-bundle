@@ -199,6 +199,12 @@ Classic Price Tables use a 680px stacking breakpoint, alternating column and row
 
 Two deliberate corrections affect older Gutenberg Price Tables. In version 1.77.1, a price entered as `0` could render as blank in a native block. A relative title size such as `1.3em` could render as `1.3px`. Both Classic and Modern now display the zero price and honor the saved unit, consistent with the direct widget. Classic retains the original `0` sale-price sentinel that disables a sale. No saved values change when switching modes.
 
+## Testimonials
+
+Classic retains the original split between square portraits and rounded frames, custom stacking and tablet widths, paragraph margins and optional equal height. A block without any saved layout settings displays one testimonial per row with a plain, unpositioned attribution. A widget rendered directly uses its original three-column default. The mobile square portrait keeps its saved desktop size. Round portraits use their mobile size.
+
+The 1.77.1 theme method `testimonial_user_image()` still returns a circular background frame when requested. The live widget uses a real image with alternative text in the same frame. That allows the portrait to survive deactivation. When a URL is present, Classic links the location and also links the name and portrait if a portrait source was configured. Modern uses the separate name and image checkboxes. Empty attributions never create empty links. Quote text supports formatting and reproduces literal shortcode examples without running them.
+
 ## Classic and Modern styles
 
 The site-wide style choice never rewrites a saved widget. The original presentation depends on which settings exist. The original native block and direct widget paths interpreted missing controls differently. In Classic a sparse native Button uses Atom and inherits alignment. Page Builder and sidebar buttons without a design use the original centered Flat default with hover enabled. Both paths honor a saved theme. New buttons have Flat in the editor. A saved number like `0.2` for a pre-measurement corner radius uses em in Classic. If a widget combines a complete dimension such as `1em` with a conflicting separate `font_size_unit` of `px`, the complete dimension takes precedence. The 1.77.1 helper that generated this contradictory pair could render one-pixel labels.

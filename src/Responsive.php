@@ -101,9 +101,10 @@ final class Responsive {
 	}
 
 	public static function testimonials( array $settings ): string {
-		$tablet = self::size( $settings['responsive']['tablet']['width'] ?? '', '800px' );
-		$mobile = self::size( $settings['responsive']['mobile']['width'] ?? '', '480px' );
-		if ( Context::portable() || ( $tablet === '800px' && $mobile === '480px' ) ) {
+		$tablet  = self::size( $settings['responsive']['tablet']['width'] ?? '', '800px' );
+		$mobile  = self::size( $settings['responsive']['mobile']['width'] ?? '', '480px' );
+		$classic = Context::legacy();
+		if ( Context::portable() || ! $classic && $tablet === '800px' && $mobile === '480px' ) {
 			return '';
 		}
 		$name = 'sow-reviews-' . str_replace( '.', '-', $tablet . '-' . $mobile );
@@ -111,10 +112,18 @@ final class Responsive {
 			'tablet' => $tablet,
 			'mobile' => $mobile,
 		) as $device => $size ) {
-			$selector = '.sow-testimonials.' . $name;
+			if ( $classic && ( '0' === $size || '0px' === $size ) ) {
+				continue;
+			}
+			$selector = ( $classic ? '.sow-testimonials-classic.' : '.sow-testimonials-modern.' ) . $name;
 			$rules    = $selector . '{--sow-current-cols:var(--sow-' . $device . '-cols);--sow-current-avatar:var(--sow-' . $device . '-avatar)';
 			if ( $device === 'mobile' ) {
 				$rules .= ';--sow-side-flow:column;--sow-user-width:100%;--sow-user-items:center';
+				if ( $classic ) {
+					$rules .= ';--sow-review-spacing:0 10px;--sow-review-end:30px;--sow-review-align:center'
+						. ';--sow-review-profile:0 0 15px;--sow-review-side:0;--sow-review-side-gap:15px'
+						. ';--sow-review-image-wrap:100%;--sow-review-image-height:auto;--sow-review-square:var(--sow-avatar,0)';
+				}
 			}
 			self::media( $size, $rules . '}' );
 		}

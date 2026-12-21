@@ -125,17 +125,8 @@ class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {
 
 class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Bundled_Widget {
 	public function testimonial_user_image( $image_id, $design, $image_fallback = false ) {
-		$shape  = $design['image']['image_shape'] ?? 'round';
-		$markup = Html::image(
-			$image_id,
-			$image_fallback,
-			'thumbnail',
-			array(
-				'alt'   => '',
-				'class' => 'sow-image-shape-' . sanitize_html_class( $shape ),
-			)
-		);
-		return $markup && $shape === 'round' ? Html::wrap( 'sow-round-image-frame', $markup ) : $markup;
+		$portrait = SiteOrigin\Widgets\Testimonials::image( $image_id, (array) $design, $image_id ? '' : $image_fallback );
+		return $portrait ?: null;
 	}
 
 	public function testimonial_wrapper_class( $design ) {

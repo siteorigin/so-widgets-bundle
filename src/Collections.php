@@ -152,7 +152,7 @@ final class Collections {
 	}
 
 	public static function testimonialClasses( array $design ): string {
-		return 'sow-user-' . sanitize_key( $design['user_position'] ?? 'left' ) . ' sow-layout-' . sanitize_key( $design['layout'] ?? 'default' );
+		return 'sow-user-' . sanitize_key( $design['user_position'] ?? '' ) . ' sow-layout-' . str_replace( '_', '-', sanitize_key( $design['layout'] ?? '' ) );
 	}
 
 	public static function columnClasses( array $column, int $index, int $count ): string {
@@ -190,47 +190,7 @@ final class Collections {
 	}
 
 	public static function testimonials( array $data, array $args, bool $portable ): string {
-		$design   = $data['design'];
-		$colors   = $design['colors'];
-		$settings = $data['settings'];
-		$style    = array(
-			'--sow-cols'            => (int) Values::number( $settings['per_line'], 1, 24, 3 ),
-			'--sow-avatar'          => Css::length( $design['image']['image_size'] ),
-			'--sow-avatar-rounding' => $design['image']['image_shape'] === 'round' ? '50%' : '0',
-			'--sow-pad'             => Css::length( $design['padding'] ),
-			'--sow-radius'          => Css::length( $design['border_radius'] ),
-		);
-		foreach ( array( 'tablet', 'mobile' ) as $device ) {
-			$values                                  = $settings['responsive'][ $device ];
-			$style[ '--sow-' . $device . '-cols' ]   = (int) Values::number( $values['per_line'], 1, 24, 1 );
-			$style[ '--sow-' . $device . '-avatar' ] = Css::length( $values['image_size'] );
-		}
-		$content = '';
-		foreach ( $data['testimonials'] as $item ) {
-			$image = Html::image( $item['image'], $item['image_fallback'] ?? '', 'thumbnail', array( 'alt' => $item['name'] ) );
-			$name  = esc_html( $item['name'] );
-			if ( $item['link_name'] ) {
-				$name = Html::link( $item['url'], $name, $item['new_window'] );
-			}
-			if ( $item['link_image'] && $image ) {
-				$image = Html::link( $item['url'], $image, $item['new_window'] );
-			}
-			$user     = Html::wrap( 'sow-testimonial-name', $name, array( 'color' => Css::color( $colors['name_color'] ) ) );
-			$user    .= Html::wrap( 'sow-testimonial-location', esc_html( $item['location'] ), array( 'color' => Css::color( $colors['location_color'] ) ) );
-			$profile  = Html::wrap( 'sow-testimonial-user', $image . Html::wrap( 'sow-text', $user ) );
-			$quote    = Html::wrap(
-				'sow-testimonial-text',
-				Html::rich( $item['text'], true, ! $portable ),
-				array(
-					'background-color' => Css::color( $colors['text_background'] ),
-					'color'            => Css::color( $colors['text_color'] ),
-				)
-			);
-			$class    = 'sow-testimonial-wrapper ' . self::testimonialClasses( $design );
-			$content .= Html::wrap( $class, Html::wrap( 'sow-testimonial', $profile . $quote ), array( 'background-color' => Css::color( $colors['testimonial_background'] ) ) );
-		}
-		$class = 'sow-testimonials' . ( $design['equalize_testimonial_height'] ? ' sow-equal-height' : '' );
-		return Html::title( $data['title'], $args ) . Html::wrap( $class . Responsive::testimonials( $settings ), $content, $style );
+		return Testimonials::render( $data, $args );
 	}
 
 	/** In the original panel form a color without a width drew no edge. */

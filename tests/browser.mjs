@@ -963,7 +963,10 @@ async function typography() {
 		await front.setViewportSize({ width, height: 940 });
 		const actual = await front.evaluate(() => {
 			const css = (selector) => getComputedStyle(document.querySelector(selector));
-			const reviews = css('.sow-testimonials');
+			const reviews = Array.from(
+				document.querySelectorAll('.sow-testimonials > .sow-testimonial-wrapper'),
+				(node) => node.getBoundingClientRect().top,
+			);
 			const texts = Array.from(
 				document.querySelectorAll('.sow-testimonial-text'),
 				(el) => el.clientHeight,
@@ -977,11 +980,14 @@ async function typography() {
 				secondary: css('.sow-sub-headline').textAlign,
 				decoration: css('.decoration').textAlign,
 				author: css('.sow-author-box').textAlign,
-				reviewColumns: reviews.gridTemplateColumns.split(' ').length,
+				reviewColumns: reviews.filter((top) => top === reviews[0]).length,
 				reviewFlow: css('.sow-testimonial').flexDirection,
 				equalRows: texts[0] === texts[1],
 				featureColumns: features.filter((top) => top === features[0]).length,
-				avatar: css('.sow-testimonial-user img').width,
+				avatar: css('.sow-testimonial-user img').height,
+				avatarWidth: parseFloat(css('.sow-testimonial-user img').width),
+				profileWidth: parseFloat(css('.sow-testimonial-user .sow-text').width),
+				classic: Boolean(document.querySelector('.sow-testimonials-classic')),
 			};
 		});
 		assert.equal(actual.headline, narrow ? 'right' : 'left', 'Headline at ' + width);
@@ -992,7 +998,11 @@ async function typography() {
 		assert.equal(actual.reviewFlow, columns === 1 ? 'column' : 'row');
 		if (columns > 1) assert(actual.equalRows);
 		assert.equal(actual.featureColumns, narrow ? 1 : 3, 'Feature columns at ' + width);
-		assert.equal(actual.avatar, { 1: '33px', 2: '45px', 3: '54px' }[columns]);
+		const expected = { 1: 33, 2: 45, 3: 54 }[columns];
+		assert.equal(actual.avatar, expected + 'px');
+		// Classic portrait frames keep their height and fit a narrow byline.
+		const available = actual.classic ? Math.min(expected, actual.profileWidth) : expected;
+		assert(Math.abs(actual.avatarWidth - available) < 1, 'Portrait width at ' + width);
 	};
 	try {
 		await front.goto(post.url);

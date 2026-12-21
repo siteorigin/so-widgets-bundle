@@ -1122,6 +1122,21 @@ $check(
 	'Testimonial template classes retain both component names.'
 );
 $contains( $person->testimonial_user_image( 0, array( 'image' => array( 'image_shape' => 'square' ) ), '/guest.png' ), 'sow-image-shape-square', 'A local testimonial fallback can request a square frame.' );
+foreach ( array( 'text_above', 'text_below', 'side' ) as $layout ) {
+	$classes = $person->testimonial_wrapper_class(
+		array(
+			'user_position' => 'middle',
+			'layout'        => $layout,
+		)
+	);
+	$check( $classes === 'sow-user-middle sow-layout-' . str_replace( '_', '-', $layout ), 'The public testimonial wrapper maps underscores to hyphens.' );
+}
+	$check( 'sow-user- sow-layout-' === $person->testimonial_wrapper_class( array() ), 'Empty position and layout values do not imply a sidebar.' );
+	$check( null === $person->testimonial_user_image( 0, array() ), 'Missing profile images do not create a frame.' );
+	$portrait = $person->testimonial_user_image( 0, array( 'image' => array( 'image_shape' => 'round' ) ), '/guest.png' );
+foreach ( array( 'sow-round-image-frame', 'background-image:', '/guest.png' ) as $fragment ) {
+	$contains( $portrait, $fragment, 'An external testimonial template receives its circular image frame.' );
+}
 $map_widget = Catalog::widget( 'google-map' );
 $check( $map_widget->get_map_type( array() ) === 'interactive' && $map_widget->get_map_type( array( 'settings' => array( 'map_type' => 'static' ) ) ) === 'static', 'The map type comes from the nested setting.' );
 $plain_location = 'Cape &amp; Coast';

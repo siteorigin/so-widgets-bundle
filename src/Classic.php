@@ -11,6 +11,8 @@ defined( 'ABSPATH' ) || exit;
 final class Classic {
 	public static function design( string $slug, array $data, array $source = array(), bool $block = false ): array {
 		switch ( $slug ) {
+			case 'testimonial':
+				return $block ? Testimonials::block( $data ) : $data;
 			case 'contact':
 				return $block ? ContactStyle::classic( $data ) : $data;
 			case 'post-carousel':

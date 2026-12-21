@@ -1,5 +1,85 @@
 import assert from 'node:assert/strict';
 
+async function compareTestimonials(preview, classic) {
+	const sparse = preview.locator('#appearance-reviews-sparse');
+	const reviews = preview.locator('#appearance-reviews');
+	const above = preview.locator('#appearance-reviews-above');
+	const cards = reviews.locator('.sow-testimonial-wrapper');
+	const first = cards.first();
+	const image = first.locator('.sow-testimonial-user img');
+	const style = (target, key) => target.evaluate((el, key) => getComputedStyle(el)[key], key);
+	const screen = async (width) => preview.setViewportSize({ width, height: 970 });
+	const paired = async (container) =>
+		container.locator('.sow-testimonial-wrapper').evaluateAll((nodes) => {
+			const positions = nodes.map((card) => card.getBoundingClientRect().top);
+			return positions.length === 2 && Math.abs(positions[0] - positions[1]) < 1;
+		});
+	await screen(1160);
+	assert.equal(
+		await paired(sparse),
+		!classic,
+		'An old block without column settings kept one card per line.',
+	);
+	assert(await paired(reviews));
+	assert.equal(await first.locator('.sow-testimonial-user a').count(), 3);
+	assert.equal(await image.getAttribute('alt'), 'Kei Ridge');
+	await image.evaluate((node) => node.decode());
+	assert.equal(await style(first.locator('.sow-text a').first(), 'color'), 'rgb(49, 117, 51)');
+	assert.equal(await style(first.locator('.sow-text a').last(), 'color'), 'rgb(154, 51, 65)');
+	const text = first.locator('.sow-testimonial-text');
+	assert.equal(await style(text, 'borderRadius'), '7px');
+	assert.equal(await style(text, 'backgroundColor'), 'rgb(237, 248, 253)');
+	assert.equal(
+		await style(text, 'height'),
+		await style(cards.last().locator('.sow-testimonial-text'), 'height'),
+	);
+	const firstAbove = above.locator('.sow-testimonial').first();
+	assert.equal(
+		await firstAbove.locator(':scope > :first-child').getAttribute('class'),
+		'sow-testimonial-text',
+	);
+	const top = firstAbove.locator('.sow-testimonial-text p');
+	assert.equal(await top.count(), 2);
+	assert.equal(await style(top.first(), 'marginTop'), '0px');
+	assert.equal(await style(top.last(), 'marginBottom'), '0px');
+	const shape = classic ? first.locator('.sow-round-image-frame') : image;
+	const square = classic
+		? firstAbove.locator('.sow-image-wrapper-shape-square')
+		: firstAbove.locator('img');
+	assert.equal(await style(shape, 'height'), '62px');
+	if (classic) {
+		assert.equal(await style(text, 'padding'), '16px 24px');
+		assert.equal(
+			await style(firstAbove.locator('.sow-testimonial-user'), 'textAlign'),
+			'right',
+		);
+		assert.equal(await style(square, 'height'), '62px');
+	}
+	await screen(891);
+	assert.equal(await style(shape, 'height'), '62px');
+	await screen(890);
+	assert.equal(await style(shape, 'height'), '42px');
+	if (classic) assert.equal(await style(square, 'height'), '42px');
+	await screen(511);
+	assert(await paired(reviews));
+	await screen(510);
+	assert(!(await paired(reviews)));
+	assert.equal(await style(shape, 'height'), '32px');
+	assert.equal(await style(first.locator('.sow-testimonial'), 'flexDirection'), 'column');
+	if (classic) {
+		assert.equal(await style(first, 'marginBottom'), '30px');
+		assert.equal(
+			await style(firstAbove.locator('.sow-testimonial-text'), 'marginBottom'),
+			'15px',
+		);
+		assert.equal(
+			await style(firstAbove.locator('.sow-testimonial-user'), 'textAlign'),
+			'center',
+		);
+		assert.equal(await style(square.locator('img'), 'height'), '62px');
+	}
+}
+
 async function comparePrices(preview, classic) {
 	const root = preview.locator('#appearance-prices');
 	const custom = preview.locator('#appearance-prices-custom');
@@ -1333,6 +1413,8 @@ export async function compareAppearance(preview, url, mode) {
 	try {
 		await preview.goto(url);
 		await preview.evaluate(() => document.fonts.ready);
+		await compareTestimonials(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
 		await comparePrices(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareContact(preview, mode === 'legacy');

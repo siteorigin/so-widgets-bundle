@@ -5,8 +5,8 @@ use SiteOrigin\Widgets\Catalog;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 return ( static function ( int $media, array $articles ) {
-	$page     = '';
-	$add      = static function ( string $slug, string $name, array $values ) use ( &$page ) {
+	$page    = '';
+	$add     = static function ( string $slug, string $name, array $values ) use ( &$page ) {
 		$class = get_class( Catalog::widget( $slug ) );
 		$attrs = array(
 			'widgetClass' => $class,
@@ -15,6 +15,65 @@ return ( static function ( int $media, array $articles ) {
 		);
 		$page .= get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' ) . "\n\n";
 	};
+	$review  = array(
+		'name'       => 'Kei Ridge',
+		'location'   => 'West Peak',
+		'text'       => 'An easy walk.',
+		'image'      => $media,
+		'url'        => '/guide/',
+		'link_image' => true,
+		'link_name'  => true,
+		'new_window' => true,
+	);
+	$stories = array(
+		'testimonials' => array(
+			$review,
+			array(
+				'name' => 'Estuary Bay',
+				'text' => str_repeat( 'More walking time. ', 12 ),
+			) + $review,
+		),
+	);
+	$add( 'testimonial', 'reviews-sparse', $stories );
+	$stories['settings'] = array(
+		'per_line'   => 2,
+		'responsive' => array(
+			'tablet' => array(
+				'width'      => 890,
+				'per_line'   => 2,
+				'image_size' => 42,
+			),
+			'mobile' => array(
+				'width'      => 510,
+				'per_line'   => 1,
+				'image_size' => 32,
+			),
+		),
+	);
+	$stories['design']   = array(
+		'image'                       => array(
+			'image_shape' => 'round',
+			'image_size'  => 62,
+		),
+		'layout'                      => 'side',
+		'user_position'               => 'left',
+		'equalize_testimonial_height' => true,
+		'padding'                     => 16,
+		'border_radius'               => 7,
+		'colors'                      => array(
+			'text_background' => '#edf8fd',
+			'text_color'      => '#123474',
+			'name_color'      => '#317533',
+			'location_color'  => '#9a3341',
+		),
+	);
+	$add( 'testimonial', 'reviews', $stories );
+	$stories['design']['equalize_testimonial_height'] = false;
+	$stories['design']['layout']                      = 'text_above';
+	$stories['design']['user_position']               = 'right';
+	$stories['design']['image']['image_shape']        = 'square';
+	$stories['testimonials'][0]['text']               = '<p>At sunrise</p><p>Go slowly.</p>';
+	$add( 'testimonial', 'reviews-above', $stories );
 	$plan     = array(
 		'title'    => 'Bronze',
 		'subtitle' => 'Hillside access',

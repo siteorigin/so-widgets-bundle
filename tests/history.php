@@ -386,6 +386,72 @@ try {
 	}
 	// 7fe3b226 and 6845b186. Keep pricing markup through both save stages.
 	$price_widget = $widget( 'price-table' );
+	// 1d3b02c9 and d9e27810. A portrait controlled the original name link.
+	$reviews     = $widget( 'testimonial' );
+	$invocations = $counter;
+	$person      = array(
+		'name'       => '<em>Lake</em>',
+		'location'   => '<b>Estuary</b>',
+		'url'        => '/estuary/',
+		'new_window' => true,
+		'link_image' => false,
+		'link_name'  => false,
+		'text'       => '<strong>Day hike</strong> [sowb_history_visit]',
+	);
+	$portrait    = array( 'image_fallback' => '/hills.png' ) + $person;
+	$old_profile = array(
+		'testimonials' => array( $portrait, $person ),
+		'design'       => array(
+			'layout'        => 'text_above',
+			'user_position' => 'middle',
+			'image'         => array( 'image_shape' => 'round' ),
+			'colors'        => array(
+				'name_color'     => '#083153',
+				'location_color' => '#325108',
+			),
+		),
+	);
+	$edits       = $reviews->update_without_saving( $old_profile );
+	foreach ( array( $edits, $reviews->update( $edits, $edits ) ) as $saved_review ) {
+		foreach ( array( 'name', 'location', 'text', 'image_fallback' ) as $key ) {
+			$expect( $saved_review['testimonials'][0][ $key ] === $portrait[ $key ], "Retain the author $key value in the testimonial inspector." );
+		}
+	}
+	foreach ( array( 'legacy', 'modern' ) as $display ) {
+		$choose = static function () use ( $display ) {
+			return $display;
+		};
+		add_filter( 'siteorigin_css_mode', $choose, 99 );
+		try {
+			$classic_card = 'legacy' === $display;
+			$view         = $reviews->html( $old_profile );
+			$links        = $classic_card ? 4 : 2;
+			$expect( substr_count( $view, 'target="_blank"' ) === $links && substr_count( $view, 'noopener noreferrer' ) === $links, "Testimonial profile links honor $display semantics." );
+			foreach ( array( '/hills.png', 'sow-user-middle sow-layout-text-above', '&lt;em&gt;Lake&lt;/em&gt;', '&lt;b&gt;Estuary&lt;/b&gt;', '<strong>Day hike</strong> [sowb_history_visit]', 'color:#083153', 'color:#325108' ) as $fragment ) {
+				$contains( $view, $fragment, "Testimonial markup includes $fragment." );
+			}
+			$expect( strpos( $view, 'sow-testimonial-text' ) < strpos( $view, 'sow-testimonial-user' ), 'A text-above layout keeps its reading order.' );
+			$expect( substr_count( $view, '<img' ) === 1, 'A missing portrait does not emit an image.' );
+			$empty = array(
+				'name'      => '',
+				'location'  => '',
+				'link_name' => true,
+			) + $person;
+			$expect( false === strpos( $reviews->html( array( 'testimonials' => array( $empty ) ) ), 'href=' ), 'An empty attribution cannot create an empty link.' );
+			$linked = array(
+				'link_name'  => true,
+				'link_image' => true,
+			) + $portrait;
+			$expect( 3 === substr_count( $reviews->html( array( 'testimonials' => array( $linked ) ) ), 'href=' ), 'A linked author with a location and portrait has three useful destinations.' );
+			if ( $classic_card ) {
+				$contains( $view, 'sow-round-image-frame', 'Classic portrait retains the circular frame.' );
+				$contains( $view, 'sow-image-wrapper-shape-round', 'The shape class is retained.' );
+			}
+		} finally {
+			remove_filter( 'siteorigin_css_mode', $choose, 99 );
+		}
+	}
+	$expect( $counter === $invocations, 'A quotation reproduces shortcode text without executing it.' );
 	// 9e9cca0f. Only the old theme selection identifies top-level colors.
 	$early_plan = array(
 		'header_color'       => '#412345',

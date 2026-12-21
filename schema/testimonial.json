@@ -11,7 +11,8 @@
       "fields": {
         "name": {
           "type": "text",
-          "label": "Name"
+          "label": "Name",
+          "allow_html": true
         },
         "link_name": {
           "type": "checkbox",
@@ -19,7 +20,8 @@
         },
         "location": {
           "type": "text",
-          "label": "Location"
+          "label": "Location",
+          "allow_html": true
         },
         "image": {
           "type": "media",
