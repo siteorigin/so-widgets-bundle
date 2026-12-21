@@ -114,7 +114,7 @@ final class Masonry {
 					'class' => 'image-title',
 					'style' => $caption,
 				),
-				esc_html( $title )
+				Html::inline( $title )
 			);
 			$picture = $data['title']['position'] === 'above' ? $label . $picture : $picture . $label;
 		}

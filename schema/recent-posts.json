@@ -2,7 +2,8 @@
   "fields": {
     "title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     },
     "recent_settings": {
       "type": "section",
@@ -95,7 +96,8 @@
         "excerpt_trim": {
           "type": "text",
           "label": "Post Excerpt Trim Indicator",
-          "default": "..."
+          "default": "...",
+          "allow_html": true
         },
         "read_more": {
           "type": "checkbox",
@@ -111,7 +113,8 @@
         "read_more_text": {
           "type": "text",
           "label": "Read More Text",
-          "default": "Continue reading"
+          "default": "Continue reading",
+          "allow_html": true
         }
       }
     },

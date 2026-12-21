@@ -47,7 +47,8 @@
     },
     "title": {
       "type": "text",
-      "label": "Title text"
+      "label": "Title text",
+      "allow_html": true
     },
     "title_position": {
       "type": "select",
@@ -61,7 +62,8 @@
     },
     "alt": {
       "type": "text",
-      "label": "Alt text"
+      "label": "Alt text",
+      "allow_html": true
     },
     "url": {
       "type": "link",

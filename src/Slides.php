@@ -229,7 +229,7 @@ final class Slides {
 		}
 		$desktop  = $data['responsive']['desktop'];
 		$autoplay = Values::yes( $controls['autoplay'] ) || $controls['autoplay'] === 'continuous';
-		$label    = $data['title'] ? Html::title( $data['title'], $args ) : '';
+		$label    = $data['title'] ? Html::title( esc_html( $data['title'] ), $args ) : '';
 		$title    = $label ? Html::wrap( 'sow-carousel-title has-title', $label ) : '';
 		$contents = '';
 		$styles   = array(

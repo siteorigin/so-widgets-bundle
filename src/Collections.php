@@ -103,7 +103,7 @@ final class Collections {
 						'class' => 'sow-more-text',
 						'style' => Css::type( $design['more_text_options'] ),
 					),
-					$data['link_feature'] && ! $portable ? esc_html( $feature['more_text'] ) : Html::link( $url, esc_html( $feature['more_text'] ), $blank )
+					$data['link_feature'] && ! $portable ? Html::inline( $feature['more_text'] ) : Html::link( $url, Html::inline( $feature['more_text'] ), $blank )
 				);
 			}
 			$overlay = '';
@@ -253,15 +253,16 @@ final class Collections {
 		}
 		$content = '';
 		foreach ( $data['panels'] as $row ) {
-			$tag   = Html::heading( $header['title_tag'], 'div' );
-			$label = Html::tag(
+			$tag     = Html::heading( $header['title_tag'], 'div' );
+			$heading = Html::inline( $row['title'] );
+			$label   = Html::tag(
 				$tag,
 				array( 'class' => 'sow-accordion-title' ),
-				Values::text( $row['before_title'] ?? '' ) . esc_html( $row['title'] ) . Values::text( $row['after_title'] ?? '' )
+				Values::text( $row['before_title'] ?? '' ) . $heading . Values::text( $row['after_title'] ?? '' )
 			);
-			$text  = self::panel( 'accordion', $row, $data, $portable );
+			$text    = self::panel( 'accordion', $row, $data, $portable );
 			if ( $portable ) {
-				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . "\n" . $text . "\n";
+				$content .= Html::tag( 'h4', array(), $heading ) . "\n" . $text . "\n";
 				continue;
 			}
 			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label . $icons ) );
@@ -310,7 +311,7 @@ final class Collections {
 		$first    = (int) Values::number( $data['initial_tab_position'], 1, count( $data['tabs'] ), 1 ) - 1;
 		$uid      = wp_unique_id( 'sow-tabs-' );
 		foreach ( array_values( $data['tabs'] ) as $i => $entry ) {
-			$label = esc_html( $entry['title'] );
+			$label = Html::inline( $entry['title'] );
 			$inner = self::panel( 'tabs', $entry, $data, $portable );
 			if ( $portable ) {
 				$contents .= Html::tag( 'h4', array(), $label ) . $inner;

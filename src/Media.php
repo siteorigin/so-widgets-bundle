@@ -159,7 +159,7 @@ final class Media {
 				'data-shape' => $mask ? sanitize_key( $shape['shape'] ) : '',
 			)
 		);
-		$title = esc_html( $data['title'] );
+		$title = Values::text( $data['title'] );
 		if ( $title !== '' && in_array( $data['title_position'], array( 'above', 'below' ), true ) ) {
 			$destination = $data['link_title'] ? Values::text( $data['url'] ) : '';
 			$caption     = Html::title( $title, $args, $destination, (bool) $data['new_window'] );
@@ -175,7 +175,7 @@ final class Media {
 		if ( $title === '' ) {
 			return $picture;
 		}
-		$text = Html::wrap( 'image-title', esc_html( $title ), $style );
+		$text = Html::wrap( 'image-title', wp_kses_post( $title ), $style );
 		return $position === 'above' ? $text . $picture : $picture . $text;
 	}
 

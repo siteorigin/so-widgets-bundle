@@ -33,7 +33,8 @@
     },
     "title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     }
   },
   "settings": {}

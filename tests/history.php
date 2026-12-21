@@ -1130,6 +1130,8 @@ try {
 		$expect( $vars['taxonomy_name'] === $term_type && ! isset( $vars['taxonomy'] ), 'Template extensions use the public taxonomy_name variable.' );
 		$saved_labels = $term_widget->update_without_saving( $stored );
 		$expect( $saved_labels['label'] === '<b>Route</b>', 'Keep the text of a formatted label through editing.' );
+		$titled = $term_widget->update_without_saving( array( 'title' => 'Climb <em>nearby</em>' ) + $stored );
+		$contains( $term_widget->html( $titled ), 'Climb <em>nearby</em>', 'The taxonomy heading accepts post-safe text independently of the literal label.' );
 		$view = $term_widget->html( $stored );
 		foreach ( array( 'so-taxonomy-button', 'Estuary &amp; hills', '&lt;b&gt;Route&lt;/b&gt;', 'rel="tag noopener noreferrer"', 'target="_blank"' ) as $fragment ) {
 			$contains( $view, $fragment, 'A taxonomy button honors ' . $fragment );

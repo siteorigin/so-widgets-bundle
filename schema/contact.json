@@ -3,7 +3,8 @@
     "title": {
       "type": "text",
       "label": "Title",
-      "default": "Contact Us"
+      "default": "Contact Us",
+      "allow_html": true
     },
     "display_title": {
       "type": "checkbox",
@@ -37,7 +38,8 @@
         "submit_text": {
           "type": "text",
           "label": "Submit Button Text",
-          "default": "Contact Us"
+          "default": "Contact Us",
+          "allow_html": true
         },
         "submit_id": {
           "type": "text",
@@ -62,7 +64,8 @@
         "required_field_indicator_message": {
           "type": "text",
           "label": "Required Field Indicator Message",
-          "default": "Fields marked with * are required"
+          "default": "Fields marked with * are required",
+          "allow_html": true
         },
         "log_ip_address": {
           "type": "checkbox",
@@ -117,7 +120,8 @@
             "missing_message": {
               "type": "text",
               "label": "Missing Message",
-              "default": "Required field"
+              "default": "Required field",
+              "allow_html": true
             }
           }
         },

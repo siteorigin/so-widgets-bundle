@@ -136,16 +136,7 @@ final class Content {
 		$label = Html::tag(
 			'span',
 			array(),
-			$pictogram . wp_kses(
-				$data['text'],
-				array(
-					'strong' => array(),
-					'em'     => array(),
-					'br'     => array(),
-					'b'      => array(),
-					'i'      => array(),
-				)
-			)
+			$pictogram . Html::inline( $data['text'] )
 		);
 		$props = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
 		$link  = Html::url( $data['url'] ) ? Html::link( $data['url'], $label, false, $props ) : Html::tag( 'span', $props, $label );

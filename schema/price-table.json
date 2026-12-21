@@ -2,7 +2,8 @@
   "fields": {
     "title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     },
     "columns": {
       "type": "repeater",
@@ -29,11 +30,13 @@
         },
         "image_title": {
           "type": "text",
-          "label": "Image title"
+          "label": "Image title",
+          "allow_html": true
         },
         "image_alt": {
           "type": "text",
-          "label": "Image alt text"
+          "label": "Image alt text",
+          "allow_html": true
         },
         "price": {
           "type": "text",
@@ -71,7 +74,8 @@
             },
             "hover": {
               "type": "text",
-              "label": "Hover text"
+              "label": "Hover text",
+              "allow_html": true
             },
             "icon_new": {
               "type": "icon",

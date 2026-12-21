@@ -6,7 +6,8 @@
       "fields": {
         "text": {
           "type": "text",
-          "label": "Text"
+          "label": "Text",
+          "allow_html": true
         },
         "destination_url": {
           "type": "link",
@@ -86,7 +87,8 @@
       "fields": {
         "text": {
           "type": "text",
-          "label": "Text"
+          "label": "Text",
+          "allow_html": true
         },
         "destination_url": {
           "type": "link",

@@ -44,7 +44,8 @@
             },
             "alt": {
               "type": "text",
-              "label": "Image Alt Text"
+              "label": "Image Alt Text",
+              "allow_html": true
             },
             "size": {
               "type": "image-size",

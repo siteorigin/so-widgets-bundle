@@ -2,7 +2,8 @@
   "fields": {
     "title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     },
     "items": {
       "type": "repeater",
@@ -11,7 +12,8 @@
       "fields": {
         "title": {
           "type": "text",
-          "label": "Title"
+          "label": "Title",
+          "allow_html": true
         },
         "content_text": {
           "type": "tinymce",

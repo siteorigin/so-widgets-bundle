@@ -49,7 +49,13 @@ final class Posts {
 		}
 		self::$rendering[ $key ] = true;
 		try {
-			$title    = Html::title( $data['title'], $args );
+			// Slides supplies its own literal heading while interactive. Keep
+			// the same title in the saved list and avoid calling a theme twice.
+			if ( 'post-carousel' === $slug ) {
+				$title = $portable ? Html::title( esc_html( $data['title'] ), $args ) : '';
+			} else {
+				$title = Html::title( $data['title'], $args );
+			}
 			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? $data['_sow_blog_query'] ?? null;
 			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'], $data['_sow_blog_query'] );
 			if ( $prepared instanceof \WP_Query ) {

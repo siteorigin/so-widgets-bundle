@@ -57,13 +57,27 @@ final class Html {
 		return Values::choices( $tag, array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ), $fallback );
 	}
 
+	/** Preserve inline formatting in a tab, disclosure or link without nesting another interactive control. */
+	public static function inline( $value ): string {
+		$text = Values::text( $value );
+		if ( false === strpos( $text, '<' ) ) {
+			return esc_html( $text );
+		}
+		$tags = array_flip( array( 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'del', 'em', 'i', 'img', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr' ) );
+		return wp_kses( $text, array_intersect_key( wp_kses_allowed_html( 'post' ), $tags ) );
+	}
+
 	public static function title( $text, array $args = array(), string $destination = '', bool $new_window = false ): string {
 		if ( ! is_scalar( $text ) || trim( (string) $text ) === '' ) {
 			return '';
 		}
-		$title = apply_filters( 'widget_title', $text, $args['instance'] ?? array(), $args['id_base'] ?? '' );
-		// Themes may escape the visible label in widget_title. Generate any
-		// requested destination afterwards, and leave linked titles intact.
+		// In 1.x an authored heading was post content. Plain-label theme
+		// filters (including Vantage's) can turn tags into visible characters.
+		// Escaped text remains text, including titles that show code samples.
+		$title = (string) $text;
+		if ( false === strpos( $title, '<' ) ) {
+			$title = apply_filters( 'widget_title', $title, $args['instance'] ?? array(), $args['id_base'] ?? '' );
+		}
 		$title = wp_kses_post( $title );
 		if ( $destination !== '' && ! preg_match( '/<a\b/i', $title ) ) {
 			$title = self::link( $destination, $title, $new_window );

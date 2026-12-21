@@ -259,6 +259,7 @@ export async function matrix(context) {
 						'fonts',
 						'css-mode',
 						'wordpress',
+						'labels',
 						'history',
 						'extensions',
 						'media',

@@ -27,7 +27,8 @@
         },
         "icon_title": {
           "type": "text",
-          "label": "Icon title"
+          "label": "Icon title",
+          "allow_html": true
         },
         "icon_color": {
           "type": "color",
@@ -45,7 +46,8 @@
         },
         "title": {
           "type": "text",
-          "label": "Title text"
+          "label": "Title text",
+          "allow_html": true
         },
         "text": {
           "type": "tinymce",
@@ -53,7 +55,8 @@
         },
         "more_text": {
           "type": "text",
-          "label": "More link text"
+          "label": "More link text",
+          "allow_html": true
         },
         "more_url": {
           "type": "link",

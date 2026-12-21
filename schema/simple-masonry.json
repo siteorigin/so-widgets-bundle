@@ -2,7 +2,8 @@
   "fields": {
     "widget_title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     },
     "items": {
       "type": "repeater",
@@ -28,7 +29,8 @@
         },
         "title": {
           "type": "text",
-          "label": "Title"
+          "label": "Title",
+          "allow_html": true
         },
         "url": {
           "type": "link",

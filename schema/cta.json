@@ -2,11 +2,13 @@
   "fields": {
     "title": {
       "type": "text",
-      "label": "Title"
+      "label": "Title",
+      "allow_html": true
     },
     "sub_title": {
       "type": "text",
-      "label": "Subtitle"
+      "label": "Subtitle",
+      "allow_html": true
     },
     "design": {
       "type": "section",

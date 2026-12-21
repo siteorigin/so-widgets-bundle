@@ -12,11 +12,13 @@
         },
         "title": {
           "type": "text",
-          "label": "Image title"
+          "label": "Image title",
+          "allow_html": true
         },
         "alt": {
           "type": "text",
-          "label": "Alt text"
+          "label": "Alt text",
+          "allow_html": true
         },
         "url": {
           "type": "link",

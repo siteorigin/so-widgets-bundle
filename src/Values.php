@@ -355,7 +355,12 @@ final class Values {
 			case 'builder':
 				return BuilderField::sanitize( $value, $old );
 			default:
-				return ! empty( $field['allow_html'] ) ? wp_kses_post( $text ) : sanitize_text_field( $text );
+				if ( empty( $field['allow_html'] ) ) {
+					return sanitize_text_field( $text );
+				}
+				// Preserve literal percent sequences, repeated spaces and raw or
+				// encoded ampersands when a plain label passes through the editor.
+				return false === strpos( $text, '<' ) ? wp_kses_no_null( wp_check_invalid_utf8( $text ) ) : wp_kses_post( $text );
 		}
 	}
 }

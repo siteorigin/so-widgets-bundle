@@ -2,7 +2,8 @@
   "fields": {
     "text": {
       "type": "text",
-      "label": "Button Text"
+      "label": "Button Text",
+      "allow_html": true
     },
     "url": {
       "type": "link",
@@ -156,7 +157,8 @@
         },
         "title": {
           "type": "text",
-          "label": "Title Attribute"
+          "label": "Title Attribute",
+          "allow_html": true
         },
         "on_click": {
           "type": "text",
