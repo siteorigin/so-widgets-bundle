@@ -81,7 +81,8 @@ final class BuilderField {
 		return self::mark( self::rows( $layout ) );
 	}
 
-	public static function sanitize( $value, $old ) {
+	public static function sanitize( $value, $old, bool $retain_format = false ) {
+		$retain_format = $retain_format || self::$saving;
 		if ( $value === '' ) {
 			return '';
 		}
@@ -107,12 +108,12 @@ final class BuilderField {
 			unset( $document['panels_data'] );
 			$result                = Values::safeTree( $document, 0, true );
 			$result['panels_data'] = self::encode( $layout, $inner );
-		} elseif ( ! self::$saving && $levels <= 1 ) {
+		} elseif ( ! $retain_format && $levels <= 1 ) {
 			$result = self::mark( $layout );
 		} else {
 			$result = $layout;
 		}
-		return self::encode( $result, self::$saving ? $levels : max( 0, $levels - 1 ) );
+		return self::encode( $result, $retain_format ? $levels : max( 0, $levels - 1 ) );
 	}
 
 	private static function encode( $value, int $levels ) {

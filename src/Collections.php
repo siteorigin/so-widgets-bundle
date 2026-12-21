@@ -150,9 +150,19 @@ final class Collections {
 	}
 
 	public static function panel( string $slug, array $panel, array $instance, bool $portable ): string {
-		$autop = $slug === 'accordion' && Values::yes( $panel['autop'] ?? false );
-		$body  = Html::rich( $panel['content_text'] ?? '', $autop, ! $portable );
-		return Values::text( apply_filters( 'siteorigin_widgets_' . $slug . '_render_panel_content', $body, $panel, $instance ) );
+		$is_item  = 'anything-carousel' === $slug;
+		$selected = Values::text( $panel['content_type'] ?? 'text' );
+		$text     = '' === $selected || 'text' === $selected;
+		// A previous text value can remain in the editor after switching to a
+		// layout. Do not run its shortcodes or expose it when an add-on is off.
+		if ( $portable && ! $text ) {
+			$hook = $is_item ? 'siteorigin_widgets_anything_carousel_portable_item_content' : 'siteorigin_widgets_' . $slug . '_portable_panel_content';
+			return Values::text( apply_filters( $hook, '', $panel, $instance ) );
+		}
+		$hook  = $is_item ? 'siteorigin_widgets_anything_carousel_render_item_content' : 'siteorigin_widgets_' . $slug . '_render_panel_content';
+		$autop = 'accordion' === $slug && Values::yes( $panel['autop'] ?? false );
+		$body  = $text ? Html::rich( $panel['content_text'] ?? '', $autop, ! $portable ) : '';
+		return Values::text( apply_filters( $hook, $body, $panel, $instance ) );
 	}
 
 	public static function testimonialClasses( array $design ): string {

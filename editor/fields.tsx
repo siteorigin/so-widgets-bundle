@@ -250,6 +250,21 @@ function Control(ctx: Single) {
 		'';
 	const parent = path.slice(0, -1);
 	const child = (key: string) => [...parent, key];
+	if (
+		name === 'content_text' &&
+		!ctx.schema.content_layout &&
+		['accordion', 'tabs', 'anything-carousel'].includes(slug) &&
+		get(root, child('content_type')) === 'layout'
+	) {
+		return (
+			<p role="status" className="sowb-helper">
+				{wp.i18n.__(
+					'This item uses a saved layout. Reactivate the layout add-on to edit it.',
+					'so-widgets-bundle',
+				)}
+			</p>
+		);
+	}
 	const change = (next: unknown) => {
 		if (
 			siteDate &&

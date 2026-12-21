@@ -197,8 +197,7 @@ final class Slides {
 					ob_end_clean();
 				}
 			} else {
-				$body = Html::rich( $item['content_text'] ?? '', false, ! $portable );
-				$body = apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $body, $item, $data );
+				$body = Collections::panel( 'anything-carousel', $item, $data, $portable );
 			}
 			$list[] = $title . Html::wrap( 'sow-carousel-content', $body, $content_style );
 		}

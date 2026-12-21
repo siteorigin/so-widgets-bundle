@@ -343,5 +343,7 @@ try {
 }
 
 require __DIR__ . '/fixtures/carousel-templates.php';
+$panel_sources = require __DIR__ . '/fixtures/panel-sources.php';
+$panel_sources( $expect );
 
 WP_CLI::success( $total . ' template filter checks passed.' );

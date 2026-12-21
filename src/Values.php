@@ -253,6 +253,18 @@ final class Values {
 				$out[ $key ] = sanitize_text_field( self::text( $data[ $key ] ) );
 			}
 		}
+		// A preview or a newly imported block may not have a previous instance.
+		// Keep the active source even without the optional layout field provider.
+		if ( isset( $fields['content_text'], $data['content_type'] ) &&
+			in_array( $widget->id_base ?? '', array( 'sow-accordion', 'sow-tabs', 'sow-anything-carousel' ), true ) &&
+			in_array( $data['content_type'], array( 'text', 'layout' ), true ) ) {
+			if ( ! isset( $fields['content_type'] ) ) {
+				$out['content_type'] = $data['content_type'];
+			}
+			if ( ! isset( $fields['content_layout'] ) && isset( $data['content_layout'] ) ) {
+				$out['content_layout'] = BuilderField::sanitize( $data['content_layout'], $stored['content_layout'] ?? null, true );
+			}
+		}
 		// Keep unchanged fields from an unavailable extension on a genuine update.
 		foreach ( array_diff_key( $stored, $fields ) as $key => $old ) {
 			if ( $key !== 'panels_info' && array_key_exists( $key, $data ) && $old === $data[ $key ] && ! isset( $out[ $key ] ) ) {

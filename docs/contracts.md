@@ -85,3 +85,8 @@ Declare only data intended for editors. Keep private server settings and stored 
 A link control can use `readonly: true` to keep the destination input read-only while allowing search, selection and removal. Set `single: true` and `post_types: ['page']` to show one page reference and its title. The optional `published_only: true` also excludes password-protected and unpublished targets. Existing URLs and bare IDs remain until an editor chooses another destination. A new choice uses `post: ID`.
 
 The authenticated links endpoint accepts `postTypes` as a comma-separated list, `publishedOnly` as a boolean, and `selected` as a single positive identifier to resolve the current choice. These controls narrow suggestions for the editor. Continue to check eligibility where the destination is used, especially for pages whose status can change later.
+## Layouts in panels and carousel items
+
+A selected layout can retain earlier text in the editor. When a layout add-on is unavailable the widget keeps the item title and displays no body. The inactive text and layout remain in the block for future editing.
+
+Live providers receive the usual content hooks. For a selected layout, supply static HTML using `siteorigin_widgets_accordion_portable_panel_content`, `siteorigin_widgets_tabs_portable_panel_content` or `siteorigin_widgets_anything_carousel_portable_item_content`. Each receives an initially empty body, the item and the widget instance. Preserve audience and media restrictions, and avoid executing shortcodes, private requests or a live Page Builder render in a public copy. Plain text items continue to use their normal text hooks.

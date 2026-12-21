@@ -28,7 +28,7 @@ trait SiteOrigin_Widget_Panel_Content {
 	}
 
 	public function render_panel_content( $panel, $instance ) {
-		echo Collections::panel( $this->slug, (array) $panel, (array) $instance, false );
+		echo Collections::panel( $this->slug, (array) $panel, (array) $instance, SiteOrigin\Widgets\Context::portable() );
 	}
 }
 

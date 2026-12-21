@@ -4,6 +4,7 @@ use SiteOrigin\Widgets\CarouselPages;
 use SiteOrigin\Widgets\CarouselStyle;
 use SiteOrigin\Widgets\CarouselTheme;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Collections;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
@@ -261,8 +262,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 
 class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Widget_Base_Carousel {
 	public function render_item_content( $item, $instance ) {
-		$content = Html::rich( $item['content_text'] ?? '' );
-		echo apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $content, $item, $instance );
+		echo Collections::panel( 'anything-carousel', (array) $item, (array) $instance, Context::portable() );
 	}
 
 	public function get_template_variables( $instance, $args ) {

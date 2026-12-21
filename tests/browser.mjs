@@ -1285,7 +1285,48 @@ async function editorShortcuts() {
 	console.log('Dialog undo, redo, link search and extension data passed in ' + engine + '.');
 }
 
+async function unavailablePanelSource() {
+	const state = await page.evaluate(async (widgetClass) => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const root = wp.element.createRoot(host);
+		const value = {
+			content_type: 'layout',
+			content_layout: { widgets: [{ text: 'Hidden layout' }] },
+			content_text: 'Previous notes',
+		};
+		let writes = 0;
+		try {
+			const capture = () => {
+				writes++;
+			};
+			const form = wp.element.createElement(window.SiteOriginWidgets.Fields, {
+				widgetClass,
+				value,
+				onChange: capture,
+				schema: { content_text: { type: 'tinymce', label: 'Notes' } },
+			});
+			root.render(form);
+			for (let i = 0; i < 30 && !host.querySelector('[role="status"]'); i++)
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+			return {
+				text: host.textContent,
+				visible: !!host.querySelector('textarea,iframe,input'),
+				writes,
+			};
+		} finally {
+			root.unmount();
+			host.remove();
+		}
+	}, fixtures.classes.accordion);
+	assert.match(state.text, /This item uses a saved layout/);
+	assert.doesNotMatch(state.text, /Previous notes|Hidden layout/);
+	assert.equal(state.visible, false);
+	assert.equal(state.writes, 0);
+}
+
 async function extensionLinkField() {
+	await unavailablePanelSource();
 	const selected = fixtures.posts.conversion;
 	await page.evaluate((html) => {
 		const host = document.createElement('section');

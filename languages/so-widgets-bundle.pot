@@ -451,7 +451,7 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:363
+#: src/Collections.php:373
 msgid "Sections"
 msgstr ""
 
@@ -913,7 +913,7 @@ msgid "View map"
 msgstr ""
 
 #: src/Media.php:401
-#: src/Slides.php:408
+#: src/Slides.php:407
 msgid "Watch video"
 msgstr ""
 
@@ -4144,24 +4144,24 @@ msgstr ""
 msgid "carousel"
 msgstr ""
 
-#: src/Slides.php:313
+#: src/Slides.php:312
 msgid "Load more posts"
 msgstr ""
 
-#: src/Slides.php:316
+#: src/Slides.php:315
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:587
-#: src/Slides.php:591
+#: src/Slides.php:586
+#: src/Slides.php:590
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:626
+#: src/Slides.php:625
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:717
+#: src/Slides.php:716
 msgid "Slides"
 msgstr ""
 
@@ -4723,6 +4723,10 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "Undo removal"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "This item uses a saved layout. Reactivate the layout add-on to edit it."
 msgstr ""
 
 #: assets/editor.js:6
