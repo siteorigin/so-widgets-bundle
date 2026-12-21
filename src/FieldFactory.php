@@ -25,7 +25,9 @@ class SiteOrigin_Widget_Field_Class_Loader {
 	public function add_class_prefixes( $class_prefixes, $group = 'base' ) {
 		foreach ( (array) $class_prefixes as $prefix ) {
 			if ( is_string( $prefix ) && preg_match( '/^[a-zA-Z_\\\\][a-zA-Z0-9_\\\\]*$/D', $prefix ) ) {
-				$this->prefixes[ $group ][] = $prefix;
+				if ( ! in_array( $prefix, (array) ( $this->prefixes[ $group ] ?? array() ), true ) ) {
+					$this->prefixes[ $group ][] = $prefix;
+				}
 			}
 		}
 	}
@@ -33,7 +35,9 @@ class SiteOrigin_Widget_Field_Class_Loader {
 	public function add_class_paths( $class_paths, $group = 'base' ) {
 		foreach ( (array) $class_paths as $path ) {
 			if ( is_string( $path ) && is_dir( $path ) ) {
-				$this->paths[ $group ][] = $path;
+				if ( ! in_array( $path, (array) ( $this->paths[ $group ] ?? array() ), true ) ) {
+					$this->paths[ $group ][] = $path;
+				}
 			}
 		}
 	}

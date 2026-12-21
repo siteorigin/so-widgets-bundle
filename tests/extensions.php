@@ -1098,4 +1098,71 @@ try {
 	remove_filter( $option, $preferences );
 	remove_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $submit_customization );
 }
+
+// a0866025, f931cbd3 and 61c363c3. A custom public control has a
+// dedicated loading group and can reuse the field attribute filter.
+$prefixes         = static function ( $list ) {
+	$list[] = 'Coastal_Contact_Field_';
+	return $list;
+};
+$directories      = static function ( $paths ) {
+	$paths[] = __DIR__ . '/fixtures/contact';
+	return $paths;
+};
+$field_attributes = static function ( $attributes, $type, $options ) {
+	$attributes['data-visit'] = $type . '-' . $options['field_name'];
+	return $attributes;
+};
+add_filter( 'siteorigin_widgets_contact_form_field_class_prefixes', $prefixes );
+add_filter( 'siteorigin_widgets_contact_form_field_class_paths', $directories );
+add_filter( 'siteorigin_widgets_contact_field_attr', $field_attributes, 10, 3 );
+try {
+	$row  = array(
+		'label'       => 'Arrival',
+		'description' => 'Local time',
+		'type'        => 'arrival-time',
+	);
+	$view = $contact->html( array( 'fields' => array( $row ) ) );
+	$contains( $view, '<input type="time" name="arrival-1"', 'An extension class can render its own field type.' );
+	$contains( $view, 'data-visit="arrival-time-arrival-1"', 'Custom controls use the contact attribute filter.' );
+	$contains( $view, '-arrival-1-description"', 'The custom control receives the description ID.' );
+	$check( class_exists( 'Coastal_Contact_Field_Arrival_Time', false ), 'The extension class was loaded through its path.' );
+	foreach ( array( 'text', 'number', 'email', 'tel', 'textarea', 'subject', 'name', 'select', 'radio', 'checkboxes' ) as $type ) {
+		$options       = array(
+			'field'            => array(
+				'type'     => $type,
+				'readonly' => true,
+				'label'    => 'Place',
+				'options'  => array( array( 'value' => 'Bay' ) ),
+			),
+			'field_name'       => 'place',
+			'field_id'         => 'coastal-choice',
+			'label'            => 'Place',
+			'show_placeholder' => true,
+			'value'            => 'Bay',
+		);
+		$control_class = 'SiteOrigin_Widget_ContactForm_Field_' . ucfirst( $type );
+		$control       = new $control_class( $options );
+		ob_start();
+		$control->render();
+		$markup = ob_get_clean();
+		$contains( $markup, 'id="coastal-choice"', 'The ' . $type . ' control has an addressable ID.' );
+		$contains( $markup, 'data-visit=', 'Extensions can decorate the ' . $type . ' input.' );
+		if ( $type === 'text' ) {
+			$contains( $markup, ' readonly', 'An extension can mark a prefilled answer as read-only.' );
+		}
+		if ( $type === 'select' ) {
+			$contains( $markup, '<option value="">Place</option>', 'The inside label supplies an optional dropdown placeholder.' );
+			$options['field']['multiple_select'] = true;
+			ob_start();
+			$control->render_field( $options );
+			$multiple = ob_get_clean();
+			$check( strpos( $multiple, '<option value=""' ) === false && strpos( $multiple, 'name="place[]"' ) !== false, 'Multiple selections keep a list without an empty option.' );
+		}
+	}
+} finally {
+	remove_filter( 'siteorigin_widgets_contact_form_field_class_prefixes', $prefixes );
+	remove_filter( 'siteorigin_widgets_contact_form_field_class_paths', $directories );
+	remove_filter( 'siteorigin_widgets_contact_field_attr', $field_attributes );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

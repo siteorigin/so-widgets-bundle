@@ -181,36 +181,100 @@ final class Contact {
 		$options  = $design['fields'];
 		$required = $field['required']['required'];
 		$group    = in_array( $type, array( 'checkboxes', 'radio' ), true );
-		$inside   = $labels['position'] === 'inside' && ! $group && $type !== 'select';
+		$inside   = $labels['position'] === 'inside' && ! $group && ! ( $type === 'select' && $field['multiple_select'] );
 		$multi    = $type === 'select' && $field['multiple_select'] || $type === 'checkboxes';
 		$prefill  = empty( $result['submitted'] ) && isset( $field['value'] );
 		$values   = (array) ( $result['values'][ $name ] ?? ( $prefill ? $field['value'] : array() ) );
 		$values   = array_map( array( Values::class, 'text' ), $values );
 		$invalid  = isset( $result['errors'][ $name ] );
 		$label    = self::label( $id, $field['label'], $labels, $data['settings']['required_field_indicator'] && $required, $group, $inside );
-		$common   = array(
-			'name'             => $name . ( $multi ? '[]' : '' ),
-			'required'         => $required && $type !== 'checkboxes',
-			'aria-invalid'     => $invalid ? 'true' : '',
-			'aria-describedby' => trim( ( $field['description'] ? $id . '-description' : '' ) . ( $invalid ? ' ' . $id . '-error' : '' ) ),
+		$value    = $multi || count( $values ) > 1 ? $values : ( $values ? reset( $values ) : '' );
+		$control  = \SiteOrigin_Widget_ContactForm_Field_Base::display(
+			$type,
+			array(
+				'field'            => $field,
+				'field_id'         => $id,
+				'field_name'       => $name,
+				'value'            => $value,
+				'show_placeholder' => $inside,
+				'label'            => $field['label'] . ( $data['settings']['required_field_indicator'] && $required ? '*' : '' ),
+				'has_description'  => $field['description'] !== '',
+				'sow_invalid'      => $invalid,
+				'sow_has_value'    => ! empty( $result['submitted'] ) || $prefill,
+				'sow_style'        => self::box( $options ) + Css::type( $options ) + array(
+					'border-radius' => Css::length( $options['border_radius'] ),
+					'height'        => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
+					'max-width'     => Css::length( $options['max_width'] ),
+				),
+			)
 		);
-		$attr     = $common + array(
+		// A later shortcode pass must leave the visitor's text untouched.
+		$control = strtr(
+			$control,
+			array(
+				'[' => '&#91;',
+				']' => '&#93;',
+			)
+		);
+		$control = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $value, $id, $data );
+		if ( $field['description'] ) {
+			$description = $design['descriptions'];
+			$control    .= Html::tag(
+				'small',
+				array(
+					'id'    => $id . '-description',
+					'class' => 'sow-form-field-description',
+					'style' => Css::type( $description ) + array(
+						'font-style' => Values::choices( $description['style'], array( 'normal', 'italic' ) ),
+						'margin-top' => Css::length( $description['top_margin'] ),
+					),
+				),
+				esc_html( $field['description'] )
+			);
+		}
+		if ( $invalid ) {
+			$control .= Html::wrap( 'sow-error', esc_html( Values::text( $result['errors'][ $name ] ) ), self::errorStyle( $design['errors'] ), array( 'id' => $id . '-error' ) );
+		}
+		return Html::tag(
+			$group ? 'fieldset' : 'div',
+			array(
+				'class' => 'sow-form-field sow-form-field-' . sanitize_html_class( $type ),
+				'style' => array( 'margin' => Css::length( $options['multi_margin'], 4 ) ),
+			),
+			$label . Html::wrap( 'sow-field-container', $control )
+		);
+	}
+
+	public static function input( string $type, array $args ): string {
+		$field          = (array) ( $args['field'] ?? array() );
+		$name           = Values::text( $args['field_name'] ?? '' );
+		$id             = Values::text( $args['field_id'] ?? '' );
+		$required       = ! empty( $field['required']['required'] );
+		$group          = in_array( $type, array( 'checkboxes', 'radio' ), true );
+		$multi          = $type === 'select' && ! empty( $field['multiple_select'] ) || $type === 'checkboxes';
+		$inside         = ! empty( $args['show_placeholder'] );
+		$attribute_type = in_array( $type, array( 'tel', 'email', 'number' ), true ) ? 'text' : $type;
+		$values         = array_map( array( Values::class, 'text' ), (array) ( $args['value'] ?? array() ) );
+		$has_value      = isset( $args['sow_has_value'] ) ? $args['sow_has_value'] : ! empty( $values );
+		$common         = array(
+			'name'     => $name . ( $multi ? '[]' : '' ),
+			'required' => $required && $type !== 'checkboxes',
+		) + \SiteOrigin_Widget_ContactForm_Field_Base::attributes( $attribute_type, $args );
+		$attr           = $common + array(
 			'id'          => $id,
 			'class'       => 'sow-text-field',
-			'placeholder' => $inside ? $field['label'] : '',
-			'style'       => self::box( $options ) + Css::type( $options ) + array(
-				'border-radius' => Css::length( $options['border_radius'] ),
-				'height'        => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
-				'max-width'     => Css::length( $options['max_width'] ),
-			),
+			'placeholder' => $inside && $type !== 'select' ? Values::text( $args['label'] ?? '' ) : '',
+			'style'       => $args['sow_style'] ?? array(),
 		);
-		$value    = reset( $values );
-		$value    = $value === false ? '' : $value;
+		$value          = reset( $values );
+		$value          = $value === false ? '' : $value;
 		if ( $group || $type === 'select' ) {
-			$control = '';
-			foreach ( array_values( $field['options'] ) as $index => $entry ) {
-				$option   = $entry['value'];
-				$selected = ( ! empty( $result['submitted'] ) || $prefill ) ? in_array( $option, $values, true ) : $entry['default'];
+			$control      = '';
+			$selected_any = false;
+			foreach ( array_values( (array) ( $field['options'] ?? array() ) ) as $index => $entry ) {
+				$option       = Values::text( $entry['value'] ?? '' );
+				$selected     = $has_value ? in_array( $option, $values, true ) : ! empty( $entry['default'] );
+				$selected_any = $selected_any || $selected;
 				if ( $group ) {
 					$key      = $index === 0 ? $id : $id . '-' . $index;
 					$input    = '<input' . Html::attrs(
@@ -241,54 +305,30 @@ final class Contact {
 				}
 			}
 			if ( ! $group ) {
+				if ( ! $multi ) {
+					$caption = $inside ? esc_html( Values::text( $field['label'] ?? '' ) ) : '';
+					$control = '<option value=""' . Html::attrs(
+						array(
+							'selected' => ! $selected_any,
+							'disabled' => $required,
+						)
+					) . '>' . $caption . '</option>' . $control;
+				}
 				$control = Html::tag( 'select', $attr + array( 'multiple' => $multi ), $control );
 			}
 		} elseif ( $type === 'textarea' ) {
-			$control = Html::tag( 'textarea', $attr + array( 'rows' => 6 ), esc_textarea( $value ) );
+			$control = Html::tag( 'textarea', $attr + array( 'rows' => 10 ), esc_textarea( $value ) );
 		} else {
 			$control = '<input' . Html::attrs(
 				$attr + array(
 					'type'         => Values::choices( $type, array( 'tel', 'email', 'number' ), 'text' ),
+					'readonly'     => ! empty( $field['readonly'] ),
 					'autocomplete' => Values::choices( $type, array( 'name', 'email', 'tel' ) ),
 					'value'        => $value,
 				)
 			) . '>';
 		}
-		// A later shortcode pass must leave the visitor's text untouched.
-		$control = strtr(
-			$control,
-			array(
-				'[' => '&#91;',
-				']' => '&#93;',
-			)
-		);
-		$control = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $multi || count( $values ) > 1 ? $values : $value, $id, $data );
-		if ( $field['description'] ) {
-			$description = $design['descriptions'];
-			$control    .= Html::tag(
-				'small',
-				array(
-					'id'    => $id . '-description',
-					'class' => 'sow-form-field-description',
-					'style' => Css::type( $description ) + array(
-						'font-style' => Values::choices( $description['style'], array( 'normal', 'italic' ) ),
-						'margin-top' => Css::length( $description['top_margin'] ),
-					),
-				),
-				esc_html( $field['description'] )
-			);
-		}
-		if ( $invalid ) {
-			$control .= Html::wrap( 'sow-error', esc_html( Values::text( $result['errors'][ $name ] ) ), self::errorStyle( $design['errors'] ), array( 'id' => $id . '-error' ) );
-		}
-		return Html::tag(
-			$group ? 'fieldset' : 'div',
-			array(
-				'class' => 'sow-form-field sow-form-field-' . sanitize_html_class( $type ),
-				'style' => array( 'margin' => Css::length( $options['multi_margin'], 4 ) ),
-			),
-			$label . Html::wrap( 'sow-field-container', $control )
-		);
+		return $control;
 	}
 
 	private static function hidden( string $key, string $value ): string {

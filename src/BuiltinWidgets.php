@@ -73,6 +73,7 @@ class SiteOrigin_Widget_Author_Box_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Button_Grid_Widget extends SiteOrigin_Bundled_Widget {}
+require_once __DIR__ . '/ContactFields.php';
 require_once __DIR__ . '/ContactWidget.php';
 class SiteOrigin_Widget_Cta_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {}
