@@ -1,0 +1,175 @@
+/**
+ * Exercise one isolated widget in the classic Widgets screen and Customizer.
+ * Use a fresh loopback site, the Vantage theme and fixtures/editor-toolbar.php.
+ */
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const url = new URL(process.env.SOWB_TEST_URL);
+assert(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
+const user = process.env.SOWB_TEST_USER;
+const password = process.env.SOWB_TEST_PASS;
+assert(user && password);
+const key = '_sowb_test_editor_mode';
+const sidebar = 'sidebar-1';
+const session = 'WB classic ' + randomBytes(8).toString('hex');
+function wp(...args) {
+	const flags = ['--user=' + user];
+	if (process.env.SOWB_TEST_PATH) flags.push('--path=' + process.env.SOWB_TEST_PATH);
+	return execFileSync(process.env.SOWB_TEST_WP || 'wp', [...args, ...flags], {
+		encoding: 'utf8',
+	}).trim();
+}
+assert.equal(
+	wp('option', 'get', 'siteurl'),
+	url.origin,
+	'Use the matching disposable local WordPress site.',
+);
+assert.equal(
+	wp(
+		'eval',
+		"echo (int) ( defined( 'SOWB_TEST_TOOLBAR_LOADED' ) && ! wp_use_widgets_block_editor() && is_registered_sidebar( 'sidebar-1' ) && ! get_option( '_sowb_test_editor_mode' ) );",
+	),
+	'1',
+	'Use a fresh classic widget area and install the local toolbar fixture.',
+);
+const browser = await chromium.launch();
+const context = await browser.newContext({
+	baseURL: url.href,
+	viewport: { width: 1440, height: 1040 },
+});
+await context.route('**/*', (route) => {
+	const next = new URL(route.request().url());
+	if (next.origin === url.origin || ['data:', 'blob:'].includes(next.protocol))
+		return route.continue();
+	return route.fulfill({ status: 204 });
+});
+const errors = [];
+const page = await context.newPage();
+page.on('pageerror', (error) => errors.push(error.message.slice(0, 110)));
+page.on('response', (response) => {
+	const endpoint = new URL(response.url());
+	if (response.status() >= 400 && endpoint.origin === url.origin)
+		errors.push(String(response.status()) + ' ' + endpoint.pathname);
+});
+page.setDefaultTimeout(12000);
+const original = '<p>Watch for rollers.</p>';
+const saved = () => JSON.parse(wp('option', 'get', 'widget_sow-editor', '--format=json'));
+let item;
+let mode = false;
+try {
+	await page.goto('/wp-login.php');
+	await page.locator('#user_login').fill(user);
+	await page.locator('#user_pass').fill(password);
+	await page.locator('#wp-submit').click();
+	await page.waitForURL('**/wp-admin/**');
+	wp(
+		'widget',
+		'add',
+		'sow-editor',
+		sidebar,
+		'1',
+		'--title=' + session,
+		'--text=' + original,
+		'--autop=0',
+	);
+	item = Object.entries(saved()).find(([, data]) => data?.title === session)?.[0];
+	assert.match(item || '', /^\d+$/);
+	const widget = page.locator('#sidebar-1 .widget[id$="_sow-editor-' + item + '"]').first();
+	const field = widget.locator('[data-field="text"]');
+	const source = field.locator('textarea');
+	const visual = field.frameLocator('.sowb-visual iframe').locator('body');
+	const open = async (html = false) => {
+		await page.goto('/wp-admin/widgets.php');
+		await widget.locator('.widget-top').click();
+		if (html) await source.waitFor();
+		else await field.locator('iframe[title="Text"]').waitFor();
+	};
+	const save = async () => {
+		const response = page.waitForResponse(
+			(request) =>
+				request.url().includes('admin-ajax.php') &&
+				request.request().postData()?.includes('save-widget'),
+		);
+		await widget.locator('.widget-control-save').click();
+		assert((await response).ok());
+	};
+	await open();
+	await visual.click();
+	await visual.press('End');
+	await page.keyboard.insertText(' Bring binoculars.');
+	await save();
+	assert.match(saved()[item].text, /Bring binoculars\./);
+	await open();
+	assert.match(await visual.innerText(), /Bring binoculars\./);
+	await field.getByRole('button', { name: 'HTML', exact: true }).click();
+	assert.match(await source.inputValue(), /Bring binoculars\./);
+	await source.fill(original);
+	await field.getByRole('button', { name: 'Visual', exact: true }).click();
+	await visual.waitFor();
+	await save();
+	assert.equal(saved()[item].text, original);
+	console.log('Saved, reopened and restored exact HTML using the classic Widgets screen.');
+	for (const variant of ['additional', 'toggle', 'source']) {
+		wp('option', 'update', key, variant, '--autoload=no');
+		mode = true;
+		await open(variant === 'source');
+		if (variant === 'source') {
+			assert.equal(await field.locator('.sowb-visual').count(), 0);
+			assert.equal(await source.inputValue(), original);
+			continue;
+		}
+		const active = await field.evaluate((root) => {
+			const editor = window.tinymce.get(root.querySelector('.sowb-visual textarea').id);
+			return {
+				rows: [...root.querySelectorAll('.mce-toolbar-grp .mce-toolbar')].map(
+					(node) => node.offsetHeight > 0,
+				),
+				toggle: editor.settings.toolbar1.includes('wp_adv'),
+				hidden: editor.settings.wordpress_adv_hidden,
+			};
+		});
+		assert.deepEqual(active, {
+			rows: [true, true, true],
+			toggle: variant === 'toggle',
+			hidden: false,
+		});
+	}
+	wp('option', 'delete', key);
+	mode = false;
+	console.log('Verified filtered toolbar rows with and without a toggle, and HTML-only mode.');
+	await page.goto('/wp-admin/customize.php?autofocus[panel]=widgets');
+	await page
+		.locator('#accordion-section-sidebar-widgets-sidebar-1 .accordion-section-title')
+		.click();
+	const control = page.locator('#customize-control-widget_sow-editor-' + item);
+	await control.locator('.widget-top').click();
+	const panel = control.locator('[data-field="text"]');
+	const iframe = panel.frameLocator('.sowb-visual iframe').locator('body');
+	await panel.locator('iframe[title="Text"]').waitFor();
+	await iframe.click();
+	await iframe.press('End');
+	await page.keyboard.type(' Stay together.', { delay: 30 });
+	await page
+		.frameLocator('#customize-preview iframe')
+		.last()
+		.getByText('Watch for rollers. Stay together.')
+		.first()
+		.waitFor();
+	assert.equal(await iframe.evaluate((body) => body.ownerDocument.hasFocus()), true);
+	await panel.getByRole('button', { name: 'HTML', exact: true }).click();
+	assert.match(await panel.locator('textarea').inputValue(), /Stay together\./);
+	await panel.getByRole('button', { name: 'Visual', exact: true }).click();
+	await panel.locator('iframe[title="Text"]').waitFor();
+	assert.match(await iframe.innerText(), /Stay together\./);
+	assert.deepEqual(errors, []);
+	console.log(
+		'The Customizer kept the caret during preview refresh and retained the final edit.',
+	);
+} finally {
+	await browser.close();
+	if (mode) wp('option', 'delete', key);
+	if (item && saved()[item]?.title === session) wp('widget', 'delete', 'sow-editor-' + item);
+}

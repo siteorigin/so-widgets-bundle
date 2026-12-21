@@ -15,6 +15,7 @@
     "translations": "node tools/wpml.mjs",
     "package": "npm run build && node package.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:classic": "node tests/classic-editor.mjs",
     "test:providers": "node tests/providers.mjs"
   },
   "devDependencies": {
