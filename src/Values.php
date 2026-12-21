@@ -264,6 +264,8 @@ final class Values {
 			case 'multi-measurement':
 				return Css::length( $text, $type === 'measurement' ? 1 : 4 );
 			case 'radio':
+			case 'image-radio':
+			case 'image_radio':
 			case 'presets':
 			case 'select':
 				if ( $options && ! array_key_exists( $text, $options ) && $old !== $text ) {

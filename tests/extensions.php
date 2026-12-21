@@ -534,4 +534,19 @@ try {
 		wp_delete_post( $article_id, true );
 	}
 }
+
+$map_filter = static function ( $styles, $instance ) {
+	$styles[] = array(
+		'featureType' => 'road',
+		'stylers'     => array( array( 'color' => '#346789' ) ),
+	);
+	return $styles;
+};
+add_filter( 'siteorigin_widgets_google_maps_widget_styles', $map_filter, 10, 2 );
+try {
+	$map_html = Catalog::widget( 'google-map' )->html( array( 'map_center' => '1, 2' ) );
+	$contains( $map_html, '#346789', 'A map style supplied by an add-on is passed to the map canvas.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_google_maps_widget_styles', $map_filter );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

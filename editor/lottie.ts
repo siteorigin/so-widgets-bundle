@@ -97,6 +97,20 @@ async function start(root: HTMLElement, controller: AbortController) {
 	document.addEventListener('visibilitychange', update, { signal });
 	root.dataset.ready = '1';
 	update();
+	root.dispatchEvent(
+		new CustomEvent('sowb:lottie', {
+			bubbles: true,
+			detail: {
+				player,
+				signal,
+				play: (enabled: boolean) => {
+					if (signal.aborted) return;
+					active = enabled === true;
+					update();
+				},
+			},
+		}),
+	);
 }
 function setup(node: Element) {
 	if (!(node instanceof HTMLElement) || !node.matches('.sow-lottie-player') || attached.has(node))

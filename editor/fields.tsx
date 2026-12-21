@@ -254,6 +254,42 @@ function Control(ctx: Single) {
 						<span>{label}</span>
 					</label>
 				);
+			case 'image-radio':
+			case 'image_radio':
+				return (
+					<div className="sowb-image-options">
+						{Object.entries(field.options || {}).map(([key, option]) => {
+							const item = record(option);
+							const source = scalar(item.image || item.url || option);
+							const thumbnail = /^(?:https?:\/\/|\/?[\w.%-]+\/)/i.test(source);
+							const caption =
+								scalar(item.label || item.title) ||
+								(!thumbnail && scalar(option)) ||
+								humanize(key);
+							return (
+								<label className="sowb-image-option" key={key}>
+									<input
+										type="radio"
+										name={id}
+										value={key}
+										checked={text === key}
+										onChange={() => change(key)}
+									/>
+									{thumbnail && (
+										<img
+											src={source}
+											alt=""
+											width="64"
+											height="52"
+											loading="lazy"
+										/>
+									)}
+									<span>{caption}</span>
+								</label>
+							);
+						})}
+					</div>
+				);
 			case 'radio':
 			case 'checkboxes':
 				return (
@@ -695,6 +731,8 @@ function Control(ctx: Single) {
 	const check = ['checkbox', 'toggle', 'message', 'label', 'information'].includes(type);
 	const group = [
 		'builder',
+		'image-radio',
+		'image_radio',
 		'radio',
 		'checkboxes',
 		'order',
@@ -720,6 +758,18 @@ function Control(ctx: Single) {
 					</label>
 				))}
 			{control()}
+			{wp.hooks.applyFilters('siteorigin.widgets.field', null, {
+				id,
+				label,
+				field,
+				name,
+				path,
+				value,
+				onChange: change,
+				root,
+				commit,
+				slug,
+			})}
 			{field.description && (
 				<p className="sowb-helper">{scalar(field.description).replace(/<[^>]*>/g, '')}</p>
 			)}

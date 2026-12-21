@@ -100,7 +100,8 @@ final class Map {
 				);
 			}
 		}
-		$consent = '';
+		$options['mapStyles'] = Values::data( apply_filters( 'siteorigin_widgets_google_maps_widget_styles', $options['mapStyles'] ?? array(), $data ) );
+		$consent              = '';
 		if ( $options['apiKey'] !== '' && ! empty( $config['map_consent'] ) ) {
 			$design  = $config['map_consent_design']['button'];
 			$consent = Html::wrap(

@@ -596,3 +596,41 @@
 		display: none;
 	}
 }
+.sowb-fields .sowb-image-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+	gap: 10px;
+}
+.sowb-fields .sowb-image-option {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	position: relative;
+	padding: 10px;
+	gap: 6px;
+	border: 1px solid #92999e;
+	border-radius: 5px;
+	font-size: 12px;
+	text-align: center;
+	cursor: pointer;
+}
+.sowb-fields .sowb-image-option input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.sowb-fields .sowb-image-option:has(input:checked) {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #2271b1);
+}
+.sowb-fields .sowb-image-option:focus-within {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 2px;
+}
+.sowb-fields .sowb-image-option img {
+	max-width: 100%;
+	object-fit: contain;
+}

@@ -279,6 +279,7 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 	});
 	if (consent) consent.hidden = true;
 	if (fallback) fallback.hidden = true;
+	host.dispatchEvent(new CustomEvent('sowb:map', { bubbles: true, detail: { map, signal } }));
 	const create = await markerFactory(maps, map, options, signal);
 	const pins = options.markerPositions.slice(0, 200);
 	if (options.markerAtCenter) pins.unshift({ place: options.address });

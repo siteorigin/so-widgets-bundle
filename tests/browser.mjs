@@ -37,6 +37,39 @@ await context.route('**/*', (route) => {
 	return route.fulfill({ status: 204 });
 });
 const page = await context.newPage();
+await context.route('**/sowb-test-motion.json', (route) =>
+	route.fulfill({
+		json: {
+			v: '5.10.0',
+			fr: 24,
+			ip: 0,
+			op: 30,
+			w: 200,
+			h: 120,
+			assets: [],
+			layers: [
+				{
+					ty: 1,
+					ind: 1,
+					sw: 200,
+					sh: 120,
+					sc: '#125674',
+					nm: 'Ocean',
+					ks: {
+						o: { a: 0, k: 100 },
+						p: { a: 0, k: [100, 60] },
+						a: { a: 0, k: [100, 60] },
+						s: { a: 0, k: [100, 100] },
+						r: { a: 0, k: 0 },
+					},
+					ip: 0,
+					op: 30,
+					st: 0,
+				},
+			],
+		},
+	}),
+);
 // Generate a short local WebM with the browser's native encoder. No external media fixtures.
 const clip = await page.evaluate(async () => {
 	const canvas = document.createElement('canvas');
@@ -295,6 +328,16 @@ async function run() {
 	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
 	console.log('Saved all 28 blocks and verified non-default settings after reload.');
 	const front = await context.newPage();
+	await front.addInitScript(() => {
+		document.addEventListener('sowb:lottie', (event) => {
+			const { player, play, signal } = event.detail;
+			if (signal.aborted || typeof player.goToAndStop !== 'function') return;
+			play(true);
+			const started = !player.isPaused;
+			play(false);
+			if (started && player.isPaused) event.target.dataset.sowbTest = 'ready';
+		});
+	});
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),
@@ -305,6 +348,51 @@ async function run() {
 		.locator('.sow-image-container[data-shape="hexagon"] img')
 		.evaluate((el) => getComputedStyle(el).maskImage);
 	assert.match(mask, /hexagon\.svg/);
+	const animation = front.locator('.sow-lottie-player');
+	await animation.scrollIntoViewIfNeeded();
+	await front.locator('.sow-lottie-player[data-sowb-test=ready] svg').waitFor();
+	assert.equal(
+		await animation.locator('.sow-motion-toggle').getAttribute('aria-pressed'),
+		'false',
+	);
+	// Use the public Maps constructor contract. The test never calls a remote API.
+	await front.evaluate(() => {
+		class MapStub {
+			constructor(node, settings) {
+				this.settings = settings;
+			}
+			setZoom(zoom) {
+				this.settings.zoom = zoom;
+			}
+		}
+		window.google = { maps: { Map: MapStub } };
+		const map = document.createElement('div');
+		map.className = 'sow-google-map-canvas';
+		map.style.height = '120px';
+		map.dataset.options = JSON.stringify({
+			address: '1, 2',
+			apiKey: 'local',
+			markerAtCenter: false,
+			markerPositions: [],
+			zoom: 6,
+			mobileZoom: 5,
+			breakpoint: 780,
+		});
+		document.addEventListener(
+			'sowb:map',
+			(event) => {
+				if (event.detail.map instanceof MapStub && !event.detail.signal.aborted)
+					event.target.dataset.sowbTest = 'ready';
+			},
+			{ once: true },
+		);
+		map.id = 'sowb-map-fixture';
+		document.body.append(map);
+		map.scrollIntoView();
+	});
+	await front.locator('#sowb-map-fixture[data-sowb-test=ready]').waitFor();
+	await front.locator('#sowb-map-fixture').evaluate((node) => node.remove());
+	console.log('Verified the Lottie player and a local Maps extension fixture.');
 	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
 	const more = carousel.getByRole('button', { name: 'Load more posts' });
 	await carousel.scrollIntoViewIfNeeded();

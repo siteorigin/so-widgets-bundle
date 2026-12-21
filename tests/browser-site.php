@@ -83,13 +83,18 @@ foreach ( Catalog::all() as $slug => $definition ) {
 			return in_array( $item, array( '/coast.mp4', '/coast.json' ), true ) ? '' : $item;
 		}
 	);
-	$attrs              = array(
+	if ( $slug === 'lottie-player' ) {
+		$data['file_fallback'] = home_url( '/sowb-test-motion.json' );
+		$data['controls']      = true;
+		$data['autoplay']      = false;
+	}
+	$attrs = array(
 		'widgetClass'  => $class,
 		'widgetData'   => $data,
 		'widgetMarkup' => $legacy[ $id ] ?? '<p>Earlier preview</p>',
 		'widgetIcons'  => array(),
 	);
-	$name               = $slug === 'button' ? Blocks::LEGACY : Catalog::block( $class );
+	$name  = $slug === 'button' ? Blocks::LEGACY : Catalog::block( $class );
 	if ( $slug === 'button' ) {
 		$attrs['anchor']    = 'visit-the-bay';
 		$attrs['className'] = 'route-link';
