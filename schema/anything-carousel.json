@@ -26,17 +26,38 @@
         "loop": {
           "type": "checkbox",
           "label": "Loop Items",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "loop_posts[show]: val",
+              "loop_posts[hide]: ! val"
+            ]
+          }
         },
         "dots": {
           "type": "checkbox",
           "label": "Navigation Dots",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "nav_dots[show]: val",
+              "nav_dots[hide]: ! val"
+            ]
+          }
         },
         "arrows": {
           "type": "checkbox",
           "label": "Navigation Arrows",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "nav_arrows[show]: val",
+              "nav_arrows[hide]: ! val"
+            ]
+          }
         },
         "animation": {
           "type": "select",
@@ -54,7 +75,14 @@
         },
         "autoplay": {
           "type": "checkbox",
-          "label": "Autoplay"
+          "label": "Autoplay",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "autoplay[show]: val",
+              "autoplay[hide]: ! val"
+            ]
+          }
         },
         "adaptive_height": {
           "type": "checkbox",

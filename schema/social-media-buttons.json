@@ -126,12 +126,25 @@
             "atom": "Atom",
             "flat": "Flat",
             "wire": "Wire"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "theme"
+            ]
           }
         },
         "hover": {
           "type": "checkbox",
           "label": "Use hover effects",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "hover_effects[enabled]: val",
+              "hover_effects[disabled]: ! val"
+            ]
+          }
         },
         "icon_size": {
           "type": "select",

@@ -16,7 +16,14 @@
             "image": {
               "type": "media",
               "label": "Background image",
-              "library": "image"
+              "library": "image",
+              "state_emitter": {
+                "callback": "conditional",
+                "args": [
+                  "has_background_image[show]: val",
+                  "has_background_image[hide]: ! val"
+                ]
+              }
             },
             "alt": {
               "type": "text",
@@ -104,7 +111,14 @@
         "autoplay": {
           "type": "checkbox",
           "label": "Autoplay",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "autoplay[autoplay]: val",
+              "autoplay[static]: ! val"
+            ]
+          }
         },
         "autoplay_hover": {
           "type": "checkbox",
@@ -172,7 +186,14 @@
         "unmute": {
           "type": "checkbox",
           "label": "Unmute icon",
-          "default": false
+          "default": false,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "unmute_slider[show]: val",
+              "unmute_slider[hide]: ! val"
+            ]
+          }
         },
         "unmute_position": {
           "type": "select",

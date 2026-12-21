@@ -50,7 +50,14 @@
         },
         "required_field_indicator": {
           "type": "checkbox",
-          "label": "Indicate Required Fields With Asterisk (*)"
+          "label": "Indicate Required Fields With Asterisk (*)",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "required_fields[show]: val",
+              "required_fields[hide]: ! val"
+            ]
+          }
         },
         "required_field_indicator_message": {
           "type": "text",
@@ -83,6 +90,12 @@
             "select": "Dropdown Select",
             "checkboxes": "Checkboxes",
             "radio": "Radio"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "field_type_{$repeater}"
+            ]
           }
         },
         "label": {
@@ -155,6 +168,12 @@
                 "": "Disabled",
                 "v2": "v2",
                 "v3": "v3"
+              },
+              "state_emitter": {
+                "callback": "select",
+                "args": [
+                  "recaptcha_version"
+                ]
               }
             },
             "site_key": {
@@ -209,7 +228,14 @@
             "enabled": {
               "type": "checkbox",
               "label": "Add Really Simple CAPTCHA",
-              "default": false
+              "default": false,
+              "state_emitter": {
+                "callback": "conditional",
+                "args": [
+                  "really_simple[show]: val",
+                  "really_simple[hide]: ! val"
+                ]
+              }
             },
             "background": {
               "type": "color",

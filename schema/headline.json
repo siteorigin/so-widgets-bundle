@@ -240,7 +240,14 @@
     "fittext": {
       "type": "checkbox",
       "label": "Use FitText",
-      "default": false
+      "default": false,
+      "state_emitter": {
+        "callback": "conditional",
+        "args": [
+          "use_fittext[show]: val",
+          "use_fittext[hide]: ! val"
+        ]
+      }
     },
     "fittext_compressor": {
       "type": "number",

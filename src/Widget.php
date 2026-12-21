@@ -66,6 +66,52 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	public function show_preview_button() {
 		return apply_filters( 'siteorigin_widgets_form_show_preview_button', ! empty( $this->widget_options['has_preview'] ), $this ); }
 
+	/**
+	 * Build optional preset dependencies for third-party forms. Top-level
+	 * controls remain available, including the selector that changes presets.
+	 * A blank, false or zero setting still counts as an intentional choice.
+	 */
+	public function dynamic_preset_state_handler( $state_name, $preset_data, $fields ) {
+		$options = array();
+		foreach ( (array) $preset_data as $choice => $definition ) {
+			if ( isset( $definition['values'] ) && is_array( $definition['values'] ) ) {
+				$options[ $choice ] = $definition['values'];
+			}
+		}
+		return self::annotate_preset_fields( (string) $state_name, array_reverse( $options, true ), (array) $fields, 0 );
+	}
+
+	private static function annotate_preset_fields( $alias, array $options, array $fields, $level ) {
+		if ( $level >= Values::MAX_DEPTH || ! $options ) {
+			return $fields;
+		}
+		foreach ( $fields as $key => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+			$selected = array();
+			foreach ( $options as $choice => $settings ) {
+				if ( is_array( $settings ) && array_key_exists( $key, $settings ) ) {
+					$selected[ $choice ] = $settings[ $key ];
+				}
+			}
+			if ( ! $selected ) {
+				continue;
+			}
+			if ( $level && empty( $field['state_handler'] ) ) {
+				$match                           = $alias . '[' . implode( ',', array_keys( $selected ) ) . ']';
+				$fields[ $key ]['state_handler'] = array(
+					$match                  => array( 'show' ),
+					'_else[' . $alias . ']' => array( 'hide' ),
+				);
+			}
+			if ( ! empty( $field['fields'] ) && is_array( $field['fields'] ) ) {
+				$fields[ $key ]['fields'] = self::annotate_preset_fields( $alias, $selected, $field['fields'], $level + 1 );
+			}
+		}
+		return $fields;
+	}
+
 	public function form_options( $parent = false ) {
 		$schema = $this->modify_form( $this->form_options ?: $this->get_widget_form() );
 		if ( $parent instanceof self ) {

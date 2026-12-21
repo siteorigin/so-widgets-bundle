@@ -3,7 +3,14 @@
     "image": {
       "type": "media",
       "label": "Image file",
-      "library": "image"
+      "library": "image",
+      "state_emitter": {
+        "callback": "conditional",
+        "args": [
+          "has_external_image[show]: isNaN( val )",
+          "has_external_image[hide]: ! isNaN( val )"
+        ]
+      }
     },
     "size": {
       "type": "image-size",
@@ -88,7 +95,14 @@
         "enable": {
           "type": "checkbox",
           "label": "Enable",
-          "default": false
+          "default": false,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "image_shape[enabled]: val",
+              "image_shape[disabled]: ! val"
+            ]
+          }
         },
         "shape": {
           "type": "image_shape",

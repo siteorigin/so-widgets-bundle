@@ -208,7 +208,14 @@
     "responsive": {
       "type": "checkbox",
       "label": "Responsive layout",
-      "default": true
+      "default": true,
+      "state_emitter": {
+        "callback": "conditional",
+        "args": [
+          "responsive[show]: val",
+          "responsive[hide]: ! val"
+        ]
+      }
     },
     "more_text_bottom_align": {
       "type": "checkbox",
@@ -226,7 +233,14 @@
     },
     "link_feature": {
       "type": "checkbox",
-      "label": "Link feature column to more URL"
+      "label": "Link feature column to more URL",
+      "state_emitter": {
+        "callback": "conditional",
+        "args": [
+          "link_feature[hide]: val",
+          "link_feature[show]: ! val"
+        ]
+      }
     },
     "new_window": {
       "type": "checkbox",

@@ -27,6 +27,7 @@ import {
 	PostQuery,
 	RichField,
 } from './pickers.tsx';
+import { createVisibility } from './visibility.ts';
 import { t, format } from './i18n.ts';
 
 const { useId, useRef, useState } = wp.element;
@@ -37,6 +38,7 @@ type Context = {
 	root: Instance;
 	commit: (next: Instance) => void;
 	slug: string;
+	visible: (path: Row) => boolean;
 };
 type Single = Context & { name: string; field: Definition };
 type Action = { title: string; icon: string; disabled?: boolean; onClick: () => void };
@@ -713,10 +715,17 @@ function Control(ctx: Single) {
 	if (type === 'section' || type === 'widget' || type === 'tabs') {
 		const nested = field.class && window.sowbConfig.widgets[field.class];
 		const schema = field.fields || (nested ? nested.fields : {});
+		const scope =
+			type === 'widget'
+				? {
+						slug: nested ? nested.slug : '',
+						visible: createVisibility(nested ? nested.slug : '', schema, root, path),
+					}
+				: {};
 		return (
 			<Group label={label} open={slug === 'headline' && name === 'headline'}>
 				{Object.keys(schema).length ? (
-					<Stack {...ctx} schema={schema} />
+					<Stack {...ctx} {...scope} schema={schema} />
 				) : (
 					<p className="sowb-helper">
 						{t('This component is unavailable. Your values are preserved.')}
@@ -781,7 +790,11 @@ function show(ctx: Context, name: string, field: Definition): boolean {
 	if (field.hidden || field.type === 'hidden') return false;
 	const { slug, root, path, schema } = ctx;
 	const sibling = (other: string) => get(root, [...path, other]) ?? schema[other]?.default;
-	const visible = defaultVisibility(ctx, name, sibling);
+	let visible = ctx.visible([...path, name]);
+	if (schema.content_type && schema.content_layout && schema.content_text) {
+		if (name === 'content_layout') visible = sibling('content_type') === 'layout';
+		if (name === 'content_text') visible = sibling('content_type') !== 'layout';
+	}
 	return !!wp.hooks.applyFilters('siteorigin.widgets.fieldVisible', visible, {
 		slug,
 		name,
@@ -792,35 +805,6 @@ function show(ctx: Context, name: string, field: Definition): boolean {
 	});
 }
 
-function defaultVisibility(ctx: Context, name: string, sibling: (key: string) => unknown): boolean {
-	const { slug, root, path } = ctx;
-	const key = path[path.length - 1];
-	if (ctx.schema.content_type && ctx.schema.content_layout && ctx.schema.content_text) {
-		const contentType = sibling('content_type') ?? ctx.schema.content_type.default;
-		if (name === 'content_layout') return contentType === 'layout';
-		if (name === 'content_text') return contentType !== 'layout';
-	}
-	if (slug === 'video' && key === 'video') {
-		if (name === 'external_video') return root.host_type === 'external';
-		if (name.startsWith('self_')) return root.host_type !== 'external';
-	}
-	if (slug === 'contact') {
-		if (name === 'options' && path[0] === 'fields')
-			return ['select', 'radio', 'checkboxes'].includes(scalar(sibling('type')));
-		if (name === 'multiple_select') return sibling('type') === 'select';
-		if (key === 'recaptcha' && name !== 'use_captcha') {
-			return sibling('use_captcha') === (name.endsWith('_v3') ? 'v3' : 'v2');
-		}
-	}
-	if (slug === 'image' && key === 'image_shape' && name !== 'enable')
-		return checked(sibling('enable'));
-	if (slug === 'headline' && name === 'fittext_compressor') return checked(root.fittext);
-	if (slug === 'google-map' && key === 'styles') {
-		if (name === 'custom_map_styles') return sibling('style_method') === 'custom';
-		if (name === 'raw_json_map_styles') return sibling('style_method') === 'raw_json';
-	}
-	return true;
-}
 function Stack(ctx: Context) {
 	if (ctx.path.length > 24) return <p>{t('This item is nested too deeply.')}</p>;
 	return (
@@ -857,6 +841,7 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 				commit={onChange}
 				path={[]}
 				slug={widget?.slug || ''}
+				visible={createVisibility(widget?.slug || '', fields, root)}
 			/>
 		</div>
 	);

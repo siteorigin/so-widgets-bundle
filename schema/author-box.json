@@ -7,7 +7,14 @@
         "avatar": {
           "type": "checkbox",
           "label": "Author Avatar",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "avatar[show]: val",
+              "avatar[hide]: ! val"
+            ]
+          }
         },
         "link_avatar": {
           "type": "checkbox",

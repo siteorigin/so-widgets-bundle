@@ -68,7 +68,14 @@
       "fields": {
         "display": {
           "type": "checkbox",
-          "label": "Display Image Title"
+          "label": "Display Image Title",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "title_display[show]: val",
+              "title_display[hide]: ! val"
+            ]
+          }
         },
         "position": {
           "type": "select",

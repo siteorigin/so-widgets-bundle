@@ -712,4 +712,54 @@ $check( $bridge->update_widget_data( wp_slash( $unavailable ) ) === wp_slash( $u
 $check( do_shortcode( $unavailable ) === '', 'An unavailable widget does not print its saved parameter to visitors.' );
 $check( $bridge->update_widget_data( wp_slash( '[' . $short . ']' ) ) === wp_slash( '[' . $short . ']' ), 'An escaped shortcode remains literal.' );
 $check( $bridge::decode( '' ) === null && $bridge::decode( '{}' ) === null, 'Missing shortcode settings can be recovered in the editor.' );
+
+$leaf    = array( 'type' => 'text' );
+$own     = array( 'state_handler' => array( 'toggle[enabled]' => array( 'show' ) ) );
+$defs    = array(
+	'heading' => $leaf,
+	'design'  => array(
+		'type'   => 'section',
+		'fields' => array(
+			'card' => array(
+				'type'   => 'section',
+				'fields' => array(
+					'padding' => $leaf,
+					'radius'  => $leaf,
+					'empty'   => $leaf,
+					'manual'  => $own + $leaf,
+				),
+			),
+			'gap'  => $leaf,
+		),
+	),
+);
+$presets = array(
+	'compact' => array(
+		'values' => array(
+			'design' => array(
+				'card' => array(
+					'radius'  => 0,
+					'padding' => null,
+					'manual'  => false,
+				),
+			),
+		),
+	),
+	'roomy'   => array(
+		'values' => array(
+			'design' => array(
+				'card' => array( 'padding' => '1rem' ),
+				'gap'  => '',
+			),
+		),
+	),
+);
+$derived = $button->dynamic_preset_state_handler( 'layout', $presets, $defs );
+$card    = $derived['design']['fields']['card'];
+$check( ! isset( $derived['design']['state_handler'] ) && isset( $card['state_handler']['layout[roomy,compact]'] ), 'Nested sections list all presets that adjust their children.' );
+$check( isset( $card['fields']['radius']['state_handler']['layout[compact]'] ) && isset( $card['fields']['padding']['state_handler']['layout[roomy,compact]'] ), 'Empty and zero preset choices remain meaningful.' );
+$check( $card['fields']['manual']['state_handler'] === $own['state_handler'] && ! isset( $card['fields']['empty']['state_handler'] ), 'Manual dependencies and fields outside a preset remain intact.' );
+$check( $derived['design']['fields']['gap']['state_handler']['_else[layout]'] === array( 'hide' ), 'Unrelated presets hide the control.' );
+$public = SiteOrigin\Widgets\Assets::publicFields( Catalog::widget( 'google-map' )->form_options() );
+$check( $public['styles']['fields']['style_method']['state_emitter']['args'] === array( 'style_method' ), 'Companion plugins can add map styles using the original state name.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

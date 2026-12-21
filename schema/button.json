@@ -98,7 +98,14 @@
         "hover": {
           "type": "checkbox",
           "label": "Use hover effects",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "hover[show]: val",
+              "hover[hide]: ! val"
+            ]
+          }
         },
         "hover_background_color": {
           "type": "color",

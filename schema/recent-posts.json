@@ -11,12 +11,26 @@
         "featured_image": {
           "type": "checkbox",
           "label": "Featured Image",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "featured_image[show]: val",
+              "featured_image[hide]: ! val"
+            ]
+          }
         },
         "post_title": {
           "type": "checkbox",
           "label": "Post Title",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "post_title[true]: val",
+              "post_title[false]: ! val"
+            ]
+          }
         },
         "tag": {
           "type": "select",
@@ -39,7 +53,14 @@
         "date": {
           "type": "checkbox",
           "label": "Post Date",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "post_date[true]: val",
+              "post_date[false]: ! val"
+            ]
+          }
         },
         "date_output_format": {
           "type": "select",
@@ -58,6 +79,12 @@
           "options": {
             "": "None",
             "excerpt": "Excerpt"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "post_content"
+            ]
           }
         },
         "excerpt_length": {
@@ -72,7 +99,14 @@
         },
         "read_more": {
           "type": "checkbox",
-          "label": "Read More Link"
+          "label": "Read More Link",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "read_more[true]: val",
+              "read_more[false]: ! val"
+            ]
+          }
         },
         "read_more_text": {
           "type": "text",
@@ -140,6 +174,12 @@
                 "ridge": "Ridge",
                 "inset": "Inset",
                 "outset": "Outset"
+              },
+              "state_emitter": {
+                "callback": "select",
+                "args": [
+                  "border_style"
+                ]
               }
             },
             "border_color": {
@@ -260,6 +300,12 @@
                 "disc": "Disc",
                 "circle": "Circle",
                 "square": "Square"
+              },
+              "state_emitter": {
+                "callback": "select",
+                "args": [
+                  "list_icon"
+                ]
               }
             },
             "image": {

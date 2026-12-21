@@ -36,7 +36,13 @@
         "attachment_size": {
           "type": "image-size",
           "label": "Image size",
-          "default": "full"
+          "default": "full",
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "size"
+            ]
+          }
         },
         "max_height": {
           "type": "number",
@@ -73,7 +79,14 @@
         },
         "title_display": {
           "type": "checkbox",
-          "label": "Display Image Title"
+          "label": "Display Image Title",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "title_display[show]: val",
+              "title_display[hide]: ! val"
+            ]
+          }
         },
         "title_position": {
           "type": "select",

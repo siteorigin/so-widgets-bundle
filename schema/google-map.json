@@ -16,6 +16,12 @@
           "options": {
             "interactive": "Interactive",
             "static": "Static image"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "map_type"
+            ]
           }
         },
         "width": {
@@ -164,6 +170,12 @@
             "normal": "Default",
             "custom": "Custom",
             "raw_json": "Predefined Styles"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "style_method"
+            ]
           }
         },
         "styled_map_name": {

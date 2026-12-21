@@ -29,12 +29,26 @@
         "loop": {
           "type": "checkbox",
           "label": "Loop Items",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "loop_posts[show]: val",
+              "loop_posts[hide]: ! val"
+            ]
+          }
         },
         "arrows": {
           "type": "checkbox",
           "label": "Navigation Arrows",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "nav_arrows[show]: val",
+              "nav_arrows[hide]: ! val"
+            ]
+          }
         },
         "animation": {
           "type": "select",
@@ -81,6 +95,12 @@
                 "autoplay_pause_hover": true
               }
             }
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "autoplay"
+            ]
           }
         },
         "autoplay_pause_hover": {

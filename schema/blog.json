@@ -369,6 +369,12 @@
             }
           }
         }
+      },
+      "state_emitter": {
+        "callback": "select",
+        "args": [
+          "active_template"
+        ]
       }
     },
     "settings": {
@@ -382,7 +388,14 @@
         "featured_image": {
           "type": "checkbox",
           "label": "Featured Image",
-          "default": true
+          "default": true,
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "featured_image[show]: val",
+              "featured_image[hide]: ! val"
+            ]
+          }
         },
         "featured_image_empty": {
           "type": "checkbox",
@@ -414,6 +427,12 @@
           "options": {
             "excerpt": "Post Excerpt",
             "full": "Full Post Content"
+          },
+          "state_emitter": {
+            "callback": "select",
+            "args": [
+              "content_type"
+            ]
           }
         },
         "trim_manual_excerpt": {
@@ -441,7 +460,14 @@
         },
         "filter_categories": {
           "type": "checkbox",
-          "label": "Filter Categories "
+          "label": "Filter Categories ",
+          "state_emitter": {
+            "callback": "conditional",
+            "args": [
+              "filter_categories[show]: val",
+              "filter_categories[hide]: ! val"
+            ]
+          }
         },
         "categories": {
           "type": "checkbox",

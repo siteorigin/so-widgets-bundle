@@ -11,6 +11,12 @@
       "options": {
         "self": "Self hosted",
         "external": "Externally hosted"
+      },
+      "state_emitter": {
+        "callback": "select",
+        "args": [
+          "video_type"
+        ]
       }
     },
     "video": {
