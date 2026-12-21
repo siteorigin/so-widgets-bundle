@@ -1,0 +1,246 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Contact {
+	/** Stable names for HTTP, unique element IDs for each occurrence on the page. */
+	private static function named( array $fields ) : array {
+		$list = [];
+		$seen = [];
+		foreach ( $fields as $field ) {
+			$slug = sanitize_title( $field['label'] );
+			$slug = preg_replace( '/%[a-f0-9]{2}/', '', $slug );
+			$slug = sanitize_html_class( $slug ) ?: 'field';
+			$seen[ $slug ] = 1 + ( $seen[ $slug ] ?? 0 );
+			$list[ $slug . '-' . $seen[ $slug ] ] = $field;
+		}
+		return $list;
+	}
+
+	public static function view( array $data, array $args, bool $portable ) : string {
+		$title = $data['display_title'] ? Html::title( $data['title'], $args ) : '';
+		$fields = self::named( $data['fields'] );
+		if ( $portable ) {
+			$message = __( 'The contact form is currently unavailable.', 'so-widgets-bundle' );
+			return $title . Html::tag( 'p', [], esc_html( apply_filters( 'siteorigin_widgets_contact_fallback', $message, $data ) ) );
+		}
+		$preview = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || apply_filters( 'siteorigin_widgets_is_preview', false );
+		$hash = substr( wp_hash( get_the_ID() . '|' . wp_json_encode( [ $data['settings'], $fields ] ) ), 0, 20 );
+		$id = wp_unique_id( 'contact-form-' . $hash . '-' );
+		$result = $preview ? [ 'success' => false, 'errors' => [], 'values' => [], 'submitted' => false ] : ContactSubmission::read( $hash, $data, $fields );
+		$settings = $data['settings'];
+		$design = $data['design'];
+		if ( $result['success'] ) {
+			$message = apply_filters( 'siteorigin_widgets_contact_success_message', $settings['success_message'], $data );
+			return $title . Html::wrap( 'sow-contact-form-success sow-contact-submitted', wp_kses_post( $message ),
+				Css::type( $design['success'] ) + self::box( $design['success'] ),
+				[ 'id' => $id, 'role' => 'status', 'tabindex' => '-1' ]
+			);
+		}
+		$body = '';
+		if ( ! $preview ) {
+			$body .= self::hidden( 'sowb_contact', $hash );
+			$body .= self::hidden( 'sowb_check', wp_create_nonce( 'sowb_contact_' . $hash ) );
+		}
+		$errors = $result['errors'];
+		if ( $errors ) {
+			$summary = '';
+			foreach ( $errors as $name => $message ) {
+				$text = esc_html( Values::text( $message ) );
+				if ( isset( $fields[ $name ] ) ) {
+					$text = Html::link( '#' . $id . '-' . $name, esc_html( $fields[ $name ]['label'] ) . ' — ' . $text );
+				}
+				$summary .= '<li>' . $text . '</li>';
+			}
+			$body .= Html::wrap( 'sow-form-errors', '<ul>' . $summary . '</ul>', self::errorStyle( $design['errors'] ), [ 'role' => 'alert', 'tabindex' => '-1' ] );
+		}
+		if ( $settings['required_field_indicator'] ) {
+			$body .= '<p class="sow-required-message">' . esc_html( $settings['required_field_indicator_message'] ) . '</p>';
+		}
+		foreach ( $fields as $name => $field ) {
+			$body .= self::field( $data, $field, $name, $id . '-' . $name, $result );
+		}
+		if ( ! $preview ) {
+			$body .= self::spamControls( $data['spam'] );
+			ob_start();
+			do_action( 'siteorigin_widgets_contact_before_submit', $data, $result );
+			$body .= ob_get_clean();
+		}
+		$submit = $design['submit'];
+		$button = Html::tag( 'button', [
+			'type' => 'submit',
+			'class' => 'sow-submit',
+			'disabled' => $preview,
+			'id' => sanitize_html_class( $settings['submit_id'] ),
+			'style' => $submit['styled'] ? self::button( $submit ) : [],
+		], esc_html( $settings['submit_text'] ) );
+		$body .= Html::wrap( 'sow-submit-wrapper', $button, [ 'text-align' => Css::align( $submit['align'] ) ] );
+		$style = self::box( $design['container'] ) + [
+			'color' => Css::color( $design['container']['text_color'] ),
+			'--sow-focus-width' => Css::length( $design['focus']['width'] ),
+			'--sow-focus-color' => Css::color( $design['focus']['color'] ),
+			'--sow-focus-style' => self::border( $design['focus']['style'] ),
+		];
+		$label = Values::choices( $design['labels']['position'], [ 'left', 'right', 'above', 'below', 'inside' ], 'above' );
+		return $title . Html::tag( $preview ? 'div' : 'form', [
+			'id' => $id,
+			'class' => 'sow-contact-form sow-labels-' . $label . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
+			'method' => $preview ? '' : 'post',
+			'aria-label' => $data['title'] ?: __( 'Contact', 'so-widgets-bundle' ),
+			'style' => $style,
+		], $body );
+	}
+
+	private static function field( array $data, array $field, string $name, string $id, array $result ) : string {
+		$type = $field['type'];
+		$design = $data['design'];
+		$labels = $design['labels'];
+		$options = $design['fields'];
+		$required = $field['required']['required'];
+		$group = in_array( $type, [ 'checkboxes', 'radio' ], true );
+		$inside = $labels['position'] === 'inside' && ! $group && $type !== 'select';
+		$multi = $type === 'select' && $field['multiple_select'] || $type === 'checkboxes';
+		$values = $result['values'][ $name ] ?? [];
+		$invalid = isset( $result['errors'][ $name ] );
+		$label = Html::tag( $group ? 'legend' : 'label', [
+			'for' => $group ? '' : $id,
+			'class' => 'sow-form-field-label' . ( $inside ? ' screen-reader-text' : '' ),
+			'style' => Css::type( $labels ) + [ 'text-align' => Css::align( $labels['align'] ), 'width' => Css::length( $labels['width'] ) ],
+		], esc_html( $field['label'] ) . ( $data['settings']['required_field_indicator'] && $required ? ' <span aria-hidden="true">*</span>' : '' ) );
+		$common = [
+			'name' => $name . ( $multi ? '[]' : '' ),
+			'required' => $required && $type !== 'checkboxes',
+			'aria-invalid' => $invalid ? 'true' : '',
+			'aria-describedby' => trim( ( $field['description'] ? $id . '-description' : '' ) . ( $invalid ? ' ' . $id . '-error' : '' ) ),
+		];
+		$attr = $common + [
+			'id' => $id,
+			'class' => 'sow-text-field',
+			'placeholder' => $inside ? $field['label'] : '',
+			'style' => self::box( $options ) + Css::type( $options ) + [
+				'border-radius' => Css::length( $options['border_radius'] ),
+				'height' => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
+				'max-width' => Css::length( $options['max_width'] ),
+			],
+		];
+		$value = reset( $values );
+		$value = $value === false ? '' : $value;
+		if ( $group || $type === 'select' ) {
+			$control = '';
+			foreach ( array_values( $field['options'] ) as $index => $entry ) {
+				$option = $entry['value'];
+				$selected = $result['submitted'] ? in_array( $option, $values, true ) : $entry['default'];
+				if ( $group ) {
+					$key = $index === 0 ? $id : $id . '-' . $index;
+					$input = '<input' . Html::attrs( $common + [
+						'id' => $key,
+						'type' => $type === 'radio' ? 'radio' : 'checkbox',
+						'value' => $option,
+						'checked' => $selected,
+					] ) . '>';
+					$control .= Html::tag( 'label', [ 'for' => $key, 'class' => 'sow-choice' ], $input . ' ' . esc_html( $option ) );
+				} else {
+					$control .= Html::tag( 'option', [ 'value' => $option, 'selected' => $selected ], esc_html( $option ) );
+				}
+			}
+			if ( ! $group ) {
+				$control = Html::tag( 'select', $attr + [ 'multiple' => $multi ], $control );
+			}
+		} elseif ( $type === 'textarea' ) {
+			$control = Html::tag( 'textarea', $attr + [ 'rows' => 6 ], esc_textarea( $value ) );
+		} else {
+			$control = '<input' . Html::attrs( $attr + [
+				'type' => Values::choices( $type, [ 'tel', 'email', 'number' ], 'text' ),
+				'autocomplete' => Values::choices( $type, [ 'name', 'email', 'tel' ] ),
+				'value' => $value,
+			] ) . '>';
+		}
+		$control = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $multi || count( $values ) > 1 ? $values : $value, $id, $data );
+		if ( $field['description'] ) {
+			$description = $design['descriptions'];
+			$control .= Html::tag( 'small', [
+				'id' => $id . '-description', 'class' => 'sow-form-field-description',
+				'style' => Css::type( $description ) + [
+					'font-style' => Values::choices( $description['style'], [ 'normal', 'italic' ] ),
+					'margin-top' => Css::length( $description['top_margin'] ),
+				],
+			], esc_html( $field['description'] ) );
+		}
+		if ( $invalid ) {
+			$control .= Html::wrap( 'sow-error', esc_html( Values::text( $result['errors'][ $name ] ) ), self::errorStyle( $design['errors'] ), [ 'id' => $id . '-error' ] );
+		}
+		return Html::tag( $group ? 'fieldset' : 'div', [
+			'class' => 'sow-form-field sow-form-field-' . sanitize_html_class( $type ),
+			'style' => [ 'margin' => Css::length( $options['multi_margin'], 4 ) ],
+		], $label . Html::wrap( 'sow-field-container', $control ) );
+	}
+
+	private static function hidden( string $key, string $value ) : string {
+		return '<input' . Html::attrs( [ 'type' => 'hidden', 'name' => $key, 'value' => $value ] ) . '>';
+	}
+
+	private static function spamControls( array $spam ) : string {
+		$output = '';
+		if ( $spam['honeypot'] ) {
+			$output .= '<span hidden aria-hidden="true"><input type="text" name="sowb_leave_blank" autocomplete="off" tabindex="-1"></span>';
+		}
+		if ( $spam['browser_check'] ) {
+			$output .= self::hidden( 'sowb_browser', '0' ) . '<noscript>' . self::hidden( 'sowb_browser', '1' ) . '</noscript>';
+		}
+		if ( $spam['simple']['enabled'] && class_exists( 'ReallySimpleCaptcha' ) ) {
+			$captcha = new \ReallySimpleCaptcha();
+			$prefix = (string) wp_rand( 1000000, 9999999 );
+			$image = $captcha->generate_image( $prefix, $captcha->generate_random_word() );
+			if ( is_string( $image ) && $image ) {
+				$url = str_replace( wp_normalize_path( WP_CONTENT_DIR ), WP_CONTENT_URL, wp_normalize_path( $captcha->tmp_dir . '/' . $image ) );
+				$output .= self::hidden( 'sowb_simple_id', $prefix ) . '<label>' . esc_html__( 'Enter the letters shown', 'so-widgets-bundle' ) .
+					'<img alt="" src="' . esc_url( $url ) . '"><input name="sowb_simple_answer" required autocomplete="off"></label>';
+			}
+		}
+		$options = $spam['recaptcha'];
+		$version = $options['use_captcha'];
+		$site = $version === 'v3' ? $options['site_key_v3'] : $options['site_key'];
+		if ( $site && in_array( $version, [ 'v2', 'v3' ], true ) ) {
+			$output .= Html::wrap( 'sow-recaptcha', '', [], [
+				'data-sitekey' => $site, 'data-version' => $version, 'data-theme' => $options['theme'],
+				'data-type' => $options['type'], 'data-size' => $options['size'],
+			] );
+		}
+		return $output;
+	}
+
+	private static function border( $style ) : string {
+		return Values::choices( $style, [ 'none', 'solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'inset', 'outset', 'hidden' ] );
+	}
+
+	private static function box( array $settings ) : array {
+		return [
+			'padding' => Css::length( $settings['padding'] ?? '', 4 ),
+			'background-color' => Css::color( $settings['background'] ?? $settings['background_color'] ?? '' ),
+			'border-style' => self::border( $settings['border_style'] ?? '' ),
+			'border-width' => Css::length( $settings['border_width'] ?? '' ),
+			'border-color' => Css::color( $settings['border_color'] ?? '' ),
+		];
+	}
+
+	private static function errorStyle( array $settings ) : array {
+		return self::box( $settings ) + [
+			'margin' => Css::length( $settings['margin'] ),
+			'color' => Css::color( $settings['text_color'] ),
+		];
+	}
+
+	private static function button( array $settings ) : array {
+		return self::box( $settings ) + [
+			'color' => Css::color( $settings['text_color'] ),
+			'width' => Css::length( $settings['width'] ),
+			'font-size' => Css::length( $settings['font_size'] ),
+			'font-weight' => Values::choices( $settings['weight'], [ 'normal', '500', 'bold' ] ),
+			'border-radius' => Css::length( $settings['border_radius'] ),
+			'--sow-hover-border' => Css::color( $settings['border_color_hover'] ),
+			'--sow-hover-bg' => Css::color( $settings['background_color_hover'] ),
+			'--sow-hover-text' => Css::color( $settings['text_color_hover'] ),
+		];
+	}
+}
