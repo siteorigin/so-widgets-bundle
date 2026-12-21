@@ -24,6 +24,7 @@ import {
 } from './model.ts';
 import type { MediaItem } from './pickers.tsx';
 import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from './pickers.tsx';
+import { Builder } from './builder.tsx';
 import { RichField } from './rich.tsx';
 import { FontField } from './font.tsx';
 import { PostQuery } from './query.tsx';
@@ -749,23 +750,14 @@ function Control(ctx: Single) {
 			}
 			case 'posts':
 				return <PostQuery {...props} />;
-			case 'builder': {
-				const Layout = window.SiteOriginPanels?.LayoutField;
-				return Layout ? (
-					<Layout
-						value={value || {}}
+			case 'builder':
+				return (
+					<Builder
+						value={value}
 						onChange={change}
 						builderType={field.builder_type || 'sow-builder-field'}
 					/>
-				) : (
-					<p className="sowb-helper">
-						{wp.i18n.__(
-							'Activate SiteOrigin Page Builder to edit this saved layout.',
-							'so-widgets-bundle',
-						)}
-					</p>
 				);
-			}
 			case 'location': {
 				const location =
 					scalar(raw.address || raw.location || raw.name) ||

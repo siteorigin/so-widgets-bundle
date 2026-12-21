@@ -76,3 +76,47 @@ export function slideFields(slug: string, source: Instance): Instance {
 	}
 	return result;
 }
+/** Decode only the builder envelope. Children may contain their own serialized widgets. */
+function builderDocument(value: unknown) {
+	let depth = 0;
+	while (typeof value === 'string' && depth < 2) {
+		if (!value.trim()) {
+			value = {};
+			break;
+		}
+		try {
+			value = JSON.parse(value);
+		} catch {
+			return;
+		}
+		depth++;
+	}
+	if (Array.isArray(value) && !value.length) value = {};
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+	const data = record(value);
+	return {
+		data,
+		encode(next: Instance): unknown {
+			let result: unknown = next;
+			for (let level = 0; level < depth; level++) result = JSON.stringify(result);
+			return result;
+		},
+	};
+}
+
+/** Keep unknown outer settings and the original storage format when Page Builder 2 writes. */
+export function builderSource(value: unknown) {
+	const outer = builderDocument(value ?? {});
+	if (!outer) return;
+	const wrapped = Object.hasOwn(outer.data, 'panels_data');
+	const layout = wrapped ? builderDocument(outer.data.panels_data) : outer;
+	if (!layout) return;
+	const text = Object.keys(layout.data).length ? JSON.stringify(layout.data) : '';
+	return {
+		text,
+		write(updated: Instance): unknown {
+			const encoded = layout.encode({ ...layout.data, ...updated });
+			return wrapped ? outer.encode({ ...outer.data, panels_data: encoded }) : encoded;
+		},
+	};
+}

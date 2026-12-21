@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Project-Id-Version: SiteOrigin Widgets Bundle 2.0.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/so-widgets-bundle\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wb-stage-pot.0f61n8zq\n"
 "X-Domain: so-widgets-bundle\n"
 
 #. Plugin Name of the plugin
@@ -4271,6 +4271,18 @@ msgid "Page or post title"
 msgstr ""
 
 #: assets/editor.js:2
+msgid "Activate SiteOrigin Page Builder to edit this saved layout."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "The saved layout could not be opened. Its data is preserved."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Open Builder"
+msgstr ""
+
+#: assets/editor.js:2
 msgid "Download file"
 msgstr ""
 
@@ -4710,10 +4722,6 @@ msgstr ""
 #: assets/editor.js:6
 #, js-format
 msgid "Use color %s"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Activate SiteOrigin Page Builder to edit this saved layout."
 msgstr ""
 
 #: assets/editor.js:6

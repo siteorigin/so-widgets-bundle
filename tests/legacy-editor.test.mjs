@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dateChoice, measurementUnit, slideFields } from '../editor/legacy.ts';
+import { builderSource, dateChoice, measurementUnit, slideFields } from '../editor/legacy.ts';
 
 test('The site date sentinel is a display alias only when its exact choice is missing', () => {
 	const choices = Object.freeze([
@@ -90,4 +90,41 @@ test('a regular Slider keeps its design section and current controls', () => {
 	const current = { design: { height: 260 }, controls: { nav_size: '' }, nav_size: 42 };
 	assert.equal(slideFields('slider', current), current);
 	assert.equal(slideFields('button', current), current);
+});
+test('Page Builder 2 layout fields retain wrapping, encoding and unrelated metadata', () => {
+	const child = {
+		widgets: [{ text: 'Line 1\nLine 2 \\ coast' }],
+		grids: [],
+		grid_cells: [],
+		extra: { 0: 'First' },
+	};
+	const updated = { widgets: [{ text: 'Changed' }], grids: [], grid_cells: [] };
+	const wrap = (data, depth) => {
+		let output = data;
+		while (depth-- > 0) output = JSON.stringify(output);
+		return output;
+	};
+	for (const depth of [0, 1, 2]) {
+		const direct = builderSource(wrap(child, depth));
+		assert.deepEqual(JSON.parse(direct.text), child);
+		assert.deepEqual(direct.write(updated), wrap({ ...child, ...updated }, depth));
+		for (const nested of [0, 1, 2]) {
+			const envelope = {
+				panels_data: wrap(child, nested),
+				supplementary: {},
+				untouched: [1, 2],
+			};
+			const source = builderSource(wrap(envelope, depth));
+			assert.equal(source.text, direct.text);
+			assert.deepEqual(
+				source.write(updated),
+				wrap({ ...envelope, panels_data: wrap({ ...child, ...updated }, nested) }, depth),
+			);
+		}
+	}
+	assert.deepEqual(builderSource('').write(updated), updated);
+	assert.deepEqual(builderSource([]).write(updated), updated);
+	for (const unreadable of ['{broken', 'false', wrap(child, 3), { panels_data: 'not-json' }]) {
+		assert.equal(builderSource(unreadable), undefined);
+	}
 });

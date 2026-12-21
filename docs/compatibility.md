@@ -147,6 +147,10 @@ A PHP Builder field returns the layout array and sets `panels_info.builder` on i
 
 The editor passes the public `builder_type` field option to Page Builder as `LayoutField.builderType`. Ordinary embedded builders use `sow-builder-field`. Layout Slider uses `layout_slider_builder` so a style control can identify its frames.
 
+For Page Builder 2, the widget editor opens the installed layout dialog on demand. Opening a frame without changes leaves its original field intact. Changes retain the envelope, any extra layout fields and the original JSON encoding. A field that cannot be decoded remains in the widget. The dialog cannot open until Page Builder is available.
+
+Use `npm run test:legacy-builder` on a local classic editor with Page Builder 2 and Layout Slider active. Supply `SOWB_TEST_URL`, `SOWB_TEST_USER` and `SOWB_TEST_PASS`, plus a local WP-CLI command via `SOWB_TEST_WP` or WordPress path via `SOWB_TEST_PATH`. The test edits a temporary draft, reopens the frame and deletes its draft.
+
 An extension can request a zero-based index by dispatching `sowb:goto` with `detail.index` on a `[data-sow-slides]` element. `sowb:before-slide` fires while the previous items still have `.sow-current`. `sowb:slide` follows when the visible set changes. Both expose `detail.index`, `detail.previous` and `detail.duration` in milliseconds. Immediate changes and reduced motion report zero duration. Neither event runs merely because the carousel initialized or received the current index again.
 
 ### Contact design and linked options
