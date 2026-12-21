@@ -21,29 +21,49 @@ $local_image = static function () {
 };
 add_filter( 'siteorigin_widgets_blog_featured_image_fallback', $local_image, 15 );
 try {
-	foreach ( array( 'standard', 'grid', 'offset', 'alternate', 'portfolio', 'masonry' ) as $layout ) {
-		$layout_data['template'] = $layout;
-		$path                    = $archive->get_template( $layout_data );
-		$expect( basename( $path ) === $layout . '.php' && is_file( $path ), 'A real template exists for ' . $layout );
-		$markup = $archive->html( $layout_data );
-		$contains( $markup, 'sow-blog-layout-' . $layout, 'Layout wrapper retained for ' . $layout );
-		$contains( $markup, '<h4 class="sow-entry-title"', 'Heading level honored by ' . $layout );
-		$contains( $markup, 'alt="Coast"', 'Featured image provider honored by ' . $layout );
-		if ( $layout === 'portfolio' ) {
-			$contains( $markup, 'sow-entry-project-type', 'The portfolio overlay identifies the project type.' );
-			$expect( strpos( $markup, 'Original article' ) === false, 'Portfolio does not render the full article.' );
-		} else {
-			$contains( $markup, 'Original article...', 'Trimmed excerpt in ' . $layout );
-			$contains( $markup, 'Continue here', 'Separate action in ' . $layout );
-			$contains( $markup, 'class="updated"', 'The modified date is available in ' . $layout );
-			$contains( $markup, 'sow-blog-content-wrapper', 'Content area of ' . $layout );
-		}
-		if ( $layout === 'offset' ) {
-			$contains( $markup, 'sow-blog-entry-offset', 'Offset metadata uses its own column.' );
-			$expect( substr_count( $markup, 'sow-entry-categories' ) === 1, 'Offset categories are rendered only once.' );
-		}
-		if ( $layout === 'masonry' ) {
-			$expect( substr_count( $markup, 'sow-entry-categories' ) === 1 && strpos( $markup, 'sow-entry-categories' ) < strpos( $markup, 'sow-blog-content-wrapper' ), 'Masonry places the categories on an existing image.' );
+	foreach ( array( 'modern', 'legacy' ) as $mode ) {
+		$select_layout_mode = static function () use ( $mode ) {
+			return $mode;
+		};
+		add_filter( 'siteorigin_css_mode', $select_layout_mode, 999 );
+		try {
+			foreach ( array( 'standard', 'grid', 'offset', 'alternate', 'portfolio', 'masonry' ) as $layout ) {
+				$layout_data['template'] = $layout;
+				$path                    = $archive->get_template( $layout_data );
+				$expect( basename( $path ) === $layout . '.php' && is_file( $path ), 'A real template exists for ' . $layout );
+				$markup = $archive->html( $layout_data );
+				$contains( $markup, 'sow-blog-layout-' . $layout, 'Layout wrapper retained for ' . $layout );
+				$contains( $markup, '<h4 class="sow-entry-title"', 'Heading level honored by ' . $layout );
+				$contains( $markup, 'alt="Coast"', 'Featured image provider honored by ' . $layout );
+				if ( $layout === 'portfolio' ) {
+					$contains( $markup, 'sow-entry-project-type', 'The portfolio overlay identifies the project type.' );
+					$expect( strpos( $markup, 'Original article' ) === false, 'Portfolio does not render the full article.' );
+				} else {
+					$contains( $markup, 'Original article...', 'Trimmed excerpt in ' . $layout );
+					$contains( $markup, 'Continue here', 'Separate action in ' . $layout );
+					if ( 'offset' === $layout && 'legacy' === $mode ) {
+						$contains( $markup, '<time class="entry-date published updated" datetime="' . get_the_date( 'c', $ids[0] ) . '"', 'Classic Offset associates the historical metadata classes with the publication date.' );
+						$expect( 1 === substr_count( $markup, '<time ' ), 'Classic Offset renders the publication date only once.' );
+					} else {
+						$contains( $markup, '<time class="updated" datetime="' . get_the_modified_date( 'c', $ids[0] ) . '"', 'The modified date is available in ' . $layout );
+					}
+					$contains( $markup, 'sow-blog-content-wrapper', 'Content area of ' . $layout );
+				}
+				if ( $layout === 'offset' ) {
+					$contains( $markup, 'sow-blog-entry-offset', 'Offset metadata uses its own column.' );
+					$expect( substr_count( $markup, 'sow-entry-categories' ) === 1, 'Offset categories are rendered only once.' );
+				}
+				if ( $layout === 'masonry' ) {
+					$expect( substr_count( $markup, 'sow-entry-categories' ) === 1, 'Masonry renders one list of categories.' );
+					if ( 'legacy' === $mode ) {
+						$expect( strpos( $markup, 'sow-entry-categories' ) > strpos( $markup, 'sow-entry-meta' ), 'Classic Masonry locates categories in the byline.' );
+					} else {
+						$expect( strpos( $markup, 'sow-entry-categories' ) < strpos( $markup, 'sow-blog-content-wrapper' ), 'Modern Masonry places the categories on an existing image.' );
+					}
+				}
+			}
+		} finally {
+			remove_filter( 'siteorigin_css_mode', $select_layout_mode, 999 );
 		}
 	}
 
