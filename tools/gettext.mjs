@@ -72,6 +72,7 @@ try {
 				'make-pot',
 				root,
 				destination,
+				'--slug=' + domain,
 				'--domain=' + domain,
 				'--include=assets,src,so-widgets-bundle.php',
 				'--skip-audit',
