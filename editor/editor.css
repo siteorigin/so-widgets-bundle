@@ -849,6 +849,13 @@ body.wp-customizer .sowb-icon-overlay {
 	}
 }
 @container sowb-preview (max-width: 780px) {
+	.sowb-canvas .sow-slider-base:not(.sow-size-custom) {
+		--sow-small-layer: absolute;
+		--sow-current-height: var(--sow-small-height, var(--sow-height, auto));
+		--sow-current-pad: var(--sow-small-pad, var(--sow-pad, 0px));
+		--sow-current-inset: var(--sow-small-inset, var(--sow-inset, 0px));
+		--sow-current-pad-top: var(--sow-small-pad-top, var(--sow-pad-top, 0px));
+	}
 	.sowb-canvas
 		.sow-headline-container:not(.sow-size-custom)
 		:is(.sow-headline, .sow-sub-headline, .decoration) {

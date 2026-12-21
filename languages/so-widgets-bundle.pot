@@ -3939,19 +3939,19 @@ msgstr ""
 
 #. translators: %d is a slide number.
 #. translators: %d is the one-based slide number.
-#: src/SliderWidget.php:204
+#: src/SliderWidget.php:197
 #: src/Slides.php:51
 #: src/Slides.php:62
 #, php-format
 msgid "Show slide %d"
 msgstr ""
 
-#: src/SliderWidget.php:206
+#: src/SliderWidget.php:199
 #: src/Slides.php:16
 msgid "Next slide"
 msgstr ""
 
-#: src/SliderWidget.php:206
+#: src/SliderWidget.php:199
 #: src/Slides.php:15
 msgid "Previous slide"
 msgstr ""
@@ -3981,7 +3981,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:603
+#: src/Slides.php:616
 msgid "Slides"
 msgstr ""
 

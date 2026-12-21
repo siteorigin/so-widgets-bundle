@@ -36,7 +36,7 @@ export type Definition = {
 	max?: number;
 	step?: number;
 	unit?: string;
-	units?: string[];
+	units?: string[] | Record<string, string>;
 	rows?: number;
 	visual?: Instance;
 	media_buttons?: boolean;

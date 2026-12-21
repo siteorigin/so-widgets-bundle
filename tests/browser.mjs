@@ -54,6 +54,12 @@ await context.route('**/*', (route) => {
 	return route.fulfill({ status: 204 });
 });
 const page = await context.newPage();
+await context.route('**/sowb-test-wide.svg', (route) =>
+	route.fulfill({
+		contentType: 'image/svg+xml',
+		body: '<svg width="1024" height="683" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="683" fill="#eda"/></svg>',
+	}),
+);
 await context.route('**/sowb-test-motion.json', (route) =>
 	route.fulfill({
 		json: {
@@ -363,6 +369,138 @@ async function fontSettings(form, original) {
 		page.off('request', observe);
 	}
 }
+async function slideSizing() {
+	const post = fixtures.posts['slide-sizing'];
+	const front = await context.newPage();
+	try {
+		await front.setViewportSize({ width: 1100, height: 900 });
+		await front.goto(post.url);
+		const hero = front.locator('.so-widget-sow-hero .sow-slider-base');
+		const layout = front.locator('.so-widget-sow-layout-slider .sow-slider-base');
+		const slider = front.locator('.so-widget-sow-slider .sow-slider-base');
+		const measure = async (widget) =>
+			widget.evaluate((root) => {
+				const container = root.querySelector('.sow-slider-image-container');
+				const wrapper = root.querySelector('.sow-slider-image-wrapper');
+				const child = root.querySelector('.sow-slider-image');
+				const top = (element) => element.getBoundingClientRect().top;
+				return {
+					frame: Math.round(child.getBoundingClientRect().height),
+					padding: getComputedStyle(container).paddingTop,
+					offset: Math.round(top(wrapper) - top(container)),
+					width: getComputedStyle(wrapper).maxWidth,
+					side: getComputedStyle(wrapper).paddingLeft,
+				};
+			});
+		await front.locator('.so-widget-sow-slider .sow-slider-base[data-ready]').waitFor();
+		const background = slider.locator('.sow-slider-background-image');
+		await background.evaluate((image) => image.decode());
+		assert.equal(await background.evaluate((image) => image.naturalWidth), 1024);
+		const wide = await measure(hero);
+		assert.equal(wide.frame, 340);
+		assert.equal(wide.offset, 19);
+		assert.equal(wide.width, '81%');
+		const fonts = await hero.locator('h2,p').evaluateAll((els) =>
+			els.map((node) => {
+				const s = getComputedStyle(node);
+				return [s.fontWeight, s.fontStyle, s.fontSize];
+			}),
+		);
+		assert.deepEqual(fonts, [
+			['700', 'italic', '24px'],
+			['300', 'normal', '16px'],
+		]);
+		const frame = await measure(layout);
+		assert.equal(frame.frame, 320);
+		assert.equal(frame.padding, '21px');
+		assert(frame.offset > 100, 'Vertically aligned layout is centered.');
+		assert.equal(frame.side, '20px');
+		for (const [width, small] of [
+			[781, false],
+			[780, true],
+			[390, true],
+			[920, false],
+		]) {
+			await front.setViewportSize({ width, height: 900 });
+			await front.waitForFunction(
+				(isSmall) =>
+					[...document.querySelectorAll('.sow-slider-base')].every(
+						(node) => node.dataset.small === (isSmall ? '1' : '0'),
+					),
+				small,
+			);
+			assert.equal((await measure(hero)).frame, small ? 230 : 340);
+			const aligned = await measure(layout);
+			assert.equal(aligned.frame, 320);
+			assert.equal(aligned.padding, small ? '13px' : '21px');
+			assert.equal(aligned.side, small ? '0px' : '20px');
+			if (small) assert.equal((await measure(slider)).frame, 114);
+			else {
+				const natural = await background.evaluate(
+					(image) => (image.clientWidth * image.naturalHeight) / image.naturalWidth,
+				);
+				assert(
+					Math.abs((await measure(slider)).frame - natural) <= 1,
+					'The larger view keeps the background aspect ratio.',
+				);
+			}
+		}
+		await load(post, 3);
+		assert.equal((await value('hero')).layout, undefined);
+		await expand('hero');
+		const settings = await openGroup(side, /^Layout$/);
+		const desktop = await openGroup(settings, /^Desktop$/);
+		assert.equal(await field(desktop, 'width').locator('input').inputValue(), '81%');
+		assert.equal(
+			await field(desktop, 'padding_extra_top').locator('input').inputValue(),
+			'7px',
+		);
+		const height = field(desktop, 'height');
+		assert.equal(await height.locator('input').inputValue(), '340px');
+		const units = await height
+			.locator('select option')
+			.evaluateAll((items) => items.map((option) => option.value));
+		assert(units.includes('vh') && units.includes('vmax') && !units.includes('%'));
+		const bar = page.locator('.sowb-workbar');
+		const preview = page.locator('.sowb-canvas .sow-slider-image');
+		await preview.first().waitFor();
+		await bar.getByRole('button', { name: 'Phone' }).click();
+		await page.waitForFunction(
+			() =>
+				getComputedStyle(document.querySelector('.sowb-canvas .sow-slider-image'))
+					.minHeight === '230px',
+		);
+		await bar.getByRole('button', { name: 'Desktop' }).click();
+		await page.waitForFunction(
+			() =>
+				getComputedStyle(document.querySelector('.sowb-canvas .sow-slider-image'))
+					.minHeight === '340px',
+		);
+		await height.locator('input').fill('361px');
+		const phone = await openGroup(settings, /^Mobile$/);
+		assert.equal(
+			await field(phone, 'height_responsive').locator('input').inputValue(),
+			'230px',
+		);
+		await field(phone, 'height_responsive').locator('input').fill('');
+		await close();
+		await save();
+		await load(post, 3);
+		const saved = (await value('hero')).layout;
+		assert.equal(saved.desktop.height, '361px');
+		assert.equal(saved.desktop.width, '81%');
+		assert.equal(saved.desktop.padding_extra_top, '7px');
+		assert.equal(saved.mobile.height_responsive, '');
+		await front.setViewportSize({ width: 390, height: 860 });
+		await front.reload();
+		assert.equal((await measure(hero)).frame, 361);
+		console.log(
+			'Verified historical slider sizes, fonts, padding, custom unit choices, vertical alignment and mobile inheritance.',
+		);
+	} finally {
+		await front.close();
+	}
+}
 async function contactOptions(front) {
 	await front.goto(fixtures.posts['contact-options'].url);
 	const forms = front.locator('form.sow-contact-form');
@@ -597,6 +735,7 @@ async function preferences() {
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
@@ -969,12 +1108,6 @@ async function run() {
 			if (started && player.isPaused) event.target.dataset.sowbTest = 'ready';
 		});
 	});
-	await front.route('**/sowb-test-wide.svg', (route) =>
-		route.fulfill({
-			contentType: 'image/svg+xml',
-			body: '<svg width="1024" height="683" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="683" fill="#eda"/></svg>',
-		}),
-	);
 	await front.setViewportSize({ width: 390, height: 840 });
 	await front.goto(fixtures.posts.blank.url);
 	const picture = front.locator('.sow-image-container img');

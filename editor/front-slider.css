@@ -1,3 +1,20 @@
+.sow-slider-base {
+	/* A slider inside a Layout Slider starts with its own measurements. */
+	--sow-current-height: initial;
+	--sow-current-pad: initial;
+	--sow-current-pad-top: initial;
+	--sow-current-inset: initial;
+	--sow-small-layer: initial;
+	--sow-height: initial;
+	--sow-pad: initial;
+	--sow-pad-top: initial;
+	--sow-inset: initial;
+	--sow-width: initial;
+	--sow-small-height: initial;
+	--sow-small-pad: initial;
+	--sow-small-pad-top: initial;
+	--sow-small-inset: initial;
+}
 .sow-slider-base[data-ready][data-swipe='0'] > .sow-slider-images {
 	touch-action: pan-y;
 }
@@ -30,6 +47,13 @@
 	> .sow-slider-image
 	> :is(.sow-slider-image-overlay, .sow-slider-background-image, .sow-slider-background-video) {
 	position: absolute;
+	inset: 0;
+}
+.sow-slider-base[data-kind='slider'][data-small-height]:not([data-height])
+	> .sow-slider-images
+	> .sow-slider-image
+	> :is(.sow-slider-image-overlay, .sow-slider-background-image, .sow-slider-background-video) {
+	position: var(--sow-small-layer, static);
 	inset: 0;
 }
 .sow-slider-image > iframe.sow-slider-background-video {
@@ -73,14 +97,17 @@
 .sow-slider-image-container :is(a, button, input, textarea, select, video, summary, iframe) {
 	pointer-events: auto;
 }
-.sow-slider-base[data-align-center='1'] .sow-slider-image-container,
-.sow-slider-base[data-kind='slider'] .sow-slider-image-container {
+.sow-slider-base:is([data-align-center='1'], [data-kind='slider'])
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
 	align-items: center;
 }
 .sow-slider-image-wrapper {
 	width: 100%;
 	max-width: var(--sow-width, 100%);
-	margin: auto;
+	margin-inline: auto;
+	margin-block: 0;
 }
 .sow-slider-image-wrapper:empty {
 	min-height: 1px;
@@ -92,6 +119,8 @@
 .sow-slider-base[data-kind='hero'] .sow-slider-image-wrapper {
 	color: var(--sow-text, inherit);
 	font-family: var(--sow-text-font, inherit);
+	font-weight: var(--sow-text-weight, inherit);
+	font-style: var(--sow-text-style, inherit);
 	font-size: var(--sow-text-size, inherit);
 	text-shadow: 0 1px 3px rgb(0 0 0 / var(--sow-text-shadow, 0));
 }
@@ -102,6 +131,32 @@
 	text-shadow: 0 1px 3px rgb(0 0 0 / var(--sow-heading-shadow, 0));
 	margin-block: 0 0.6em;
 }
+.sow-slider-base.sow-slide-heading-weight .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
+	font-weight: var(--sow-heading-weight);
+}
+.sow-slider-base.sow-slide-heading-style .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
+	font-style: var(--sow-heading-style);
+}
+.sow-slider-base[data-kind='layout-slider'].sow-slide-text
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container
+	> .sow-slider-image-wrapper {
+	color: var(--sow-text);
+}
+.sow-slider-base[data-kind='layout-slider'].sow-slide-text-size
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container
+	> .sow-slider-image-wrapper {
+	font-size: var(--sow-text-size);
+}
+.sow-slider-base[data-kind='layout-slider'].sow-slide-heading
+	.sow-slider-image-wrapper
+	:is(h1, h2, h3, h4, h5, h6) {
+	color: var(--sow-heading);
+	text-shadow: 0 1px 3px rgb(0 0 0 / var(--sow-heading-shadow, 0));
+}
 .sow-slider-base[data-kind='hero'] .sow-slider-image-wrapper > p:last-child {
 	margin-bottom: 0;
 }
@@ -109,7 +164,7 @@
 	color: var(--sow-link, currentColor);
 }
 .sow-slider-base[data-kind='hero'] .sow-slider-image-wrapper > p > a:hover {
-	color: var(--sow-link-hover, currentColor);
+	color: var(--sow-link-hover, var(--sow-link, currentColor));
 }
 .sow-hero-buttons {
 	display: flex;
@@ -140,7 +195,8 @@
 	inset-inline-end: 10px;
 }
 @media (max-width: 780px) {
-	.sow-slider-base:not([data-ready]) {
+	.sow-slider-base:not([data-ready], .sow-size-custom) {
+		--sow-small-layer: absolute;
 		--sow-current-height: var(--sow-small-height, var(--sow-height, auto));
 		--sow-current-pad: var(--sow-small-pad, var(--sow-pad, 0px));
 		--sow-current-inset: var(--sow-small-inset, var(--sow-inset, 0px));
@@ -148,6 +204,7 @@
 	}
 }
 .sow-slider-base[data-small='1'] {
+	--sow-small-layer: absolute;
 	--sow-current-height: var(--sow-small-height, var(--sow-height, auto));
 	--sow-current-pad: var(--sow-small-pad, var(--sow-pad, 0px));
 	--sow-current-inset: var(--sow-small-inset, var(--sow-inset, 0px));

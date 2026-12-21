@@ -581,4 +581,174 @@ $expect( SiteOrigin\Widgets\ContactStyle::gradient( '#eee', 10 ) === 'linear-gra
 $expect( SiteOrigin\Widgets\ContactStyle::gradient( '#11669940', 12 ) === 'linear-gradient(#178bd040,#0b416240)', 'Alpha remains constant while adjusting lightness.' );
 $expect( SiteOrigin\Widgets\ContactStyle::gradient( '#123456', 0 ) === '', 'Flat colors do not emit a gradient.' );
 $expect( SiteOrigin\Widgets\ContactStyle::gradient( '#fff', 100 ) === 'linear-gradient(#ffffff,#000000)', 'White and black endpoints have no chroma.' );
+
+$assert_values(
+	'slider',
+	array(),
+	array(
+		'nav_color_hex'           => '#FFFFFF',
+		'nav_size'                => '25',
+		'nav_align'               => 'right',
+		'slide_height'            => false,
+		'slide_height_responsive' => false,
+		'responsive_breakpoint'   => '780px',
+	)
+);
+$assert_values(
+	'hero',
+	array(
+		'layout' => array(
+			'desktop'          => array(
+				'height'            => 420,
+				'padding'           => 31,
+				'padding_extra_top' => 18,
+				'padding_sides'     => 32,
+				'width'             => 1024,
+			),
+			'mobile'           => array(
+				'height_responsive' => 260,
+				'padding_sides'     => 22,
+			),
+			'vertically_align' => true,
+		),
+		'design' => array(
+			'heading_font' => 'Lato:700italic',
+			'text_font'    => 'Work Sans:300',
+			'heading_size' => 44,
+		),
+	),
+	array(
+		'slide_height'                   => '420px',
+		'slide_padding'                  => '31px',
+		'slide_padding_extra_top'        => '18px',
+		'slide_padding_sides'            => '32px',
+		'slide_width'                    => '1024px',
+		'slide_height_responsive'        => '260px',
+		'slide_padding_sides_responsive' => '22px',
+		'heading_font'                   => 'Lato',
+		'heading_font_weight'            => '700',
+		'heading_font_style'             => 'italic',
+		'heading_size'                   => '44px',
+		'text_font'                      => 'Work Sans',
+		'text_font_weight'               => '300',
+		'text_font_style'                => '',
+		'vertically_align'               => 'true',
+	)
+);
+$assert_values(
+	'layout-slider',
+	array(
+		'layout' => array(
+			'desktop' => array( 'height' => '0%' ),
+			'mobile'  => array(
+				'height_responsive' => '0px',
+				'padding'           => '0px',
+				'padding_extra_top' => '1.5rem',
+			),
+		),
+	),
+	array(
+		'slide_height'                 => '',
+		'slide_height_responsive'      => '',
+		'slide_padding_responsive'     => '0px',
+		'slide_padding_top_responsive' => '1.5rem',
+	)
+);
+$override(
+	'slider',
+	array(
+		'slide_height'            => '44vh',
+		'slide_height_responsive' => '230px',
+		'nav_align'               => 'left',
+		'nav_size'                => 28,
+		'nav_color_hex'           => '#268d78',
+	),
+	array( '--sow-height:44vh', '--sow-small-height:230px', 'data-nav-align="left"', '--sow-nav-size:28px', '--sow-nav:#268d78' )
+);
+$override(
+	'hero',
+	array(
+		'heading_font'          => 'Lato',
+		'heading_font_weight'   => '700',
+		'heading_font_style'    => 'italic',
+		'text_font'             => 'Work Sans',
+		'text_font_weight'      => '300',
+		'text_color'            => '#116899',
+		'vertically_align'      => 'true',
+		'responsive_breakpoint' => '42em',
+	),
+	array(
+		'--sow-heading-font:Lato',
+		'--sow-heading-weight:700',
+		'--sow-heading-style:italic',
+		'--sow-text-font:Work Sans',
+		'--sow-text-weight:300',
+		'--sow-text:#116899',
+		'data-align-center="1"',
+		'data-breakpoint="42em"',
+		'sow-slide-breakpoint-42em',
+	)
+);
+$override(
+	'layout-slider',
+	array(
+		'slide_width'                  => '75%',
+		'slide_padding'                => '2rem',
+		'slide_padding_extra_top'      => '0.25em',
+		'slide_padding_sides'          => '3vw',
+		'slide_padding_responsive'     => '0px',
+		'slide_padding_top_responsive' => '9px',
+		'heading_color'                => '#116899',
+		'text_size'                    => '16px',
+		'vertically_align'             => 'false',
+	),
+	array(
+		'--sow-width:75%',
+		'--sow-pad:2rem',
+		'--sow-pad-top:0.25em',
+		'--sow-inset:3vw',
+		'--sow-small-pad:0px',
+		'--sow-small-pad-top:9px',
+		'--sow-heading:#116899',
+		'--sow-text-size:16px',
+		'data-align-center="0"',
+	),
+	array( 'layout' => array( 'vertically_align' => true ) )
+);
+$layout_widget = Catalog::widget( 'layout-slider' );
+$expect( ! empty( $layout_widget->get_widget_form()['design']['hidden'] ), 'Layout Slider keeps legacy type controls hidden by default.' );
+add_filter( 'sow_layout_slider_show_heading_fields', '__return_true' );
+try {
+	$expect( empty( $layout_widget->get_widget_form()['design']['hidden'] ), 'Themes can show the historical Layout Slider design fields.' );
+} finally {
+	remove_filter( 'sow_layout_slider_show_heading_fields', '__return_true' );
+}
+foreach ( array( 'hero', 'layout-slider' ) as $slug ) {
+	$widget   = Catalog::widget( $slug );
+	$legacy   = array(
+		'design' => array(
+			'height'                 => '344px',
+			'height_responsive'      => 210,
+			'height_responsive_unit' => 'px',
+			'padding'                => '14px',
+			'extra_top_padding'      => 2.5,
+			'extra_top_padding_unit' => 'rem',
+			'padding_sides'          => '0',
+			'width'                  => 85,
+			'width_unit'             => 'vw',
+			'vertically_align'       => true,
+		),
+	);
+	$prepared = $widget->modify_instance( $legacy );
+	$expect( $widget->modify_instance( $prepared ) === $prepared, $slug . ' spacing migrates once.' );
+	$saved = $widget->update( $legacy, $legacy );
+	$expect( $saved['layout']['desktop']['width'] === '85vw' && $saved['layout']['desktop']['height'] === '344px', $slug . ' retains separate desktop units.' );
+	$expect( $saved['layout']['desktop']['padding_extra_top'] === '2.5rem' && $saved['layout']['desktop']['padding_sides'] === '0', $slug . ' preserves extra top spacing and no side spacing.' );
+	$expect( $saved['layout']['mobile']['height_responsive'] === '210px' && $saved['layout']['vertically_align'], $slug . ' migrates phone height and alignment.' );
+	$saved['layout']['desktop']['height']           = '';
+	$saved['layout']['mobile']['height_responsive'] = '';
+	$reopened                                       = $widget->update( $saved, $saved );
+	$expect( $reopened['layout']['desktop']['height'] === '' && $reopened['layout']['mobile']['height_responsive'] === '', $slug . ' never revives a cleared height from old design keys.' );
+}
+
 WP_CLI::success( $checks . ' public style values and filter checks.' );

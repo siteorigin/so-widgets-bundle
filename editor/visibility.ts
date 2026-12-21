@@ -85,7 +85,7 @@ const rules: Record<string, Rule[]> = {
 	],
 	slider: slides,
 	hero: [...backgrounds, when('design.fittext', 'design.fittext_compressor')],
-	'layout-slider': [...backgrounds, when('design', 'design', () => false)],
+	'layout-slider': backgrounds,
 	headline: [when('fittext', 'fittext_compressor')],
 	'post-carousel': [
 		...carousel,

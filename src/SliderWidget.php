@@ -4,6 +4,7 @@ use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Slides;
+use SiteOrigin\Widgets\SlideStyle;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -85,29 +86,15 @@ abstract class SiteOrigin_Widget_Base_Slider extends SiteOrigin_Bundled_Widget {
 		return is_numeric( $val ) ? $val . 'px' : $val;
 	}
 
+	public function modify_instance( $instance ) {
+		return SlideStyle::upgrade( $this->slug ?: 'slider', (array) $instance );
+	}
+
 	public function get_less_variables( $instance ) {
-		$controls = $instance['controls'] ?? array();
-		$desktop  = $instance['layout']['desktop'] ?? ( $instance['design'] ?? array() );
-		$mobile   = $instance['layout']['mobile'] ?? ( $instance['design'] ?? array() );
-		$vars     = array(
-			'nav_color_hex'           => $controls['nav_color_hex'] ?? '',
-			'nav_size'                => $controls['nav_size'] ?? '',
-			'nav_align'               => $controls['nav_align'] ?? 'right',
-			'slide_height'            => $desktop['height'] ?? '',
-			'slide_height_responsive' => $mobile['height_responsive'] ?? '',
-			'responsive_breakpoint'   => $this->slider_settings( $controls )['breakpoint'],
-		);
-		foreach ( array( 'padding', 'padding_extra_top', 'padding_sides', 'width' ) as $key ) {
-			if ( isset( $desktop[ $key ] ) ) {
-				$vars[ 'slide_' . $key ] = $this->add_default_measurement_unit( $desktop[ $key ] );
-			}
-			if ( isset( $mobile[ $key ] ) ) {
-				$vars[ 'slide_' . $key . '_responsive' ] = $this->add_default_measurement_unit( $mobile[ $key ] );
-			}
-		}
-		$vars                    += (array) ( $instance['design'] ?? array() );
-		$vars['vertically_align'] = ! empty( $instance['layout']['vertically_align'] ) ? 'true' : 'false';
-		return $this->add_less_variables( $vars, $instance, $this );
+		$data     = (array) $instance;
+		$settings = $this->slider_settings( Values::data( $data['controls'] ?? array() ) );
+		$vars     = SlideStyle::values( $this->slug ?: 'slider', $data, $settings['breakpoint'] );
+		return $this->add_less_variables( $vars, $data, $this );
 	}
 
 	public function add_less_variables( $less_variables, $instance, $widget ) {
@@ -180,6 +167,12 @@ class SiteOrigin_Widget_Hero_Widget extends SiteOrigin_Widget_Base_Slider {
 }
 
 class SiteOrigin_Widget_LayoutSlider_Widget extends SiteOrigin_Widget_Base_Slider {
+	public function get_widget_form() {
+		$form                     = parent::get_widget_form();
+		$form['design']['hidden'] = ! apply_filters( 'sow_layout_slider_show_heading_fields', false );
+		return $form;
+	}
+
 	public function register_shortcode_script() {
 		Assets::frontend( 'layout-slider' );
 	}

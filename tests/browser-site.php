@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'contact-options' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'contact-options', 'slide-sizing' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -456,6 +456,60 @@ for ( $i = 1; $i <= 10; ++$i ) {
 		);
 		$contents['static'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 	}
+}
+// Earlier Hero documents kept measurements in design. Layout Slider later
+// split padding by device and changed the name of the extra top padding.
+$old_slides = array(
+	'hero'          => array(
+		'frames'   => array( array( 'content' => '<h2>Harbour</h2><p>Morning</p>' ) ),
+		'controls' => array( 'autoplay' => false ),
+		'design'   => array(
+			'width'             => 81,
+			'width_unit'        => '%',
+			'height'            => '340px',
+			'height_responsive' => '230px',
+			'padding'           => '12px',
+			'extra_top_padding' => '7px',
+			'padding_sides'     => '16px',
+			'vertically_align'  => false,
+			'heading_font'      => 'Lato:700italic',
+			'heading_size'      => '24px',
+			'text_font'         => 'Work Sans:300',
+			'text_size'         => '16px',
+			'fittext'           => false,
+		),
+	),
+	'layout-slider' => array(
+		'frames' => array( array( 'content' => array() ) ),
+		'layout' => array(
+			'desktop'          => array(
+				'height'            => '320px',
+				'padding'           => '15px',
+				'extra_top_padding' => '6px',
+			),
+			'mobile'           => array(
+				'height_responsive' => '0px',
+				'padding'           => '9px',
+				'extra_top_padding' => '4px',
+				'padding_sides'     => '0px',
+			),
+			'vertically_align' => true,
+		),
+	),
+	'slider'        => array(
+		'frames' => array( array( 'background_image_fallback' => home_url( '/sowb-test-wide.svg' ) ) ),
+		'design' => array(
+			'height'            => '',
+			'height_responsive' => '114px',
+		),
+	),
+);
+foreach ( $old_slides as $slug => $slide_data ) {
+	$attrs                     = array(
+		'widgetClass' => $classes[ $slug ],
+		'widgetData'  => $slide_data,
+	);
+	$contents['slide-sizing'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 }
 $button_styles = array(
 	array(

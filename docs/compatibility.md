@@ -124,6 +124,12 @@ Use a local upgrade clone with the previous Premium generation's full set of 43 
 The signature inventory in `tests/fixtures/public-api.json` comes from public reflection on WordPress with the 28 widgets of version 1.77.1 active. It covers 96 loaded classes, 587 public methods declared on those classes and 58 functions. An ampersand means pass by reference. A question mark marks an optional argument. Run `wp eval-file tests/extensions.php --user=builder` to check each class and signature, including named arguments, against the current plugin.
 
 This inventory covers the classes and functions loaded in that setup. Optional integrations load additional code in their own environments. Signature checks cover calling conventions. Separate rendering, field, editor and provider tests check behavior.
+### Slides and historical dimensions
+
+Hero and Layout Slider read the old dimensions in `design` when the slide has no saved layout. Once present, the layout owns the dimensions even when a field is blank. Both editors display separate value and unit pairs together. A blank or zero phone height inherits the desktop size, while a zero side gutter removes the padding. A standard Slider can also specify only its phone height.
+
+Themes can enable Layout Slider typography with `sow_layout_slider_show_heading_fields`. The public variable filters accept the earlier Layout Slider `slide_padding_top_responsive` name, Hero’s `slide_padding_extra_top_responsive`, separate font weights and styles, and per-widget responsive breakpoints. The slider uses the same breakpoint in the initial HTML, editor and interactive controls.
+
 ### Contact design and linked options
 
 The contact widget exposes the original design names through `get_less_variables()` and `siteorigin_widgets_less_variables_sow-contact-form`. The renderer validates filtered values by property before using them. Labels, fields and success messages retain separate font variants. Set `design.submit.styled` to false to leave both idle and hover styling to the theme. A zero gradient or highlight disables that effect independently.

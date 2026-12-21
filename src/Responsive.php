@@ -79,6 +79,23 @@ final class Responsive {
 		return ' sow-size-custom ' . $name;
 	}
 
+	/** Match the breakpoints used by the slider controls before scripts mount. */
+	public static function slider( string $size ): string {
+		$size = self::size( $size );
+		if ( Context::portable() || $size === '780px' ) {
+			return '';
+		}
+		$name  = 'sow-slide-breakpoint-' . str_replace( '.', '-', $size );
+		$rules = ' .sow-slider-base.' . $name . ':not([data-ready]){' .
+			'--sow-current-height:var(--sow-small-height,var(--sow-height,auto));' .
+			'--sow-current-pad:var(--sow-small-pad,var(--sow-pad,0px));' .
+			'--sow-current-inset:var(--sow-small-inset,var(--sow-inset,0px));' .
+			'--sow-current-pad-top:var(--sow-small-pad-top,var(--sow-pad-top,0px));' .
+			'--sow-small-layer:absolute}';
+		self::media( $size, $rules );
+		return ' sow-size-custom ' . $name;
+	}
+
 	public static function testimonials( array $settings ): string {
 		$tablet = self::size( $settings['responsive']['tablet']['width'] ?? '', '800px' );
 		$mobile = self::size( $settings['responsive']['mobile']['width'] ?? '', '480px' );

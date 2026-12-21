@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
 	checked,
@@ -610,9 +611,13 @@ function Control(ctx: Single) {
 				);
 			}
 			case 'measurement': {
-				const units = Array.isArray(field.units)
-					? field.units
-					: ['px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'ex'];
+				// Excluding a unit in PHP can leave gaps in the numeric JSON keys.
+				const units =
+					field.units && typeof field.units === 'object'
+						? Object.values(field.units).filter(
+								(unit) => typeof unit === 'string' && !!unit,
+							)
+						: ['px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'ex'];
 				const match = text.match(/^(-?[\d.]+)([a-z%]*)$/i);
 				const unit = match?.[2] || field.unit || units[0] || 'px';
 				return (
@@ -915,7 +920,7 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 			<p>{wp.i18n.__('Widget unavailable. Your data is preserved.', 'so-widgets-bundle')}</p>
 		);
 	const initial = !schema && widget ? widget.defaults : {};
-	const saved = { ...initial, ...record(value) };
+	const saved = slideFields(schema ? '' : widget?.slug || '', { ...initial, ...record(value) });
 	const root = Object.keys(record(value)).some((key) => Object.hasOwn(fields, key))
 		? saved
 		: newDefaults(fields, saved);

@@ -556,9 +556,11 @@ final class Slides {
 		$frames  = '';
 		$desktop = $data['layout']['desktop'] ?? $design;
 		$mobile  = $data['layout']['mobile'] ?? $design;
+		$heading = Css::font( $design['heading_font'] ?? '' );
+		$text    = Css::font( $design['text_font'] ?? '' );
 		$style   = array(
-			'--sow-height'         => (float) $desktop['height'] > 0 ? Css::length( $desktop['height'] ) : '',
-			'--sow-small-height'   => (float) $mobile['height_responsive'] > 0 ? Css::length( $mobile['height_responsive'] ) : '',
+			'--sow-height'         => SlideStyle::height( $desktop['height'] ?? '' ),
+			'--sow-small-height'   => SlideStyle::height( $mobile['height_responsive'] ?? '' ),
 			'--sow-pad'            => Css::length( $desktop['padding'] ?? '' ),
 			'--sow-pad-top'        => Css::length( $desktop['padding_extra_top'] ?? '' ),
 			'--sow-inset'          => Css::length( $desktop['padding_sides'] ?? '' ),
@@ -570,11 +572,15 @@ final class Slides {
 			'--sow-nav'            => Css::color( $options['nav_color_hex'] ),
 			'--sow-heading'        => Css::color( $design['heading_color'] ?? '' ),
 			'--sow-heading-size'   => Css::length( $design['heading_size'] ?? '' ),
-			'--sow-heading-font'   => Css::font( $design['heading_font'] ?? '' )['font-family'] ?? '',
+			'--sow-heading-font'   => $heading['font-family'] ?? '',
+			'--sow-heading-weight' => $heading['font-weight'] ?? '',
+			'--sow-heading-style'  => $heading['font-style'] ?? '',
 			'--sow-heading-shadow' => Values::number( $design['heading_shadow'] ?? 0, 0, 100, 0 ) / 100,
 			'--sow-text-size'      => Css::length( $design['text_size'] ?? '' ),
 			'--sow-text'           => Css::color( $design['text_color'] ?? '' ),
-			'--sow-text-font'      => Css::font( $design['text_font'] ?? '' )['font-family'] ?? '',
+			'--sow-text-font'      => $text['font-family'] ?? '',
+			'--sow-text-weight'    => $text['font-weight'] ?? '',
+			'--sow-text-style'     => $text['font-style'] ?? '',
 			'--sow-text-shadow'    => Values::number( $design['text_shadow'] ?? 0, 0, 100, 0 ) / 100,
 			'--sow-link'           => Css::color( $design['link_color'] ?? '' ),
 			'--sow-link-hover'     => Css::color( $design['link_color_hover'] ?? '' ),
@@ -594,15 +600,23 @@ final class Slides {
 		if ( $portable ) {
 			return $frames;
 		}
-		$settings                  = $widget->slider_settings( $options );
+		$settings               = $widget->slider_settings( $options );
+		$settings['breakpoint'] = Responsive::size( $data['_sow_breakpoint'] ?? $settings['breakpoint'] );
+		$classes                = 'sow-slider-base' . Responsive::slider( $settings['breakpoint'] );
+		foreach ( array( 'heading-weight', 'heading-style', 'heading', 'text', 'text-size' ) as $key ) {
+			if ( ! empty( $style[ '--sow-' . $key ] ) ) {
+				$classes .= ' sow-slide-' . $key;
+			}
+		}
 		$autoplay                  = ! $settings['paused'] && $settings['timeout'] > 0;
 		$options['speed']          = $settings['speed'];
 		$options['timeout']        = $settings['timeout'];
 		$options['autoplay_hover'] = $settings['pause_on_hover'];
 		$count                     = count( $data['frames'] );
 		$attrs                     = self::options( $options, __( 'Slides', 'so-widgets-bundle' ), $autoplay ) + array(
-			'class'             => 'sow-slider-base',
+			'class'             => $classes,
 			'style'             => $style,
+			'data-small-height' => $style['--sow-small-height'] ? '1' : '',
 			'data-height'       => $style['--sow-height'] ? '1' : '',
 			'data-multiple'     => $count > 1 ? '1' : '',
 			'data-kind'         => $slug,
@@ -613,7 +627,7 @@ final class Slides {
 			'data-mobile-nav'   => $settings['nav_always_show_mobile'] ? '1' : '0',
 			'data-mobile-video' => $options['background_video_mobile'] ? '1' : '0',
 			'data-fitvids'      => $options['fitvids'] ? '1' : '0',
-			'data-align-center' => ! empty( $data['layout']['vertically_align'] ) ? '1' : '0',
+			'data-align-center' => Values::yes( $data['layout']['vertically_align'] ?? false ) ? '1' : '0',
 		);
 		$sections                  = array(
 			'before_slider' => '<div' . Html::attrs( $attrs ) . '>',

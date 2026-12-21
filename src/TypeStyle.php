@@ -15,6 +15,10 @@ final class TypeStyle {
 
 	public static function paths( string $slug ): array {
 		switch ( $slug ) {
+			case 'slider':
+			case 'hero':
+			case 'layout-slider':
+				return SlideStyle::paths( $slug );
 			case 'headline':
 				return self::parts( 'headline_', 'headline', 'tag hover_color align mobile_align color font_size line_height margin font' )
 					+ self::parts( 'sub_headline_', 'sub_headline', 'align mobile_align hover_color tag color font_size line_height margin font' )
@@ -106,7 +110,7 @@ final class TypeStyle {
 		return count( $pieces ) === 2 ? implode( ' 0 ', $pieces ) : $space;
 	}
 
-	private static function font( array &$variables, string $name, $value, bool $weight_first ) {
+	public static function font( array &$variables, string $name, $value, bool $weight_first ) {
 		if ( ! is_string( $value ) || $value === '' ) {
 			return;
 		}
@@ -203,7 +207,7 @@ final class TypeStyle {
 			}
 			$changed[ $key ] = $variant && strpos( $family, ':' ) === false ? $family . ':' . $variant : $family;
 		}
-		foreach ( array( 'use_icon_size', 'center_items', 'more_text_bottom_align', 'equalize_testimonial_height' ) as $key ) {
+		foreach ( array( 'use_icon_size', 'center_items', 'more_text_bottom_align', 'equalize_testimonial_height', 'vertically_align' ) as $key ) {
 			if ( isset( $changed[ $key ] ) ) {
 				$changed[ $key ] = Values::yes( $changed[ $key ] );
 			}
