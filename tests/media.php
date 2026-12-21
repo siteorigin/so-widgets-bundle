@@ -71,7 +71,73 @@ try {
 	$metadata = wp_get_attachment_metadata( $attachment );
 	$path     = get_attached_file( $attachment );
 	$photo    = Catalog::widget( 'image' );
-	$fields   = $photo->form_options();
+	// Theme templates receive current Media Library markup once per item.
+	$gallery       = Catalog::widget( 'image-grid' );
+	$input         = array(
+		'images'  => array(
+			array(
+				'image'           => $attachment,
+				'alt'             => 'High "coast" & forest',
+				'url'             => '/walks/',
+				'new_window'      => true,
+				'image_html'      => 'outdated preview',
+				'link_attributes' => array( 'class' => 'old-label' ),
+			),
+			array(
+				'image' => $attachment,
+				'title' => 'Ferns',
+				'alt'   => '',
+			),
+		),
+		'display' => array(
+			'attachment_size' => 'full',
+			'title_display'   => true,
+			'title_position'  => 'below',
+		),
+	);
+	$original_grid = $input;
+	$caption       = static function ( $value, $id ) use ( $attachment ) {
+		return (int) $id === (int) $attachment ? 'Headland' : $value;
+	};
+	$theme_grid    = static function ( $template ) {
+		$first = new WP_HTML_Tag_Processor( $template['images'][0]['image_html'] );
+		$first->next_tag( 'img' );
+		$first->set_attribute( 'data-style', 'summer' );
+		$template['images'][0]['image_html']                    = $first->get_updated_html();
+		$template['images'][0]['link_attributes']['aria-label'] = 'Follow the path';
+		$template['max_height']                                 = 82;
+		$template['max_width']                                  = 132;
+		$template['title_position']                             = 'above';
+		return $template;
+	};
+	add_filter( 'wp_get_attachment_caption', $caption, 10, 2 );
+	add_filter( 'siteorigin_widgets_template_variables_sow-image-grid', $theme_grid );
+	try {
+		$vars  = $gallery->get_template_variables( $input, array() );
+		$first = new WP_HTML_Tag_Processor( $vars['images'][0]['image_html'] );
+		$expect( $first->next_tag( 'img' ) && $first->get_attribute( 'title' ) === 'Headland', 'A missing image title can use the attachment caption.' );
+		$expect( $first->get_attribute( 'alt' ) === 'High "coast" & forest', 'Image Grid preserves literal quotes and ampersands in alternative text.' );
+		$expect( ! empty( $first->get_attribute( 'srcset' ) ), 'A theme can inspect the selected attachment candidates.' );
+		$expect(
+			$vars['images'][0]['link_attributes'] === array(
+				'target' => '_blank',
+				'rel'    => 'noopener noreferrer',
+			),
+			'Use generated link controls instead of stale item markup.'
+		);
+		$edited      = $gallery->html( $input );
+		$edited_tags = new WP_HTML_Tag_Processor( $edited );
+		$expect( $edited_tags->next_tag( 'img' ) && $edited_tags->get_attribute( 'data-style' ) === 'summer' && $edited_tags->get_attribute( 'srcset' ) === $first->get_attribute( 'srcset' ), 'A template can annotate the chosen image without losing its source set.' );
+		$expect( $edited_tags->next_tag( 'img' ) && $edited_tags->get_attribute( 'title' ) === 'Ferns' && $edited_tags->get_attribute( 'alt' ) === '', 'An explicit title wins over a caption and an empty alt remains intentional.' );
+		$expect( strpos( $edited, 'aria-label="Follow the path"' ) !== false && strpos( $edited, '--sow-max-height:82px' ) !== false && strpos( $edited, '--sow-max-width:132px' ) !== false, 'Theme-provided dimensions and link labels reach the view.' );
+		$expect( strpos( $edited, '>Ferns</' ) !== false && strpos( $edited, '>Ferns</' ) < strpos( $edited, 'title="Ferns"' ), 'Theme-provided title position applies to the current render.' );
+	} finally {
+		remove_filter( 'wp_get_attachment_caption', $caption );
+		remove_filter( 'siteorigin_widgets_template_variables_sow-image-grid', $theme_grid );
+	}
+	$plain = $gallery->html( $input );
+	$expect( $input === $original_grid && strpos( $plain, 'Follow the path' ) === false && strpos( $plain, 'title="Ferns"' ) !== false && strpos( $plain, 'title="Ferns"' ) < strpos( $plain, '>Ferns</' ), 'Filtering the template does not change the saved widget or another render.' );
+	$fields = $photo->form_options();
 	$expect( $fields['size']['custom_size_enforce'] && $fields['size_external']['custom_size'] && empty( $fields['size_external']['custom_size_enforce'] ), 'Only the Media Library control offers enforced dimensions.' );
 	$expect( ! empty( Catalog::widget( 'image-grid' )->form_options()['display']['fields']['attachment_size']['custom_size'] ), 'Image Grid exposes custom dimensions.' );
 	$expect( ! empty( Catalog::widget( 'blog' )->form_options()['settings']['fields']['featured_image_size']['custom_size'] ), 'Blog exposes a custom featured image size.' );

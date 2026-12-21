@@ -95,7 +95,11 @@ class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 		echo '<a' . SiteOrigin\Widgets\Html::attrs( array( 'href' => SiteOrigin\Widgets\Html::url( $url ) ) + (array) $link_attributes ) . '>';
 	}
 }
-class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_template_variables( $instance, $args ) {
+		return SiteOrigin\Widgets\Media::gridArgs( $this->add_defaults( $this->form_options(), $instance ), $this );
+	}
+}
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {
 	/** Keep the callable legacy map for hosts reading old attachment metadata. */
 	public function add_json_mime( $types ) {

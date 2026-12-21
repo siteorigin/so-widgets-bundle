@@ -188,12 +188,6 @@ final class Classic {
 				if ( $block && empty( $display['title_position'] ) ) {
 					$display['title_display'] = false;
 				}
-				if ( ( $display['attachment_size'] ?? '' ) === 'custom_size' ) {
-					// 1.x selected the source by width and height, then fitted the
-					// grid to the two axes in the opposite order.
-					$display['max_width']  = $display['attachment_size_height'] ?? '';
-					$display['max_height'] = $display['attachment_size_width'] ?? '';
-				}
 				$data['display'] = $display;
 				if ( $block ) {
 					$data['display'] += array(

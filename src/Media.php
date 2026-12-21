@@ -179,6 +179,42 @@ final class Media {
 		return $position === 'above' ? $text . $picture : $picture . $text;
 	}
 
+	/** Build the public, filterable rows once. Never accept saved template HTML. */
+	public static function gridArgs( array $data, \SiteOrigin_Widget $widget ): array {
+		$view      = $data['display'];
+		$requested = ImageSize::requested( $view, 'attachment_size' );
+		$items     = array();
+		foreach ( $data['images'] as $item ) {
+			$image                   = $item['image'] ?? '';
+			$size                    = is_array( $requested ) ? ImageSize::proportional( $image, $requested, true ) : $requested;
+			$attrs                   = array(
+				'class' => 'sow-image-grid-image_html',
+				'alt'   => Values::text( $item['alt'] ?? '' ),
+				'title' => self::title( $item, 'sow-image-grid' ),
+			);
+			$item['link_attributes'] = Values::yes( $item['new_window'] ?? false ) ? ButtonStyles::link( array( 'target' => '_blank' ) ) : array();
+			$item['image_html']      = Html::image(
+				$image,
+				$item['image_fallback'] ?? '',
+				$size,
+				self::loading( $attrs, 'image_grid', $data, $widget, $image )
+			);
+			$items[]                 = $item;
+		}
+		// The original grid fitted the two selected axes in the opposite
+		// order after asking WordPress for the requested crop.
+		if ( Context::legacy() && 'custom_size' === $view['attachment_size'] ) {
+			$view['max_width']  = $view['attachment_size_height'] ?? '';
+			$view['max_height'] = $view['attachment_size_width'] ?? '';
+		}
+		return array(
+			'images'         => $items,
+			'max_height'     => $view['max_height'],
+			'max_width'      => $view['max_width'],
+			'title_position' => Values::yes( $view['title_display'] ) ? $view['title_position'] : false,
+		);
+	}
+
 	public static function grid( array $data ): string {
 		$view      = $data['display'];
 		$align     = array( 'flex-start', 'center', 'flex-end', 'start', 'end' );
@@ -198,28 +234,16 @@ final class Media {
 		$contents  = '';
 		$requested = ImageSize::requested( $view, 'attachment_size' );
 		foreach ( $data['images'] as $item ) {
-			$size      = is_array( $requested ) ? ImageSize::proportional( $item['image'], $requested, true ) : $requested;
-			$picture   = Html::image(
-				$item['image'],
-				$item['image_fallback'] ?? '',
-				$size,
-				self::loading(
-					array(
-						'class' => 'sow-image-grid-image_html',
-						'alt'   => $item['alt'],
-						'title' => $item['title'],
-					),
-					'image_grid',
-					$data,
-					Context::active() ?: Catalog::widget( 'image-grid' ),
-					$item['image']
-				)
+			$picture   = Html::link(
+				$item['url'] ?? '',
+				Values::text( $item['image_html'] ?? '' ),
+				false,
+				ButtonStyles::link( (array) ( $item['link_attributes'] ?? array() ) )
 			);
-			$picture   = Html::link( $item['url'], $picture, $item['new_window'] );
 			$contents .= Html::wrap(
 				'sow-image-grid-image',
 				self::caption(
-					$view['title_display'] ? $item['title'] : '',
+					$view['title_display'] ? Values::text( $item['title'] ?? '' ) : '',
 					$caption,
 					$view['title_position'],
 					$picture

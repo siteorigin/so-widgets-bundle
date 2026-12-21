@@ -78,7 +78,6 @@ final class TemplateData {
 			'editor'        => array( 'text' ),
 			'icon'          => array( 'icon', 'url', 'new_window', 'title' ),
 			'image'         => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
-			'image-grid'    => array( 'images' ),
 			'lottie-player' => array( 'file', 'url', 'new_window' ),
 			'slider'        => array( 'controls', 'frames' ),
 			'testimonial'   => array( 'testimonials', 'settings', 'design' ),
@@ -121,6 +120,15 @@ final class TemplateData {
 				}
 			}
 			$data['order'] = $vars['order'] ?? $data['order'];
+			return $data;
+		}
+		if ( $slug === 'image-grid' ) {
+			// Only generated template items carry image HTML and link attributes.
+			$data['images']                    = array_filter( (array) ( $vars['images'] ?? array() ), 'is_array' );
+			$data['display']['max_width']      = $vars['max_width'] ?? '';
+			$data['display']['max_height']     = $vars['max_height'] ?? '';
+			$data['display']['title_display']  = in_array( $vars['title_position'] ?? '', array( 'above', 'below' ), true );
+			$data['display']['title_position'] = $data['display']['title_display'] ? $vars['title_position'] : '';
 			return $data;
 		}
 		if ( $slug === 'image' ) {
