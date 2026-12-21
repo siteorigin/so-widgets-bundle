@@ -618,4 +618,18 @@ $feature_markup = Catalog::widget( 'features' )->html(
 );
 $feature_tags   = new WP_HTML_Tag_Processor( $feature_markup );
 $expect( $feature_tags->next_tag( array( 'class_name' => 'sow-icon-container' ) ) && $feature_tags->get_attribute( 'title' ) === 'A gardener’s "first" visit', 'Feature tooltips retain the title of the individual icon.' );
+
+$local_player = static function ( $args, $instance ) use ( $expect ) {
+	$expect( $instance['host_type'] === 'self' && $args['controls'] === '' && $args['preload'] === 'auto', 'Legacy local video filter receives the player attributes and widget values.' );
+	$args['style']   = 'max-width:96%;height:auto;';
+	$args['class']  .= ' custom-player';
+	$args['preload'] = 'metadata';
+	return $args;
+};
+add_filter( 'siteorigin_widgets_sow-video_local_video_args', $local_player, 10, 2 );
+$custom_player = $widget( 'video' )->html( $examples['sow-video'] );
+remove_filter( 'siteorigin_widgets_sow-video_local_video_args', $local_player );
+$contains( $custom_player, 'style="max-width:96%;height:auto"', 'A theme can adjust local video dimensions.' );
+$contains( $custom_player, 'sow-video-widget custom-player', 'Theme video classes survive.' );
+$contains( $custom_player, 'preload="metadata"', 'Themes can select local video preload behavior.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

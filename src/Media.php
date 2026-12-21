@@ -223,6 +223,47 @@ final class Media {
 		);
 	}
 
+	/** Local player attributes are a theme integration point. */
+	private static function player( array $data, array $play ): array {
+		$defaults = array(
+			'id'      => wp_unique_id( 'sow-player-' ),
+			'class'   => 'sow-video-widget',
+			'preload' => 'auto',
+			'style'   => 'width:100%;height:100%;',
+		);
+		if ( ! $play['hide_controls'] ) {
+			$defaults['controls'] = '';
+		}
+		if ( $play['autoplay'] ) {
+			$defaults['autoplay']    = '';
+			$defaults['playsinline'] = '';
+			$defaults['muted']       = true;
+		}
+		if ( $play['loop'] ) {
+			$defaults['loop'] = 'true';
+		}
+		// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Public 1.x theme filter includes the sow-video widget slug.
+		$attrs = apply_filters( 'siteorigin_widgets_sow-video_local_video_args', $defaults, $data );
+		if ( ! is_array( $attrs ) ) {
+			$attrs = $defaults;
+		}
+		$player = array(
+			'id'      => sanitize_html_class( Values::text( $attrs['id'] ?? '' ) ),
+			'class'   => preg_split( '/\s+/', Values::text( $attrs['class'] ?? '' ) ),
+			'style'   => safecss_filter_attr( Values::text( $attrs['style'] ?? '' ) ),
+			'preload' => Values::choices( $attrs['preload'] ?? '', array( 'auto', 'none', 'metadata' ), 'metadata' ),
+		);
+		foreach ( array( 'controls', 'autoplay', 'playsinline', 'muted', 'loop' ) as $flag ) {
+			$player[ $flag ] = isset( $attrs[ $flag ] ) && ( $attrs[ $flag ] === '' || Values::yes( $attrs[ $flag ] ) );
+		}
+		foreach ( array( 'width', 'height' ) as $axis ) {
+			if ( ! empty( $attrs[ $axis ] ) && is_numeric( $attrs[ $axis ] ) ) {
+				$player[ $axis ] = absint( $attrs[ $axis ] );
+			}
+		}
+		return $player;
+	}
+
 	public static function video( array $data, array $args, bool $portable ): string {
 		$video   = $data['video'];
 		$play    = $data['playback'];
@@ -254,10 +295,11 @@ final class Media {
 			foreach ( $sources as $url ) {
 				$inside .= '<source' . Html::attrs( array( 'src' => $url ) ) . '>';
 			}
-			$inside .= Html::link( $sources[0], esc_html__( 'Download video', 'so-widgets-bundle' ) );
-			$format  = Html::tag(
+			$inside  .= Html::link( $sources[0], esc_html__( 'Download video', 'so-widgets-bundle' ) );
+			$filtered = ! $portable && $data['host_type'] === 'self' ? self::player( $data, $play ) : array();
+			$format   = Html::tag(
 				'video',
-				array(
+				$filtered + array(
 					'class'           => 'sow-video-widget',
 					'data-show-cover' => ! $portable && apply_filters( 'sow_video_show_cover_on_end', false, $data ) ? '1' : '',
 					'poster'          => self::source( $video['self_poster'], $video['self_poster_fallback'] ?? '' ),
