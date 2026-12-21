@@ -6,11 +6,7 @@ defined( 'ABSPATH' ) || exit;
 /** Search editor choices within the selected public content types and page language. */
 final class PostSelector {
 	public static function routes() {
-		$page = array(
-			'type'    => 'integer',
-			'minimum' => 0,
-			'default' => 0,
-		);
+		$page = Rest::pageArgument();
 		register_rest_route(
 			'sowb/v2',
 			'/query-options',
@@ -86,7 +82,7 @@ final class PostSelector {
 	}
 
 	public static function options( $request ) {
-		$language = Languages::page( (int) $request['postId'] );
+		$language = Languages::page( Values::id( $request['postId'] ) );
 		$search   = sanitize_text_field( $request['query'] );
 		$public   = get_post_types( array( 'public' => true ) );
 		$selected = explode( ',', $request['postTypes'] );
@@ -95,13 +91,14 @@ final class PostSelector {
 			return rest_ensure_response( array() );
 		}
 		$list     = implode( ',', $types );
-		$selected = $request['selected'] !== '' ? array_slice( explode( ',', $request['selected'] ), 0, 12 ) : array();
+		$selected = $request['selected'] !== '' ? array_map( 'trim', array_slice( explode( ',', $request['selected'] ), 0, 12 ) ) : array();
 		$ids      = array();
 		if ( $selected && $request['kind'] !== 'terms' ) {
-			$ids = array_filter( array_map( 'absint', array_filter( $selected, 'is_numeric' ) ) );
+			$ids = array_values( array_filter( array_map( array( Values::class, 'id' ), $selected ) ) );
 			if ( ! $ids ) {
 				return rest_ensure_response( array() );
 			}
+			$selected = array_map( 'strval', $ids );
 		}
 		if ( $request['kind'] === 'terms' ) {
 			$slugs = array();
@@ -141,7 +138,7 @@ final class PostSelector {
 	}
 
 	public static function count( $request ) {
-		$id       = (int) $request['postId'];
+		$id       = Values::id( $request['postId'] );
 		$language = Languages::page( $id );
 		$count    = Languages::query(
 			$language,

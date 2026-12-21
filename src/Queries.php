@@ -5,9 +5,37 @@ defined( 'ABSPATH' ) || exit;
 
 /** Translate persisted builder query values without changing the main loop. */
 final class Queries {
-	private static function ids( $value ): array {
+	/** A minus sign has meaning for author and category filters. */
+	private static function integer( $value ) {
+		if ( is_int( $value ) ) {
+			return $value < -PHP_INT_MAX ? null : $value;
+		}
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$raw = trim( $value );
+		if ( ! preg_match( '/^([+-]?)(\d+)$/D', $raw, $match ) ) {
+			return null;
+		}
+		$id = Values::id( $match[2] );
+		if ( ! $id && '' !== trim( $match[2], '0' ) ) {
+			return null;
+		}
+		return '-' === $match[1] ? -$id : $id;
+	}
+
+	private static function ids( $value, bool $signed = false, bool $zero = false, &$incomplete = false ): array {
 		$items = is_array( $value ) ? $value : explode( ',', Values::text( $value ) );
-		return array_values( array_unique( array_filter( array_map( 'absint', array_filter( $items, 'is_numeric' ) ) ) ) );
+		$out   = array();
+		foreach ( $items as $item ) {
+			$id = self::integer( $item );
+			if ( null === $id ) {
+				$incomplete = true;
+			} elseif ( $id || $zero ) {
+				$out[] = $signed ? $id : abs( $id );
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	/** Classic forms use URL parameters. Blocks can hold a JSON string or an object. */
@@ -91,11 +119,16 @@ final class Queries {
 			'orderby'        => Values::choices( $input['orderby'] ?? '', array( 'none', 'ID', 'author', 'title', 'name', 'date', 'modified', 'parent', 'rand', 'comment_count', 'menu_order', 'post__in', 'meta_value', 'meta_value_num' ), 'date' ),
 		);
 		if ( ! empty( $input['posts_limit'] ) && is_numeric( $input['posts_limit'] ) && $input['posts_limit'] > 0 ) {
-			$args['posts_limit'] = min( 1000000, (int) $input['posts_limit'] );
+			$args['posts_limit'] = (int) Values::number( $input['posts_limit'], 0, 1000000, 1000000 );
 		}
 		foreach ( array( 'author', 'cat', 'paged', 'offset', 'post_parent', 'p', 'year', 'monthnum', 'day', 'tag_id', 'w' ) as $key ) {
 			if ( isset( $input[ $key ] ) && is_numeric( $input[ $key ] ) ) {
-				$args[ $key ] = (int) $input[ $key ];
+				$value = self::integer( $input[ $key ] );
+				if ( null === $value ) {
+					$input['post__in'] = array( 0 );
+				} else {
+					$args[ $key ] = $value;
+				}
 			}
 		}
 		foreach ( array( 'author_name', 'category_name', 'tag', 's', 'post_mime_type', 'meta_key', 'meta_value', 'name', 'pagename' ) as $key ) {
@@ -104,13 +137,25 @@ final class Queries {
 			}
 		}
 		foreach ( array( 'author', 'cat' ) as $key ) {
-			if ( isset( $input[ $key ] ) && is_string( $input[ $key ] ) && preg_match( '/^-?\d+(?:\s*,\s*-?\d+)+$/D', $input[ $key ] ) ) {
-				$args[ $key ] = implode( ',', array_map( 'intval', explode( ',', $input[ $key ] ) ) );
+			if ( isset( $input[ $key ] ) && is_string( $input[ $key ] ) && preg_match( '/^-?\d+(?:\s*,\s*-?\d+)+$/D', trim( $input[ $key ] ) ) ) {
+				$ids = self::ids( $input[ $key ], true, true );
+				if ( $ids ) {
+					$args[ $key ] = implode( ',', $ids );
+				} else {
+					$input['post__in'] = array( 0 );
+				}
 			}
 		}
 		foreach ( array( 'author__in', 'author__not_in', 'post_parent__in', 'post_parent__not_in', 'category__in', 'category__not_in', 'category__and', 'tag__in', 'tag__not_in', 'tag__and' ) as $key ) {
-			if ( ! empty( $input[ $key ] ) ) {
-				$args[ $key ] = self::ids( $input[ $key ] );
+			// Parent zero selects top-level posts. An impossible include
+			// must not turn into an unrestricted WordPress query.
+			$parent = 0 === strpos( $key, 'post_parent__' );
+			if ( ! empty( $input[ $key ] ) || ( $parent && '0' === Values::text( $input[ $key ] ?? '' ) ) ) {
+				$partial      = false;
+				$args[ $key ] = self::ids( $input[ $key ], false, $parent, $partial );
+				if ( ( ! $args[ $key ] && false === strpos( $key, '__not_in' ) ) || ( $partial && false !== strpos( $key, '__and' ) ) ) {
+					$input['post__in'] = array( 0 );
+				}
 			}
 		}
 		if ( ! empty( $input['tax_query'] ) && is_string( $input['tax_query'] ) && ! Values::data( $input['tax_query'] ) ) {
@@ -149,7 +194,7 @@ final class Queries {
 				$entry = $range[ $edge ] ?? array();
 				if ( isset( $entry['value'] ) && is_numeric( $entry['value'] ) ) {
 					$unit                            = Values::choices( $entry['unit'] ?? '', array( 'days', 'weeks', 'months', 'years', 'hours' ), 'days' );
-					$delta                           = (int) Values::number( absint( $entry['value'] ), 0, 9999, 0 );
+					$delta                           = (int) abs( Values::number( $entry['value'], -9999, 9999, 0 ) );
 					$date                            = $now->modify( '-' . $delta . ' ' . $unit );
 					$args['date_query'][ $property ] = $date->format( $unit === 'hours' ? 'Y-m-d H:i:s' : 'Y-m-d' );
 				}

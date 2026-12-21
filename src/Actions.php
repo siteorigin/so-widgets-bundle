@@ -73,7 +73,7 @@ class SiteOrigin_Widgets_Bundle_Actions {
 				$args['has_password'] = false;
 			}
 			if ( $ids ) {
-				$args['post__in'] = $ids;
+				$args['post__in'] = array_filter( array_map( array( Values::class, 'id' ), $ids ) ) ?: array( 0 );
 				$args['orderby']  = 'post__in';
 			}
 			if ( $language ) {
@@ -253,7 +253,7 @@ function siteorigin_widget_get_icon_list() {
 
 function siteorigin_widgets_links_get_title() {
 	siteorigin_verify_request_permissions();
-	$id = absint( SiteOrigin_Widgets_Bundle_Actions::request( 'postId' ) );
+	$id = Values::id( SiteOrigin_Widgets_Bundle_Actions::request( 'postId' ) );
 	if ( ! $id || ! current_user_can( 'read_post', $id ) ) {
 		wp_die( esc_html__( 'This post is unavailable.', 'so-widgets-bundle' ), '', array( 'response' => 403 ) );
 	}
@@ -281,7 +281,7 @@ function siteorigin_widget_remote_image_search() {
 	if ( $query === '' ) {
 		wp_send_json_error( array( 'message' => __( 'Enter a search term.', 'so-widgets-bundle' ) ), 400 );
 	}
-	$rows = SiteOrigin_Widgets_Bundle_Actions::imageResults( $query, max( 1, absint( SiteOrigin_Widgets_Bundle_Actions::request( 'page' ) ) ) );
+	$rows = SiteOrigin_Widgets_Bundle_Actions::imageResults( $query, max( 1, Values::id( SiteOrigin_Widgets_Bundle_Actions::request( 'page' ) ) ) );
 	if ( is_wp_error( $rows ) ) {
 		wp_send_json_error( array( 'message' => $rows->get_error_message() ), 503 );
 	}
@@ -290,10 +290,11 @@ function siteorigin_widget_remote_image_search() {
 
 function siteorigin_widget_image_import() {
 	siteorigin_verify_request_permissions( 'upload_files', '_sononce', 'so-image' );
-	$post_id = absint( SiteOrigin_Widgets_Bundle_Actions::request( 'post_id' ) );
+	$parent  = trim( SiteOrigin_Widgets_Bundle_Actions::request( 'post_id' ) );
+	$post_id = Values::id( $parent );
 	$url     = SiteOrigin_Widgets_Bundle_Actions::remoteImage( SiteOrigin_Widgets_Bundle_Actions::request( 'full_url' ) );
 	$token   = SiteOrigin_Widgets_Bundle_Actions::request( 'import_signature' );
-	if ( ! $url || ! wp_verify_nonce( $token, 'sowb_image_' . $url ) || ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) ) {
+	if ( ( $parent && ! $post_id ) || ! $url || ! wp_verify_nonce( $token, 'sowb_image_' . $url ) || ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) ) {
 		wp_send_json(
 			array(
 				'error'   => true,

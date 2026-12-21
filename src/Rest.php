@@ -26,6 +26,19 @@ final class Rest {
 		return $prepared;
 	}
 
+	/** Reject oversized post IDs before the REST server casts strings to integers. */
+	public static function pageArgument(): array {
+		return array(
+			'type'              => 'integer',
+			'minimum'           => 0,
+			'maximum'           => PHP_INT_MAX,
+			'default'           => 0,
+			'validate_callback' => static function ( $value ) {
+				return 0 === $value || '0' === $value || Values::id( $value ) > 0;
+			},
+		);
+	}
+
 	public static function routes() {
 		foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $type ) {
 			add_filter( 'rest_prepare_' . $type, array( self::class, 'readTypes' ), 20, 2 );
@@ -45,11 +58,7 @@ final class Rest {
 						'default'   => '',
 						'maxLength' => 128,
 					),
-					'postId' => array(
-						'type'    => 'integer',
-						'minimum' => 0,
-						'default' => 0,
-					),
+					'postId' => self::pageArgument(),
 				),
 			)
 		);
@@ -81,11 +90,7 @@ final class Rest {
 						'pattern'   => '^[0-9]*$',
 						'maxLength' => 32,
 					),
-					'postId'        => array(
-						'type'    => 'integer',
-						'minimum' => 0,
-						'default' => 0,
-					),
+					'postId'        => self::pageArgument(),
 				),
 			)
 		);
@@ -110,18 +115,14 @@ final class Rest {
 						'type'     => 'object',
 						'required' => true,
 					),
-					'postId'      => array(
-						'type'    => 'integer',
-						'minimum' => 0,
-						'default' => 0,
-					),
+					'postId'      => self::pageArgument(),
 				),
 			)
 		);
 	}
 
 	public static function links( $request ) {
-		$language = Languages::page( (int) $request['postId'] );
+		$language = Languages::page( Values::id( $request['postId'] ) );
 		$results  = array();
 		$types    = Values::text( $request['postTypes'] );
 		$allowed  = $types ? array_intersect( get_post_types( array( 'public' => true ) ), array_map( 'sanitize_key', explode( ',', $types ) ) ) : array();
@@ -161,7 +162,7 @@ final class Rest {
 	}
 
 	public static function edit( $request ) {
-		$id = (int) $request['postId'];
+		$id = Values::id( $request['postId'] );
 		return $id ? current_user_can( 'edit_post', $id ) :
 			( current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' ) || current_user_can( 'edit_theme_options' ) );
 	}
@@ -183,7 +184,7 @@ final class Rest {
 		return Context::preview(
 			static function () use ( $widget, $request ) {
 				$data                              = $widget->update_without_saving( (array) $request['widgetData'] );
-				$restricted                        = Audience::document( (int) $request['postId'] ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
+				$restricted                        = Audience::document( Values::id( $request['postId'] ) ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
 				list( $output, $media )            = Responsive::preview(
 					static function () use ( $widget, $data ) {
 						return Fonts::preview(
@@ -204,7 +205,7 @@ final class Rest {
 					)
 				);
 			},
-			(int) $request['postId']
+			Values::id( $request['postId'] )
 		);
 	}
 }

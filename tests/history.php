@@ -1267,7 +1267,7 @@ try {
 	);
 	$expect( $range['date_query']['after'] === current_datetime()->modify( '-2 weeks' )->format( 'Y-m-d' ) && $range['date_query']['before'] === current_datetime()->format( 'Y-m-d' ) && $range['date_query']['inclusive'], 'The site calendar sets both inclusive boundaries, including today.' );
 	// 15ff43e5. Editor searches follow the current post type and counts omit the page being edited.
-	$lookup_request = static function ( $kind, $types, $search, $selected = '' ) use ( $ids ) {
+	$lookup_request   = static function ( $kind, $types, $search, $selected = '' ) use ( $ids ) {
 		$request = new WP_REST_Request( 'GET', '/sowb/v2/query-options' );
 		$request->set_query_params(
 			array(
@@ -1280,7 +1280,9 @@ try {
 		);
 		return rest_do_request( $request );
 	};
-	$found          = $lookup_request( 'posts', 'post', 'Carousel history' );
+	$imported_queries = require __DIR__ . '/fixtures/imported-query-ids.php';
+	$imported_queries( $ids, $lookup, $lookup_request, $expect );
+	$found = $lookup_request( 'posts', 'post', 'Carousel history' );
 	$expect( $found->get_status() === 200 && in_array( (string) $ids[1], wp_list_pluck( $found->get_data(), 'value' ), true ), 'A title can be found within the selected post type.' );
 	$pages = $lookup_request( 'posts', 'page', 'Carousel history' );
 	$expect( $pages->get_status() === 200 && ! in_array( (string) $ids[1], wp_list_pluck( $pages->get_data(), 'value' ), true ), 'The same title search respects the page-only selector.' );
