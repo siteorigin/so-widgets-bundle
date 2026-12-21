@@ -1,0 +1,1 @@
+"use strict";(()=>{function t(e){e.querySelectorAll('.sow-contact-form input[name="sowb_browser"]').forEach(o=>{o.value="1"}),e.querySelector(".sow-contact-submitted .sow-form-errors,.sow-contact-form-success.sow-contact-submitted")?.focus()}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>t(document),{once:!0}):t(document);})();

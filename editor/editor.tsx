@@ -1,0 +1,97 @@
+import { Fields } from './fields.tsx';
+import { object } from './model.ts';
+import type { Schema } from './model.ts';
+
+const config = window.sowbConfig;
+const { useState } = wp.element;
+
+function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
+	const [state, setState] = useState(() => object(input.value));
+	const schema = host.dataset.sowSchema ? (object(host.dataset.sowSchema) as Schema) : undefined;
+	if (input.value && !input.value.startsWith('{') && input.value !== '[]') {
+		return (
+			<p role="alert">
+				{wp.i18n.__(
+					'This widget could not be loaded. The saved data has been left unchanged.',
+					'so-widgets-bundle',
+				)}
+			</p>
+		);
+	}
+	return (
+		<Fields
+			widgetClass={host.dataset.sowClass}
+			schema={schema}
+			value={state}
+			onChange={(next) => {
+				input.value = JSON.stringify(next);
+				setState(next);
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			}}
+		/>
+	);
+}
+function bindClassic() {
+	const mounts = new Map<HTMLElement, () => void>();
+	function mount(host: HTMLElement) {
+		const root = host.querySelector<HTMLElement>(':scope > .sowb-fields-root');
+		const input = host.querySelector<HTMLInputElement>(':scope > .sowb-value');
+		if (!root || !input || mounts.has(root) || host.closest('#available-widgets')) return;
+		root.replaceChildren();
+		if (wp.element.createRoot) {
+			const target = wp.element.createRoot(root);
+			target.render(<Classic host={host} input={input} />);
+			mounts.set(root, () => target.unmount());
+		} else if (wp.element.render) {
+			wp.element.render(<Classic host={host} input={input} />, root);
+			mounts.set(root, () => wp.element.render?.(null, root));
+		}
+	}
+	function scan(el: Element) {
+		if (el instanceof HTMLElement && el.matches('.sowb-mount')) mount(el);
+		el.querySelectorAll<HTMLElement>('.sowb-mount').forEach(mount);
+	}
+	scan(document.documentElement);
+	new MutationObserver((events) => {
+		for (const [node, dispose] of mounts)
+			if (!node.isConnected) {
+				dispose();
+				mounts.delete(node);
+			}
+		for (const event of events)
+			for (const node of event.addedNodes) if (node instanceof Element) scan(node);
+	}).observe(document.body, { childList: true, subtree: true });
+}
+function bindAdmin() {
+	const admin = document.querySelector('.sowb-admin');
+	if (!admin) return;
+	const cards = admin.querySelectorAll<HTMLElement>('.sowb-admin-grid article');
+	const search = admin.querySelector<HTMLInputElement>('input[type=search]');
+	search?.addEventListener('input', () => {
+		const query = search.value.toLowerCase().trim();
+		cards.forEach((card) => {
+			card.hidden = !card.textContent?.toLowerCase().includes(query);
+		});
+	});
+	admin.querySelectorAll<HTMLElement>('[data-enable]').forEach((action) =>
+		action.addEventListener('click', () => {
+			cards.forEach((card) => {
+				const input = card.querySelector<HTMLInputElement>('input[type=checkbox]');
+				if (!card.hidden && input) input.checked = action.dataset.enable === '1';
+			});
+		}),
+	);
+}
+function init() {
+	window.SiteOriginWidgets = {
+		Fields,
+		widgets: config.widgets,
+		hasWidget: (name) => Object.hasOwn(config.widgets, name),
+	};
+	wp.domReady(() => {
+		bindAdmin();
+		bindClassic();
+	});
+}
+if (config) init();

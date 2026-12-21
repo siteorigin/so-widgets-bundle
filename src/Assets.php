@@ -77,6 +77,7 @@ final class Assets {
 		$config = [
 			'widgets' => $definitions,
 			'media' => current_user_can( 'upload_files' ),
+			'postTypes' => wp_list_pluck( get_post_types( [ 'public' => true ], 'objects' ), 'label' ),
 			'images' => array_values( array_unique( array_merge( get_intermediate_image_sizes(), [ 'full' ] ) ) ),
 			'fonts' => array_keys( siteorigin_widgets_font_families() ),
 			'icons' => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),

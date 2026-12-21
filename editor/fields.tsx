@@ -1,0 +1,674 @@
+import type { ReactNode } from 'react';
+import type { Definition, Instance, Props, Row, Schema } from './model.ts';
+import {
+	checked,
+	choices,
+	get,
+	humanize,
+	itemName,
+	keys,
+	mediaItem,
+	merge,
+	move,
+	object,
+	record,
+	rows,
+	scalar,
+	set,
+} from './model.ts';
+import type { MediaItem } from './pickers.tsx';
+import {
+	DateRange,
+	IconPicker,
+	LinkPicker,
+	MediaPicker,
+	MultipleMedia,
+	PostQuery,
+	RichField,
+} from './pickers.tsx';
+import { t, format } from './i18n.ts';
+
+const { useId, useRef, useState } = wp.element;
+
+type Context = {
+	schema: Schema;
+	path: Row;
+	root: Instance;
+	commit: (next: Instance) => void;
+	slug: string;
+};
+type Single = Context & { name: string; field: Definition };
+type Action = { title: string; icon: string; disabled?: boolean; onClick: () => void };
+
+function Tool({ title, icon, disabled, onClick }: Action) {
+	return (
+		<button
+			type="button"
+			className="sowb-icon"
+			title={title}
+			aria-label={title}
+			disabled={disabled}
+			onClick={onClick}
+		>
+			<span className={'dashicons dashicons-' + icon} aria-hidden="true" />
+		</button>
+	);
+}
+
+function Group({
+	label,
+	open = false,
+	children,
+}: {
+	label: string;
+	open?: boolean;
+	children: ReactNode;
+}) {
+	const [expanded, setExpanded] = useState(open);
+	return (
+		<details
+			className="sowb-group"
+			open={expanded}
+			onToggle={(e) => {
+				if (e.currentTarget === e.target) setExpanded(e.currentTarget.open);
+			}}
+		>
+			<summary>{label}</summary>
+			{expanded && <div className="sowb-group-body">{children}</div>}
+		</details>
+	);
+}
+function Repeater(ctx: Single) {
+	const { root, path, field, commit, name } = ctx;
+	const items = rows(get(root, path) ?? field.default);
+	const [expanded, setExpanded] = useState<number[]>([]);
+	const [removed, setRemoved] = useState<{ item: Instance; index: number }>();
+	const itemTitle = field.item_name || t('Item');
+	const changed = (items: Instance[]) => commit(set(root, path, items));
+	const switchIndex = (from: number, to: number) => {
+		changed(move(items, from, to));
+		setExpanded(expanded.map((index) => (index === from ? to : index === to ? from : index)));
+	};
+	const add = (item: Instance, index = items.length) => {
+		const list = items.slice();
+		list.splice(index, 0, item);
+		setExpanded([...expanded.map((i) => (i >= index ? i + 1 : i)), index]);
+		changed(list);
+	};
+	const remove = (index: number) => {
+		setRemoved({ item: items[index], index });
+		changed(items.filter((_, i) => i !== index));
+		setExpanded(expanded.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)));
+	};
+	const uid = useId();
+	return (
+		<div className="sowb-repeater">
+			<div className="sowb-line">
+				<span className="sowb-label">{field.label || humanize(name)}</span>
+				<span className="sowb-count">{items.length}</span>
+			</div>
+			{items.map((item, index) => {
+				const title = itemName(item) || itemTitle + ' ' + (index + 1);
+				const open = expanded.includes(index);
+				const id = uid + '-' + index;
+				return (
+					<section className="sowb-item" key={index}>
+						<div className="sowb-line">
+							<button
+								type="button"
+								className="sowb-item-title"
+								aria-expanded={open}
+								aria-controls={id}
+								onClick={() =>
+									setExpanded(
+										open
+											? expanded.filter((i) => i !== index)
+											: [...expanded, index],
+									)
+								}
+							>
+								<span
+									className={
+										'dashicons dashicons-arrow-' +
+										(open ? 'down' : 'right') +
+										'-alt2'
+									}
+									aria-hidden="true"
+								/>
+								<span>{title}</span>
+							</button>
+							<Tool
+								title={format('Move %s up', title)}
+								icon="arrow-up-alt2"
+								disabled={index === 0}
+								onClick={() => switchIndex(index, index - 1)}
+							/>
+							<Tool
+								title={format('Move %s down', title)}
+								icon="arrow-down-alt2"
+								disabled={index === items.length - 1}
+								onClick={() => switchIndex(index, index + 1)}
+							/>
+							<Tool
+								title={format('Duplicate %s', title)}
+								icon="admin-page"
+								onClick={() => add(item, index + 1)}
+							/>
+							<Tool
+								title={format('Remove %s', title)}
+								icon="trash"
+								onClick={() => remove(index)}
+							/>
+						</div>
+						<div id={id} hidden={!open} className="sowb-item-body">
+							{open && (
+								<Stack
+									{...ctx}
+									path={[...path, index]}
+									schema={field.fields || {}}
+								/>
+							)}
+						</div>
+					</section>
+				);
+			})}
+			<div className="sowb-controls">
+				<button type="button" className="sowb-button" onClick={() => add({})}>
+					<span className="dashicons dashicons-plus-alt2" aria-hidden="true" />
+					{format('Add %s', itemTitle)}
+				</button>
+				{removed && (
+					<button
+						type="button"
+						className="sowb-action"
+						onClick={() => {
+							add(removed.item, removed.index);
+							setRemoved(undefined);
+						}}
+					>
+						{t('Undo removal')}
+					</button>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function toggleState(source: unknown, entry: string) {
+	const list = keys(source);
+	return list.includes(entry) ? list.filter((item) => item !== entry) : [...list, entry];
+}
+
+const shapes = [
+	'circle',
+	'oval',
+	'triangle',
+	'square',
+	'diamond',
+	'rhombus',
+	'parallelogram',
+	'pentagon',
+	'hexagon',
+];
+function Control(ctx: Single) {
+	const { root, path, name, commit, field, slug } = ctx;
+	const id = 'sowb-' + useId();
+	const { type } = field;
+	const label = field.label || humanize(name);
+	const options = choices(field);
+	const value =
+		get(root, path) ??
+		field.default ??
+		(type === 'select' && !field.multiple ? options[0]?.[0] : '') ??
+		'';
+	const parent = path.slice(0, -1);
+	const child = (key: string) => [...parent, key];
+	const change = (value: unknown) => commit(set(root, path, value));
+	const props = { value, change, field, id, label };
+	const placeholder = field.placeholder || '';
+	const text = scalar(value);
+	const raw = object(value);
+	const control = () => {
+		switch (type) {
+			case 'checkbox':
+			case 'toggle':
+				return (
+					<label className="sowb-check">
+						<input
+							type="checkbox"
+							id={id}
+							checked={checked(value)}
+							onChange={(e) => change(e.target.checked)}
+						/>
+						<span>{label}</span>
+					</label>
+				);
+			case 'radio':
+			case 'checkboxes':
+				return (
+					<div className="sowb-options">
+						{options.map(([key, textLabel]) => (
+							<label key={key} className="sowb-check">
+								<input
+									type={type === 'radio' ? 'radio' : 'checkbox'}
+									name={type === 'radio' ? id : undefined}
+									checked={
+										type === 'radio' ? key === text : keys(value).includes(key)
+									}
+									onChange={() =>
+										change(type === 'radio' ? key : toggleState(value, key))
+									}
+								/>
+								<span>{textLabel}</span>
+							</label>
+						))}
+					</div>
+				);
+			case 'order': {
+				const selected = keys(value);
+				const order = [
+					...selected,
+					...options.map(([key]) => key).filter((key) => !selected.includes(key)),
+				];
+				return (
+					<div className="sowb-order">
+						{order.map((key, index) => {
+							const title =
+								options.find(([name]) => name === key)?.[1] || humanize(key);
+							return (
+								<div className="sowb-line" key={key}>
+									<span>{title}</span>
+									<Tool
+										title={format('Move %s up', title)}
+										icon="arrow-up-alt2"
+										disabled={!index}
+										onClick={() => change(move(order, index, index - 1))}
+									/>
+									<Tool
+										title={format('Move %s down', title)}
+										icon="arrow-down-alt2"
+										disabled={index === order.length - 1}
+										onClick={() => change(move(order, index, index + 1))}
+									/>
+								</div>
+							);
+						})}
+					</div>
+				);
+			}
+			case 'select':
+			case 'image_shape':
+			case 'image-size':
+			case 'image_size':
+			case 'presets': {
+				const choices = options.length
+					? options
+					: (type === 'image_shape' ? shapes : window.sowbConfig.images).map((key) => [
+							key,
+							humanize(key),
+						]);
+				const update = (item: string) => {
+					const preset = field.presets?.[item] || {};
+					commit(set(merge(root, preset), path, item));
+				};
+				return (
+					<select
+						id={id}
+						multiple={field.multiple}
+						value={field.multiple ? keys(value) : text}
+						onChange={(e) =>
+							field.multiple
+								? change(
+										Array.from(
+											e.target.selectedOptions,
+											(option) => option.value,
+										),
+									)
+								: update(e.target.value)
+						}
+					>
+						{!field.multiple && !choices.some(([key]) => key === text) && (
+							<option value={text}>{text || t('Choose…')}</option>
+						)}
+						{choices.map(([key, title]) => (
+							<option key={key} value={key}>
+								{title}
+							</option>
+						))}
+					</select>
+				);
+			}
+			case 'slider': {
+				const min = field.min ?? 0,
+					max = field.max ?? 100;
+				return (
+					<div className="sowb-controls">
+						<input
+							type="range"
+							id={id}
+							min={min}
+							max={max}
+							step={field.step}
+							value={text || min}
+							onChange={(e) => change(Number(e.target.value))}
+						/>
+						<input
+							className="sowb-short"
+							type="number"
+							aria-label={label}
+							min={min}
+							max={max}
+							step={field.step}
+							value={text}
+							onChange={(e) => change(e.target.value)}
+						/>
+						{field.unit && <span>{field.unit}</span>}
+					</div>
+				);
+			}
+			case 'number':
+				return (
+					<input
+						id={id}
+						type="number"
+						min={field.min}
+						max={field.max}
+						step={field.step ?? 'any'}
+						placeholder={placeholder}
+						value={text}
+						onChange={(e) => change(e.target.value)}
+					/>
+				);
+			case 'font':
+				return (
+					<>
+						<input
+							type="text"
+							list={id + '-choices'}
+							id={id}
+							placeholder={t('Font family')}
+							value={text}
+							onChange={(e) => change(e.target.value)}
+						/>
+						<datalist id={id + '-choices'}>
+							<option value="default" />
+							{window.sowbConfig.fonts.map((font) => (
+								<option key={font} value={font} />
+							))}
+						</datalist>
+					</>
+				);
+			case 'color':
+				return (
+					<div className="sowb-controls">
+						<input
+							type="color"
+							aria-label={t('Choose color')}
+							value={/^#[\da-f]{6}$/i.test(text) ? text : '#000000'}
+							onChange={(e) => change(e.target.value)}
+						/>
+						<input
+							type="text"
+							id={id}
+							value={text}
+							placeholder={placeholder || t('Default')}
+							onChange={(e) => change(e.target.value)}
+						/>
+						{text && (
+							<Tool
+								title={t('Clear color')}
+								icon="no-alt"
+								onClick={() => change('')}
+							/>
+						)}
+					</div>
+				);
+			case 'measurement': {
+				const units = Array.isArray(field.units)
+					? field.units
+					: ['px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'ex'];
+				const match = text.match(/^(-?[\d.]+)([a-z%]*)$/i);
+				const unit = match?.[2] || field.unit || units[0] || 'px';
+				return (
+					<div className="sowb-controls">
+						<input
+							type="text"
+							id={id}
+							placeholder={placeholder || t('Default')}
+							value={text}
+							onChange={(e) => change(e.target.value)}
+						/>
+						<select
+							className="sowb-short"
+							aria-label={format('%s unit', label)}
+							value={unit}
+							disabled={!match}
+							onChange={(e) => change((match?.[1] || '') + e.target.value)}
+						>
+							{Array.from(new Set([...units, unit])).map((unit) => (
+								<option key={unit} value={unit}>
+									{unit}
+								</option>
+							))}
+						</select>
+					</div>
+				);
+			}
+			case 'multi-measurement':
+			case 'multi_measurement':
+				return (
+					<input
+						type="text"
+						id={id}
+						value={text}
+						placeholder={placeholder || '0px 0px 0px 0px'}
+						onChange={(e) => change(e.target.value)}
+					/>
+				);
+			case 'media': {
+				const fallback = child(name + '_fallback');
+				return (
+					<MediaPicker
+						{...props}
+						fallback={scalar(get(root, fallback))}
+						change={(next) => commit(set(set(root, path, next), fallback, ''))}
+						select={(file) => commit(set(set(root, path, file.id), fallback, file.url))}
+					/>
+				);
+			}
+			case 'multiple_media':
+			case 'multiple-media': {
+				const config = field.repeater;
+				if (!config) return null;
+				const target = child(config.field);
+				const add = (files: MediaItem[]) =>
+					commit(
+						set(root, target, [
+							...rows(get(root, target)),
+							...files.map((file) => mediaItem(config.setting, file.id, file.url)),
+						]),
+					);
+				return <MultipleMedia field={field} add={add} />;
+			}
+			case 'icon':
+				return <IconPicker {...props} />;
+			case 'link':
+				return <LinkPicker {...props} />;
+			case 'tinymce':
+				return <RichField {...props} />;
+			case 'posts':
+				return <PostQuery {...props} />;
+			case 'builder': {
+				const Layout = window.SiteOriginPanels?.LayoutField;
+				return Layout ? (
+					<Layout value={value || {}} onChange={change} />
+				) : (
+					<p className="sowb-helper">
+						{t('Activate SiteOrigin Page Builder to edit this saved layout.')}
+					</p>
+				);
+			}
+			case 'location': {
+				const location =
+					scalar(raw.address || raw.location || raw.name) ||
+					(raw.lat !== undefined && raw.lng !== undefined
+						? scalar(raw.lat) + ', ' + scalar(raw.lng)
+						: text);
+				return (
+					<textarea
+						rows={field.rows ?? 2}
+						id={id}
+						placeholder={placeholder || t('Address or coordinates')}
+						value={location}
+						onChange={(e) => change(e.target.value)}
+					/>
+				);
+			}
+			case 'date_range':
+			case 'date-range':
+				return <DateRange {...props} />;
+			case 'textarea':
+			case 'html':
+			case 'code':
+				return (
+					<textarea
+						id={id}
+						rows={field.rows ?? 4}
+						placeholder={placeholder}
+						value={text}
+						onChange={(e) => change(e.target.value)}
+					/>
+				);
+			case 'label':
+			case 'message':
+			case 'information':
+				return <p>{label}</p>;
+			default: {
+				const kind = /secret_key|password/i.test(name)
+					? 'password'
+					: ['email', 'date', 'url', 'time', 'password'].includes(type)
+						? type
+						: 'text';
+				return (
+					<input
+						id={id}
+						type={kind}
+						autoComplete={kind === 'password' ? 'new-password' : undefined}
+						value={text}
+						placeholder={placeholder}
+						onChange={(e) => change(e.target.value)}
+					/>
+				);
+			}
+		}
+	};
+	if (type === 'section' || type === 'widget' || type === 'tabs') {
+		const nested = field.class && window.sowbConfig.widgets[field.class];
+		const schema = field.fields || (nested ? nested.fields : {});
+		return (
+			<Group label={label} open={slug === 'headline' && name === 'headline'}>
+				{Object.keys(schema).length ? (
+					<Stack {...ctx} schema={schema} />
+				) : (
+					<p className="sowb-helper">
+						{t('This component is unavailable. Your values are preserved.')}
+					</p>
+				)}
+			</Group>
+		);
+	}
+	if (type === 'repeater') return <Repeater {...ctx} />;
+	if (type === 'posts' || type === 'multiple-media' || type === 'multiple_media')
+		return control();
+	const check = ['checkbox', 'toggle', 'message', 'label', 'information'].includes(type);
+	const group = ['builder', 'radio', 'checkboxes', 'order', 'date_range', 'date-range'].includes(
+		type,
+	);
+	return (
+		<div
+			className={'sowb-field sowb-field-' + type}
+			data-field={name}
+			role={group ? 'group' : undefined}
+			aria-labelledby={group ? id + '-label' : undefined}
+		>
+			{!check &&
+				(group ? (
+					<span className="sowb-label" id={id + '-label'}>
+						{label}
+					</span>
+				) : (
+					<label className="sowb-label" htmlFor={id}>
+						{label}
+					</label>
+				))}
+			{control()}
+			{field.description && (
+				<p className="sowb-helper">{scalar(field.description).replace(/<[^>]*>/g, '')}</p>
+			)}
+		</div>
+	);
+}
+
+function show(ctx: Context, name: string, field: Definition): boolean {
+	if (field.hidden || field.type === 'hidden') return false;
+	const { slug, root, path } = ctx;
+	const key = path[path.length - 1];
+	const sibling = (name: string) => get(root, [...path, name]);
+	if (slug === 'video' && key === 'video') {
+		if (name === 'external_video') return root.host_type === 'external';
+		if (name.startsWith('self_')) return root.host_type !== 'external';
+	}
+	if (slug === 'contact') {
+		if (name === 'options' && path[0] === 'fields')
+			return ['select', 'radio', 'checkboxes'].includes(scalar(sibling('type')));
+		if (name === 'multiple_select') return sibling('type') === 'select';
+		if (key === 'recaptcha' && name !== 'use_captcha') {
+			return sibling('use_captcha') === (name.endsWith('_v3') ? 'v3' : 'v2');
+		}
+	}
+	if (slug === 'image' && key === 'image_shape' && name !== 'enable')
+		return checked(sibling('enable'));
+	if (slug === 'headline' && name === 'fittext_compressor') return checked(root.fittext);
+	if (slug === 'google-map' && key === 'styles') {
+		if (name === 'custom_map_styles') return sibling('style_method') === 'custom';
+		if (name === 'raw_json_map_styles') return sibling('style_method') === 'raw_json';
+	}
+	return true;
+}
+function Stack(ctx: Context) {
+	if (ctx.path.length > 24) return <p>{t('This item is nested too deeply.')}</p>;
+	return (
+		<div className="sowb-stack">
+			{Object.entries(ctx.schema).map(([name, field]) =>
+				field && show(ctx, name, field) ? (
+					<Control
+						key={name}
+						{...ctx}
+						name={name}
+						field={field}
+						path={[...ctx.path, name]}
+					/>
+				) : null,
+			)}
+		</div>
+	);
+}
+
+export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
+	const widget = window.sowbConfig.widgets[widgetClass];
+	const fields = schema || widget?.fields;
+	if (!fields) return <p>{t('Widget unavailable. Your data is preserved.')}</p>;
+	const initial = !schema && widget ? widget.defaults : {};
+	const root = { ...initial, ...record(value) };
+	return (
+		<div className="sowb-fields">
+			<Stack
+				schema={fields}
+				root={root}
+				commit={onChange}
+				path={[]}
+				slug={widget?.slug || ''}
+			/>
+		</div>
+	);
+}
