@@ -608,6 +608,33 @@ if ( ! function_exists( 'pll_get_post_language' ) && ! has_action( 'wpml_switch_
 			$check( $interruption->getMessage() === 'Test query interruption', 'The query exception reaches its caller.' );
 		}
 		$check( $switches === array( 'fr', 'de', null, null ), 'Each nested WPML scope closes independently, even on failure.' );
+		$switches = array();
+		$locale   = static function () use ( &$switches ) {
+			return end( $switches ) ?: 'en';
+		};
+		add_filter( 'wpml_current_language', $locale );
+		try {
+			$observed = Context::preview(
+				static function () use ( $locale ) {
+					return \SiteOrigin\Widgets\Languages::render( 31, $locale );
+				},
+				31
+			);
+			$check( $observed === 'fr' && $switches === array( 'fr', null ), 'WPML previews reuse the translated parent language for nested widgets.' );
+			$check( $locale() === 'en', 'The preview restores the previous language for the next widget.' );
+			$switches = array();
+			$view     = \SiteOrigin\Widgets\Blocks::render(
+				array( 'widgetData' => array( 'text' => 'Le chemin' ) ),
+				'',
+				(object) array(
+					'name'    => Catalog::block( 'SiteOrigin_Widget_Button_Widget' ),
+					'context' => array( 'postId' => 31 ),
+				)
+			);
+			$check( strpos( $view, 'Le chemin' ) !== false && $switches === array( 'fr', null ), 'WPML live blocks respect the post ID supplied by the WordPress block context.' );
+		} finally {
+			remove_filter( 'wpml_current_language', $locale );
+		}
 	} finally {
 		remove_filter( 'wpml_post_language_details', $current );
 		remove_action( 'wpml_switch_language', $lang );
@@ -1628,4 +1655,8 @@ $check( strpos( $display, '<input' ) === false && strpos( $display, '<textarea' 
 $help_schema = \SiteOrigin\Widgets\Assets::publicFields( array( 'details' => $help ), $theme_button );
 $contains( $help_schema['details']['markup'], '<a href="https://example.org/map">Map</a>', 'Extension help links survive the field schema transport.' );
 $check( \SiteOrigin\Widgets\Values::clean( array( 'details' => $help ), array( 'details' => 'ignore this note' ) ) === array(), 'A static note never changes settings.' );
+
+if ( function_exists( 'simplexml_load_file' ) ) {
+	require __DIR__ . '/fixtures/wpml-checks.php';
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

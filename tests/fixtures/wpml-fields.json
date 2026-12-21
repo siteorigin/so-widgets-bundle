@@ -1,0 +1,355 @@
+{
+	"blocks": {
+		"sowb/siteorigin-widget-accordion-widget": {
+			"widgetData.panels.*.content_layout": "text",
+			"widgetData.panels.*.content_text": "text",
+			"widgetData.panels.*.title": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-anything-carousel-widget": {
+			"widgetData.items.*.content_layout": "text",
+			"widgetData.items.*.content_text": "text",
+			"widgetData.items.*.title": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-blog-widget": {
+			"widgetData.settings.excerpt_trim": "text",
+			"widgetData.settings.read_more_text": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-button-grid-widget": {
+			"widgetData.buttons.*.widget.attributes.title": "text",
+			"widgetData.buttons.*.widget.text": "text",
+			"widgetData.buttons.*.widget.url": "link"
+		},
+		"sowb/siteorigin-widget-button-widget": {
+			"widgetData.attributes.title": "text",
+			"widgetData.text": "text",
+			"widgetData.url": "link"
+		},
+		"sowb/siteorigin-widget-cta-widget": {
+			"widgetData.button.attributes.title": "text",
+			"widgetData.button.text": "text",
+			"widgetData.button.url": "link",
+			"widgetData.sub_title": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-editor-widget": {
+			"widgetData.text": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-features-widget": {
+			"widgetData.features.*.icon_title": "text",
+			"widgetData.features.*.more_text": "text",
+			"widgetData.features.*.more_url": "link",
+			"widgetData.features.*.text": "text",
+			"widgetData.features.*.title": "text"
+		},
+		"sowb/siteorigin-widget-googlemap-widget": {
+			"widgetData.markers.marker_positions.*.info": "text",
+			"widgetData.settings.destination_url": "link"
+		},
+		"sowb/siteorigin-widget-headline-widget": {
+			"widgetData.headline.destination_url": "link",
+			"widgetData.headline.text": "text",
+			"widgetData.sub_headline.destination_url": "link",
+			"widgetData.sub_headline.text": "text"
+		},
+		"sowb/siteorigin-widget-hero-widget": {
+			"widgetData.frames.*.background.alt": "text",
+			"widgetData.frames.*.background.url": "link",
+			"widgetData.frames.*.buttons.*.button.attributes.title": "text",
+			"widgetData.frames.*.buttons.*.button.text": "text",
+			"widgetData.frames.*.buttons.*.button.url": "link",
+			"widgetData.frames.*.content": "text"
+		},
+		"sowb/siteorigin-widget-icon-widget": {
+			"widgetData.title": "text",
+			"widgetData.url": "link"
+		},
+		"sowb/siteorigin-widget-image-widget": {
+			"widgetData.alt": "text",
+			"widgetData.title": "text",
+			"widgetData.url": "link"
+		},
+		"sowb/siteorigin-widget-layoutslider-widget": {
+			"widgetData.frames.*.background.alt": "text",
+			"widgetData.frames.*.background.url": "link",
+			"widgetData.frames.*.content": "text"
+		},
+		"sowb/siteorigin-widget-lottie-player-widget": {
+			"widgetData.url": "link"
+		},
+		"sowb/siteorigin-widget-postcarousel-widget": {
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-pricetable-widget": {
+			"widgetData.columns.*.button": "text",
+			"widgetData.columns.*.features.*.hover": "text",
+			"widgetData.columns.*.features.*.text": "text",
+			"widgetData.columns.*.image_alt": "text",
+			"widgetData.columns.*.image_title": "text",
+			"widgetData.columns.*.per": "text",
+			"widgetData.columns.*.price": "text",
+			"widgetData.columns.*.sale_price": "text",
+			"widgetData.columns.*.subtitle": "text",
+			"widgetData.columns.*.title": "text",
+			"widgetData.columns.*.url": "link",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-recent-posts-widget": {
+			"widgetData.recent_settings.excerpt_trim": "text",
+			"widgetData.recent_settings.read_more_text": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-simple-masonry-widget": {
+			"widgetData.items.*.title": "text",
+			"widgetData.items.*.url": "link",
+			"widgetData.widget_title": "text"
+		},
+		"sowb/siteorigin-widget-slider-widget": {
+			"widgetData.frames.*.url": "link"
+		},
+		"sowb/siteorigin-widget-socialmediabuttons-widget": {
+			"widgetData.networks.*.icon_title": "text",
+			"widgetData.networks.*.url": "link",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-tabs-widget": {
+			"widgetData.tabs.*.content_layout": "text",
+			"widgetData.tabs.*.content_text": "text",
+			"widgetData.tabs.*.title": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-taxonomy-widget": {
+			"widgetData.label": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widget-video-widget": {
+			"widgetData.title": "text",
+			"widgetData.video.external_video": "link"
+		},
+		"sowb/siteorigin-widgets-contactform-widget": {
+			"widgetData.fields.*.description": "text",
+			"widgetData.fields.*.label": "text",
+			"widgetData.fields.*.required.missing_message": "text",
+			"widgetData.settings.default_subject": "text",
+			"widgetData.settings.required_field_indicator_message": "text",
+			"widgetData.settings.subject_prefix": "text",
+			"widgetData.settings.submit_text": "text",
+			"widgetData.settings.success_message": "text",
+			"widgetData.title": "text"
+		},
+		"sowb/siteorigin-widgets-imagegrid-widget": {
+			"widgetData.images.*.alt": "text",
+			"widgetData.images.*.title": "text",
+			"widgetData.images.*.url": "link"
+		},
+		"sowb/siteorigin-widgets-testimonials-widget": {
+			"widgetData.testimonials.*.location": "text",
+			"widgetData.testimonials.*.name": "text",
+			"widgetData.testimonials.*.text": "text",
+			"widgetData.testimonials.*.url": "link",
+			"widgetData.title": "text"
+		},
+		"sowb/widget-block": {
+			"widgetData.alt": "text",
+			"widgetData.attributes.title": "text",
+			"widgetData.caption": "text",
+			"widgetData.columns.*.button_text": "text",
+			"widgetData.columns.*.image_alt": "text",
+			"widgetData.columns.*.image_title": "text",
+			"widgetData.columns.*.per": "text",
+			"widgetData.columns.*.subtitle": "text",
+			"widgetData.columns.*.title": "text",
+			"widgetData.columns.*.url": "text",
+			"widgetData.content": "text",
+			"widgetData.cta.*.sub_title": "text",
+			"widgetData.cta.*.title": "text",
+			"widgetData.features.*.icon_title": "text",
+			"widgetData.features.*.more_text": "text",
+			"widgetData.features.*.more_url": "text",
+			"widgetData.features.*.text": "text",
+			"widgetData.features.*.title": "text",
+			"widgetData.fields.*.description": "text",
+			"widgetData.fields.*.label": "text",
+			"widgetData.fields.*.required.missing_message": "text",
+			"widgetData.frames.*.content": "text",
+			"widgetData.headline.destination_url": "text",
+			"widgetData.headline.text": "text",
+			"widgetData.images.*.alt": "text",
+			"widgetData.images.*.title": "text",
+			"widgetData.images.*.url": "text",
+			"widgetData.items.*.content_layout": "text",
+			"widgetData.items.*.content_text": "text",
+			"widgetData.items.*.title": "text",
+			"widgetData.items.*.url": "text",
+			"widgetData.networks.*.icon_title": "text",
+			"widgetData.networks.*.url": "text",
+			"widgetData.panels.*.content_layout": "text",
+			"widgetData.panels.*.content_text": "text",
+			"widgetData.panels.*.title": "text",
+			"widgetData.settings.default_subject": "text",
+			"widgetData.settings.subject_prefix": "text",
+			"widgetData.settings.submit_text": "text",
+			"widgetData.settings.success_message": "text",
+			"widgetData.sub_headline.destination_url": "text",
+			"widgetData.sub_headline.text": "text",
+			"widgetData.tabs.*.content_layout": "text",
+			"widgetData.tabs.*.content_text": "text",
+			"widgetData.tabs.*.title": "text",
+			"widgetData.tabs.*.url": "text",
+			"widgetData.taxonomy.*.label": "text",
+			"widgetData.testimonials.*.text": "text",
+			"widgetData.testimonials.*.url": "text",
+			"widgetData.text": "text",
+			"widgetData.title": "text",
+			"widgetData.url": "text"
+		}
+	},
+	"widgets": {
+		"SiteOrigin_Widget_Accordion_Widget": {
+			"panels.*.content_text": "VISUAL",
+			"panels.*.title": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Anything_Carousel_Widget": {
+			"items.*.content_text": "VISUAL",
+			"items.*.title": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Blog_Widget": {
+			"settings.excerpt_trim": "LINE",
+			"settings.read_more_text": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Button_Widget": {
+			"attributes.title": "LINE",
+			"text": "LINE",
+			"url": "LINK"
+		},
+		"SiteOrigin_Widget_Cta_Widget": {
+			"button.attributes.title": "LINE",
+			"button.text": "LINE",
+			"button.url": "LINK",
+			"sub_title": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Editor_Widget": {
+			"text": "VISUAL",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Features_Widget": {
+			"features.*.icon_title": "LINE",
+			"features.*.more_text": "LINE",
+			"features.*.more_url": "LINK",
+			"features.*.text": "VISUAL",
+			"features.*.title": "LINE"
+		},
+		"SiteOrigin_Widget_GoogleMap_Widget": {
+			"markers.marker_positions.*.info": "VISUAL",
+			"settings.destination_url": "LINK"
+		},
+		"SiteOrigin_Widget_Headline_Widget": {
+			"headline.destination_url": "LINK",
+			"headline.text": "LINE",
+			"sub_headline.destination_url": "LINK",
+			"sub_headline.text": "LINE"
+		},
+		"SiteOrigin_Widget_Hero_Widget": {
+			"frames.*.background.alt": "LINE",
+			"frames.*.background.url": "LINK",
+			"frames.*.content": "VISUAL",
+			"frames.buttons.*.button.attributes.title": "LINE",
+			"frames.buttons.*.button.text": "LINE",
+			"frames.buttons.*.button.url": "LINK"
+		},
+		"SiteOrigin_Widget_Icon_Widget": {
+			"title": "LINE",
+			"url": "LINK"
+		},
+		"SiteOrigin_Widget_Image_Widget": {
+			"alt": "LINE",
+			"title": "LINE",
+			"url": "LINK"
+		},
+		"SiteOrigin_Widget_LayoutSlider_Widget": {
+			"frames.*.background.alt": "LINE",
+			"frames.*.background.url": "LINK"
+		},
+		"SiteOrigin_Widget_Lottie_Player_Widget": {
+			"url": "LINK"
+		},
+		"SiteOrigin_Widget_PostCarousel_Widget": {
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_PriceTable_Widget": {
+			"columns.*.button": "LINE",
+			"columns.*.image_alt": "LINE",
+			"columns.*.image_title": "LINE",
+			"columns.*.per": "LINE",
+			"columns.*.price": "LINE",
+			"columns.*.sale_price": "LINE",
+			"columns.*.subtitle": "LINE",
+			"columns.*.title": "LINE",
+			"columns.*.url": "LINK",
+			"columns.features.*.hover": "LINE",
+			"columns.features.*.text": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Recent_Posts_Widget": {
+			"recent_settings.excerpt_trim": "LINE",
+			"recent_settings.read_more_text": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Simple_Masonry_Widget": {
+			"items.*.title": "LINE",
+			"items.*.url": "LINK",
+			"widget_title": "LINE"
+		},
+		"SiteOrigin_Widget_Slider_Widget": {
+			"frames.*.url": "LINK"
+		},
+		"SiteOrigin_Widget_SocialMediaButtons_Widget": {
+			"networks.*.icon_title": "LINE",
+			"networks.*.url": "LINK",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Tabs_Widget": {
+			"tabs.*.content_text": "VISUAL",
+			"tabs.*.title": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Taxonomy_Widget": {
+			"label": "LINE",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widget_Video_Widget": {
+			"title": "LINE",
+			"video.external_video": "LINK"
+		},
+		"SiteOrigin_Widgets_ContactForm_Widget": {
+			"fields.*.description": "LINE",
+			"fields.*.label": "LINE",
+			"fields.*.required.missing_message": "LINE",
+			"settings.default_subject": "LINE",
+			"settings.required_field_indicator_message": "LINE",
+			"settings.subject_prefix": "LINE",
+			"settings.submit_text": "LINE",
+			"settings.success_message": "VISUAL",
+			"title": "LINE"
+		},
+		"SiteOrigin_Widgets_ImageGrid_Widget": {
+			"images.*.alt": "LINE",
+			"images.*.title": "LINE",
+			"images.*.url": "LINK"
+		},
+		"SiteOrigin_Widgets_Testimonials_Widget": {
+			"testimonials.*.location": "LINE",
+			"testimonials.*.name": "LINE",
+			"testimonials.*.text": "VISUAL",
+			"testimonials.*.url": "LINK",
+			"title": "LINE"
+		}
+	}
+}

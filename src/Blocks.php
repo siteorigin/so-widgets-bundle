@@ -129,7 +129,12 @@ final class Blocks {
 		$previous                                  = $GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] ?? null;
 		$GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] = true;
 		try {
-			return $widget->html( $data, $args );
+			return Languages::render(
+				(int) ( $block->context['postId'] ?? get_the_ID() ),
+				static function () use ( $widget, $data, $args ) {
+					return $widget->html( $data, $args );
+				}
+			);
 		} finally {
 			if ( $previous === null ) {
 				unset( $GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] );
@@ -156,7 +161,12 @@ final class Blocks {
 			if ( isset( $original['post_content'] ) && is_string( $original['post_content'] ) && $original['post_content'] !== $post['post_content'] ) {
 				$content = BlockContent::restore( $content, wp_unslash( $original['post_content'] ) );
 			}
-			$post['post_content'] = wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ) ) );
+			$post['post_content'] = Languages::render(
+				$id,
+				static function () use ( $content, $previous, $author, $id ) {
+					return wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ) ) );
+				}
+			);
 		} finally {
 			$GLOBALS['post'] = $active;
 		}

@@ -119,3 +119,8 @@ The declaration reader also accepts `get_less_content( $instance )` and the hist
 ### Standalone extension forms
 
 The optional `SOWB_LEGACY_UI=1` mode of `npm run test:legacy-premium` requires Chromium, the same local clone and `SOWB_TEST_PASS` for the test administrator. It opens each visible add-on settings dialog, checks instructional fields and edits the nested Blog settings in Related Posts. The fixture snapshots the old Related Posts setting, verifies the stored title and template and restores the original setting in a finally block. The earlier Premium development version produces a PHP notice about passing a temporary value by reference in its own save handler. The saved data and full reload are verified independently.
+### Translated queries
+
+The fixture in `tests/fixtures/wpml-fields.json` records the field identifiers and editor types exposed by 1.77.1. The 150 block paths and 91 classic widget paths are checked against the XML with PHP SimpleXML. Button Grid also exposes its nested button text, title and link to classic translation. The generated descriptions follow the [WPML page builder guidance](https://wpml.org/documentation/support/language-configuration-files/how-to-register-page-builder-widgets-for-translation/). XML coverage and simulated PHP hooks do not certify a live WPML installation.
+
+The Polylang provider test uses English, French and Arabic translations with their own linked categories. It verifies that the category picker, post selections, results count, Blog preview, saved copy, REST view and search analysis agree. It requests a second carousel slide while another translation is active and verifies that the original page's language is retained.

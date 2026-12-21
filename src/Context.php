@@ -51,7 +51,7 @@ final class Context {
 		++self::$previews;
 		add_filter( 'siteorigin_widgets_is_preview', $set, PHP_INT_MAX );
 		try {
-			return $action();
+			return Languages::render( $post_id, $action );
 		} finally {
 			remove_filter( 'siteorigin_widgets_is_preview', $set, PHP_INT_MAX );
 			--self::$previews;

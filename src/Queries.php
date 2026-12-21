@@ -160,7 +160,7 @@ final class Queries {
 		}
 		$omit = $document ?: ( is_singular() ? (int) get_the_ID() : 0 );
 		$args = self::restrict_posts( $input, $args, $exclude ? $omit : 0 );
-		return apply_filters( 'siteorigin_widgets_posts_selector_query', $args );
+		return apply_filters( 'siteorigin_widgets_posts_selector_query', Languages::listing( $args, $document ) );
 	}
 
 	public static function count( $value, int $id = 0, string $language = '' ): int {

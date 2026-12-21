@@ -453,7 +453,10 @@ $request = static function ( $method, $id, $body = array() ) use ( $expect ) {
 	$expect( $response->get_status() === 200, 'The page route must accept a normal editor request.' );
 	return $response->get_data();
 };
-$urls    = array();
+if ( $provider === 'polylang' ) {
+	require __DIR__ . '/fixtures/language-query.php';
+}
+$urls = array();
 foreach ( $languages as $language => $copy ) {
 	$id       = $sites[ $language ];
 	$content  = array(

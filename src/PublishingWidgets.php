@@ -17,10 +17,18 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 
 	public function get_template_variables( $instance, $args ) {
 		// An expired transient cannot identify the template for an AJAX loop.
-		if ( \SiteOrigin\Widgets\BlogClient::request() && ! \SiteOrigin\Widgets\BlogClient::valid( $instance ) ) {
+		if ( ! \SiteOrigin\Widgets\BlogClient::request() ) {
+			return parent::get_template_variables( $instance, $args );
+		}
+		if ( ! \SiteOrigin\Widgets\BlogClient::valid( $instance ) ) {
 			return array();
 		}
-		return parent::get_template_variables( $instance, $args );
+		return \SiteOrigin\Widgets\Languages::render(
+			absint( $instance['_sow_blog_document'] ?? 0 ),
+			function () use ( $instance, $args ) {
+				return parent::get_template_variables( $instance, $args );
+			}
+		);
 	}
 
 	public static function get_template( $instance ) {

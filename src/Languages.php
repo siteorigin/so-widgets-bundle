@@ -17,6 +17,30 @@ final class Languages {
 		return sanitize_key( Values::text( $code ) );
 	}
 
+	/**
+	 * REST, SEO and background renders can run outside Polylang's frontend
+	 * language setup. The widget's query still belongs to the edited page.
+	 */
+	public static function listing( array $args, int $document = 0 ): array {
+		if ( function_exists( 'pll_get_post_language' ) ) {
+			$language = self::page( $document ?: (int) get_the_ID() );
+			if ( $language !== '' ) {
+				$args['lang'] = $language;
+			}
+		}
+		return $args;
+	}
+
+	/** A preview inside a translated layout should reuse its enclosing language. */
+	public static function render( int $post_id, callable $action ) {
+		if ( $post_id < 1 || function_exists( 'pll_get_post_language' ) || ! has_action( 'wpml_switch_language' ) ) {
+			return $action();
+		}
+		$language = self::page( $post_id );
+		$active   = sanitize_key( Values::text( apply_filters( 'wpml_current_language', null ) ) );
+		return $active === $language ? $action() : self::query( $language, $action );
+	}
+
 	public static function query( string $language, callable $action ) {
 		$language = sanitize_key( $language );
 		if ( ! $language || $language === 'all' || function_exists( 'pll_get_post_language' ) || ! has_action( 'wpml_switch_language' ) ) {

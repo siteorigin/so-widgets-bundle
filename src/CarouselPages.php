@@ -51,6 +51,10 @@ final class CarouselPages {
 		$widget            = Catalog::widget( 'post-carousel' );
 		$instance          = array_intersect_key( $data, array_flip( array( 'design', 'responsive', 'carousel_settings', 'default_thumbnail', 'default_thumbnail_fallback', 'image_size', 'link_target' ) ) );
 		$instance['posts'] = $args;
+		$language          = $args['lang'] ?? Languages::page( (int) get_the_ID() );
+		if ( is_string( $language ) && $language !== '' && $language !== 'all' ) {
+			$instance['_sow_language'] = sanitize_key( $language );
+		}
 		if ( ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
 			$instance['_sow_theme_options'] = $data['_sow_carousel_theme']->stored();
 		}
@@ -82,8 +86,21 @@ final class CarouselPages {
 		if ( ! is_array( $stored ) || empty( $stored['posts'] ) ) {
 			return null;
 		}
-		$data   = $widget->add_defaults( $widget->form_options(), $stored );
-		$args   = Queries::args( $stored['posts'], false );
+		$language = sanitize_key( Values::text( $stored['_sow_language'] ?? $stored['posts']['lang'] ?? '' ) );
+		return Languages::query(
+			$language,
+			static function () use ( $widget, $stored, $page, $language ) {
+				return self::batch( $widget, $stored, $page, $language );
+			}
+		);
+	}
+
+	private static function batch( $widget, array $stored, int $page, string $language ): array {
+		$data = $widget->add_defaults( $widget->form_options(), $stored );
+		$args = Queries::args( $stored['posts'], false );
+		if ( $language !== '' && function_exists( 'pll_get_post_language' ) ) {
+			$args['lang'] = $language;
+		}
 		$query  = self::query( $args, $page );
 		$markup = '';
 		$theme  = isset( $stored['_sow_theme_options'] ) ? CarouselTheme::from( $stored['_sow_theme_options'], true, $data ) : null;
