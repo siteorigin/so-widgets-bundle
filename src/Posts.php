@@ -164,6 +164,7 @@ final class Posts {
 		if ( ! $author ) {
 			return '';
 		}
+		$classic  = Context::legacy();
 		$settings = $data['settings'];
 		$design   = $data['design'];
 		$profile  = get_author_posts_url( $author );
@@ -174,14 +175,15 @@ final class Posts {
 		$before   = $hook( 'before' );
 		$avatar   = '';
 		if ( $settings['avatar'] && ! $portable ) {
-			$size    = (int) Values::number( $design['avatar']['size'], 16, 512, 100 );
-			$picture = get_avatar(
+			$size       = (int) Values::number( $design['avatar']['size'], 16, 512, 100 );
+			$resolution = $classic ? 2 * $size : $size;
+			$picture    = get_avatar(
 				$author,
 				$size,
 				'',
 				'',
 				array(
-					'size'   => $size,
+					'size'   => $resolution,
 					'height' => $size,
 					'width'  => $size,
 				)
@@ -194,6 +196,9 @@ final class Posts {
 		$nameStyle  = Css::type( $design['name'] );
 		$headingGap = $nameStyle['margin-bottom'];
 		unset( $nameStyle['margin-bottom'] );
+		if ( $classic ) {
+			unset( $nameStyle['color'] );
+		}
 		$heading = Html::tag(
 			Html::heading( $design['name']['tag'] ),
 			array(
@@ -202,7 +207,11 @@ final class Posts {
 			),
 			$settings['link_name'] ? Html::link( $profile, $name, false, array( 'class' => 'sow-author-box-author' ) ) : $name
 		);
-		$copy    = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading . $hook( 'description_inline' ), array( 'margin-bottom' => $headingGap ) );
+		$inline  = $hook( 'description_inline' );
+		if ( '' !== $inline ) {
+			$heading .= Html::wrap( 'sow-author-box-inline-title', $inline );
+		}
+		$copy = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading, array( 'margin-bottom' => $headingGap ) );
 		if ( $settings['link_all_posts'] ) {
 			$linkStyle                      = Css::type( $design['all'] );
 			$linkStyle['--sow-author-link'] = $linkStyle['color'];
@@ -218,7 +227,8 @@ final class Posts {
 						'class' => 'sow-author-box-author-all',
 						'style' => $linkStyle,
 					)
-				)
+				),
+				$classic ? array( 'font-size' => $nameStyle['font-size'] ) : array()
 			);
 		}
 		if ( $settings['author_bio'] ) {
@@ -234,9 +244,10 @@ final class Posts {
 		}
 		$container = $design['container'];
 		return Html::wrap(
-			'sow-author-box' . Responsive::classes( 'author-box', $data ),
+			'sow-author-box' . ( $classic ? ' sow-author-classic' : '' ) . Responsive::classes( 'author-box', $data ),
 			$before . $avatar . Html::wrap( 'sow-author-box-description', $copy . $hook( 'description_below' ) ) . $hook( 'after' ),
 			array(
+				'--sow-name-color' => $classic ? Css::color( $design['name']['color'] ) : '',
 				'background-color' => Css::color( $container['background_color'] ),
 				'border-color'     => Css::color( $container['border_color'] ),
 				'border-radius'    => Css::length( $container['border_radius'] ),

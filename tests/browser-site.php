@@ -392,7 +392,11 @@ $typography = array(
 		),
 	),
 	'author-box'  => array(
-		'settings' => array( 'avatar' => true ),
+		'settings' => array(
+			'avatar'         => true,
+			'link_name'      => true,
+			'link_all_posts' => true,
+		),
 		'design'   => array(
 			'avatar' => array(
 				'border_radius' => 16,

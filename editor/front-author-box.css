@@ -19,8 +19,12 @@
 	margin: 0;
 }
 .sow-author-box-title-wrapper .sow-author-box-title a {
-	color: inherit;
 	font: inherit;
+}
+:where(.sow-author-box:not(.sow-author-classic), .sow-author-classic[style*='--sow-name-color:'])
+	.sow-author-box-title
+	a {
+	color: var(--sow-name-color, inherit);
 }
 .sow-author-box-title-wrapper .sow-author-box-title a:is(:hover, :focus) {
 	color: var(--sow-link-hover, currentColor);
@@ -35,12 +39,14 @@
 }
 .sow-author-box-info .sow-author-box-author-all {
 	display: block;
+}
+.sow-author-box-info .sow-author-box-author-all[style*='--sow-author-link:'] {
 	color: var(--sow-author-link, inherit);
 }
 .sow-author-box-info .sow-author-box-author-all:is(:hover, :focus) {
 	color: var(--sow-link-hover, var(--sow-author-link, inherit));
 }
-.sow-author-box .sow-author-box-bio a {
+.sow-author-box .sow-author-box-bio[style*='--sow-author-link:'] a {
 	color: var(--sow-author-link, inherit);
 }
 .sow-author-box .sow-author-box-bio a:is(:hover, :focus) {
@@ -51,5 +57,47 @@
 		--sow-author-flow: column;
 		--sow-author-align: center;
 		--sow-author-items: center;
+		--sow-author-display: block;
+		--sow-author-end: center;
+		--sow-avatar-gap: 15px;
 	}
+}
+/* Inline actions align with the author name. A wrapping row lets translations
+   and extra links use another line before they can squeeze the name. */
+.sow-author-box-title-wrapper {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 10px;
+	justify-content: var(--sow-author-end, normal);
+}
+.sow-author-box[data-avatar='right'] .sow-author-box-title-wrapper {
+	justify-content: var(--sow-author-end, end);
+}
+.sow-author-box-inline-title {
+	max-width: 100%;
+}
+.sow-author-box.sow-author-classic {
+	display: var(--sow-author-display, flex);
+	align-items: stretch;
+	gap: 30px;
+}
+.sow-author-classic .sow-author-box-title-wrapper .sow-author-box-title {
+	font-weight: 700;
+	line-height: 1;
+	overflow-wrap: anywhere;
+}
+.sow-author-classic .sow-author-box-avatar {
+	width: fit-content;
+	line-height: 0;
+	text-align: center;
+	margin-bottom: var(--sow-avatar-gap, 0);
+}
+.sow-author-classic[style*='--sow-name-color:'] .sow-author-box-avatar a {
+	color: var(--sow-name-color, inherit);
+}
+.sow-author-classic .sow-author-box-avatar img {
+	max-width: 100%;
+	height: auto;
+	margin: 0;
 }

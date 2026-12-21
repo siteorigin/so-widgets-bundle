@@ -423,6 +423,28 @@ async function compareFeatures(preview, classic) {
 	if (classic) assert(mobile.stacked);
 }
 
+async function compareAuthor(preview, classic) {
+	const host = preview.locator('#appearance-byline .sow-author-box');
+	assert.equal(await host.locator('.sow-author-box-avatar').count(), 0);
+	assert.equal(await host.locator('.sow-author-box-author-all').count(), 1);
+	for (const width of [1200, 390]) {
+		await preview.setViewportSize({ width, height: 800 });
+		const byline = await host.locator('h4.sow-author-box-title').evaluate((title) => {
+			const wrapper = getComputedStyle(title.parentElement);
+			return {
+				flow: wrapper.display,
+				margin: wrapper.marginBottom,
+				height: getComputedStyle(title).lineHeight,
+				color: getComputedStyle(title.querySelector('a')).color,
+			};
+		});
+		assert.equal(byline.flow, 'flex');
+		assert.equal(byline.margin, '7px');
+		assert.equal(byline.color, 'rgb(107, 66, 46)');
+		if (classic) assert.equal(byline.height, '19px');
+	}
+}
+
 async function comparePanels(preview, classic) {
 	await preview.setViewportSize({ width: 1190, height: 830 });
 	const accordion = preview.locator('#appearance-questions .sow-accordion');
@@ -524,6 +546,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareGrid(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');
+		await compareAuthor(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

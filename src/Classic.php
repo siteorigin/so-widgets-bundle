@@ -53,6 +53,22 @@ final class Classic {
 				// A new Editor uses the configured insertion default. An older
 				// native block with no flag displayed its original text verbatim.
 				return $block ? $data + array( 'autop' => false ) : $data;
+			case 'author-box':
+				if ( $block ) {
+					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array_fill_keys(
+						array( 'avatar', 'link_avatar', 'link_name', 'link_all_posts', 'author_bio' ),
+						false
+					);
+					foreach ( array(
+						'avatar' => 'border_radius',
+						'name'   => 'font_size color color_hover margin_bottom',
+						'all'    => 'size color color_hover spacing',
+						'bio'    => 'font_size color link link_hover',
+					) as $area => $fields ) {
+						$data['design'][ $area ] = Values::data( $data['design'][ $area ] ?? array() ) + array_fill_keys( explode( ' ', $fields ), '' );
+					}
+				}
+				break;
 			case 'blog':
 				if ( 'grid' === ( $data['template'] ?? '' ) && ! isset( $data['settings']['content'] ) ) {
 					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array(

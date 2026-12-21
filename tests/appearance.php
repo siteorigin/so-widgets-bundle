@@ -281,6 +281,26 @@ return ( static function ( int $media, array $articles ) {
 			'initial_state' => 'closed',
 		),
 	);
+	$add(
+		'author-box',
+		'byline',
+		array(
+			'settings' => array(
+				'avatar'         => false,
+				'link_name'      => true,
+				'link_all_posts' => true,
+				'author_bio'     => false,
+			),
+			'design'   => array(
+				'name' => array(
+					'tag'           => 'h4',
+					'font_size'     => '19px',
+					'margin_bottom' => '7px',
+					'color'         => '#6b422e',
+				),
+			),
+		)
+	);
 	$add( 'accordion', 'questions', array( 'panels' => $items ) );
 	$add(
 		'tabs',

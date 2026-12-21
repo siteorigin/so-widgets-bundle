@@ -74,7 +74,7 @@ final class Responsive {
 					$selector . '.sow-features-classic.sow-features-fixed{gap:var(--mobile-gap-y) var(--mobile-gap-x)}';
 				break;
 			case 'author-box':
-				$rules = $selector . '.sow-author-box{--sow-author-flow:column;--sow-author-align:center;--sow-author-items:center}';
+				$rules = $selector . '.sow-author-box{--sow-author-flow:column;--sow-author-align:center;--sow-author-items:center;--sow-author-display:block;--sow-author-end:center;--sow-avatar-gap:15px}';
 				break;
 			default:
 				return '';
