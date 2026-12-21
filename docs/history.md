@@ -6,6 +6,7 @@ This review used the local develop branch through the 1.77.1 release. The refere
 
 | Earlier changes | Why the behavior matters | Version 2 and its checks |
 | --- | --- | --- |
+| 8efad7c7, 1132267e, 65608bbe | Recent Posts allows separate type and hover settings for its read more link. Theme link styles can override these. | `tests/browser.mjs` measures the saved and hover colors in a real page. The item heading group scopes those styles above Twenty Twenty-Four’s default link rule. |
 | 7ff77f16, 444afbd5, c1c37c39 | A save could discard settings that had moved into a group. Older records also contain empty or JSON-encoded groups. | Legacy settings are interpreted before cleaning known fields. The history suite covers flat buttons, JSON groups, hero defaults and the older recent-post date key. |
 | 64f70255, af4d485d, 9846b7f1, d7d3240d | Previews, copies and older page revisions can share a stylesheet. Removing it during preview breaks the live page. | Rendering uses shared static CSS and validated per-instance properties. It does not delete files. The WordPress suite exercises read, clean, render and repeat-save paths for all 28 widgets. |
 | 7937b1a1, 42d71214 | A vendor can ship a widget named Tabs alongside the built-in one or deactivate that vendor after saving a page. | Class-based block resolution keeps the two distinct. The Livemesh provider suite registers all 18 classes and exercises the native fallback in a second WordPress process. |

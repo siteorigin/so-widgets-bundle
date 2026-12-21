@@ -235,15 +235,15 @@ ul.sow-recent-posts {
 .sow-recent-posts-date .updated {
 	display: none;
 }
-.sow-recent-posts-read-more {
+.sow-recent-posts-item-hgroup .sow-recent-posts-read-more {
 	display: inline-block;
 	color: var(--sow-link-color, inherit);
 }
-.sow-recent-posts-title a {
+.sow-recent-posts-item-hgroup .sow-recent-posts-title a {
 	color: inherit;
 }
-.sow-recent-posts-title a:is(:hover, :focus),
-.sow-recent-posts-read-more:is(:hover, :focus) {
+.sow-recent-posts-item-hgroup .sow-recent-posts-title a:is(:hover, :focus),
+.sow-recent-posts-item-hgroup .sow-recent-posts-read-more:is(:hover, :focus) {
 	color: var(--sow-link-hover, currentColor);
 }
 
