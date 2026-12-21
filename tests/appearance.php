@@ -314,6 +314,7 @@ return ( static function ( int $media, array $articles ) {
 				'categories'          => false,
 				'comment_count'       => false,
 				'content'             => 'excerpt',
+				'featured_image'      => true,
 				'featured_image_size' => 'thumbnail',
 			),
 			'design'   => array(

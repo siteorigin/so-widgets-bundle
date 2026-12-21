@@ -31,9 +31,16 @@ final class BlogParts {
 	}
 
 	public static function excerpt( array $settings, \WP_Post $post ): string {
-		$length = self::length( $settings['excerpt_length'] ?? 55 );
-		$body   = Posts::excerpt( $post, $length, self::indicator( $length ), ! empty( $settings['trim_manual_excerpt'] ) );
-		$body   = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $settings ) );
+		$missing = Context::legacy() && isset( $settings['excerpt_length'] ) && '' === $settings['excerpt_length'];
+		$length  = self::length( $missing ? 0 : ( $settings['excerpt_length'] ?? 55 ) );
+		// A native block with no length used the trim indicator alone. The
+		// explicit zero setting hides it. Manual excerpts remain independent.
+		$indicator = self::indicator( $missing ? 1 : $length );
+		$body      = Posts::excerpt( $post, $length, $indicator, ! empty( $settings['trim_manual_excerpt'] ) );
+		if ( $missing && ! $length && '' === $body && '' !== trim( wp_strip_all_tags( $post->post_content ) ) ) {
+			$body = esc_html( $indicator );
+		}
+		$body = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $settings ) );
 		if ( ! empty( $settings['read_more'] ) ) {
 			// Manual excerpts intentionally replace a longer article. A generated
 			// excerpt on an older site omitted the link if the article fit.
@@ -133,10 +140,33 @@ final class BlogParts {
 	}
 
 	public static function title( array $settings, \WP_Post $post, array $style = array() ): string {
-		$tag  = Values::choices( $settings['tag'] ?? '', array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), 'h2' );
-		$type = Css::type( $style );
-		if ( Context::legacy() && ( $settings['template'] ?? '' ) === 'grid' ) {
-			$type['--sow-entry-title-color'] = $type['color'];
+		$tag    = Values::choices( $settings['tag'] ?? '', array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), 'h2' );
+		$type   = Css::type( $style );
+		$link   = array( 'rel' => 'bookmark' );
+		$layout = $settings['template'] ?? '';
+		if ( Context::legacy() && in_array( $layout, array( 'standard', 'grid' ), true ) ) {
+			// Standard styles the link alone. Grid applies its typography
+			// to the surrounding heading. Unstyled links retain theme colors.
+			if ( 'standard' === $layout ) {
+				$link['style'] = array_diff_key(
+					$type,
+					array(
+						'color'            => true,
+						'--sow-link-hover' => true,
+					)
+				);
+				$type          = array_intersect_key(
+					$type,
+					array(
+						'color'            => true,
+						'--sow-link-hover' => true,
+					)
+				);
+			}
+			if ( $type['color'] ) {
+				$link['class']                   = 'sow-entry-title-color';
+				$type['--sow-entry-title-color'] = $type['color'];
+			}
 			unset( $type['color'] );
 		}
 		return Html::tag(
@@ -145,7 +175,7 @@ final class BlogParts {
 				'class' => 'sow-entry-title',
 				'style' => $type,
 			),
-			Html::link( get_permalink( $post ), esc_html( get_the_title( $post ) ), false, array( 'rel' => 'bookmark' ) )
+			Html::link( get_permalink( $post ), esc_html( get_the_title( $post ) ), false, $link )
 		);
 	}
 	public static function date( array $settings, \WP_Post $post ): string {
@@ -159,7 +189,7 @@ final class BlogParts {
 			),
 			esc_html( get_the_date( $format, $post ) )
 		);
-		$time  .= Html::tag(
+		$time  .= ' ' . Html::tag(
 			'time',
 			array(
 				'class'    => 'updated',
@@ -170,7 +200,7 @@ final class BlogParts {
 		return Html::tag(
 			'span',
 			array( 'class' => 'sow-entry-date sow-posted-on' ),
-			Html::link( get_permalink( $post ), $time, false, array( 'rel' => 'bookmark' ) )
+			Html::link( get_permalink( $post ), $time, false, array( 'rel' => 'bookmark' ) ) . ( Context::legacy() ? ' ' : '' )
 		);
 	}
 
@@ -230,7 +260,7 @@ final class BlogParts {
 			$class = 'sow-entry-' . $name;
 			if ( $name === 'author' ) {
 				$class .= ' sow-entry-author-link byline';
-				$link   = Html::tag( 'span', array( 'class' => 'sow-author author vcard' ), $link );
+				$link   = Html::tag( 'span', array( 'class' => 'sow-author author vcard' ), $link ) . ( Context::legacy() ? ' ' : '' );
 			}
 			$items[] = Html::tag( 'span', array( 'class' => $class ), $link );
 		}

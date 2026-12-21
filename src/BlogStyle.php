@@ -36,6 +36,33 @@ final class BlogStyle {
 		return $instance;
 	}
 
+	/**
+	 * A direct call could contain a raw preset rather than a saved form.
+	 * Positive CSS lengths without a unit were ignored by the browser.
+	 * Keep the resulting theme size while new, saved measurements use units.
+	 */
+	public static function direct( array $instance ): array {
+		$design = Values::data( $instance['design'] ?? array() );
+		if ( ! $design ) {
+			return $instance;
+		}
+		$groups = Catalog::schema( 'blog' )['design']['fields'];
+		foreach ( $design as $area => $values ) {
+			if ( ! isset( $groups[ $area ] ) ) {
+				continue;
+			}
+			$design[ $area ] = Values::data( $values );
+			foreach ( $design[ $area ] as $name => $value ) {
+				if ( is_numeric( $value ) && (float) $value !== 0.0 && ( $groups[ $area ]['fields'][ $name ]['type'] ?? '' ) === 'measurement' ) {
+					$unit                     = Values::text( $design[ $area ][ $name . '_unit' ] ?? '' );
+					$design[ $area ][ $name ] = $unit ? Css::length( $value . $unit ) : '';
+				}
+			}
+		}
+		$instance['design'] = $design;
+		return $instance;
+	}
+
 	private static function font( array $source, string $prefix, string $name = 'font' ): array {
 		if ( empty( $source[ $name ] ) ) {
 			return array();
@@ -150,7 +177,8 @@ final class BlogStyle {
 		if ( ! in_array( $layout, array( 'grid', 'masonry', 'portfolio' ), true ) ) {
 			return array( '--sow-cols' => 1 );
 		}
-		$columns = (int) Values::number( $data['_sow_columns'] ?? $data['settings']['columns'] ?? 3, 1, 12, 3 );
+		$default = Context::legacy() ? 1 : 3;
+		$columns = (int) Values::number( $data['_sow_columns'] ?? $data['settings']['columns'] ?? $default, 1, 12, $default );
 		$grid    = array( '--sow-cols' => $columns );
 		$space   = Css::length( $data['_sow_space'] ?? '' );
 		if ( '' !== $space ) {

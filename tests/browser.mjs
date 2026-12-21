@@ -1419,7 +1419,7 @@ async function run() {
 				const style = getComputedStyle(posts);
 				return {
 					entries: posts.querySelectorAll('article').length,
-					title: getComputedStyle(first.querySelector('h4.sow-entry-title')).fontSize,
+					title: getComputedStyle(first.querySelector('h4.sow-entry-title a')).fontSize,
 					published: first.querySelector('time.published')?.checkVisibility(),
 					updated: first.querySelector('time.updated')?.checkVisibility(),
 					columns:

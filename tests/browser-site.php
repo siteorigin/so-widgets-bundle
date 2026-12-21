@@ -192,11 +192,12 @@ $article_ids = array();
 foreach ( $articles as $place ) {
 	$article_ids[] = wp_insert_post(
 		array(
-			'post_title'  => 'Trail ' . $place,
-			'post_name'   => $prefix . strtolower( $place ),
-			'post_type'   => 'post',
-			'post_status' => 'publish',
-			'meta_input'  => array( '_sowb_browser_test' => $session ),
+			'post_title'   => 'Trail ' . $place,
+			'post_content' => 'Follow the river to the footbridge.',
+			'post_name'    => $prefix . strtolower( $place ),
+			'post_type'    => 'post',
+			'post_status'  => 'publish',
+			'meta_input'   => array( '_sowb_browser_test' => $session ),
 		)
 	);
 }
@@ -703,11 +704,14 @@ foreach ( array( 'standard', 'grid', 'alternate', 'offset', 'masonry', 'portfoli
 			'posts'    => 'posts_per_page=2&orderby=post__in&post__in=' . implode( ',', array_slice( $article_ids, 0, 2 ) ),
 			'settings' => array(
 				'featured_image_empty' => false,
+				'featured_image'       => true,
+				'date'                 => true,
 				'columns'              => 2,
 				'tag'                  => 'h4',
 				'author'               => false,
 			),
 			'design'   => array(
+				'post'           => array( 'border' => '#e6e6e6' ),
 				'title'          => array( 'font_size' => '21px' ),
 				'featured_image' => array(
 					'hover_overlay_color'  => '#faf4d9',

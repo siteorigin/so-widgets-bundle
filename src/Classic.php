@@ -115,34 +115,7 @@ final class Classic {
 				}
 				break;
 			case 'blog':
-				if ( 'grid' === ( $data['template'] ?? '' ) && ! isset( $data['settings']['content'] ) ) {
-					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array(
-						'columns'        => 1,
-						'featured_image' => false,
-						'date'           => false,
-						'author'         => false,
-						'categories'     => false,
-						'comment_count'  => false,
-						'content'        => 'excerpt',
-					);
-					foreach ( array(
-						'post'    => 'background border',
-						'title'   => 'font_size color color_hover',
-						'meta'    => 'font_size color color_hover',
-						'content' => 'font_size color link_color link_color_hover',
-					) as $area => $fields ) {
-						$data['design'][ $area ] = Values::data( $data['design'][ $area ] ?? array() ) + array_fill_keys( explode( ' ', $fields ), '' );
-					}
-				}
-				// Older, sparse standard navigation inherited theme typography and
-				// link colors. Width and height were set only after the first edit.
-				if ( ( $data['settings']['pagination'] ?? 'standard' ) === 'standard' ) {
-					$options                      = Values::data( $data['design']['pagination'] ?? array() );
-					$data['design']['pagination'] = $options + array_fill_keys(
-						array( 'width', 'height', 'font_size', 'top_margin', 'link_margin', 'border_color', 'border_color_hover', 'link_color', 'link_color_hover', 'dots_color' ),
-						''
-					);
-				}
+				$data = $block ? BlogStyle::block( $data ) : BlogStyle::direct( $data );
 				break;
 			case 'features':
 				if ( $block ) {

@@ -286,6 +286,23 @@ async function comparePageLinks(preview, classic) {
 	assert.equal(ordinary.radius, '7px');
 	assert.equal(await nav.locator('.prev').count(), 0);
 	if (classic) {
+		const sparse = preview.locator('#appearance-index-plain article.sow-blog-entry').first();
+		assert.equal(
+			await sparse
+				.locator('.sow-entry-thumbnail, .sow-entry-date, .sow-entry-author')
+				.count(),
+			0,
+		);
+		assert.equal(
+			await sparse
+				.locator('.sow-blog-content-wrapper')
+				.evaluate((node) => getComputedStyle(node).borderTopWidth),
+			'0px',
+		);
+		assert.match(
+			(await sparse.locator('.sow-entry-content').innerText()).trim(),
+			/^(?:…|\.\.\.)$/,
+		);
 		assert.deepEqual(ordinary.spacing, ['14px', '4px']);
 		assert.deepEqual((await read(next)).spacing, ['0px', '4px']);
 		assert.equal(

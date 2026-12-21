@@ -55,15 +55,15 @@ final class BlogEntry {
 		$title      = BlogParts::title( $settings, $this->post, $this->design['title'] ?? array() );
 		$meta       = $additional ?? BlogParts::meta( $settings, $this->post );
 		$meta_style = Css::type( $this->design['meta'] ?? array() );
-		$grid       = $this->layout === 'grid' && Context::legacy();
-		if ( $grid ) {
+		$classic    = Context::legacy() && in_array( $this->layout, array( 'standard', 'grid' ), true );
+		if ( $classic ) {
 			$meta_style['--sow-entry-meta-color'] = $meta_style['color'];
 			unset( $meta_style['color'] );
 		}
 		$header = Html::tag(
 			'header',
 			array( 'class' => 'sow-entry-header' ),
-			$title . ( $meta || $grid ? Html::wrap( 'sow-entry-meta', $meta, $meta_style ) : '' )
+			$title . ( $meta || $classic ? Html::wrap( 'sow-entry-meta', $meta, $meta_style ) : '' )
 		);
 		$body   = BlogParts::content( $this->options, $this->post, $space, $this->design['content'] ?? array() );
 		$html   = BlogParts::wrapper( $settings, $wrapper ) . $header . $body . '</div>';

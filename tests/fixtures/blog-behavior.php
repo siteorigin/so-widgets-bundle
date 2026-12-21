@@ -80,6 +80,45 @@ try {
 		remove_filter( 'siteorigin_widgets_blog_custom_template', '__return_true' );
 		remove_filter( 'siteorigin_widgets_blog_content_wrapper_styles', $wrapper );
 	}
+	// A new form in 1.x offered defaults, but an older Gutenberg block
+	// could have been saved before ever opening that form.
+	$classic = static function () {
+		return 'legacy';
+	};
+	add_filter( 'siteorigin_css_mode', $classic, 999 );
+	try {
+		foreach ( array( 'standard', 'grid', 'alternate', 'offset', 'masonry' ) as $layout ) {
+			$source = array(
+				'template' => $layout,
+				'posts'    => $layout_data['posts'],
+			);
+			$block  = array( 'sow_block' => true );
+			$raw    = $archive->html( $source );
+			$contains( $raw, 'Original article 0', 'Direct widget keeps its full article for ' . $layout );
+			$contains( $raw, 'alt="Coast"', 'Direct widget keeps the featured image in ' . $layout );
+			$native = $archive->html( $source, $block );
+			$expect( false === strpos( $native, 'Original article' ) && false === strpos( $native, 'alt="Coast"' ) && false === strpos( $native, 'sow-entry-date' ), 'An untouched block does not turn on hidden content or post metadata in ' . $layout );
+			$contains( $native, '<p>...</p>', 'The historic missing excerpt length keeps its trim marker in ' . $layout );
+			if ( 'grid' === $layout ) {
+				$contains( $native, '--sow-cols:1', 'An untouched grid uses a single track.' );
+			}
+			$source['settings'] = array(
+				'content'        => 'excerpt',
+				'excerpt_length' => 0,
+				'read_more'      => true,
+				'featured_image' => true,
+				'read_more_text' => 'Next walk',
+			);
+			$zero               = $archive->html( $source, $block );
+			$contains( $zero, 'alt="Coast"', 'An explicit image choice wins on ' . $layout );
+			$contains( $zero, 'Next walk', 'A zero-length block can keep its link in ' . $layout );
+			$expect( false === strpos( $zero, '...' ) && false === strpos( $zero, 'Original article' ), 'An explicit zero is distinct from an omitted length in ' . $layout );
+			$source['settings']['excerpt_length'] = 2;
+			$contains( $archive->html( $source, $block ), 'Original article...', 'A saved length still limits ' . $layout );
+		}
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $classic, 999 );
+	}
 	// Older templates sometimes enable their local settings again at teardown.
 	$double_setup = static function ( $markup ) use ( $archive ) {
 		$archive->override_read_more( array( 'excerpt_length' => 8 ) );
