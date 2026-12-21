@@ -497,4 +497,18 @@ $layout['layout']['desktop']['padding_sides'] = '';
 $contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:10px', 'An intentional blank leaves the original gutter.' );
 $layout['layout']['desktop']['padding_sides'] = '0';
 $contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:0', 'A zero gutter remains explicit.' );
+
+$feature_markup = Catalog::widget( 'features' )->html(
+	array(
+		'features' => array(
+			array(
+				'icon_image_fallback' => includes_url( 'images/media/default.png' ),
+				'icon_title'          => 'A gardener’s "first" visit',
+				'title'               => 'Garden paths',
+			),
+		),
+	)
+);
+$feature_tags   = new WP_HTML_Tag_Processor( $feature_markup );
+$expect( $feature_tags->next_tag( array( 'class_name' => 'sow-icon-container' ) ) && $feature_tags->get_attribute( 'title' ) === 'A gardener’s "first" visit', 'Feature tooltips retain the title of the individual icon.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

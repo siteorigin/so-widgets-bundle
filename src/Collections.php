@@ -56,7 +56,8 @@ final class Collections {
 					$icon,
 					array(
 						'--sow-icon-bg' => Css::color( $feature['container_color'] ),
-					)
+					),
+					array( 'title' => $feature['icon_title'] )
 				);
 				if ( $data['icon_link'] && ! $data['link_feature'] ) {
 					$icon = Html::link( $url, $icon, $blank, array( 'aria-label' => $label ) );
