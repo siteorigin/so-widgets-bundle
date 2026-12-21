@@ -102,7 +102,7 @@ final class Posts {
 			$client  = BlogClient::attributes( $data, $query );
 			$body   .= BlogPaging::navigation( $data['settings'], $query, $data, $client['data-hash'] !== '' );
 			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive(), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive() . ( Context::legacy() ? ' sow-blog-classic' : '' ), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
 			self::$rendering = false;
 		}

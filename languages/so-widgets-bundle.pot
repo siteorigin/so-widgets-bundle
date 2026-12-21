@@ -256,10 +256,16 @@ msgid "Pagination"
 msgstr ""
 
 #: src/BlogParts.php:9
+#: src/RecentPosts.php:105
+#: src/SchemaText.php:275
+msgid "Continue reading"
+msgstr ""
+
+#: src/BlogParts.php:9
 msgid "Read more"
 msgstr ""
 
-#: src/BlogParts.php:159
+#: src/BlogParts.php:160
 msgid "Sticky"
 msgstr ""
 
@@ -851,11 +857,6 @@ msgstr ""
 #: src/RecentPosts.php:85
 #, php-format
 msgid "Last updated on %s"
-msgstr ""
-
-#: src/RecentPosts.php:105
-#: src/SchemaText.php:275
-msgid "Continue reading"
 msgstr ""
 
 #: src/Recommendations.php:10

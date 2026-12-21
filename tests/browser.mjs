@@ -696,6 +696,38 @@ async function typography() {
 		await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
 	}
 }
+async function compareBlogAppearance(preview, mode) {
+	await preview.goto(fixtures.posts.layouts.url);
+	const sample = preview.locator('.sow-blog-layout-standard article').first();
+	const measurements = await sample.evaluate(async (card) => {
+		const image = card.querySelector('.sow-entry-thumbnail img');
+		image.loading = 'eager';
+		await image.decode();
+		const rect = image.getBoundingClientRect();
+		const outer = card.getBoundingClientRect();
+		const wrapper = card.querySelector('.sow-blog-content-wrapper');
+		return {
+			natural: image.naturalWidth,
+			width: rect.width,
+			slot: image.closest('.sow-entry-thumbnail').getBoundingClientRect().width,
+			center: Math.abs(rect.x + rect.width / 2 - outer.x - outer.width / 2),
+			border: getComputedStyle(wrapper).borderTopWidth,
+			padding: getComputedStyle(wrapper).paddingTop,
+			classic: !!document.querySelector('[id^=sowb-front-classic-blog-]'),
+		};
+	});
+	assert.equal(measurements.classic, mode === 'legacy');
+	assert.equal(measurements.padding, '25px');
+	if (mode === 'legacy') {
+		assert.equal(measurements.width, measurements.natural);
+		assert(measurements.center < 1);
+		assert.equal(measurements.border, '1px');
+	} else {
+		assert(measurements.width > measurements.natural);
+		assert(Math.abs(measurements.width - measurements.slot) < 1);
+	}
+}
+
 async function preferences() {
 	const before = JSON.parse(wp('eval-file', file, 'settings', session));
 	try {
@@ -722,6 +754,7 @@ async function preferences() {
 						await sample.evaluate((el) => el.classList.contains('sowb-legacy')),
 						mode === 'legacy',
 					);
+					await compareBlogAppearance(preview, mode);
 				}
 			} finally {
 				await preview.close();

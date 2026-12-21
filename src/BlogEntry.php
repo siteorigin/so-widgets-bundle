@@ -30,7 +30,7 @@ final class BlogEntry {
 				'class'          => get_post_class( array_merge( $classes, $slugs ), $this->post->ID ),
 				'data-sow-terms' => implode( ' ', $slugs ),
 				'style'          => $styles + array(
-					'background-color' => Css::color( $color['background'] ?? '' ),
+					'background-color' => $this->layout === 'standard' && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
 					'border-color'     => Css::color( $color['border'] ?? '' ),
 				),
 			),
@@ -65,6 +65,9 @@ final class BlogEntry {
 			$settings['categories'] = false;
 		}
 		$wrapper = $padding !== '' ? array( 'padding' => Css::length( $padding, 4 ) ) : array();
+		if ( $this->layout === 'standard' && Context::legacy() ) {
+			$wrapper['background-color'] = Css::color( $this->design['post']['background'] ?? '' );
+		}
 		return $this->article( $media . $this->body( $settings, $wrapper, $space ) );
 	}
 

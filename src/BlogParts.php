@@ -6,7 +6,8 @@ defined( 'ABSPATH' ) || exit;
 /** WordPress loop helpers shared by theme templates and the built-in layouts. */
 final class BlogParts {
 	public static function more( array $settings, \WP_Post $post, bool $excerpt ): string {
-		$label   = Values::text( $settings['read_more_text'] ?? '' ) ?: __( 'Read more', 'so-widgets-bundle' );
+		$default = Context::legacy() ? __( 'Continue reading', 'so-widgets-bundle' ) : __( 'Read more', 'so-widgets-bundle' );
+		$label   = Values::text( $settings['read_more_text'] ?? '' ) ?: $default;
 		$arrow   = Html::tag(
 			'span',
 			array(

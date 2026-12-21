@@ -31,6 +31,7 @@ final class Assets {
 		'lottie'       => array( 'lottie-player' ),
 		'map'          => array( 'google-map' ),
 		'blog'         => array( 'blog' ),
+		'classic-blog' => array( 'classic-blog' ),
 		'recent-posts' => array( 'recent-posts' ),
 		'author-box'   => array( 'author-box' ),
 		'taxonomy'     => array( 'taxonomy' ),
@@ -133,7 +134,12 @@ final class Assets {
 		if ( wp_style_is( 'sowb-canvas' ) || wp_style_is( 'sowb-canvas', 'done' ) ) {
 			return;
 		}
-		foreach ( self::$styles[ $slug ] ?? array() as $handle ) {
+		$handles = self::$styles[ $slug ] ?? array();
+		$classic = self::$styles[ 'classic-' . $slug ] ?? array();
+		if ( $classic && Context::legacy() ) {
+			$handles = array_merge( $handles, $classic );
+		}
+		foreach ( $handles as $handle ) {
 			wp_enqueue_style( $handle );
 		}
 	}
