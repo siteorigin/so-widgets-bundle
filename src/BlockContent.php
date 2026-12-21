@@ -64,8 +64,9 @@ final class BlockContent {
 			( ! is_array( $shape ) && ! $shape instanceof \stdClass ) ) {
 			return $clean;
 		}
-		$out      = (array) $clean;
-		$original = (array) $shape;
+		// Before PHP 7.2 a cast can leave numeric object properties inaccessible as array keys.
+		$out      = $clean instanceof \stdClass ? get_object_vars( $clean ) : $clean;
+		$original = $shape instanceof \stdClass ? get_object_vars( $shape ) : $shape;
 		foreach ( $out as $key => $item ) {
 			if ( isset( $original[ $key ] ) ) {
 				$out[ $key ] = self::structure( $item, $original[ $key ], $depth + 1 );
