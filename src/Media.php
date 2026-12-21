@@ -60,10 +60,12 @@ final class Media {
 		$external_size = $data['size_external'] === 'custom_size' || is_array( $data['size_external'] );
 		$prefix        = $external && $external_size ? 'size_external' : 'size';
 		$size          = ImageSize::requested( $data, $prefix );
+		$native_size   = $classic && empty( $args['sow_block'] ) && ! $external && is_array( $data['size'] );
 		// The released Image control used a named size or custom_size.
-		// Old imports containing an array selected WordPress's thumbnail.
+		// In Gutenberg, imported arrays selected WordPress's thumbnail.
+		// Direct widgets used the supplied dimensions.
 		// Keep the original value available to extensions and the editor.
-		if ( $classic && ! $external && is_array( $data['size'] ) ) {
+		if ( $classic && ! empty( $args['sow_block'] ) && ! $external && is_array( $data['size'] ) ) {
 			$size = 'thumbnail';
 		}
 		$enforce = false;
@@ -73,7 +75,7 @@ final class Media {
 				$style['width']  = $size[0] . 'px';
 				$style['height'] = $classic ? 'var(--sow-fixed-height,' . $size[1] . 'px)' : $size[1] . 'px';
 			}
-			if ( ! $external && ( ! $enforce || $classic ) ) {
+			if ( ! $external && ! $native_size && ( ! $enforce || $classic ) ) {
 				// Keep the natural ratio available when enforcement ends at the
 				// mobile breakpoint. The desktop CSS controls the fixed box.
 				$size = ImageSize::proportional( $data['image'], $size );
@@ -102,7 +104,7 @@ final class Media {
 			'title' => $data['title'],
 		);
 		$attrs['style'] = trim( Css::style( $style ) . ';' . Values::text( $attrs['style'] ?? '' ), ';' );
-		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $attrs );
+		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $attrs, $native_size );
 		$link           = $data['_sow_image_link'] ?? array( 'rel' => $data['rel'] );
 		$image          = Html::link( $data['url'], $picture, $data['new_window'], $link );
 		$alignment      = Css::align( $data['align'] );

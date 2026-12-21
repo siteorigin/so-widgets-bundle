@@ -94,9 +94,23 @@ try {
 			'image' => $attachment,
 			'size'  => array( 640, 420 ),
 		);
-		$classic   = $photo->html( $preserved );
+		$classic   = $photo->html( $preserved, array( 'sow_block' => true ) );
 		$thumbnail = wp_get_attachment_image_src( $attachment, 'thumbnail' );
-		$expect( $thumbnail && strpos( $classic, wp_basename( $thumbnail[0] ) ) !== false, 'An imported pair originally displayed a thumbnail until edited.' );
+		$native    = new WP_HTML_Tag_Processor( $classic );
+		$expect( $thumbnail && $native->next_tag( 'IMG' ) && $native->get_attribute( 'src' ) === $thumbnail[0], 'An imported block pair originally displayed a thumbnail until edited.' );
+		foreach ( array( array( 640, 420 ), array( 70, 35 ), array( 220, '' ) ) as $dimensions ) {
+			$direct = new WP_HTML_Tag_Processor(
+				$photo->html(
+					array(
+						'image' => $attachment,
+						'size'  => $dimensions,
+					)
+				)
+			);
+			$crop   = wp_get_attachment_image_src( $attachment, array_map( 'absint', $dimensions ) );
+			$expect( $crop && $direct->next_tag( 'IMG' ) && $direct->get_attribute( 'src' ) === $crop[0], 'Raw widget dimensions let WordPress choose an intermediate crop.' );
+			$expect( (int) $direct->get_attribute( 'width' ) === $crop[1] && (int) $direct->get_attribute( 'height' ) === $crop[2], 'Direct widgets use the natural crop dimensions.' );
+		}
 		$expect( $photo->update_without_saving( $preserved )['size'] === $preserved['size'], 'An untouched pair is never rewritten.' );
 		$sample  = array(
 			'image'        => $attachment,

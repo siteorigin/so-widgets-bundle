@@ -105,8 +105,12 @@ final class Html {
 		return self::tag( 'a', $attrs, $label );
 	}
 
-	public static function image( $id, $fallback, $size = 'full', array $attrs = array() ): string {
-		if ( is_array( $size ) ) {
+	public static function image( $id, $fallback, $size = 'full', array $attrs = array(), bool $native_size = false ): string {
+		// Raw attachment pairs from direct widgets choose an intermediate
+		// crop through WordPress, which supplies its own final dimensions.
+		if ( $native_size && is_array( $size ) ) {
+			$size = array_map( 'absint', Values::imageSize( $size ) );
+		} elseif ( is_array( $size ) ) {
 			$size = Values::imageSize( $size );
 			if ( ! $size[0] || ! $size[1] ) {
 				$size = ImageSize::proportional( $id, $size );

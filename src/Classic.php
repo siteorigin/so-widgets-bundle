@@ -51,8 +51,8 @@ final class Classic {
 				break;
 			case 'editor':
 				// A new Editor uses the configured insertion default. An older
-				// instance with no flag displayed its original text verbatim.
-				return $data + array( 'autop' => false );
+				// native block with no flag displayed its original text verbatim.
+				return $block ? $data + array( 'autop' => false ) : $data;
 			case 'blog':
 				if ( 'grid' === ( $data['template'] ?? '' ) && ! isset( $data['settings']['content'] ) ) {
 					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array(
@@ -85,7 +85,7 @@ final class Classic {
 				break;
 			case 'image-grid':
 				$display = Values::data( $data['display'] ?? array() );
-				if ( empty( $display['title_position'] ) ) {
+				if ( $block && empty( $display['title_position'] ) ) {
 					$display['title_display'] = false;
 				}
 				if ( ( $display['attachment_size'] ?? '' ) === 'custom_size' ) {
@@ -94,51 +94,72 @@ final class Classic {
 					$display['max_width']  = $display['attachment_size_height'] ?? '';
 					$display['max_height'] = $display['attachment_size_width'] ?? '';
 				}
-				$data['display'] = $display + array(
-					'alignment_vertical' => 'baseline',
-					'title_font_size'    => '',
-					'title_padding'      => '',
-				);
+				$data['display'] = $display;
+				if ( $block ) {
+					$data['display'] += array(
+						'alignment_vertical' => 'baseline',
+						'title_font_size'    => '',
+						'title_padding'      => '',
+					);
+				}
 				break;
 			case 'headline':
 				foreach ( array( 'headline', 'sub_headline' ) as $part ) {
 					$item = Values::data( $data[ $part ] ?? array() );
-					if ( $part === 'headline' && empty( $item['tag'] ) ) {
+					if ( $block && $part === 'headline' && empty( $item['tag'] ) ) {
 						// Untagged headlines inherited the theme's H2 style.
 						$item += array( 'align' => 'inherit' );
 					} elseif ( ( $item['line_height'] ?? '' ) === '' ) {
 						$item['line_height'] = '1.4em';
+					} elseif ( ! $block && is_numeric( $item['line_height'] ) ) {
+						// Direct widget measurements without a stored unit were em.
+						$item['line_height'] .= 'em';
+					}
+					if ( ! $block && strpos( trim( Values::text( $item['margin'] ?? '' ) ), ' ' ) !== false ) {
+						// This control accepted only a single vertical spacing value.
+						$item['margin'] = '';
 					}
 					$data[ $part ] = $item;
 				}
 				$divider = Values::data( $data['divider'] ?? array() );
 				if ( ( $divider['style'] ?? 'solid' ) === '' ) {
 					$divider['style']     = 'solid';
-					$divider['thickness'] = 0;
+					$divider['thickness'] = $block ? 0 : ( $divider['thickness'] ?? 1 );
 				}
-				$data['divider'] = $divider + array( 'thickness' => 0 );
+				$data['divider'] = $block ? $divider + array( 'thickness' => 0 ) : $divider;
 				break;
 			case 'button':
-				return self::button( $data );
+				return self::button( $data, $block );
 			case 'cta':
-				$data['design']['colors'] = Values::data( $data['design']['colors'] ?? array() ) + array(
-					'background_color' => '',
-					'border_color'     => '',
-				);
+				// A fully materialized 1.x form saved the picker pair h4/h5.
+				// Its template actually displayed both lines as h4.
+				if ( 'h4' === ( $data['design']['fonts']['title_tag'] ?? '' ) && 'h5' === ( $data['design']['fonts']['sub_title_tag'] ?? '' ) ) {
+					$data['design']['fonts']['sub_title_tag'] = 'h4';
+				}
+				$data['design']['colors'] = Values::data( $data['design']['colors'] ?? array() );
+				if ( $block ) {
+					$data['design']['colors'] += array(
+						'background_color' => '',
+						'border_color'     => '',
+					);
+				}
 				// The original color group migration carried over the fill and
 				// heading colors. A border required a saved nested selection.
-				if ( isset( $source['design']['border_color'] ) && ! isset( $source['design']['colors']['border_color'] ) && $source['design']['border_color'] === $data['design']['colors']['border_color'] ) {
-					$data['design']['colors']['border_color'] = '';
+				if ( isset( $source['design']['border_color'], $data['design']['colors']['border_color'] ) && ! isset( $source['design']['colors']['border_color'] ) && $source['design']['border_color'] === $data['design']['colors']['border_color'] ) {
+					unset( $data['design']['colors']['border_color'] );
+					if ( $block ) {
+						$data['design']['colors']['border_color'] = '';
+					}
 				}
 				if ( isset( $data['button'] ) ) {
-					$data['button'] = self::button( Legacy::upgrade( 'button', Values::data( $data['button'] ) ) );
+					$data['button'] = self::button( Legacy::upgrade( 'button', Values::data( $data['button'] ) ), $block );
 				}
 				break;
 			case 'button-grid':
 				foreach ( $data['buttons'] ?? array() as $key => $item ) {
 					if ( isset( $item['widget'] ) ) {
 						$button                            = Legacy::upgrade( 'button', Values::data( $item['widget'] ) );
-						$data['buttons'][ $key ]['widget'] = self::button( $button, true );
+						$data['buttons'][ $key ]['widget'] = self::button( $button, $block, true );
 					}
 				}
 				break;
@@ -146,19 +167,19 @@ final class Classic {
 		return $data;
 	}
 
-	private static function button( array $data, bool $grid = false ): array {
+	private static function button( array $data, bool $block, bool $grid = false ): array {
 		$design = Values::data( $data['design'] ?? array() );
-		if ( empty( $design['theme'] ) ) {
+		if ( $block && empty( $design['theme'] ) ) {
 			$design['theme'] = 'atom';
 		}
-		if ( ! $grid ) {
+		if ( $block && ! $grid ) {
 			$design['align']        = Css::align( $design['align'] ?? '', 'inherit' );
 			$design['mobile_align'] = Css::align( $design['mobile_align'] ?? '', $design['align'] );
 		}
 		if ( is_numeric( $design['rounding'] ?? '' ) ) {
 			$design['rounding'] .= 'em';
 		}
-		$data['design'] = $design + array( 'hover' => false );
+		$data['design'] = $block ? $design + array( 'hover' => false ) : $design;
 		return $data;
 	}
 }

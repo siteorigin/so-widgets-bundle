@@ -32,8 +32,9 @@ $instance  = array(
 	'text' => 'Read the notes',
 	'url'  => '/notes/',
 );
-$render    = static function ( $portable = false ) use ( $widget, $instance ) {
-	return $widget->html( $instance, array(), $portable );
+$native    = array( 'sow_block' => true );
+$render    = static function ( $portable = false ) use ( $widget, $instance, $native ) {
+	return $widget->html( $instance, $native, $portable );
 };
 $legacy    = static function ( $html ) {
 	return strpos( $html, 'sowb-legacy' ) !== false;
@@ -86,12 +87,24 @@ try {
 	$expect( strpos( $block_panes, '--sow-head:' ) === false && preg_match_all( '/<details[^>]* open/', $block_panes ) === 1, 'Old native blocks displayed incomplete rows open and explicitly closed rows closed.' );
 	$expect( false !== strpos( $block_panes, 'sow-icon-ionicons' ) && false !== strpos( $block_panes, 'sow-accordion-open-button' ), 'The older disclosure icon pair is available to themes and extensions.' );
 	$expect( wp_style_is( 'sowb-front-classic-panels' ) && wp_style_is( 'sowb-front-panels' ), 'Classic disclosures load the original spacing and accessible behavior together.' );
+	$direct = $widget->html( $instance );
+	$expect( strpos( $direct, 'data-theme="flat"' ) !== false && strpos( $direct, '--sow-align:center' ) !== false && strpos( $direct, 'ow-button-hover' ) !== false, 'The original widget API expanded missing Button settings before rendering.' );
+	$headline = Catalog::widget( 'headline' );
+	$title    = array(
+		'headline' => array(
+			'text'        => 'Guide to the area',
+			'line_height' => 1.25,
+		),
+	);
+	$banner   = $headline->html( $title );
+	$expect( strpos( $banner, 'line-height:1.25em' ) !== false && strpos( $banner, 'border-top-width:1px' ) !== false && strpos( $banner, '--sow-align:center' ) !== false, 'A direct Headline preserved its original rule, line-height unit and centering.' );
 	$button = $render();
 	$expect( strpos( $button, 'data-theme="atom"' ) !== false && strpos( $button, '--sow-align:inherit' ) !== false, 'An instance saved before the Flat default still inherits alignment and uses Atom.' );
 	$expect( strpos( $button, '--sow-bg:#41a9d5' ) !== false && strpos( $button, '--sow-shade:#298fba' ) !== false && strpos( $button, 'ow-button-hover' ) === false, 'A sparse button keeps its original gradient without automatic hover.' );
 	$classic = $instance + array(
 		'design' => array(
 			'hover'                  => true,
+			'theme'                  => 'atom',
 			'button_color'           => '#801009',
 			'hover_background_color' => '#9a164b',
 			'rounding'               => 0.2,
@@ -104,7 +117,8 @@ try {
 		array(
 			'title'  => 'A short walk',
 			'button' => $instance,
-		)
+		),
+		$native
 	);
 	$expect( strpos( $cta, 'data-theme="atom"' ) !== false, 'Nested CTAs do not lose the original sparse button data during default expansion.' );
 	$expect( strpos( $cta, 'sow-cta-classic' ) !== false && strpos( $cta, 'sow-cta-bordered' ) === false && strpos( $cta, '#f8f8f8' ) === false, 'A sparse CTA keeps an unpainted background and no border.' );
@@ -117,7 +131,19 @@ try {
 		'title'  => 'Find a route',
 		'button' => $instance,
 	);
-	$older  = Catalog::widget( 'cta' )->html( $call + array( 'design' => $colors ) );
+	$paired = Catalog::widget( 'cta' )->html(
+		$call + array(
+			'sub_title' => 'Choose your starting point',
+			'design'    => array(
+				'fonts' => array(
+					'title_tag'     => 'h4',
+					'sub_title_tag' => 'h5',
+				),
+			),
+		)
+	);
+	$expect( strpos( $paired, 'background-color:#f8f8f8' ) !== false && strpos( $paired, 'border-color:#e3e3e3' ) !== false && strpos( $paired, '<h4 class="sow-cta-subtitle"' ) !== false, 'The 1.x CTA picker pair displayed two H4s and direct widgets received the standard frame.' );
+	$older  = Catalog::widget( 'cta' )->html( $call + array( 'design' => $colors ), $native );
 	$nested = Catalog::widget( 'cta' )->html( $call + array( 'design' => array( 'colors' => $colors ) ) );
 	$expect( false !== strpos( $older, 'background-color:#fcfcfa' ) && false !== strpos( $older, 'color:#002211' ) && false === strpos( $older, '#887755' ), 'Pre-section CTA fill and title colors do not add a border.' );
 	$expect( false !== strpos( $nested, 'border-color:#887755' ) && false !== strpos( $nested, 'sow-cta-bordered' ), 'A nested CTA border remains visible.' );
