@@ -15,7 +15,7 @@ class SiteOrigin_Widget_Image_Shapes {
 	}
 
 	public function __construct() {
-		add_action( 'init', array( $this, 'setup_shapes' ), 8 );
+		add_action( 'init', array( $this, 'setup_shapes' ), 10 );
 	}
 
 	public function setup_shapes() {

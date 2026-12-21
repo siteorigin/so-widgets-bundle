@@ -291,6 +291,7 @@ $check( $updated['card']['position'] === 4 && $updated['card']['inset'] === '1.2
 $check( ! isset( $updated['card']['download'] ), 'Removed settings cannot be saved.' );
 
 $registry = SiteOrigin_Widget_Image_Shapes::single();
+$check( has_action( 'init', array( $registry, 'setup_shapes' ) ) === 10, 'Image shapes initialize after the legacy Premium provider at priority 9.' );
 foreach ( array( 'circle', 'oval', 'triangle', 'square', 'diamond', 'rhombus', 'parallelogram', 'pentagon', 'hexagon' ) as $shape ) {
 	$check( $registry->is_valid_shape( $shape ), 'Image shape registration for ' . $shape );
 	$contains( $registry->get_image_shape( $shape ), '/shapes/' . $shape . '.svg', 'The shape file is available.' );
