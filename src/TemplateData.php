@@ -191,7 +191,16 @@ final class TemplateData {
 		if ( $slug === 'image' ) {
 			$data['_sow_image_attributes'] = (array) ( $vars['attributes'] ?? array() );
 			$data['_sow_image_classes']    = (array) ( $vars['classes'] ?? array() );
-			$data['_sow_image_link']       = (array) ( $vars['link_attributes'] ?? array() );
+			$link                          = (array) ( $vars['link_attributes'] ?? array() );
+			if ( $data['new_window'] && isset( $vars['new_window'] ) && ! Values::yes( $vars['new_window'] ) ) {
+				if ( '_blank' === ( $link['target'] ?? '' ) ) {
+					unset( $link['target'] );
+				}
+				if ( 'noopener noreferrer' === ( $link['rel'] ?? '' ) ) {
+					unset( $link['rel'] );
+				}
+			}
+			$data['_sow_image_link'] = $link;
 		}
 		if ( $slug === 'cta' ) {
 			foreach ( array( 'title_tag', 'sub_title_tag' ) as $tag ) {

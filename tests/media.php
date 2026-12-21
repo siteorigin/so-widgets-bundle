@@ -68,6 +68,8 @@ try {
 	$attachment = media_handle_sideload( $upload, 0, 'Widget test, image crop dimensions' );
 	$expect( ! is_wp_error( $attachment ) && $attachment, 'The WordPress Media Library should accept a local PNG.' );
 	require __DIR__ . '/fixtures/image-loading.php';
+	$image_template = require __DIR__ . '/fixtures/image-template.php';
+	$image_template( $attachment, $expect );
 	$maps         = Catalog::widget( 'google-map' );
 	$locations    = array(
 		'map_center' => 'Main avenue',

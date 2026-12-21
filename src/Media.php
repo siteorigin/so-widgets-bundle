@@ -51,17 +51,28 @@ final class Media {
 		return $title;
 	}
 
-	public static function imageArgs( array $data, \SiteOrigin_Widget $widget ): array {
-		$id    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
-		$title = self::title( $data, 'sow-image' );
-		$attrs = array(
+	public static function imageArgs( array $data, \SiteOrigin_Widget $widget, array $args = array() ): array {
+		$id        = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		$title     = self::title( $data, 'sow-image' );
+		$rendering = Context::active() === $widget;
+		// When no extension reads the template, leave attachment resolution to
+		// wp_get_attachment_image(). Direct template callers still get all data.
+		$observed = ! $rendering || ! $id || has_filter( 'siteorigin_widgets_image_attr' ) ||
+			has_filter( 'siteorigin_widgets_image_args' ) || has_filter( 'siteorigin_widgets_template_variables_sow-image' ) ||
+			has_filter( 'siteorigin_widgets_template_file_sow-image' );
+		$source   = $observed ? ImageSize::attributes( $data, $args ) : array();
+		$attrs    = (array) apply_filters( 'siteorigin_widgets_image_attr', $source, $data, $widget );
+		$attrs   += array(
 			'title' => $title,
 			'alt'   => $data['alt'] === '' && $id ? get_post_meta( $id, '_wp_attachment_image_alt', true ) : $data['alt'],
+			'rel'   => Values::text( $data['rel'] ),
 		);
-		$attrs = apply_filters( 'siteorigin_widgets_image_attr', $attrs, $data, $widget );
-		$attrs = self::loading( (array) $attrs, 'image', $data, $widget, $id );
-		$link  = array( 'rel' => $data['rel'] );
-		$vars  = array(
+		$attrs    = $rendering ? self::loading( $attrs, 'image', $data, $widget, $id ) : siteorigin_loading_optimization_attributes( $attrs, 'image', $data, $widget );
+		$link     = $data['new_window'] ? array(
+			'target' => '_blank',
+			'rel'    => 'noopener noreferrer',
+		) : array();
+		$vars     = array(
 			'title'           => $title,
 			'title_position'  => $data['title_position'],
 			'url'             => $data['url'],
@@ -75,35 +86,15 @@ final class Media {
 	}
 
 	public static function image( array $data, array $args ): string {
-		$style         = array(
+		$style                              = array(
 			'width'     => $data['full_width'] ? '100%' : '',
 			'max-width' => $data['bound'] ? '100%' : '',
 		);
-		$classic       = Context::legacy();
-		$external      = ! is_numeric( $data['image'] ) || absint( $data['image'] ) === 0;
-		$external_size = $data['size_external'] === 'custom_size' || is_array( $data['size_external'] );
-		$prefix        = $external && $external_size ? 'size_external' : 'size';
-		$size          = ImageSize::requested( $data, $prefix );
-		$native_size   = $classic && empty( $args['sow_block'] ) && ! $external && is_array( $data['size'] );
-		// The released Image control used a named size or custom_size.
-		// In Gutenberg, imported arrays selected WordPress's thumbnail.
-		// Direct widgets used the supplied dimensions.
-		// Keep the original value available to extensions and the editor.
-		if ( $classic && ! empty( $args['sow_block'] ) && ! $external && is_array( $data['size'] ) ) {
-			$size = 'thumbnail';
-		}
-		$enforce = false;
-		if ( is_array( $size ) ) {
-			$enforce = ! $external && $size[0] && $size[1] && Values::yes( $data[ $prefix . '_enforce' ] ?? false );
-			if ( $enforce ) {
-				$style['width']  = $size[0] . 'px';
-				$style['height'] = $classic ? 'var(--sow-fixed-height,' . $size[1] . 'px)' : $size[1] . 'px';
-			}
-			if ( ! $external && ! $native_size && ( ! $enforce || $classic ) ) {
-				// Keep the natural ratio available when enforcement ends at the
-				// mobile breakpoint. The desktop CSS controls the fixed box.
-				$size = ImageSize::proportional( $data['image'], $size );
-			}
+		$classic                            = Context::legacy();
+		list( $size, $native_size, $fixed ) = ImageSize::selected( $data, $args );
+		if ( $fixed ) {
+			$style['width']  = $fixed[0] . 'px';
+			$style['height'] = $classic ? 'var(--sow-fixed-height,' . $fixed[1] . 'px)' : $fixed[1] . 'px';
 		}
 		foreach ( array( 'width', 'height', 'max-width' ) as $property ) {
 			if ( isset( $data['_sow_dimensions'][ $property ] ) ) {
@@ -127,16 +118,36 @@ final class Media {
 			'alt'   => $data['alt'],
 			'title' => $data['title'],
 		);
-		$attrs['style'] = trim( Css::style( $style ) . ';' . Values::text( $attrs['style'] ?? '' ), ';' );
-		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $attrs, $native_size );
-		$link           = $data['_sow_image_link'] ?? array( 'rel' => $data['rel'] );
-		$image          = Html::link( $data['url'], $picture, $data['new_window'], $link );
-		$alignment      = Css::align( $data['align'] );
-		$layout         = array( 'text-align' => $alignment );
-		$container      = 'sow-image-container';
+		$custom         = is_array( $attrs['style'] ?? null ) ? Css::style( $attrs['style'] ) : Values::text( $attrs['style'] ?? '' );
+		$attrs['style'] = trim( Css::style( $style ) . ';' . $custom, ';' );
+		foreach ( array( 'srcset', 'sizes', 'rel' ) as $name ) {
+			if ( empty( $attrs[ $name ] ) ) {
+				unset( $attrs[ $name ] );
+			}
+		}
+		if ( ! $classic ) {
+			unset( $attrs['rel'] );
+		}
+		if ( isset( $attrs['src'] ) ) {
+			$attrs['src'] = Media::source( $attrs['src'] );
+		}
+		$fallback = $attrs['src'] ?? $data['image_fallback'] ?? '';
+		$picture  = Html::image( $data['image'], $fallback, $size, $attrs, $native_size );
+		$link     = $data['_sow_image_link'] ?? array();
+		// Older lightbox integrations read the image's rel. Links retain the
+		// authored relationship too, including nofollow and sponsored.
+		$tokens = trim( Values::text( $data['rel'] ) . ' ' . Values::text( $link['rel'] ?? '' ) );
+		if ( '' !== $tokens ) {
+			$link['rel'] = implode( ' ', array_unique( preg_split( '/\s+/', $tokens ) ) );
+		}
+		$new       = isset( $link['target'] ) ? '_blank' === $link['target'] : $data['new_window'];
+		$image     = Html::link( $data['url'], $picture, $new, $link );
+		$alignment = Css::align( $data['align'] );
+		$layout    = array( 'text-align' => $alignment );
+		$container = 'sow-image-container';
 		if ( $classic ) {
 			$container .= $data['bound'] ? ' sow-image-classic sow-image-bound' : ' sow-image-classic';
-			if ( $enforce ) {
+			if ( $fixed ) {
 				$container .= ' sow-image-fixed' . Responsive::classes( 'image', $data );
 			}
 			$positions                 = array(

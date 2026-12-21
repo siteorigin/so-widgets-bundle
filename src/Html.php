@@ -117,7 +117,8 @@ final class Html {
 		$attrs['href'] = $url;
 		if ( $new ) {
 			$attrs['target'] = '_blank';
-			$attrs['rel']    = trim( ( $attrs['rel'] ?? '' ) . ' noopener noreferrer' );
+			$tokens          = trim( Values::text( $attrs['rel'] ?? '' ) . ' noopener noreferrer' );
+			$attrs['rel']    = implode( ' ', array_unique( preg_split( '/\s+/', $tokens ) ) );
 		}
 		return self::tag( 'a', $attrs, $label );
 	}
@@ -133,7 +134,7 @@ final class Html {
 				$size = ImageSize::proportional( $id, $size );
 			}
 			foreach ( array( 'width', 'height' ) as $index => $key ) {
-				if ( $size[ $index ] > 0 ) {
+				if ( $size[ $index ] > 0 && ( ! is_numeric( $attrs[ $key ] ?? null ) || $attrs[ $key ] <= 0 ) ) {
 					$attrs[ $key ] = $size[ $index ];
 				}
 			}
@@ -142,8 +143,43 @@ final class Html {
 			}
 		}
 		if ( is_numeric( $id ) && absint( $id ) > 0 ) {
+			// Core escapes image attribute values. Retain the same attribute
+			// name rules here as on an image with an external source.
+			foreach ( $attrs as $name => $value ) {
+				if ( ! is_string( $name ) || ! preg_match( '/^[a-z][a-z0-9_:-]*$/iD', $name ) || 0 === stripos( $name, 'on' ) ) {
+					unset( $attrs[ $name ] );
+				} elseif ( 'class' === $name && is_array( $value ) ) {
+					$attrs[ $name ] = implode( ' ', array_map( 'sanitize_html_class', array_filter( $value, 'is_string' ) ) );
+				} elseif ( 'style' === $name && is_array( $value ) ) {
+					$attrs[ $name ] = Css::style( $value );
+				} elseif ( ! is_scalar( $value ) ) {
+					unset( $attrs[ $name ] );
+				}
+			}
+			// Before 6.8.2 core wrote dimensions ahead of all supplied attributes.
+			// Apply intentional overrides to the existing dimensions, exactly once.
+			$dimensions = array();
+			if ( ( isset( $attrs['width'] ) || isset( $attrs['height'] ) ) && version_compare( $GLOBALS['wp_version'], '6.8.2', '<' ) ) {
+				foreach ( array( 'width', 'height' ) as $axis ) {
+					if ( isset( $attrs[ $axis ] ) && is_numeric( $attrs[ $axis ] ) && $attrs[ $axis ] > 0 ) {
+						$dimensions[ $axis ] = absint( $attrs[ $axis ] );
+					}
+					unset( $attrs[ $axis ] );
+				}
+			}
 			$src = wp_get_attachment_image( absint( $id ), $size ?: 'full', false, $attrs );
 			if ( $src ) {
+				if ( $dimensions ) {
+					$image = new \WP_HTML_Tag_Processor( $src );
+					if ( $image->next_tag( 'IMG' ) ) {
+						foreach ( $dimensions as $key => $value ) {
+							if ( $value !== (int) $image->get_attribute( $key ) ) {
+								$image->set_attribute( $key, (string) $value );
+							}
+						}
+						$src = $image->get_updated_html();
+					}
+				}
 				return $src;
 			}
 		}

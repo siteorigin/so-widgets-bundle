@@ -92,7 +92,7 @@ class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {
 class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	public function get_template_variables( $instance, $args ) {
-		return SiteOrigin\Widgets\Media::imageArgs( $this->add_defaults( $this->form_options(), $instance ), $this );
+		return SiteOrigin\Widgets\Media::imageArgs( $this->add_defaults( $this->form_options(), $instance ), $this, (array) $args );
 	}
 
 	public function generate_anchor_open( $url, $link_attributes ) {

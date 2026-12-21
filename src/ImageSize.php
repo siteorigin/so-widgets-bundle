@@ -18,6 +18,72 @@ final class ImageSize {
 	}
 
 	/**
+	 * An imported dimension pair selected a WP thumbnail in a classic block
+	 * and a native crop for direct widgets. Keep that distinction for both
+	 * the public source filter and the actual image.
+	 */
+	public static function selected( array $data, array $args ): array {
+		$classic  = Context::legacy();
+		$external = ! is_numeric( $data['image'] ) || absint( $data['image'] ) === 0;
+		$prefix   = $external && ( 'custom_size' === $data['size_external'] || is_array( $data['size_external'] ) ) ? 'size_external' : 'size';
+		$size     = self::requested( $data, $prefix );
+		$pair     = $classic && ! $external && is_array( $data['size'] );
+		$native   = $pair && empty( $args['sow_block'] );
+		if ( $pair && ! $native ) {
+			$size = 'thumbnail';
+		}
+		$fixed = array();
+		if ( is_array( $size ) ) {
+			if ( ! $external && $size[0] && $size[1] && Values::yes( $data[ $prefix . '_enforce' ] ?? false ) ) {
+				$fixed = $size;
+			}
+			if ( ! $external && ! $native && ( ! $fixed || $classic ) ) {
+				// Keep the natural ratio when a fixed desktop box is released on mobile.
+				$size = self::proportional( $data['image'], $size );
+			}
+		}
+		return array( $size, $native, $fixed );
+	}
+
+	/** Source attributes for PHP template hooks. WordPress chooses loading policy separately. */
+	public static function attributes( array $data, array $args ): array {
+		list( $size, $native ) = self::selected( $data, $args );
+		$id                    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		if ( $native && is_array( $size ) ) {
+			$size = array_map( 'absint', $size );
+		}
+		$source = $id ? wp_get_attachment_image_src( $id, $size ) : false;
+		if ( ! $source ) {
+			$url = Media::source( $id ? '' : $data['image'], $data['image_fallback'] ?? '' );
+			if ( ! $url ) {
+				return array();
+			}
+			$attrs = array( 'src' => $url );
+			if ( is_array( $size ) ) {
+				foreach ( array( 'width', 'height' ) as $index => $key ) {
+					if ( $size[ $index ] ) {
+						$attrs[ $key ] = $size[ $index ];
+					}
+				}
+			}
+			return $attrs + array(
+				'srcset' => false,
+				'sizes'  => false,
+			);
+		}
+		$actual     = array( absint( $source[1] ?? 0 ), absint( $source[2] ?? 0 ) );
+		$meta       = wp_get_attachment_metadata( $id );
+		$dimensions = is_array( $size ) && ! $native && $size[0] && $size[1] ? $size : $actual;
+		return array(
+			'src'    => $source[0],
+			'width'  => $dimensions[0],
+			'height' => $dimensions[1],
+			'srcset' => is_array( $meta ) ? wp_calculate_image_srcset( $actual, $source[0], $meta, $id ) : false,
+			'sizes'  => is_array( $meta ) ? wp_calculate_image_sizes( $actual, $source[0], $meta, $id ) : false,
+		);
+	}
+
+	/**
 	 * Leave the browser to derive a missing external axis. For attachments
 	 * both attributes must be consistent because WordPress lazy image sizes
 	 * can use their ratio before or after the media file finishes loading.
