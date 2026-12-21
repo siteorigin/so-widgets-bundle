@@ -22,14 +22,14 @@ final class Queries {
 	 * WordPress ignores post__not_in when post__in is present and treats an
 	 * empty include list as unrestricted. Resolve all ID predicates here.
 	 */
-	private static function restrict_posts( array $input, array $args, bool $exclude ): array {
+	private static function restrict_posts( array $input, array $args, int $omit ): array {
 		$included = null;
 		if ( isset( $input['post__in'] ) && ( is_array( $input['post__in'] ) ? $input['post__in'] : trim( Values::text( $input['post__in'] ) ) !== '' ) ) {
 			$included = self::ids( $input['post__in'] );
 		}
 		$omitted = self::ids( $input['post__not_in'] ?? array() );
-		if ( $exclude && is_singular() && get_the_ID() ) {
-			$omitted[] = get_the_ID();
+		if ( $omit > 0 ) {
+			$omitted[] = $omit;
 		}
 		$sticky = $input['sticky'] ?? '';
 		if ( $sticky === 'only' || $sticky === 'exclude' ) {
@@ -68,7 +68,7 @@ final class Queries {
 		return $result;
 	}
 
-	public static function args( $value, bool $exclude = true ): array {
+	public static function args( $value, bool $exclude = true, int $document = 0 ): array {
 		$input = self::decode( $value );
 		if ( isset( $input['additional'] ) ) {
 			$extra = self::decode( $input['additional'] );
@@ -88,7 +88,7 @@ final class Queries {
 			'post_status'    => $selected === array( 'attachment' ) ? 'inherit' : 'publish',
 			'posts_per_page' => Values::text( $count ) === '-1' ? -1 : (int) Values::number( $count, 1, 500, 10 ),
 			'order'          => strtoupper( Values::text( $input['order'] ?? '' ) ) === 'ASC' ? 'ASC' : 'DESC',
-			'orderby'        => Values::choices( $input['orderby'] ?? '', array( 'ID', 'author', 'title', 'name', 'date', 'modified', 'parent', 'rand', 'comment_count', 'menu_order', 'post__in', 'meta_value', 'meta_value_num' ), 'date' ),
+			'orderby'        => Values::choices( $input['orderby'] ?? '', array( 'none', 'ID', 'author', 'title', 'name', 'date', 'modified', 'parent', 'rand', 'comment_count', 'menu_order', 'post__in', 'meta_value', 'meta_value_num' ), 'date' ),
 		);
 		if ( ! empty( $input['posts_limit'] ) && is_numeric( $input['posts_limit'] ) && $input['posts_limit'] > 0 ) {
 			$args['posts_limit'] = min( 1000000, (int) $input['posts_limit'] );
@@ -158,8 +158,22 @@ final class Queries {
 		if ( ! empty( $args['date_query'] ) ) {
 			$args['date_query']['inclusive'] = true;
 		}
-		$args = self::restrict_posts( $input, $args, $exclude );
+		$omit = $document ?: ( is_singular() ? (int) get_the_ID() : 0 );
+		$args = self::restrict_posts( $input, $args, $exclude ? $omit : 0 );
 		return apply_filters( 'siteorigin_widgets_posts_selector_query', $args );
+	}
+
+	public static function count( $value, int $id = 0, string $language = '' ): int {
+		$args                   = self::args( $value, true, $id );
+		$args['fields']         = 'ids';
+		$args['posts_per_page'] = 1;
+		$args['no_found_rows']  = false;
+		if ( $language ) {
+			$args['lang'] = sanitize_key( $language );
+		}
+		$query = new \WP_Query( $args );
+		$total = max( 0, (int) $query->found_posts - absint( $args['offset'] ?? 0 ) );
+		return min( $total, $args['posts_limit'] ?? PHP_INT_MAX );
 	}
 
 	public static function visible( $post ): bool {

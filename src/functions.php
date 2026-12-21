@@ -187,12 +187,7 @@ function siteorigin_widget_post_selector_all_post_types() {
 }
 
 function siteorigin_widget_post_selector_count_posts( $query ): int {
-	$args                   = Queries::args( $query );
-	$args['fields']         = 'ids';
-	$args['posts_per_page'] = 1;
-	$args['no_found_rows']  = false;
-	$total                  = (int) ( new WP_Query( $args ) )->found_posts;
-	return min( max( 0, $total - absint( $args['offset'] ?? 0 ) ), $args['posts_limit'] ?? PHP_INT_MAX );
+	return Queries::count( $query );
 }
 
 function siteorigin_widget_shortcode_register() {

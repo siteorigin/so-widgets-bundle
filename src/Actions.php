@@ -95,23 +95,31 @@ class SiteOrigin_Widgets_Bundle_Actions {
 		wp_send_json( self::postResults( self::request( 'query' ), self::request( 'postTypes' ), self::request( 'language' ) ) );
 	}
 
-	public static function termResults( string $query ) {
-		$types = array();
-		$rows  = array();
+	public static function termResults( string $query, string $select = '', string $language = '' ) {
+		$for_posts = $select ? get_object_taxonomies( explode( ',', $select ) ) : array();
+		$types     = array();
+		$rows      = array();
 		foreach ( get_taxonomies( array( 'public' => true ) ) as $type ) {
 			$cap = siteorigin_widget_get_taxonomy_capability( $type );
-			if ( $cap && current_user_can( $cap ) ) {
+			if ( $cap && current_user_can( $cap ) && ( ! $select || in_array( $type, $for_posts, true ) ) ) {
 				$types[] = $type;
 			}
 		}
-		$terms = $types ? get_terms(
-			array(
-				'taxonomy'   => $types,
-				'search'     => sanitize_text_field( $query ),
-				'hide_empty' => false,
-				'number'     => 30,
-				'orderby'    => 'name',
-			)
+		$args = array(
+			'taxonomy'   => $types,
+			'search'     => sanitize_text_field( $query ),
+			'hide_empty' => false,
+			'number'     => 30,
+			'orderby'    => 'name',
+		);
+		if ( $language ) {
+			$args['lang'] = sanitize_key( $language );
+		}
+		$terms = $types ? SiteOrigin\Widgets\Languages::query(
+			$language,
+			static function () use ( $args ) {
+				return get_terms( $args );
+			}
 		) : array();
 		if ( ! is_wp_error( $terms ) ) {
 			foreach ( $terms as $term ) {

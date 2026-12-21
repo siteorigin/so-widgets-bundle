@@ -507,6 +507,52 @@ try {
 		false
 	);
 	$expect( $range['date_query']['after'] === current_datetime()->modify( '-2 weeks' )->format( 'Y-m-d' ) && $range['date_query']['before'] === current_datetime()->format( 'Y-m-d' ) && $range['date_query']['inclusive'], 'The site calendar sets both inclusive boundaries, including today.' );
+	// 15ff43e5. Editor searches follow the current post type and counts omit the page being edited.
+	$lookup_request = static function ( $kind, $types, $search ) use ( $ids ) {
+		$request = new WP_REST_Request( 'GET', '/sowb/v2/query-options' );
+		$request->set_query_params(
+			array(
+				'postId'    => $ids[0],
+				'kind'      => $kind,
+				'postTypes' => $types,
+				'query'     => $search,
+			)
+		);
+		return rest_do_request( $request );
+	};
+	$found          = $lookup_request( 'posts', 'post', 'Carousel history' );
+	$expect( $found->get_status() === 200 && in_array( (string) $ids[1], wp_list_pluck( $found->get_data(), 'value' ), true ), 'A title can be found within the selected post type.' );
+	$pages = $lookup_request( 'posts', 'page', 'Carousel history' );
+	$expect( $pages->get_status() === 200 && ! in_array( (string) $ids[1], wp_list_pluck( $pages->get_data(), 'value' ), true ), 'The same title search respects the page-only selector.' );
+	$categories = get_the_category( $ids[1] );
+	$term       = $lookup_request( 'terms', 'post', $categories[0]->name );
+	$expect( $term->get_status() === 200 && in_array( 'category:' . $categories[0]->slug, wp_list_pluck( $term->get_data(), 'value' ), true ), 'Category choices carry the taxonomy and slug.' );
+	$authors = $lookup_request( 'authors', 'post', wp_get_current_user()->display_name );
+	$expect( $authors->get_status() === 200 && in_array( (string) get_current_user_id(), wp_list_pluck( $authors->get_data(), 'value' ), true ), 'The picker can find authors with published posts.' );
+	$expect( array_keys( $authors->get_data()[0] ) === array( 'value', 'label', 'type' ), 'Only public author choices are included.' );
+	$count_request = new WP_REST_Request( 'POST', '/sowb/v2/query-count' );
+	$count_request->set_body_params(
+		array(
+			'postId' => $ids[0],
+			'query'  => wp_json_encode(
+				array(
+					'post__in'     => $ids,
+					'post__not_in' => array( $ids[2] ),
+					'offset'       => 1,
+				)
+			),
+		)
+	);
+	$count_response = rest_do_request( $count_request );
+	$expect( $count_response->get_status() === 200 && $count_response->get_data()['count'] === 2, 'The count excludes the edited post and applies the selection, exclusions and offset.' );
+	$account = get_current_user_id();
+	try {
+		wp_set_current_user( 0 );
+		$expect( $lookup_request( 'posts', 'post', '' )->get_status() === 401, 'Post suggestions require an editing account.' );
+		$expect( rest_do_request( $count_request )->get_status() === 401, 'Query counts require an editing account.' );
+	} finally {
+		wp_set_current_user( $account );
+	}
 	$expect( siteorigin_widget_post_selector_count_posts( $settings ) === 3, 'Counts respect the total cap.' );
 	$args  = Queries::args( $settings, false );
 	$one   = SiteOrigin\Widgets\CarouselPages::query( $args );

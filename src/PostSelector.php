@@ -1,0 +1,127 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Search editor choices within the selected public content types and page language. */
+final class PostSelector {
+	public static function routes() {
+		$page = array(
+			'type'    => 'integer',
+			'minimum' => 0,
+			'default' => 0,
+		);
+		register_rest_route(
+			'sowb/v2',
+			'/query-options',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'permission_callback' => array( Rest::class, 'edit' ),
+				'callback'            => array( self::class, 'options' ),
+				'args'                => array(
+					'postId'    => $page,
+					'kind'      => array(
+						'type'     => 'string',
+						'enum'     => array( 'posts', 'terms', 'authors' ),
+						'required' => true,
+					),
+					'query'     => array(
+						'type'      => 'string',
+						'default'   => '',
+						'maxLength' => 256,
+					),
+					'postTypes' => array(
+						'type'      => 'string',
+						'default'   => 'post',
+						'maxLength' => 512,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			'sowb/v2',
+			'/query-count',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'permission_callback' => array( Rest::class, 'edit' ),
+				'callback'            => array( self::class, 'count' ),
+				'args'                => array(
+					'postId' => $page,
+					'query'  => array(
+						'type'      => 'string',
+						'required'  => true,
+						'maxLength' => 65536,
+					),
+				),
+			)
+		);
+	}
+
+	private static function authors( $search, $types ) {
+		$authors = get_users(
+			array(
+				'fields'              => array( 'ID', 'display_name' ),
+				'has_published_posts' => array_values( $types ),
+				'search'              => $search === '' ? '' : '*' . $search . '*',
+				'search_columns'      => array( 'display_name' ),
+				'number'              => 12,
+				'orderby'             => 'display_name',
+			)
+		);
+		$results = array();
+		foreach ( $authors as $person ) {
+			$results[] = array(
+				'label' => wp_strip_all_tags( $person->display_name ),
+				'value' => (string) $person->ID,
+				'type'  => 'author',
+			);
+		}
+		return $results;
+	}
+
+	public static function options( $request ) {
+		$language = Languages::page( (int) $request['postId'] );
+		$search   = sanitize_text_field( $request['query'] );
+		$public   = get_post_types( array( 'public' => true ) );
+		$selected = explode( ',', $request['postTypes'] );
+		$types    = in_array( '_all', $selected, true ) ? $public : array_intersect( $public, array_map( 'sanitize_key', $selected ) );
+		if ( ! $types ) {
+			return rest_ensure_response( array() );
+		}
+		$list = implode( ',', $types );
+		if ( $request['kind'] === 'terms' ) {
+			$rows = \SiteOrigin_Widgets_Bundle_Actions::termResults( $search, $list, $language );
+		} elseif ( $request['kind'] === 'authors' ) {
+			$rows = self::authors( $search, $types );
+		} else {
+			$rows = \SiteOrigin_Widgets_Bundle_Actions::postResults( $search, $list, $language );
+		}
+		$choices = array();
+		foreach ( (array) $rows as $row ) {
+			if ( ! is_array( $row ) || ! isset( $row['value'], $row['label'] ) ) {
+				continue;
+			}
+			$choices[] = array(
+				'value' => Values::text( $row['value'] ),
+				'label' => wp_strip_all_tags( Values::text( $row['label'] ) ),
+				'type'  => sanitize_key( Values::text( $row['type'] ?? '' ) ),
+			);
+			if ( count( $choices ) >= 12 ) {
+				break;
+			}
+		}
+		return rest_ensure_response( $choices );
+	}
+
+	public static function count( $request ) {
+		$id       = (int) $request['postId'];
+		$language = Languages::page( $id );
+		$count    = Languages::query(
+			$language,
+			static function () use ( $request, $id, $language ) {
+				return Queries::count( $request['query'], $id, $language );
+			}
+		);
+		return rest_ensure_response( array( 'count' => $count ) );
+	}
+}

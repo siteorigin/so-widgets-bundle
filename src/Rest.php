@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Rest {
 	public static function routes() {
+		PostSelector::routes();
 		register_rest_route(
 			'sowb/v2',
 			'/links',
