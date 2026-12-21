@@ -159,6 +159,10 @@ function Visual({
 	useLayoutEffect(() => {
 		const host = container.current;
 		if (!host) return;
+		// TinyMCE creates an iframe before it has populated its document.
+		// Do not offer focus until the input listener is installed.
+		host.inert = true;
+		host.setAttribute('aria-busy', 'true');
 		const api = wp.oldEditor?.initialize ? wp.oldEditor : wp.editor;
 		const key = 'sowbvisual' + ++sequence;
 		const input = document.createElement('textarea');
@@ -170,6 +174,7 @@ function Visual({
 		let live = true;
 		let started = false;
 		let ready = false;
+		let queued: string | undefined;
 		let timer: ReturnType<typeof setTimeout>;
 		const events = 'input change undo redo keyup paste cut blur';
 		const send = () => {
@@ -184,7 +189,11 @@ function Visual({
 		const incoming = (html: string) => {
 			const current = editor.current;
 			input.value = html;
-			if (!live || !current || !ready || current.removed || html === shown.current) return;
+			if (!ready) {
+				queued = html;
+				return;
+			}
+			if (!live || !current || current.removed || html === shown.current) return;
 			syncing.current = true;
 			try {
 				current.setContent(html);
@@ -213,6 +222,9 @@ function Visual({
 					send();
 				};
 				current.on(events, send);
+				if (queued !== undefined) incoming(queued);
+				host.inert = false;
+				host.removeAttribute('aria-busy');
 			});
 		};
 		function start() {
@@ -258,10 +270,19 @@ function Visual({
 				editor.current.off(events, send);
 			if (started && window.tinymce?.get(key)) api?.remove?.(key);
 			editor.current = undefined;
+			host.inert = false;
+			host.removeAttribute('aria-busy');
 			host.replaceChildren();
 		};
 	}, []);
-	return <div className="sowb-visual wp-core-ui" data-editor={id} ref={container} />;
+	return (
+		<div
+			className="sowb-visual wp-core-ui"
+			data-editor={id}
+			data-wait={t('Loading editor…')}
+			ref={container}
+		/>
+	);
 }
 
 export function RichField(props: RichProps) {

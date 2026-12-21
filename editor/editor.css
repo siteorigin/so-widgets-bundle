@@ -795,3 +795,18 @@
 .sowb-fields .sowb-rich-header .sowb-edit-modes {
 	margin-inline-start: auto;
 }
+.sowb-fields .sowb-visual[aria-busy='true'] {
+	position: relative;
+	min-height: 7em;
+}
+.sowb-fields .sowb-visual[aria-busy='true'] > * {
+	visibility: hidden;
+}
+.sowb-fields .sowb-visual[aria-busy='true']::before {
+	content: attr(data-wait);
+	display: grid;
+	place-items: center;
+	inset: 0;
+	position: absolute;
+	color: var(--sowb-muted);
+}

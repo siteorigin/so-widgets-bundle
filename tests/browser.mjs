@@ -275,17 +275,27 @@ async function run() {
 	const beforeEditor = (await value('editor')).text;
 	await expand('editor');
 	const rich = field(side, 'text');
-	const visual = rich.frameLocator('.sowb-visual iframe').locator('body');
+	const visual = rich.frameLocator('.sowb-visual:not([aria-busy]) iframe').locator('body');
 	await visual.waitFor();
 	assert.equal((await value('editor')).text, beforeEditor);
 	assert.equal(
 		await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
 		false,
 	);
-	await rich.getByRole('button', { name: 'HTML', exact: true }).click();
-	assert.equal(await rich.locator('textarea').inputValue(), beforeEditor);
-	await rich.getByRole('button', { name: 'Visual', exact: true }).click();
-	await visual.waitFor();
+	for (let cycle = 0; cycle < 3; cycle++) {
+		await rich.getByRole('button', { name: 'HTML', exact: true }).click();
+		assert.equal(await rich.locator('textarea').inputValue(), beforeEditor);
+		await rich.getByRole('button', { name: 'Visual', exact: true }).click();
+		await visual.waitFor();
+		assert.equal(
+			await rich.evaluate((field) => {
+				const input = field.querySelector('.sowb-visual textarea');
+				return Boolean(input && window.tinymce.get(input.id)?.initialized);
+			}),
+			true,
+			'Visible editors are ready to receive input.',
+		);
+	}
 	await visual.click();
 	await visual.press('End');
 	await page.keyboard.insertText(' Bring a map.');
@@ -396,11 +406,8 @@ async function run() {
 	const copy = panels.nth(1);
 	await field(copy, 'title').locator('input').fill('Sunset route');
 	await copy.getByRole('button', { name: /^Move .* up$/ }).click();
-	await panels
-		.first()
-		.getByRole('button', { name: /^Remove / })
-		.click();
-	await side.getByRole('button', { name: /Undo/ }).click();
+	await panels.first().getByRole('button', { name: 'Remove Sunset route', exact: true }).click();
+	await side.getByRole('button', { name: 'Undo removal', exact: true }).click();
 	assert.equal((await value('accordion')).panels[0].title, 'Sunset route');
 	await close();
 	console.log('Duplicated, moved, removed and restored a repeated item.');
