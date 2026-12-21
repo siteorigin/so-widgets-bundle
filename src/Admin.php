@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 final class Admin {
 	const PAGE = 'so-widgets-plugins';
 
-	private static function permission(): string {
+	public static function permission(): string {
 		return apply_filters( 'siteorigin_widgets_admin_menu_capability', 'manage_options' );
 	}
 
@@ -20,17 +20,23 @@ final class Admin {
 		}
 	}
 
+	public static function settings( $widget ) {
+		echo '<div class="sowb-mount sowb-settings" data-sow-type="settings" data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $widget->get_form( 'settings' ) ) ) ) . '" data-sow-class="' . esc_attr( get_class( $widget ) ) . '">';
+		echo '<input class="sowb-value" type="hidden" name="settings" value="' . esc_attr( wp_json_encode( $widget->get_global_settings() ) ) . '">';
+		echo '<div class="sowb-fields-root"></div></div>';
+	}
+
 	public static function page() {
 		if ( ! current_user_can( self::permission() ) ) {
 			return;
 		}
 		$bundle   = \SiteOrigin_Widgets_Bundle::single();
 		$items    = $bundle->get_widgets_list();
-		$selected = sanitize_key( wp_unslash( $_GET['widget'] ?? '' ) );
-		$widget   = $selected ? Catalog::widget( $selected ) : null;
+		$selected = sanitize_key( wp_unslash( Values::text( $_GET['widget'] ?? '' ) ) );
+		$widget   = $selected ? \SiteOrigin_Widgets_Bundle::single()->widget_for_settings( $selected ) : null;
 		echo '<div class="wrap sowb-admin">';
 		echo '<h1>' . esc_html__( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ) . '</h1>';
-		if ( isset( $_GET['saved'] ) ) {
+		if ( ! empty( $_GET['saved'] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Changes saved.', 'so-widgets-bundle' ) . '</p></div>';
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
@@ -40,9 +46,7 @@ final class Admin {
 			echo '<a href="' . esc_url( admin_url( 'plugins.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'All widgets', 'so-widgets-bundle' ) . '</a>';
 			echo '<h2>' . esc_html( $widget->name ) . '</h2>';
 			echo '<input type="hidden" name="widget" value="' . esc_attr( $selected ) . '">';
-			echo '<div class="sowb-mount sowb-settings" data-sow-type="settings" data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $widget->get_form( 'settings' ) ) ) ) . '" data-sow-class="' . esc_attr( get_class( $widget ) ) . '">';
-			echo '<input class="sowb-value" type="hidden" name="settings" value="' . esc_attr( wp_json_encode( $widget->get_global_settings() ) ) . '">';
-			echo '<div class="sowb-fields-root"></div></div>';
+			self::settings( $widget );
 		} else {
 			echo '<p>' . esc_html__( 'Choose the widgets that appear in your inserter. Existing pages continue to display their widgets.', 'so-widgets-bundle' ) . '</p>';
 			echo '<div class="sowb-admin-actions"><input type="search" aria-label="' . esc_attr__( 'Filter widgets', 'so-widgets-bundle' ) . '" placeholder="' . esc_attr__( 'Find a widget', 'so-widgets-bundle' ) . '">';
@@ -52,7 +56,7 @@ final class Admin {
 			echo '</div><div class="sowb-admin-grid">';
 			foreach ( $items as $item ) {
 				$slug   = $item['ID'];
-				$object = Catalog::widget( $slug );
+				$object = Catalog::widget( $slug ) ?: Catalog::widget( \SiteOrigin_Widgets_Widget_Manager::single()->get_class_from_path( $item['File'] ) );
 				$icon   = Catalog::all()[ $slug ][3] ?? 'screenoptions';
 				echo '<article><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
 				echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
@@ -84,8 +88,8 @@ final class Admin {
 			'saved' => 1,
 		);
 		if ( isset( $_POST['widget'] ) ) {
-			$selected = sanitize_key( wp_unslash( $_POST['widget'] ) );
-			$widget   = Catalog::widget( $selected );
+			$selected = sanitize_key( wp_unslash( Values::text( $_POST['widget'] ) ) );
+			$widget   = \SiteOrigin_Widgets_Bundle::single()->widget_for_settings( $selected );
 			$settings = json_decode( wp_unslash( Values::text( $_POST['settings'] ?? '' ) ), true, 64 );
 			if ( ! $widget || ! $widget->has_form( 'settings' ) || ! is_array( $settings ) ) {
 				wp_die( esc_html__( 'Invalid widget settings.', 'so-widgets-bundle' ), '', array( 'response' => 400 ) );

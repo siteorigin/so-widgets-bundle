@@ -108,6 +108,8 @@ class SiteOrigin_Widgets_Widget_Manager {
 }
 
 class SiteOrigin_Widgets_Bundle {
+	use SiteOrigin_Widgets_Bundle_Admin;
+
 	public static $default_active_widgets = array(
 		'button'        => true,
 		'editor'        => true,
@@ -126,6 +128,9 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function __construct() {
+		$this->register_admin_actions();
+		add_action( 'siteorigin_widgets_version_update', array( $this, 'handle_update' ), 10, 2 );
+		add_filter( 'siteorigin_panels_widgets', 'siteorigin_widget_add_bundle_groups', 11 );
 		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );
 		add_action( 'widgets_init', array( SiteOrigin_Widgets_Widget_Manager::single(), 'widgets_init' ), 10 );
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
@@ -139,7 +144,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'admin_post_sowb_save', array( Admin::class, 'save' ) );
 		add_action( 'admin_init', array( $this, 'plugin_version_check' ) );
 		add_action( 'wp_footer', 'siteorigin_widget_print_styles', 5 );
-		add_filter( 'siteorigin_widgets_icon_families', array( Icons::class, 'register' ) );
+		add_filter( 'siteorigin_widgets_icon_families', 'siteorigin_widgets_icon_families_filter' );
 		add_filter( 'siteorigin_panels_cache_shortcode', 'siteorigin_widget_shortcode_panels_cache_shortcode', 10, 2 );
 		add_filter( 'siteorigin_panels_widget_object', array( $this, 'load_missing_widget' ), 10, 2 );
 		add_filter( 'siteorigin_panels_data', array( $this, 'load_missing_widgets' ) );

@@ -207,3 +207,63 @@ function siteorigin_widget_shortcode( $attr, $content = '' ) {
 function siteorigin_widget_post_selector_sanitize_relations( $clauses, $type, $depth = 0 ) {
 	return is_array( $clauses ) ? Queries::relations( $clauses, Values::text( $type ), (int) $depth ) : array();
 }
+function siteorigin_loading_optimization_attributes( $attr, $widget, $instance, $class ) {
+	if ( apply_filters( 'siteorigin_widgets_' . $widget . '_lazy_load', 'lazy', $instance, $class ) ) {
+		$optimized = wp_get_loading_optimization_attributes( 'img', (array) $attr, 'wp_get_attachment_image' );
+		return array_merge( (array) $attr, $optimized );
+	}
+	return $attr;
+}
+
+function siteorigin_widgets_strip_escape_sequences( $value, $html = false ) {
+	$source = wp_check_invalid_utf8( Values::text( $value ) );
+	$source = preg_replace( '~\\\\(?:u[\da-f]{4}|x[\da-f]{2}|[0-7]{3})|(?![\r\n])\p{Cc}~iu', '', $source );
+	return $html ? preg_replace( '/&(?:#(?:[0-9]+|x[0-9a-f]+)|[a-z][a-z0-9]+);/i', '', $source ) : $source;
+}
+
+/** Inline executable attributes are no longer emitted from widget data. */
+function siteorigin_widget_onclick( $onclick = null, $recursive = true ) {
+	return '';
+}
+
+function siteorigin_sanitize_json( $value, $max_depth = 10 ) {
+	$data = json_decode( Values::text( $value ), true, max( 1, min( 64, (int) $max_depth ) ), JSON_BIGINT_AS_STRING );
+	if ( ! is_array( $data ) ) {
+		return '[]';
+	}
+	return wp_json_encode(
+		map_deep(
+			$data,
+			static function ( $item ) {
+				return is_string( $item ) ? sanitize_text_field( $item ) : $item;
+			}
+		)
+	) ?: '[]';
+}
+
+function siteorigin_widget_shortcode_escape_widget_data( $data ) {
+	return is_array( $data ) ? map_deep(
+		$data,
+		static function ( $item ) {
+			return is_scalar( $item ) ? esc_html( $item ) : '';
+		}
+	) : array();
+}
+
+function siteorigin_widgets_icon_families_filter( $families ) {
+	return Icons::register( $families );
+}
+
+function siteorigin_widget_add_bundle_groups( $widgets ) {
+	$registry = Catalog::enrolled();
+	foreach ( $widgets as $class => $item ) {
+		if ( ! isset( $registry[ $class ] ) || ! is_array( $item ) ) {
+			continue;
+		}
+		$suffix                      = preg_replace( '/^SiteOrigin_Widgets?_|_Widget$/i', '', $class );
+		$widgets[ $class ]['icon']   = 'so-widget-icon so-widget-icon-' . strtolower( sanitize_html_class( $suffix ) );
+		$groups                      = (array) ( $item['groups'] ?? array() );
+		$widgets[ $class ]['groups'] = array_values( array_unique( array_merge( $groups, array( 'so-widgets-bundle' ) ) ) );
+	}
+	return $widgets;
+}

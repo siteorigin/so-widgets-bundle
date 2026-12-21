@@ -117,4 +117,46 @@ try {
 $check( Context::active() === null && ! Context::isPreview(), 'Preview state unwinds on exceptions.' );
 $check( ( $GLOBALS['post'] ?? null ) === $had, 'The original post context is restored.' );
 
+$bundle = SiteOrigin_Widgets_Bundle::single();
+$old_id = dirname( plugin_basename( SOW_BUNDLE_BASE_FILE ) ) . '/widgets/hero/hero.php';
+$check( $bundle->widget_for_settings( $old_id ) instanceof SiteOrigin_Widget_Hero_Widget, 'Historical settings URLs resolve to registered widgets.' );
+$check( $bundle->widget_for_settings( 'hero' ) instanceof SiteOrigin_Widget_Hero_Widget, 'Settings accept stable widget IDs.' );
+$group = siteorigin_widget_add_bundle_groups( array( $class => array( 'groups' => array( 'featured' ) ) ) );
+$check( in_array( 'so-widgets-bundle', $group[ $class ]['groups'], true ), 'Page Builder can identify the bundle group.' );
+$check( in_array( 'featured', $group[ $class ]['groups'], true ), 'Other groups stay registered.' );
+$check( siteorigin_widget_user_can_edit_post_type( 'page' ), 'Capability helper accepts a post type.' );
+$check( siteorigin_widget_user_can_edit_post_type( get_post_type_object( 'post' ) ), 'Capability helper accepts a post type object.' );
+$check( siteorigin_widget_get_taxonomy_capability( 'category' ) === get_taxonomy( 'category' )->cap->assign_terms, 'Terms use their taxonomy assignment capability.' );
+$check( siteorigin_widget_get_taxonomy_capability( 'missing_taxonomy' ) === false, 'Missing taxonomies have no capability.' );
+$clean = siteorigin_sanitize_json( '{"label":"<b>River</b>","numbers":[5,0,true]}' );
+$check(
+	json_decode( $clean, true ) === array(
+		'label'   => 'River',
+		'numbers' => array( 5, 0, true ),
+	),
+	'JSON values retain scalar types.'
+);
+$check( siteorigin_sanitize_json( 'Not JSON' ) === '[]', 'Invalid JSON is not stored.' );
+$ids    = array();
+$tag    = 'sowb_test_' . wp_generate_password( 9, false );
+$notice = static function ( $items ) use ( &$ids ) {
+	$ids[] = count( $items );
+	return $items;
+};
+add_filter( 'siteorigin_widgets_search_posts_results', $notice );
+add_filter( 'siteorigin_widgets_search_terms_results', $notice );
+try {
+	$results = SiteOrigin_Widgets_Bundle_Actions::postResults( $tag );
+	$terms   = SiteOrigin_Widgets_Bundle_Actions::termResults( $tag );
+	$check( $ids === array( 0, 0 ), 'Both search result filters run for empty results.' );
+	$check( ! $results && ! $terms, 'No-result searches return lists.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_search_posts_results', $notice );
+	remove_filter( 'siteorigin_widgets_search_terms_results', $notice );
+}
+$check( SiteOrigin_Widgets_Bundle_Actions::remoteImage( 'https://example.org/images/river.webp' ) === 'https://example.org/images/river.webp', 'HTTPS stock photo results are recognized.' );
+foreach ( array( 'so_widgets_preview', 'so_widgets_search_posts', 'so_widgets_search_terms', 'so_widgets_links_get_title', 'siteorigin_widgets_get_icons', 'sow_get_posts_count', 'so_widgets_bundle_manage', 'so_widgets_setting_form', 'so_widgets_setting_save', 'sow_get_javascript_variables' ) as $action ) {
+	$check( has_action( 'wp_ajax_' . $action ), $action . ' is registered.' );
+	$check( ! has_action( 'wp_ajax_nopriv_' . $action ), $action . ' is limited to signed-in users.' );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

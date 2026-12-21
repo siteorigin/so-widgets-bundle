@@ -96,6 +96,11 @@ final class Assets {
 		}
 		$config = array(
 			'widgets'   => $definitions,
+			'ajax'      => admin_url( 'admin-ajax.php' ),
+			'nonces'    => array(
+				'widgets' => current_user_can( 'edit_posts' ) ? wp_create_nonce( 'widgets_action' ) : '',
+				'images'  => current_user_can( 'upload_files' ) ? wp_create_nonce( 'so-image' ) : '',
+			),
 			'media'     => current_user_can( 'upload_files' ),
 			'postTypes' => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
 			'images'    => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),

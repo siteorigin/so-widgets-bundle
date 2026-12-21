@@ -40,6 +40,8 @@ spl_autoload_register(
 require_once SOW_BUNDLE_DIR . 'src/functions.php';
 require_once SOW_BUNDLE_DIR . 'src/Widget.php';
 require_once SOW_BUNDLE_DIR . 'src/BuiltinWidgets.php';
+require_once SOW_BUNDLE_DIR . 'src/Actions.php';
+require_once SOW_BUNDLE_DIR . 'src/BundleAdmin.php';
 require_once SOW_BUNDLE_DIR . 'src/Bundle.php';
 
 require_once SOW_BUNDLE_DIR . 'src/WidgetDescriber.php';
@@ -52,6 +54,7 @@ require_once SOW_BUNDLE_DIR . 'src/WidgetBlock.php';
 require_once SOW_BUNDLE_DIR . 'src/Compatibility.php';
 
 SiteOrigin_Widgets_Bundle::single();
+SiteOrigin_Widgets_Bundle_Actions::register();
 SiteOrigin_Widgets_Rest_Routes::single();
 SiteOrigin_Widgets_Bundle_Widget_Block::single();
 SiteOrigin_Widgets_Bundle_Compatibility::single();
