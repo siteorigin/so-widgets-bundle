@@ -13,7 +13,7 @@ final class Collections {
 			$classes[] = 'sow-features-more-at-bottom';
 		}
 		if ( $breakpoint !== '780px' ) {
-			$class = 'sow-features-' . sanitize_html_class( $breakpoint );
+			$class = 'sow-features-breakpoint-' . sanitize_html_class( $breakpoint );
 			$classes[] = $class;
 			Css::queue( '@media(max-width:' . $breakpoint . '){.' . $class . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x)}}' );
 		}

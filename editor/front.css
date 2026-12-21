@@ -1,4 +1,9 @@
 @import './fonts.css';
+@import './content.css';
+@import './collections.css';
+@import './media.css';
+@import './posts.css';
+@import './slides.css';
 
 [class*='so-widget-sow-'] :where(img, video, iframe) {
 	max-width: 100%;
