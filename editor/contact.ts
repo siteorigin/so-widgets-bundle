@@ -1,3 +1,4 @@
+import { isForm } from './dom.ts';
 type Captcha = {
 	ready(callback: () => void): void;
 	render(node: HTMLElement, options: object): number;
@@ -32,7 +33,7 @@ function google(key: string) {
 }
 
 export function contact(host: HTMLElement, signal: AbortSignal) {
-	if (!(host instanceof HTMLFormElement)) return;
+	if (!isForm(host)) return;
 	const check = host.querySelector<HTMLInputElement>('input[name="sowb_browser"]');
 	if (check) check.value = '1';
 	const area = host.querySelector<HTMLElement>('.sow-recaptcha');

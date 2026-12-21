@@ -1,3 +1,4 @@
+import { isHTML } from './dom.ts';
 type Device = {
 	slides_to_show?: number;
 	slides_to_scroll?: number;
@@ -80,9 +81,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		':scope > .sow-slider-images,:scope > .sow-carousel-wrapper > .sow-carousel-items',
 	);
 	if (!track) return;
-	const items = Array.from(track.children).filter(
-		(item): item is HTMLElement => item instanceof HTMLElement,
-	);
+	const items = Array.from(track.children).filter((item): item is HTMLElement => isHTML(item));
 	if (!items.length) return;
 	const controls = host.querySelector<HTMLElement>(':scope > .sow-slide-controls');
 	const more = host.querySelector<HTMLButtonElement>(':scope > .sow-carousel-more');
@@ -238,7 +237,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			content.innerHTML = result.html;
 			const added = Array.from(content.content.children).filter(
 				(node): node is HTMLElement =>
-					node instanceof HTMLElement && node.classList.contains('sow-carousel-item'),
+					isHTML(node) && node.classList.contains('sow-carousel-item'),
 			);
 			page = nextPage;
 			hasMore = Boolean(result.more);
@@ -306,8 +305,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	host.addEventListener(
 		'sowb:goto',
 		(event) => {
-			if (event.target !== host || !(event instanceof CustomEvent)) return;
-			const target = event.detail?.index;
+			if (event.target !== host) return;
+			const target = (event as CustomEvent<{ index: number }>).detail?.index;
 			if (Number.isSafeInteger(target) && target >= 0 && target < items.length) go(target);
 		},
 		{ signal },
@@ -365,7 +364,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		(event) => {
 			if (
 				event.key === ' ' &&
-				event.target instanceof HTMLElement &&
+				isHTML(event.target) &&
 				event.target.matches('.sow-slide-control') &&
 				event.target.closest('[data-sow-slides]') === host
 			) {

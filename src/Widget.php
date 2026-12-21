@@ -125,15 +125,19 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 
 	public function update( $new_instance, $old_instance, $form_type = 'widget' ) {
 		$old = Values::data( $old_instance );
-		if ( isset( $new_instance['_sow_data'] ) ) {
-			$payload = json_decode( Values::text( $new_instance['_sow_data'] ), true, 64 );
-			if ( ! is_array( $payload ) ) {
-				return $old;
-			}
-			$new_instance = $payload;
-		}
 		if ( ! is_array( $new_instance ) ) {
 			return $old;
+		}
+		if ( array_key_exists( '_sow_data', $new_instance ) ) {
+			// Some editors decode JSON before passing the form to WP_Widget.
+			$payload = $new_instance['_sow_data'];
+			if ( is_string( $payload ) ) {
+				$payload = json_decode( $payload, true, 64 );
+			}
+			if ( ! is_array( $payload ) && ! $payload instanceof stdClass ) {
+				return $old;
+			}
+			$new_instance = Values::data( $payload );
 		}
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;

@@ -1,3 +1,4 @@
+import { isHTML } from './dom.ts';
 // The light player deliberately omits the expression interpreter.
 import lottie from 'lottie-web/build/player/lottie_light';
 const attached = new WeakSet<HTMLElement>();
@@ -113,8 +114,7 @@ async function start(root: HTMLElement, controller: AbortController) {
 	);
 }
 function setup(node: Element) {
-	if (!(node instanceof HTMLElement) || !node.matches('.sow-lottie-player') || attached.has(node))
-		return;
+	if (!isHTML(node) || !node.matches('.sow-lottie-player') || attached.has(node)) return;
 	attached.add(node);
 	const controller = new AbortController();
 	const observer = new IntersectionObserver(
@@ -141,5 +141,5 @@ function setup(node: Element) {
 }
 document.querySelectorAll('.sow-lottie-player').forEach(setup);
 document.addEventListener('sowb:ready', (event) => {
-	if (event.target instanceof Element) setup(event.target);
+	if (isHTML(event.target)) setup(event.target);
 });

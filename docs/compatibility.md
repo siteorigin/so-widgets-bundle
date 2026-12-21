@@ -21,12 +21,12 @@ Regenerate `wpml-config.xml` with `npm run translations`. Review the diff before
 
 ### Reproducing the provider checks
 
-1. Prepare a disposable installation on localhost with a working WordPress CLI and a local administrator. Enable the bundle and one provider. On the Polylang site, create English (`en`), French (`fr`) and Arabic (`ar`) languages.
+1. Prepare a disposable installation on localhost with a working WordPress CLI and a local administrator. Enable the bundle and one provider. The builder cases also need the Button widget. On the Polylang site, create English (`en`), French (`fr`) and Arabic (`ar`) languages.
 2. Install dependencies and a browser with `npm ci`, `npm run build` and `npx playwright install chromium`.
 3. Set `SOWB_TEST_URL`, `SOWB_TEST_USER`, `SOWB_TEST_PASS` and `SOWB_TEST_PATH` in the test environment. `SOWB_TEST_WP` optionally points to a CLI executable or local wrapper.
-4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress` and `polylang`, then run `npm run test:providers`.
+4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress` `polylang`, `elementor` and `beaver`, then run `npm run test:providers`.
 
-The suite creates temporary published pages marked with a unique token. It checks repeated REST saves, preserved markup, current and legacy blocks, and public metadata. It then edits a translated or English paragraph in Chromium, saves and verifies the public response. Finally it deletes its own marked pages. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
+The suite creates temporary published pages marked with a unique token. Builder runs edit a WordPress widget, publish the page and reopen it. SEO and language runs check repeated REST saves, preserved markup, current and legacy blocks, and public metadata. They then edit a translated or English paragraph in Chromium, save and verify the public response. The suite deletes its own marked pages when finished. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
 
 ## Other integrations
 
@@ -36,7 +36,9 @@ The suite creates temporary published pages marked with a unique token. It check
 | Block editor and Gutenberg | Native block registrations, legacy shared block, repeatable server saves, inspector edits, conversion to core blocks and readable fallback when the bundle is disabled. |
 | WordPress classic widgets and third-party widgets | Public registration, folder discovery, form callbacks, templates, field sanitization and legacy field factories. Some external widgets use their own scripts or styles and need individual checks. |
 | WooCommerce | Shop archive content recognizes nested widget blocks and respects password protection, searches and subsequent pages. Full storefront testing pending. |
-| Elementor, Beaver Builder and WPBakery | Builder detection is present. Form editing and builder-specific previews need additional integration checks. |
+| Elementor 4.4.3 | Verified the WordPress Widget bridge on an existing [container document](https://developers.elementor.com/docs/data-structure/general-structure/). Tests check the [control panel](https://developers.elementor.com/docs/scripts-styles/editor-scripts/) and [preview frame](https://developers.elementor.com/docs/scripts-styles/preview-scripts/), then publish and reopen the page. |
+| Beaver Builder Lite 2.12.0.2 | Enable the [WordPress Widgets module](https://docs.wpbeaverbuilder.com/beaver-builder/layouts/modules/widgets/) on new installs before running this case. Tests open the [iframe editor](https://docs.wpbeaverbuilder.com/beaver-builder/developer/iframe-ui/), change a button, check that fields fit the sidebar, publish and reopen the page. |
+| WPBakery | Builder detection is present. Form editing and builder-specific previews need additional integration checks. |
 | Cache providers | Legacy stylesheet events bridge to LiteSpeed, Hummingbird, W3 Total Cache, WP Rocket and Breeze. No live cache service was flushed during development. |
 | AMP and Jetpack Photon | Review of responsive media and slider behavior pending. |
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |

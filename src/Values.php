@@ -18,7 +18,7 @@ final class Values {
 		if ( is_string( $value ) && $value !== '' ) {
 			$value = json_decode( $value, true, 64 );
 		}
-		return is_array( $value ) ? $value : array();
+		return $value instanceof \stdClass ? get_object_vars( $value ) : ( is_array( $value ) ? $value : array() );
 	}
 
 	public static function yes( $value ): bool {
@@ -80,7 +80,7 @@ final class Values {
 			if ( $kind === 'repeater' ) {
 				$items = array();
 				foreach ( self::data( $data[ $name ] ) as $key => $item ) {
-					if ( is_array( $item ) ) {
+					if ( is_array( $item ) || $item instanceof \stdClass ) {
 						$items[ $key ] = self::containers( self::children( $field, $widget ), $item, $depth + 1, $widget );
 					}
 				}
@@ -106,7 +106,7 @@ final class Values {
 			if ( $kind === 'repeater' ) {
 				$items = array();
 				foreach ( self::data( $raw ) as $key => $item ) {
-					if ( is_array( $item ) ) {
+					if ( is_array( $item ) || $item instanceof \stdClass ) {
 						$items[ $key ] = self::defaults( self::children( $field, $widget ), $item, $depth + 1, $widget );
 					}
 				}

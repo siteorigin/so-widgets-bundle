@@ -20,6 +20,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
+		SiteOrigin\Widgets\Builders::register();
 		if ( apply_filters( 'siteorigin_widgets_load_cache_compatibility', true ) ) {
 			foreach ( array( 'added', 'deleted' ) as $event ) {
 				add_action( 'siteorigin_widgets_stylesheet_' . $event, array( $this, 'clear_page_cache' ) );

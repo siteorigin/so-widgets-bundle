@@ -619,4 +619,22 @@ try {
 } finally {
 	remove_shortcode( 'sowb_provider_example' );
 }
+
+$builder_options = array(
+	'text'       => 'Roses, herbs & baker’s bread',
+	'url'        => home_url( '/trail/' ),
+	'new_window' => true,
+	'design'     => array( 'button_color' => '#0b6241' ),
+);
+$builder_json    = wp_json_encode( $builder_options );
+foreach ( array( $builder_json, $builder_options, json_decode( $builder_json ) ) as $transport ) {
+	$submitted = $button->update( array( '_sow_data' => $transport ), array() );
+	$check( $submitted['text'] === $builder_options['text'] && $submitted['new_window'], 'Classic builder submissions retain punctuation, text and checkbox states.' );
+	$check( $submitted['design']['button_color'] === '#0b6241', 'The same nested color survives JSON, PHP arrays and builder objects.' );
+}
+$check( $button->update( array( '_sow_data' => null ), $builder_options ) === $builder_options, 'A missing builder payload leaves the stored widget intact.' );
+$nested_rows = json_decode( '{"frames":[{"content":"Welcome","background":{"color":"#123456"}}]}' );
+$nested_save = Catalog::widget( 'hero' )->update( array( '_sow_data' => $nested_rows ), array() );
+$check( $nested_save['frames'][0]['background']['color'] === '#123456', 'Builder objects support repeater rows and nested sections.' );
+$check( $nested_save['frames'][0]['content'] === 'Welcome', 'Builder objects keep text inside a repeater.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

@@ -1,3 +1,4 @@
+import { isHTML } from './dom.ts';
 import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
 import { Fields } from './fields.tsx';
@@ -51,7 +52,7 @@ function bindClassic() {
 		}
 	}
 	function scan(el: Element) {
-		if (el instanceof HTMLElement && el.matches('.sowb-mount')) mount(el);
+		if (isHTML(el) && el.matches('.sowb-mount')) mount(el);
 		el.querySelectorAll<HTMLElement>('.sowb-mount').forEach(mount);
 	}
 	scan(document.documentElement);
@@ -62,7 +63,7 @@ function bindClassic() {
 				mounts.delete(node);
 			}
 		for (const event of events)
-			for (const node of event.addedNodes) if (node instanceof Element) scan(node);
+			for (const node of event.addedNodes) if (isHTML(node)) scan(node);
 	}).observe(document.body, { childList: true, subtree: true });
 }
 function bindAdmin() {

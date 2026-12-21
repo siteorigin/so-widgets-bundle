@@ -1,6 +1,6 @@
 /**
  * Provider smoke test for a disposable local WordPress site. Use one active
- * SEO provider at a time, or Polylang with English, French and Arabic set up.
+ * builder or SEO provider at a time, or Polylang with English, French and Arabic.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,9 @@ const password = process.env.SOWB_TEST_PASS;
 const base = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a local installation.');
 assert(
-	['yoast', 'rankmath', 'aioseo', 'seopress', 'polylang'].includes(provider),
+	['yoast', 'rankmath', 'aioseo', 'seopress', 'polylang', 'beaver', 'elementor'].includes(
+		provider,
+	),
 	'Select SOWB_TEST_PROVIDER.',
 );
 assert(user && password, 'Supply SOWB_TEST_USER and SOWB_TEST_PASS.');
@@ -101,7 +103,7 @@ async function checkFront(fixture, language, translations) {
 	await page.close();
 }
 
-async function checkEditor(fixture) {
+async function authenticatedPage() {
 	const page = await context.newPage();
 	page.setDefaultTimeout(18000);
 	await page.goto('/wp-login.php');
@@ -109,6 +111,99 @@ async function checkEditor(fixture) {
 	await page.locator('#user_pass').fill(password);
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
+	return page;
+}
+
+async function checkBuilder(fixture) {
+	const page = await authenticatedPage();
+	const elementor = provider === 'elementor';
+	const updated = 'Roses, herbs & baker’s bread';
+	const contentSelector = '.so-widget-sow-button a';
+	const canvas = page.frameLocator(
+		elementor ? 'iframe#elementor-preview-iframe' : 'iframe.fl-builder-ui-iframe',
+	);
+	const field = page.locator('.sowb-mount').getByLabel('Button Text', { exact: true });
+	const checkbox = page
+		.locator('.sowb-mount')
+		.getByLabel('Open in a new window', { exact: true });
+	const button = (label) =>
+		page.getByText(label, { exact: true }).filter({ visible: true }).first();
+	async function open(expected) {
+		await page.goto(fixture.edit, { waitUntil: 'domcontentloaded' });
+		await page.waitForFunction(() => window.SiteOriginWidgets?.Fields !== undefined);
+		const anchor = canvas.locator(contentSelector);
+		await anchor.waitFor({ state: 'visible' });
+		assert((await anchor.innerText()).includes(expected));
+		await page.waitForLoadState('load');
+		// Both builders activate their overlays after their first canvas render.
+		await page.waitForTimeout(1750);
+		if (!elementor && (await button('No Thanks').isVisible()))
+			await button('No Thanks').click();
+		if (elementor) {
+			await page.waitForFunction(() => window.elementor?.loaded);
+			await anchor.click();
+		} else {
+			const box = await anchor.boundingBox();
+			assert(box);
+			// The canvas swaps in an edit overlay when a module is hovered.
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			await page.waitForTimeout(260);
+			await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		}
+		await field.waitFor({ state: 'visible' });
+		if (!elementor) await page.waitForFunction(() => !!window.FLBuilder?.preview?.nodeId);
+		assert.equal(await field.inputValue(), expected);
+		assert(
+			await page
+				.locator('.sowb-mount')
+				.first()
+				.evaluate((host) => host.scrollWidth <= host.clientWidth + 1),
+			'Inputs fit the builder panel.',
+		);
+		return anchor;
+	}
+	const preview = await open(fixture.text);
+	await field.fill(updated);
+	await checkbox.check();
+	await preview.filter({ hasText: updated }).waitFor({ state: 'visible' });
+	await preview.and(canvas.locator('[target="_blank"]')).waitFor({ state: 'visible' });
+	if (elementor) await button('Apply').click();
+	else {
+		await button('Save').click();
+		await field.waitFor({ state: 'hidden' });
+		await button('Done').click();
+	}
+	await button('Publish').click();
+	const live = await context.newPage();
+	let saved = false;
+	for (let attempt = 0; attempt < 16 && !saved; attempt++) {
+		await live.goto(fixture.url);
+		saved = (await live.locator(contentSelector).allTextContents()).some((label) =>
+			label.includes(updated),
+		);
+		if (!saved) await live.waitForTimeout(200);
+	}
+	assert(saved, 'The published builder document should retain the changed widget.');
+	const published = live.locator(contentSelector);
+	assert.equal(await published.getAttribute('target'), '_blank');
+	assert.equal(await published.getAttribute('href'), fixture.link);
+	assert.equal(
+		await published.evaluate((link) => getComputedStyle(link).backgroundColor),
+		'rgb(11, 98, 65)',
+	);
+	assert.equal(
+		await live.locator('script[src*="so-widgets-bundle/assets/editor.js"]').count(),
+		0,
+	);
+	await live.close();
+	await open(updated);
+	assert(await checkbox.isChecked(), 'The checkbox remains selected on reopening the editor.');
+	await page.close();
+	console.log('Verified builder sidebar, preview, publish, saved appearance and reload.');
+}
+
+async function checkEditor(fixture) {
+	const page = await authenticatedPage();
 	await page.goto('/wp-admin/post.php?post=' + fixture.id + '&action=edit', {
 		waitUntil: 'domcontentloaded',
 	});
@@ -186,14 +281,22 @@ async function checkEditor(fixture) {
 try {
 	const data = JSON.parse(fixtures('seed'));
 	console.log(provider, data.version, data.assertions, 'WordPress assertions passed.');
-	for (const [language, page] of Object.entries(data.pages))
-		await checkFront(page, language, data.pages);
-	console.log(
-		'Verified public HTML, metadata, canonical URLs and language links where applicable.',
-	);
-	await checkEditor(data.pages.fr || data.pages.en);
+	if (provider === 'beaver' || provider === 'elementor') {
+		await checkBuilder(data);
+	} else {
+		for (const [language, page] of Object.entries(data.pages))
+			await checkFront(page, language, data.pages);
+		console.log(
+			'Verified public HTML, metadata, canonical URLs and language links where applicable.',
+		);
+		await checkEditor(data.pages.fr || data.pages.en);
+		console.log('Verified the live editor, content analysis and published changes.');
+	}
 	assert.deepEqual(errors, []);
-	console.log('Verified the live editor, content analysis and published changes.');
+} catch (error) {
+	const target = process.env.SOWB_TEST_SCREEN;
+	if (target) await context.pages()[0]?.screenshot({ path: target });
+	throw error;
 } finally {
 	await browser.close();
 	fixtures('cleanup');

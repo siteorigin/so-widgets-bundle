@@ -634,3 +634,20 @@
 	max-width: 100%;
 	object-fit: contain;
 }
+/* Beaver Builder applies important margins to every widget input. */
+.fl-builder-widget-settings .sowb-mount .sowb-fields input {
+	margin: 0 !important;
+}
+/* Keep the same field contrast in both dark and light builder shells. */
+:is(.elementor-panel, .fl-builder-widget-settings) .sowb-mount .sowb-fields {
+	color-scheme: light;
+	background: #fff;
+	border-radius: var(--sowb-corner);
+	padding: 8px;
+}
+:is(.elementor-panel, .fl-builder-widget-settings)
+	.sowb-mount
+	.sowb-fields
+	:is(label, .sowb-item-title) {
+	color: var(--sowb-text);
+}

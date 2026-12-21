@@ -1,3 +1,4 @@
+import { isHTML, isVideo } from './dom.ts';
 import { slider } from './slider.ts';
 import { accordion, tabs, fitText, masonry } from './disclosure.ts';
 import { map } from './maps.ts';
@@ -6,7 +7,7 @@ import { contact } from './contact.ts';
 type Setup = (node: HTMLElement, signal: AbortSignal) => void;
 const setups: Record<string, Setup> = {
 	'video.sow-video-widget[data-show-cover]': (node, signal) => {
-		if (node instanceof HTMLVideoElement)
+		if (isVideo(node))
 			node.addEventListener(
 				'ended',
 				() => {
@@ -34,7 +35,7 @@ const setups: Record<string, Setup> = {
 const selector = Object.keys(setups).join(',');
 const controllers = new Map<HTMLElement, AbortController>();
 function mount(node: Element) {
-	if (!(node instanceof HTMLElement) || controllers.has(node)) return;
+	if (!isHTML(node) || controllers.has(node)) return;
 	const controller = new AbortController();
 	controllers.set(node, controller);
 	for (const [query, init] of Object.entries(setups))
@@ -51,7 +52,7 @@ function start() {
 		let removed = false;
 		for (const record of records) {
 			if (record.removedNodes.length) removed = true;
-			for (const node of record.addedNodes) if (node instanceof HTMLElement) scan(node);
+			for (const node of record.addedNodes) if (isHTML(node)) scan(node);
 		}
 		if (removed)
 			for (const [node, controller] of controllers)

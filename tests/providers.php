@@ -17,11 +17,13 @@ if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '
 	WP_CLI::error( 'Use a disposable local site and a unique test token.' );
 }
 $plugins = array(
-	'yoast'    => 'wordpress-seo',
-	'rankmath' => 'seo-by-rank-math',
-	'aioseo'   => 'all-in-one-seo-pack',
-	'seopress' => 'wp-seopress',
-	'polylang' => 'polylang',
+	'beaver'    => 'beaver-builder-lite-version',
+	'elementor' => 'elementor',
+	'yoast'     => 'wordpress-seo',
+	'rankmath'  => 'seo-by-rank-math',
+	'aioseo'    => 'all-in-one-seo-pack',
+	'seopress'  => 'wp-seopress',
+	'polylang'  => 'polylang',
 );
 if ( ! isset( $plugins[ $provider ] ) ) {
 	WP_CLI::error( 'Choose a supported provider.' );
@@ -67,6 +69,82 @@ if ( $mode === 'cleanup' ) {
 }
 if ( $mode !== 'seed' ) {
 	WP_CLI::error( 'Choose seed or cleanup.' );
+}
+if ( in_array( $provider, array( 'elementor', 'beaver' ), true ) ) {
+	$id = wp_insert_post(
+		array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Community garden studio',
+			'post_name'   => $prefix . '-builder',
+			'meta_input'  => array( $key => $token ),
+		),
+		true
+	);
+	$expect( ! is_wp_error( $id ), 'The temporary builder document can be created.' );
+	$text     = 'Meet the gardeners';
+	$settings = array(
+		'text'   => $text,
+		'url'    => home_url( '/?p=1' ),
+		'design' => array(
+			'align'        => 'left',
+			'button_color' => '#0b6241',
+		),
+	);
+	$compat   = SiteOrigin_Widgets_Bundle_Compatibility::single();
+	$expect( $compat->is_builder_active( $provider === 'elementor' ? 'Elementor' : 'Beaver Builder' ), 'The active builder is recognized.' );
+	if ( $provider === 'beaver' ) {
+		$expect( in_array( 'widget', FLBuilderModel::get_enabled_modules(), true ), 'Enable WordPress Widgets in Beaver Builder module settings.' );
+		FLBuilderModel::set_post_id( $id );
+		FLBuilderModel::enable();
+		FLBuilderModel::add_row();
+		$columns = FLBuilderModel::get_nodes( 'column' );
+		$column  = reset( $columns );
+		$expect( is_object( $column ), 'A new row contains its own column.' );
+		$module = FLBuilderModel::add_module(
+			'widget',
+			(object) array(
+				'widget_class'      => get_class( Catalog::widget( 'button' ) ),
+				'widget-sow-button' => (object) $settings,
+			),
+			$column->node
+		);
+		$expect( is_object( $module ), 'Beaver Builder created its WordPress Widget module.' );
+		$editor = add_query_arg( 'fl_builder', '', get_permalink( $id ) );
+	} else {
+		$instance  = Elementor\Plugin::instance();
+		$component = $instance->widgets_manager->get_widget_types( 'wp-widget-sow-button' );
+		$expect( is_object( $component ), 'Elementor registered the existing WordPress Widget type.' );
+		$document = $instance->documents->get( $id );
+		update_post_meta( $id, '_elementor_edit_mode', 'builder' );
+		$button    = array(
+			'id'         => 'ab812cf',
+			'elType'     => 'widget',
+			'widgetType' => $component->get_name(),
+			'settings'   => array( 'wp' => $settings ),
+			'elements'   => array(),
+		);
+		$container = array(
+			'id'       => '37f35c1',
+			'elType'   => 'container',
+			'settings' => array(),
+			'elements' => array( $button ),
+		);
+		$saved     = $document->save( array( 'elements' => array( $container ) ) );
+		$expect( $saved && ! is_wp_error( $saved ), 'The Elementor document saved.' );
+		$editor = $document->get_edit_url();
+	}
+	echo wp_json_encode(
+		array(
+			'assertions' => $assertions,
+			'version'    => $active,
+			'url'        => get_permalink( $id ),
+			'edit'       => $editor,
+			'text'       => $text,
+			'link'       => $settings['url'],
+		)
+	);
+	return;
 }
 $languages = array(
 	'en' => array( 'Quiet dune paths', 'Explore the coastal meadow', 'Plan the walk', 'Shore birds in the reeds' ),
