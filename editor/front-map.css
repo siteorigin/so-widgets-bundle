@@ -16,7 +16,12 @@
 	display: block;
 	object-fit: cover;
 }
-.sow-google-map-canvas .sow-map-fallback a {
+.sow-google-map-canvas .sow-map-fallback a.sow-map-static {
+	display: block;
+	height: 100%;
+}
+.sow-google-map-canvas .sow-map-fallback a:not(.sow-map-static),
+.sow-google-map-canvas .sow-map-fallback a.sow-map-static span {
 	position: absolute;
 	inset-inline-start: 1em;
 	bottom: 1em;
@@ -25,7 +30,17 @@
 	color: #263238;
 	border-radius: 4px;
 }
+.sow-google-map-canvas .sow-map-consent-image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0.3;
+	z-index: -1;
+}
 .sow-google-map-canvas .sow-map-consent:not([hidden]) {
+	isolation: isolate;
 	position: absolute;
 	inset: 0;
 	overflow: auto;

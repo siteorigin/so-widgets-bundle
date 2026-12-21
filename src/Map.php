@@ -26,111 +26,138 @@ final class Map {
 		return self::plain( $stored );
 	}
 
+	/** Keep browser options limited to public settings understood by the client. */
+	private static function options( array $source, array $data, array $config ): array {
+		$map     = \SiteOrigin_Widget_GoogleMap_Widget::script_map_data( $source );
+		$options = array(
+			'address'            => Values::text( $map['address'] ?? '' ),
+			'zoom'               => (int) Values::number( $map['zoom'] ?? null, 0, 21, 12 ),
+			'mobileZoom'         => (int) Values::number( $map['mobileZoom'] ?? null, 0, 21, 12 ),
+			'breakpoint'         => absint( Responsive::size( $map['breakpoint'] ?? 780 ) ),
+			'apiKey'             => Values::text( $map['apiKey'] ?? $config['api_key'] ?? '' ),
+			'static'             => 'static' === $data['settings']['map_type'],
+			'mapId'              => Values::text( $data['settings']['map_id'] ),
+			'gestureHandling'    => Values::choices( $map['gestureHandling'] ?? '', array( 'greedy', 'cooperative', 'none', 'auto' ), 'auto' ),
+			'disableUi'          => Values::yes( $map['disableUi'] ?? false ),
+			'markerAtCenter'     => Values::yes( $map['markerAtCenter'] ?? true ),
+			'markersDraggable'   => Values::yes( $map['markersDraggable'] ?? false ),
+			'markerIcon'         => Media::source( $map['markerIcon'] ?? '' ) ?: Media::source( $data['markers']['marker_icon_fallback'] ?? '' ),
+			'markerInfoDisplay'  => Values::choices( $map['markerInfoDisplay'] ?? '', array( 'click', 'mouseover', 'always' ), 'click' ),
+			'markerInfoMultiple' => Values::yes( $map['markerInfoMultiple'] ?? true ),
+			'markerPositions'    => array(),
+			'mapStyles'          => array(),
+			'styledMapName'      => self::plain( $map['mapName'] ?? '' ),
+		);
+		if ( isset( $map['center_user_location'] ) ) {
+			$options['center_user_location'] = Values::yes( $map['center_user_location'] );
+		}
+		foreach ( (array) ( $map['markerPositions'] ?? array() ) as $point ) {
+			if ( ! is_array( $point ) || '' === Values::text( $point['place'] ?? '' ) ) {
+				continue;
+			}
+			$options['markerPositions'][] = array(
+				'place'        => $point['place'],
+				'info'         => wp_kses_post( Values::text( $point['info'] ?? '' ) ),
+				'infoMaxWidth' => absint( Values::text( $point['infoMaxWidth'] ?? 0 ) ),
+				'icon'         => Media::source( $point['customMarkerIcon'] ?? '' ) ?: Media::source( $point['customMarkerIconFallback'] ?? '' ),
+			);
+		}
+		foreach ( Values::data( $map['mapStyles'] ?? false ) as $rule ) {
+			if ( ! is_array( $rule ) ) {
+				continue;
+			}
+			// The old checkbox exposes a boolean, the Maps API requires on/off.
+			foreach ( (array) ( $rule['stylers'] ?? array() ) as $key => $styler ) {
+				if ( is_bool( $styler['visibility'] ?? null ) ) {
+					$rule['stylers'][ $key ]['visibility'] = $styler['visibility'] ? 'on' : 'off';
+				}
+			}
+			$options['mapStyles'][] = $rule;
+		}
+		$route = Values::data( $map['directions'] ?? '' );
+		if ( ! empty( $route['origin'] ) && ! empty( $route['destination'] ) ) {
+			$stops = array();
+			foreach ( (array) ( $route['waypoints'] ?? array() ) as $stop ) {
+				if ( ! empty( $stop['location'] ) ) {
+					$stops[] = array(
+						'location' => Values::text( $stop['location'] ),
+						'stopover' => Values::yes( $stop['stopover'] ?? true ),
+					);
+				}
+			}
+			$options['directions'] = array(
+				'origin'            => $route['origin'],
+				'destination'       => $route['destination'],
+				'travelMode'        => strtoupper( Values::text( $route['travelMode'] ?? 'driving' ) ),
+				'avoidHighways'     => Values::yes( $route['avoidHighways'] ?? false ),
+				'avoidTolls'        => Values::yes( $route['avoidTolls'] ?? false ),
+				'optimizeWaypoints' => Values::yes( $route['optimizeWaypoints'] ?? false ),
+				'preserveViewport'  => Values::yes( $route['preserveViewport'] ?? false ),
+				'waypoints'         => $stops,
+			);
+		}
+		return $options;
+	}
+
+	private static function consent( array $vars, array $config ): string {
+		$design     = $config['map_consent_design']['button'] ?? array();
+		$button     = Html::tag(
+			'button',
+			array(
+				'type'  => 'button',
+				'class' => 'sow-map-load',
+				'style' => array(
+					'--sow-bg'          => Css::color( $design['background'] ?? '' ),
+					'--sow-text'        => Css::color( $design['color'] ?? '' ),
+					'--sow-active-bg'   => Css::color( $design['background_hover'] ?? '' ),
+					'--sow-active-text' => Css::color( $design['color_hover'] ?? '' ),
+				),
+			),
+			esc_html( Values::text( $vars['map_consent_btn_text'] ?? '' ) ?: $config['map_consent_btn_text'] )
+		);
+		$image      = Media::source( $vars['consent_background_image'] ?? '' );
+		$background = $image ? Html::image(
+			0,
+			$image,
+			'full',
+			array(
+				'class' => 'sow-map-consent-image',
+				'alt'   => '',
+			)
+		) : '';
+		return Html::wrap( 'sow-map-consent', $background . wp_kses_post( Values::text( $vars['map_consent_notice'] ?? $config['map_consent_notice'] ) ) . $button );
+	}
+
 	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
 		$settings = $data['settings'];
 		$config   = $widget->get_global_settings();
-		$address  = self::location( $data['map_center'] );
-		$url      = $settings['destination_url'] ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
-		$caption  = Html::link( $url, esc_html( $address ?: __( 'View map', 'so-widgets-bundle' ) ), $settings['new_window'] );
-		$image    = Html::image( $settings['fallback_image'], $settings['fallback_image_fallback'] ?? '', $settings['fallback_image_size'], array( 'alt' => $address ) );
+		$vars     = $data['_sow_map_template'] ?? MapTemplate::export( $data, $config, $portable );
+		$source   = 'static' !== $settings['map_type'] && is_array( $vars['map_data'] ?? null ) ? $vars['map_data'] : MapTemplate::settings( $data, $config, $portable );
+		$address  = self::plain( $source['address'] ?? '' );
+		$url      = Values::text( $vars['destination_url'] ?? $settings['destination_url'] ) ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
+		$new      = Values::yes( $vars['new_window'] ?? $settings['new_window'] );
+		$caption  = Html::link( $url, esc_html( $address ?: __( 'View map', 'so-widgets-bundle' ) ), $new );
+		$image    = wp_kses_post( Values::text( $vars['fallback_image_data']['img'] ?? '' ) );
 		$fallback = Html::wrap( 'sow-map-fallback', $image . $caption );
-		if ( $portable || $address === '' ) {
+		if ( $portable || '' === $address ) {
 			return $fallback;
 		}
-		$options = array(
-			'address'            => $address,
-			'zoom'               => (int) Values::number( $settings['zoom'], 0, 21, 12 ),
-			'mobileZoom'         => (int) Values::number( $settings['mobile_zoom'], 0, 21, 12 ),
-			'gestureHandling'    => Values::choices( $settings['gesture_handling'], array( 'greedy', 'cooperative', 'none', 'auto' ), 'auto' ),
-			'disableUi'          => $settings['disable_default_ui'],
-			'markerAtCenter'     => $data['markers']['marker_at_center'],
-			'markerIcon'         => Media::source( $data['markers']['marker_icon'], $data['markers']['marker_icon_fallback'] ?? '' ),
-			'markersDraggable'   => $data['markers']['markers_draggable'],
-			'markerInfoDisplay'  => $data['markers']['info_display'],
-			'markerInfoMultiple' => $data['markers']['info_multiple'],
-			'markerPositions'    => array(),
-			'breakpoint'         => absint( $config['responsive_breakpoint'] ?? 780 ),
-			'mapId'              => $settings['map_id'],
-			'static'             => $settings['map_type'] === 'static',
-			'apiKey'             => Values::text( $config['api_key'] ?? '' ),
-		);
-		foreach ( $data['markers']['marker_positions'] as $marker ) {
-			$location = self::location( $marker['place'] );
-			if ( $location !== '' ) {
-				$options['markerPositions'][] = array(
-					'place'        => $location,
-					'info'         => wp_kses_post( $marker['info'] ),
-					'infoMaxWidth' => absint( $marker['info_max_width'] ),
-					'icon'         => Media::source( $marker['custom_marker_icon'], $marker['custom_marker_icon_fallback'] ?? '' ),
-				);
+		$options = self::options( $source, $data, $config );
+		if ( $options['static'] ) {
+			$options['breakpoint'] = absint( Responsive::size( $vars['breakpoint'] ?? $options['breakpoint'] ) );
+			// A provider can supply its own prepared static map. Never append
+			// the site's Google key to an alternative image endpoint.
+			$image_url = Values::text( $vars['src_url'] ?? '' );
+			if ( $image_url && $image_url !== MapTemplate::staticUrl( $source, $settings ) ) {
+				$options['staticSource'] = Media::source( $image_url );
+				$options['apiKey']       = '';
 			}
 		}
-		$directions = $data['directions'];
-		if ( $directions['origin'] && $directions['destination'] ) {
-			foreach ( $directions['waypoints'] as $index => $point ) {
-				$directions['waypoints'][ $index ]['location'] = self::plain( $point['location'] );
-			}
-			$directions['origin']      = self::plain( $directions['origin'] );
-			$directions['destination'] = self::plain( $directions['destination'] );
-			$options['directions']     = array(
-				'origin'            => $directions['origin'],
-				'destination'       => $directions['destination'],
-				'travelMode'        => strtoupper( $directions['travel_mode'] ),
-				'avoidHighways'     => $directions['avoid_highways'],
-				'avoidTolls'        => $directions['avoid_tolls'],
-				'optimizeWaypoints' => $directions['optimize_waypoints'],
-				'waypoints'         => $directions['waypoints'],
-				'preserveViewport'  => $directions['preserve_viewport'],
-			);
+		$consent = '';
+		if ( ( '' !== $options['apiKey'] || ! empty( $options['staticSource'] ) ) && Values::yes( $vars['map_consent'] ?? $config['map_consent'] ?? false ) ) {
+			$consent = self::consent( $vars, $config );
 		}
-		$styles                   = $data['styles'];
-		$options['styledMapName'] = Values::text( $styles['styled_map_name'] );
-		if ( in_array( $styles['style_method'], array( 'raw', 'raw_json' ), true ) ) {
-			$options['mapStyles'] = Values::data( $styles['raw_json_map_styles'] );
-		} elseif ( $styles['style_method'] !== 'normal' ) {
-			foreach ( $styles['custom_map_styles'] as $style ) {
-				$changes = array( array( 'visibility' => $style['visibility'] ? 'on' : 'off' ) );
-				if ( $style['color'] ) {
-					$changes[] = array( 'color' => Css::color( $style['color'] ) );
-				}
-				$options['mapStyles'][] = array(
-					'featureType' => $style['map_feature'],
-					'elementType' => $style['element_type'],
-					'stylers'     => $changes,
-				);
-			}
-		}
-		$filtered                 = apply_filters(
-			'siteorigin_widgets_google_maps_widget_styles',
-			array(
-				'styles'   => $options['mapStyles'] ?? array(),
-				'map_name' => $options['styledMapName'],
-			),
-			$data
-		);
-		$options['mapStyles']     = array_values( Values::data( $filtered['styles'] ?? array() ) );
-		$options['styledMapName'] = self::plain( $filtered['map_name'] ?? '' );
-		$consent                  = '';
-		if ( $options['apiKey'] !== '' && ! empty( $config['map_consent'] ) ) {
-			$design  = $config['map_consent_design']['button'];
-			$consent = Html::wrap(
-				'sow-map-consent',
-				wp_kses_post( $config['map_consent_notice'] ) . Html::tag(
-					'button',
-					array(
-						'type'  => 'button',
-						'class' => 'sow-map-load',
-						'style' => array(
-							'--sow-bg'          => Css::color( $design['background'] ),
-							'--sow-text'        => Css::color( $design['color'] ),
-							'--sow-active-bg'   => Css::color( $design['background_hover'] ),
-							'--sow-active-text' => Css::color( $design['color_hover'] ),
-						),
-					),
-					esc_html( $config['map_consent_btn_text'] )
-				)
-			);
-		}
+		$id = sanitize_html_class( Values::text( $vars['map_id'] ?? '' ) ) ?: wp_unique_id( 'sow' );
 		return Html::wrap(
 			'sow-google-map-canvas',
 			$fallback . $consent,
@@ -139,7 +166,7 @@ final class Map {
 				'width'  => $options['static'] ? Css::length( $settings['width'] ) : '100%',
 			),
 			array(
-				'id'           => wp_unique_id( 'map-canvas-' ),
+				'id'           => 'map-canvas-' . $id,
 				'data-options' => wp_json_encode( $options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ),
 			)
 		);

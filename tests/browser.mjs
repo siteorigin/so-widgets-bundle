@@ -2259,7 +2259,44 @@ async function run() {
 	await front.locator('#sowb-advanced-marker[data-sowb-test=advanced]').waitFor();
 	await front.locator('#sowb-advanced-marker').evaluate((node) => node.remove());
 	await front.waitForFunction(() => document.body.dataset.sowbDetached === 'yes');
-	console.log('Verified the Lottie player and a local Maps extension fixture.');
+	let staticRequests = 0;
+	await front.route('**/sowb-consent-static.svg', (route) => {
+		++staticRequests;
+		return route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="96"><rect width="100%" height="100%" fill="#abc"/></svg>',
+		});
+	});
+	await front.evaluate(() => {
+		const map = document.createElement('div');
+		map.id = 'sowb-consent-static';
+		map.className = 'sow-google-map-canvas';
+		map.style.height = '120px';
+		map.innerHTML =
+			'<div class="sow-map-fallback"><a href="/garden/">Garden bridge</a></div><div class="sow-map-consent"><button type="button" class="sow-map-load">Display static map</button></div>';
+		map.dataset.options = JSON.stringify({
+			address: 'Garden bridge',
+			static: true,
+			staticSource: '/sowb-consent-static.svg',
+			markerPositions: [],
+			zoom: 3,
+			mobileZoom: 5,
+			breakpoint: 640,
+		});
+		document.body.append(map);
+		map.scrollIntoView();
+	});
+	const staticConsent = front.getByRole('button', { name: 'Display static map' });
+	await staticConsent.waitFor();
+	assert.equal(staticRequests, 0);
+	await staticConsent.click();
+	await front.locator('#sowb-consent-static a[href="/garden/"] img').waitFor();
+	assert.equal(staticRequests, 1);
+	assert.equal(await staticConsent.isVisible(), false);
+	assert.equal(await front.locator('#sowb-consent-static a').innerText(), 'Garden bridge');
+	await front.locator('#sowb-consent-static').evaluate((node) => node.remove());
+	await front.unroute('**/sowb-consent-static.svg');
+	console.log('Verified the Lottie player, static consent and local Maps extension fixtures.');
 	const recent = front.locator('ul.sow-recent-posts .sow-recent-posts-item');
 	await recent.scrollIntoViewIfNeeded();
 	assert.equal(await recent.count(), 1);

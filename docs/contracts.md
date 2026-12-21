@@ -5,6 +5,10 @@ The schema directory describes the public form fields available from the 28 widg
 The icon maps associate persisted icon names with the glyphs of their respective typefaces. Font binaries are the corresponding original third-party resources. See assets/fonts/licenses.txt for attribution. They do not require any of the former widget implementation at runtime.
 ## Map extension controls
 
+`siteorigin_widgets_template_variables_sow-google-map` has two shapes. Interactive templates receive `map_id`, `map_data`, `fallback_image_data`, `map_consent`, `map_consent_notice`, `map_consent_btn_text` and `consent_background_image`. Change `map_data.mapName`, `map_data.mapStyles`, marker positions or directions before browser conversion. The template retains the stored entity encoding and travel mode casing. The client receives plain locations and the provider’s enum values. `map_id` is the suffix of the canvas ID. A cloud map ID comes from `settings.map_id`.
+
+Static templates receive `src_url`, `destination_url`, `new_window`, `fallback_image_data` and `breakpoint`. A custom static source replaces Google’s generated request and receives no automatically appended API key. The browser waits for consent where configured and downloads the static image only when needed. A saved copy retains the configured public image and address link. It omits all client settings, static provider URLs and consent controls.
+
 The `siteorigin_widgets_google_maps_widget_styles` filter receives a map descriptor containing `styles` and `map_name`, followed by the current instance. Add consent settings through `siteorigin_widgets_settings_form_sow-google-map`. The map canvas emits a bubbling `sowb:map` event after consent and provider initialization. Its detail contains the map, an optional center marker, an abort signal tied to the canvas lifetime and a `recenter` function.
 
 ```js

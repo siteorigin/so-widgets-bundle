@@ -22,6 +22,7 @@ interface MapOptions {
 	address: string;
 	apiKey: string;
 	static: boolean;
+	staticSource?: string;
 	zoom: number;
 	mobileZoom: number;
 	breakpoint: number;
@@ -269,11 +270,20 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		const pins = options.markerPositions.map((point) => point.place);
 		if (options.markerAtCenter) pins.push(options.address);
 		if (pins.length) params.set('markers', pins.join('|'));
-		image.src = 'https://maps.googleapis.com/maps/api/staticmap?' + params;
+		image.src = options.staticSource
+			? publicURL(options.staticSource)
+			: 'https://maps.googleapis.com/maps/api/staticmap?' + params;
 		await image.decode();
 		if (signal.aborted) return;
 		fallback?.querySelector('img')?.remove();
-		fallback?.prepend(image);
+		const link = fallback?.querySelector('a');
+		if (link) {
+			const label = document.createElement('span');
+			label.textContent = link.textContent;
+			image.alt = '';
+			link.classList.add('sow-map-static');
+			link.replaceChildren(image, label);
+		} else fallback?.prepend(image);
 		if (consent) consent.hidden = true;
 		return;
 	}
@@ -362,7 +372,7 @@ export function map(host: HTMLElement, signal: AbortSignal) {
 		return;
 	}
 	const button = host.querySelector<HTMLButtonElement>('.sow-map-load');
-	if (!options.apiKey || !options.address) {
+	if ((!options.apiKey && !(options.static && options.staticSource)) || !options.address) {
 		if (button) button.hidden = true;
 		return;
 	}

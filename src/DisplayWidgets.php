@@ -141,6 +141,12 @@ class SiteOrigin_Widget_GoogleMap_Widget extends SiteOrigin_Bundled_Widget {
 		return array_values( array_unique( $paths ) );
 	}
 
+	public function get_template_variables( $instance, $args ) {
+		$portable = ! empty( $args['sow_portable'] ) || SiteOrigin\Widgets\Context::portable();
+		$input    = isset( $args['instance'] ) ? (array) $instance : $this->add_defaults( $this->form_options(), $instance );
+		return SiteOrigin\Widgets\MapTemplate::export( $input, $this->get_global_settings(), $portable );
+	}
+
 	public static function script_map_data( $map_data ) {
 		$map = (array) $map_data;
 		if ( isset( $map['address'] ) ) {

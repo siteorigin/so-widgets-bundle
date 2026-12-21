@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="streets" width="96" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+      <rect width="96" height="120" fill="#9da8ab"/>
+      <path d="M0 0H96V120H0ZM0 48H96M0 88H96M41 48V88" fill="none" stroke="#e7edee" stroke-width="4"/>
+    </pattern>
+  </defs>
+  <rect width="900" height="520" fill="url(#streets)"/>
+  <path d="M0 247L166 193L218 351L0 430ZM900 178L700 230L645 79L900 0Z" fill="#7da98d"/>
+  <path d="M517 -30Q640 138 534 242T510 550" stroke="#558ea8" fill="none" stroke-width="65"/>
+  <path d="M-25 182L283 82L346 245L931 69M283 82L238 -33M346 245L452 561M44 552L230 300L346 245M155 405L393 333L944 372M654 -20L725 126L677 363L734 560" stroke="#f7f7ea" fill="none" stroke-width="13" stroke-linejoin="round"/>
+</svg>

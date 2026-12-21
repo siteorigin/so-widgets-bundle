@@ -129,4 +129,148 @@ try {
 	remove_filter( 'pre_get_avatar', $avatar, PHP_INT_MAX );
 }
 
+// A theme may receive both static and interactive maps. Use a temporary
+// synthetic provider setting. This test never contacts a map endpoint.
+$map        = Catalog::widget( 'google-map' );
+$map_option = 'pre_option_so_widget_settings[' . get_class( $map ) . ']';
+$settings   = static function () {
+	return array(
+		'api_key'               => 'synthetic-browser',
+		'map_consent'           => true,
+		'map_consent_notice'    => '<p>Ask before loading.</p>',
+		'map_consent_btn_text'  => 'Agree',
+		'responsive_breakpoint' => '667px',
+	);
+};
+$options    = static function ( $html ) use ( $expect ) {
+	$node = new WP_HTML_Tag_Processor( $html );
+	$expect( $node->next_tag( array( 'class_name' => 'sow-google-map-canvas' ) ), 'The active map has a client canvas.' );
+	$decoded = json_decode( (string) $node->get_attribute( 'data-options' ), true );
+	$expect( is_array( $decoded ), 'Encoded provider settings survive HTML transport.' );
+	return $decoded;
+};
+$coast      = array(
+	'map_center' => array( 'location' => 'Sea &amp; Shore' ),
+	'settings'   => array(
+		'map_id'                  => 'sampleMap',
+		'width'                   => '400px',
+		'height'                  => '300px',
+		'zoom'                    => 0,
+		'mobile_zoom'             => 7,
+		'destination_url'         => '/bay/',
+		'new_window'              => true,
+		'fallback_image_fallback' => '/coast.jpg',
+	),
+	'markers'    => array(
+		'marker_icon_fallback' => '/pin.png',
+		'marker_positions'     => array(
+			array(
+				'place'                       => 'Cabin &amp; Pier',
+				'info'                        => '<em>Share</em>',
+				'info_max_width'              => '340px',
+				'custom_marker_icon_fallback' => '/home.png',
+				'custom_marker_icon_size'     => 'medium',
+			),
+		),
+		'info_display'         => 'always',
+		'markers_draggable'    => true,
+	),
+	'styles'     => array(
+		'style_method'        => 'raw_json',
+		'styled_map_name'     => 'Blue &amp; Gold',
+		'raw_json_map_styles' => '[{"featureType":"road","stylers":[{"color":"#112233"}]}]',
+	),
+	'directions' => array(
+		'origin'      => 'Hill &amp; Bay',
+		'destination' => 'Café',
+		'travel_mode' => 'bicycling',
+		'avoid_tolls' => true,
+		'waypoints'   => array(
+			array(
+				'location' => 'Pier &amp; Bay',
+				'stopover' => true,
+			),
+		),
+	),
+);
+add_filter( $map_option, $settings );
+try {
+	$original = $variables( $map, $coast );
+	$expected = array( 'map_id', 'map_data', 'fallback_image_data', 'map_consent', 'map_consent_notice', 'map_consent_btn_text', 'consent_background_image' );
+	$expect( ! array_diff( $expected, array_keys( $original ) ), 'Interactive map templates expose the historical consent and presentation fields.' );
+	$details = $original['map_data'];
+	$expect( 'Sea &amp; Shore' === $details['address'] && '667px' === $details['breakpoint'], 'Legacy presentation data retains entities and breakpoint units.' );
+	$expect( 0 === $details['zoom'] && 7 === $details['mobileZoom'] && $details['markersDraggable'], 'Explicit zero zoom, responsive zoom and marker drag behavior survive.' );
+	$expect( 'medium' === $details['markerPositions'][0]['customMarkerIconSize'] && '340px' === $details['markerPositions'][0]['infoMaxWidth'], 'Per-marker image and bubble settings remain accessible.' );
+	$expect( 'bicycling' === $details['directions']['travelMode'] && 'Pier &amp; Bay' === $details['directions']['waypoints'][0]['location'], 'Waypoints keep editor casing until client serialization.' );
+	$expect( 'Blue &amp; Gold' === $details['mapName'] && '#112233' === $details['mapStyles'][0]['stylers'][0]['color'], 'Provider template fields preserve the original custom style rule.' );
+	$expect( false !== strpos( $original['fallback_image_data']['img'], '/coast.jpg' ), 'The fallback image can come from an explicit URL.' );
+	$details['address']                            = 'Bay &amp; &quot;Coast&quot;';
+	$details['center_user_location']               = true;
+	$details['markerPositions'][0]['place']        = 'Town &amp; Park';
+	$details['markerPositions'][0]['infoMaxWidth'] = '216px';
+	$details['mapStyles'][0]['stylers'][]          = array( 'visibility' => false );
+	$details['mapName']                            = 'Rivers &amp; Parks';
+	$details['unrelated_private_metadata']         = 'do-not-include';
+	$modified                                      = array(
+		'map_id'                   => 'coastal',
+		'map_data'                 => $details,
+		'map_consent_notice'       => '<p>Confirm the <em>provider</em>.</p>',
+		'map_consent_btn_text'     => 'Confirm choice',
+		'consent_background_image' => '/cover.png',
+	);
+	$static                                        = $coast;
+	$static['settings']['map_type']                = 'static';
+	$static_template                               = $variables( $map, $static );
+	$expect( ! array_diff( array( 'src_url', 'destination_url', 'new_window', 'fallback_image_data', 'breakpoint' ), array_keys( $static_template ) ), 'Static themes receive an image URL and link settings.' );
+	$expect( ! isset( $static_template['map_data'] ) && $static_template['new_window'] && '/bay/' === $static_template['destination_url'], 'Static maps keep their own template contract.' );
+	parse_str( wp_parse_url( $static_template['src_url'], PHP_URL_QUERY ), $parts );
+	$expect( '400x300' === $parts['size'] && 'Sea & Shore' === $parts['center'] && '0' === $parts['zoom'], 'Static dimensions use numbers without duplicate pixel units.' );
+	foreach ( array( 'legacy', 'modern' ) as $mode ) {
+		$filter_calls = 0;
+		$count        = static function ( $styles ) use ( &$filter_calls ) {
+			++$filter_calls;
+			return $styles;
+		};
+		add_filter( 'siteorigin_widgets_google_maps_widget_styles', $count );
+		try {
+			$html = $render( $map, $coast, $modified, $mode );
+			$expect( 1 === $filter_calls, 'A single map invokes the style provider once.' );
+		} finally {
+			remove_filter( 'siteorigin_widgets_google_maps_widget_styles', $count );
+		}
+		$expect( false !== strpos( $html, 'id="map-canvas-coastal"' ) && false !== strpos( $html, '/cover.png' ), 'The filtered canvas ID and custom consent background are applied.' );
+		$expect( false !== strpos( $html, '<em>provider</em>' ) && false !== strpos( $html, 'Confirm choice' ), 'Consent markup and action label can be customized.' );
+		$client = $options( $html );
+		$expect( 'Bay & "Coast"' === $client['address'] && 667 === $client['breakpoint'] && $client['center_user_location'], 'The browser receives decoded values and Premium geolocation support.' );
+		$expect( '/pin.png' === $client['markerIcon'] && '/home.png' === $client['markerPositions'][0]['icon'], 'Global and per-marker fallback images remain distinct.' );
+		$expect( 'Town & Park' === $client['markerPositions'][0]['place'] && 216 === $client['markerPositions'][0]['infoMaxWidth'], 'Changes to place and width reach the browser.' );
+		$expect( 'BICYCLING' === $client['directions']['travelMode'] && 'Pier & Bay' === $client['directions']['waypoints'][0]['location'], 'The provider receives decoded waypoint data and uppercase travel mode.' );
+		$expect( 'Rivers & Parks' === $client['styledMapName'] && 'off' === $client['mapStyles'][0]['stylers'][1]['visibility'], 'Boolean visibility becomes a Maps style value.' );
+		$expect( false === strpos( $html, 'do-not-include' ), 'Unrelated template data stays outside provider options.' );
+		$static_html = $render(
+			$map,
+			$static,
+			array(
+				'src_url'         => '/coast-map.png',
+				'destination_url' => '/marina/',
+				'new_window'      => false,
+				'breakpoint'      => '555px',
+			),
+			$mode
+		);
+		$client      = $options( $static_html );
+		$expect( $client['static'] && 555 === $client['breakpoint'] && '/coast-map.png' === $client['staticSource'] && '' === $client['apiKey'], 'A replacement static image uses its own source and breakpoint without a Google key.' );
+		$expect( false !== strpos( $static_html, 'href="/marina/"' ) && false === strpos( $static_html, 'href="/bay/"' ), 'A static link replacement is respected.' );
+		$expect( false !== strpos( $static_html, 'sow-map-load' ) && false === strpos( $static_html, 'src="/coast-map.png"' ), 'Static sources wait for consent.' );
+		foreach ( array( $coast, $static ) as $sample ) {
+			$text = $render( $map, $sample, array(), $mode, true );
+			$expect( false !== strpos( $text, '/coast.jpg' ) && false !== strpos( $text, '/bay/' ), 'Public deactivation copies retain the fallback image and destination.' );
+			$expect( false === strpos( $text, 'synthetic-browser' ) && false === strpos( $text, 'data-options' ) && false === strpos( $text, 'sow-map-consent' ), 'Deactivated widgets keep the map key, canvas and consent UI out of portable HTML.' );
+		}
+	}
+} finally {
+	remove_filter( $map_option, $settings );
+}
+
 WP_CLI::success( $total . ' template filter checks passed.' );

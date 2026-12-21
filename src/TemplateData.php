@@ -115,6 +115,10 @@ final class TemplateData {
 	}
 
 	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( 'google-map' === $slug ) {
+			$data['_sow_map_template'] = $vars;
+			return $data;
+		}
 		if ( 'author-box' === $slug ) {
 			foreach ( array( 'show_avatar', 'link_avatar', 'link_name', 'author_bio', 'link_all_posts' ) as $option ) {
 				if ( isset( $vars[ $option ] ) ) {

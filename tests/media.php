@@ -68,6 +68,29 @@ try {
 	$attachment = media_handle_sideload( $upload, 0, 'Widget test, image crop dimensions' );
 	$expect( ! is_wp_error( $attachment ) && $attachment, 'The WordPress Media Library should accept a local PNG.' );
 	require __DIR__ . '/fixtures/image-loading.php';
+	$maps         = Catalog::widget( 'google-map' );
+	$locations    = array(
+		'map_center' => 'Main avenue',
+		'markers'    => array(
+			'marker_icon'      => $attachment,
+			'marker_icon_size' => 'thumbnail',
+			'marker_positions' => array(
+				array(
+					'place'                   => 'Harbour',
+					'custom_marker_icon'      => $attachment,
+					'custom_marker_icon_size' => 'medium',
+				),
+			),
+		),
+	);
+	$map_template = $maps->get_template_variables( $locations, array() );
+	$expect( $map_template['map_data']['markerIcon'] === wp_get_attachment_image_url( $attachment, 'thumbnail' ), 'Marker images use the selected WordPress crop.' );
+	$expect( $map_template['map_data']['markerPositions'][0]['customMarkerIcon'] === wp_get_attachment_image_url( $attachment, 'medium' ), 'Each pin may select an independent thumbnail size.' );
+	$locations['markers']['marker_icon_size']        = 'custom_size';
+	$locations['markers']['marker_icon_size_width']  = '180';
+	$locations['markers']['marker_icon_size_height'] = '120';
+	$map_template                                    = $maps->get_template_variables( $locations, array() );
+	$expect( $map_template['map_data']['markerIcon'] === wp_get_attachment_image_url( $attachment, array( 180, 120 ) ), 'Separate custom size controls resolve through the same image API.' );
 	$metadata = wp_get_attachment_metadata( $attachment );
 	$path     = get_attached_file( $attachment );
 	$photo    = Catalog::widget( 'image' );
