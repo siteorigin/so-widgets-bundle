@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -878,7 +878,31 @@ foreach ( $controls as $slug => $configuration ) {
 	);
 	$contents['controls'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 }
-$posts = array();
+$archived           = static function ( $label, $legacy = false ) use ( $classes ) {
+	$class = $classes['button'];
+	$name  = $legacy ? Blocks::LEGACY : Catalog::block( $class );
+	$data  = array(
+		'widgetClass'  => $class,
+		'widgetData'   => array(
+			'text'     => $label,
+			'url'      => '/high-tide/',
+			'settings' => (object) array(),
+		),
+		'widgetMarkup' => '<p>Out of date label</p>',
+	);
+	return "<!--\n\twp:" . $name . "\n" . serialize_block_attributes( $data ) . "\n/-->";
+};
+$contents['copies'] = get_comment_delimited_block_content(
+	'core/group',
+	array(),
+	'<div class="wp-block-group">' . $archived( 'Waves at high tide', true ) . "\n\n" .
+	get_comment_delimited_block_content(
+		'core/group',
+		array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) ),
+		'<div class="wp-block-group">' . $archived( 'Protected shore' ) . '</div>'
+	) . "\n\n" . $archived( 'The public estuary' ) . '</div>'
+);
+$posts              = array();
 foreach ( $contents as $mode => $content ) {
 	$page = array(
 		'post_type'    => 'page',

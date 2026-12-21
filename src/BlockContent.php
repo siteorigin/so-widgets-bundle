@@ -16,7 +16,7 @@ final class BlockContent {
 	}
 
 	/** Stream offsets from core, avoiding WP_Block_Parser::next_token on WordPress 7.2+. */
-	public static function delimiters( string $source ): \Generator {
+	private static function raw( string $source ): \Generator {
 		if ( class_exists( '\WP_Block_Processor' ) ) {
 			$reader = new \WP_Block_Processor( $source );
 			$types  = array(
@@ -47,6 +47,33 @@ final class BlockContent {
 		}
 	}
 
+	/**
+	 * A visibility shortcode can begin in a preceding block and end in the
+	 * next. Only read text between block comments, never the JSON inside.
+	 */
+	public static function delimiters( string $source ): \Generator {
+		$scan   = false !== stripos( $source, 'toggle_visibility' );
+		$offset = 0;
+		$depth  = 0;
+		foreach ( self::raw( $source ) as $token ) {
+			if ( $scan && $offset < $token[3] ) {
+				$segment = substr( $source, $offset, $token[3] - $offset );
+				if ( preg_match_all( '~(?<!\[)\[\s*(/?)toggle_visibility(?=[\s/\]])[^\]]*\]~i', $segment, $matches, PREG_SET_ORDER ) ) {
+					foreach ( $matches as $tag ) {
+						if ( '/' === $tag[1] ) {
+							$depth = max( 0, $depth - 1 );
+						} elseif ( ! preg_match( '~/\s*\]$~', $tag[0] ) ) {
+							++$depth;
+						}
+					}
+				}
+			}
+			$offset   = $token[3] + $token[4];
+			$token[5] = $depth > 0;
+			yield $token;
+		}
+	}
+
 	public static function tokens( string $content ): \Generator {
 		yield from self::leaves( $content, false );
 	}
@@ -61,7 +88,7 @@ final class BlockContent {
 		$parents     = array();
 		$conditional = false;
 		foreach ( self::delimiters( $content ) as $token ) {
-			list( $kind, $name, $attrs, $start, $length ) = $token;
+			list( $kind, $name, $attrs, $start, $length, $wrapped ) = $token;
 			if ( $pending && $kind === 'block-closer' && $name === $pending['name'] ) {
 				$pending['opening'] = $pending['length'];
 				$pending['closing'] = $length;
@@ -98,6 +125,7 @@ final class BlockContent {
 				}
 				$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
 			}
+			$widget['conditional'] = $conditional || $wrapped;
 			if ( $kind === 'void-block' ) {
 				yield $widget;
 			} elseif ( $kind === 'block-opener' ) {

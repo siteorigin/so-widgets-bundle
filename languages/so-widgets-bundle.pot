@@ -14,7 +14,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: so-widgets-bundle.php:3
-#: src/Abilities.php:31
+#: src/Abilities.php:32
 #: src/Admin.php:14
 #: src/Admin.php:43
 msgid "SiteOrigin Widgets Bundle"
@@ -41,39 +41,39 @@ msgstr ""
 msgid "https://siteorigin.com/"
 msgstr ""
 
-#: src/Abilities.php:32
+#: src/Abilities.php:33
 msgid "Discover active SiteOrigin widgets and work with saved widget blocks."
 msgstr ""
 
-#: src/Abilities.php:73
+#: src/Abilities.php:74
 msgid "List SiteOrigin widgets"
 msgstr ""
 
-#: src/Abilities.php:74
+#: src/Abilities.php:75
 msgid "List the widgets currently active on this site and their block names."
 msgstr ""
 
-#: src/Abilities.php:96
+#: src/Abilities.php:97
 msgid "Describe a SiteOrigin widget"
 msgstr ""
 
-#: src/Abilities.php:97
+#: src/Abilities.php:98
 msgid "Return the form schema for an active widget identified by slug, class or block name."
 msgstr ""
 
-#: src/Abilities.php:123
+#: src/Abilities.php:124
 msgid "You cannot view widget definitions."
 msgstr ""
 
-#: src/Abilities.php:171
+#: src/Abilities.php:172
 msgid "Choose a widget returned by the active widget list."
 msgstr ""
 
-#: src/Abilities.php:218
+#: src/Abilities.php:219
 msgid "You cannot read these widget settings."
 msgstr ""
 
-#: src/Abilities.php:231
+#: src/Abilities.php:232
 #: src/BlockAbilities.php:159
 msgid "Post unavailable."
 msgstr ""
@@ -242,15 +242,15 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/BlogPaging.php:173
+#: src/BlogPaging.php:217
 msgid "Previous page"
 msgstr ""
 
-#: src/BlogPaging.php:174
+#: src/BlogPaging.php:218
 msgid "Next page"
 msgstr ""
 
-#: src/BlogPaging.php:231
+#: src/BlogPaging.php:275
 #: src/SchemaText.php:883
 msgid "Pagination"
 msgstr ""
@@ -265,15 +265,15 @@ msgstr ""
 msgid "Read more"
 msgstr ""
 
-#: src/BlogParts.php:196
+#: src/BlogParts.php:226
 msgid "Sticky"
 msgstr ""
 
-#: src/BlogParts.php:223
+#: src/BlogParts.php:253
 msgid "Leave a comment"
 msgstr ""
 
-#: src/BlogParts.php:223
+#: src/BlogParts.php:253
 msgid "One Comment"
 msgstr ""
 
@@ -655,6 +655,42 @@ msgstr ""
 msgid "Play a video from the media library or a supported video site."
 msgstr ""
 
+#: src/DocumentChange.php:76
+msgid "Choose an editable document or widget area."
+msgstr ""
+
+#: src/DocumentChange.php:83
+msgid "This document is currently being edited."
+msgstr ""
+
+#: src/DocumentChange.php:89
+msgid "The document changed after the preview. Review the latest settings and try again."
+msgstr ""
+
+#: src/DocumentChange.php:94
+msgid "No saved snapshot is available."
+msgstr ""
+
+#: src/DocumentChange.php:97
+msgid "The content changed after preparation. Restore newer snapshots first or review the changes manually."
+msgstr ""
+
+#: src/DocumentChange.php:109
+msgid "A widget could not be prepared. The document was left unchanged."
+msgstr ""
+
+#: src/DocumentChange.php:112
+msgid "An earlier snapshot already exists. Restore it before preparing another change."
+msgstr ""
+
+#: src/DocumentChange.php:143
+msgid "The snapshot could not be stored. No changes were made."
+msgstr ""
+
+#: src/DocumentChange.php:158
+msgid "The database did not accept the unchanged source document. Check for concurrent edits."
+msgstr ""
+
 #: src/functions.php:286
 msgid "Reload this page to see more posts."
 msgstr ""
@@ -983,40 +1019,8 @@ msgstr ""
 
 #: src/Resource.php:80
 #: src/Rest.php:143
-#: src/WidgetBlock.php:177
+#: src/WidgetBlock.php:178
 msgid "This widget is unavailable."
-msgstr ""
-
-#: src/Rollback.php:121
-msgid "Choose an editable document or widget area."
-msgstr ""
-
-#: src/Rollback.php:128
-msgid "This document is currently being edited."
-msgstr ""
-
-#: src/Rollback.php:134
-msgid "The document changed after the preview. Review the latest settings and try again."
-msgstr ""
-
-#: src/Rollback.php:139
-msgid "No rollback snapshot is available."
-msgstr ""
-
-#: src/Rollback.php:142
-msgid "The content changed after preparation. Restore newer snapshots first or review the changes manually."
-msgstr ""
-
-#: src/Rollback.php:152
-msgid "An earlier snapshot already exists. Restore it before preparing another downgrade."
-msgstr ""
-
-#: src/Rollback.php:182
-msgid "The rollback snapshot could not be stored. No changes were made."
-msgstr ""
-
-#: src/Rollback.php:197
-msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
 #: src/RollbackTools.php:125
@@ -1057,6 +1061,7 @@ msgid "Prepare for version 1"
 msgstr ""
 
 #: src/RollbackTools.php:169
+#: src/SavedCopiesTools.php:112
 msgid "Document"
 msgstr ""
 
@@ -1069,10 +1074,12 @@ msgid "Skipped"
 msgstr ""
 
 #: src/RollbackTools.php:169
+#: src/SavedCopiesTools.php:117
 msgid "Action"
 msgstr ""
 
 #: src/RollbackTools.php:174
+#: src/SavedCopiesTools.php:30
 msgid "Block widget areas"
 msgstr ""
 
@@ -1097,11 +1104,99 @@ msgid "Next documents"
 msgstr ""
 
 #: src/RollbackTools.php:211
+#: src/SavedCopiesTools.php:139
 msgid "This tool requires administrator access."
 msgstr ""
 
 #: src/RollbackTools.php:219
+#: src/SavedCopiesTools.php:145
 msgid "Invalid selection."
+msgstr ""
+
+#: src/SavedCopiesTools.php:9
+#: src/SavedCopiesTools.php:86
+msgid "SiteOrigin Widgets saved copies"
+msgstr ""
+
+#: src/SavedCopiesTools.php:41
+msgid "Restore original"
+msgstr ""
+
+#: src/SavedCopiesTools.php:41
+msgid "Prepare saved copies"
+msgstr ""
+
+#: src/SavedCopiesTools.php:60
+msgid "No change needed"
+msgstr ""
+
+#. translators: %s is the number of widget blocks.
+#: src/SavedCopiesTools.php:93
+#, php-format
+msgid "Updated %s widget block."
+msgid_plural "Updated %s widget blocks."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/SavedCopiesTools.php:95
+msgid "No static content was available. The document was left unchanged."
+msgstr ""
+
+#: src/SavedCopiesTools.php:100
+msgid "Older widget blocks can disappear when Widgets Bundle is off. A saved copy keeps readable content on the page. Forms, slideshows and live queries still need the plugin for full functionality."
+msgstr ""
+
+#: src/SavedCopiesTools.php:101
+msgid "This review reads block information without running widgets. Choose one document to prepare its missing copies and save a private snapshot. Existing content, protected widgets, third-party blocks and Page Builder layouts are left alone. Some widgets have no static content to save."
+msgstr ""
+
+#: src/SavedCopiesTools.php:102
+msgid "Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration."
+msgstr ""
+
+#: src/SavedCopiesTools.php:104
+#: src/SavedCopiesTools.php:109
+msgid "Review missing copies"
+msgstr ""
+
+#: src/SavedCopiesTools.php:104
+msgid "Review snapshots"
+msgstr ""
+
+#: src/SavedCopiesTools.php:106
+msgid "Start from the first document"
+msgstr ""
+
+#: src/SavedCopiesTools.php:109
+msgid "Restore original documents"
+msgstr ""
+
+#: src/SavedCopiesTools.php:113
+msgid "Blocks to restore"
+msgstr ""
+
+#: src/SavedCopiesTools.php:113
+msgid "Eligible"
+msgstr ""
+
+#: src/SavedCopiesTools.php:114
+msgid "Already present"
+msgstr ""
+
+#: src/SavedCopiesTools.php:115
+msgid "Protected"
+msgstr ""
+
+#: src/SavedCopiesTools.php:116
+msgid "Unsupported"
+msgstr ""
+
+#: src/SavedCopiesTools.php:125
+msgid "No matching documents in this batch."
+msgstr ""
+
+#: src/SavedCopiesTools.php:131
+msgid "Review next documents"
 msgstr ""
 
 #: src/SchemaText.php:11
@@ -4024,7 +4119,7 @@ msgstr ""
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
-#: src/WidgetBlock.php:181
+#: src/WidgetBlock.php:182
 msgid "Invalid widget data."
 msgstr ""
 

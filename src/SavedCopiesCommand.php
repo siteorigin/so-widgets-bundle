@@ -1,0 +1,149 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** List candidates or process an explicit selection. Print no widget contents. */
+final class SavedCopiesCommand {
+	/**
+	 * Check older widget blocks for missing static content and optionally add it.
+	 *
+	 * Without a target this command lists one read-only batch of documents.
+	 * A preview counts eligible blocks without rendering them. A write can
+	 * skip additional blocks which have no useful static representation.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [<post-id>...]
+	 * : One or more editable documents on this site.
+	 *
+	 * [--all]
+	 * : Select all matching documents on this site.
+	 *
+	 * [--widgets]
+	 * : Include the WordPress block widget areas.
+	 *
+	 * [--restore]
+	 * : Restore the original bytes if the prepared document is unchanged.
+	 *
+	 * [--apply]
+	 * : Write the selected changes. The default is a read-only review.
+	 *
+	 * [--check=<digest>]
+	 * : Require the state from a previous review of a single target.
+	 *
+	 * [--after=<id>]
+	 * : Start a read-only batch after this ID.
+	 *
+	 * [--limit=<count>]
+	 * : Review 1 to 100 documents in one read-only batch. Defaults to 25.
+	 *
+	 * [--format=<format>]
+	 * : Show counts as a table or JSON.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - json
+	 * ---
+	 */
+	public static function cli( $ids, $flags ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			\WP_CLI::error( 'Use --user with a site administrator.' );
+		}
+		$all     = true === ( $flags['all'] ?? false );
+		$areas   = true === ( $flags['widgets'] ?? false );
+		$restore = true === ( $flags['restore'] ?? false );
+		$apply   = true === ( $flags['apply'] ?? false );
+		$page    = ! $all && ! $areas && ! $ids;
+		$after   = (string) ( $flags['after'] ?? '0' );
+		$limit   = (string) ( $flags['limit'] ?? '25' );
+		$check   = (string) ( $flags['check'] ?? '' );
+		$format  = $flags['format'] ?? 'table';
+		if ( $all && $ids || $apply && $page ) {
+			\WP_CLI::error( 'Choose post IDs, --all or --widgets before applying changes. --all cannot be combined with post IDs.' );
+		}
+		if ( ! $page && ( isset( $flags['after'] ) || isset( $flags['limit'] ) ) ) {
+			\WP_CLI::error( 'Use --after and --limit only to review documents without a target.' );
+		}
+		if ( ! preg_match( '/^\d+$/D', $after ) || ! preg_match( '/^\d+$/D', $limit ) || (int) $limit < 1 || (int) $limit > 100 ) {
+			\WP_CLI::error( 'Use a nonnegative --after and a --limit from 1 to 100.' );
+		}
+		if ( isset( $flags['check'] ) && ( $all || count( $ids ) + (int) $areas !== 1 || ! preg_match( '/^[a-f0-9]{64}$/D', $check ) ) ) {
+			\WP_CLI::error( 'Use the review check with exactly one document or the widget areas.' );
+		}
+		foreach ( $ids as $id ) {
+			if ( ! preg_match( '/^[1-9][0-9]*$/D', $id ) || (string) (int) $id !== (string) $id ) {
+				\WP_CLI::error( 'Use positive integer post IDs.' );
+			}
+		}
+
+		$rows    = array();
+		$failed  = false;
+		$process = static function ( $target ) use ( $restore, $apply, $check, &$rows, &$failed ) {
+			$result  = SavedCopies::result( $target, $restore, $apply, $check );
+			$action  = $restore ? 'restore' : 'prepare';
+			$problem = is_wp_error( $result );
+			if ( $problem ) {
+				$failed = true;
+				$action = $result->get_error_message();
+				$result = array();
+			} elseif ( ! $result['changed'] ) {
+				$action = 'unchanged';
+			} elseif ( ! $apply ) {
+				$action = 'preview ' . $action;
+			}
+			$rows[] = array(
+				'target'      => $target,
+				'changed'     => $result['changed'] ?? 0,
+				'present'     => $result['stats']['present'] ?? 0,
+				'protected'   => $result['stats']['protected'] ?? 0,
+				'unsupported' => $result['stats']['unsupported'] ?? 0,
+				'empty'       => $result['stats']['empty'] ?? 0,
+				'skipped'     => $result['skipped'] ?? 0,
+				'action'      => $action,
+				'applied'     => $result['applied'] ?? false,
+				'check'       => $result['check'] ?? '',
+			);
+		};
+		$next    = null;
+		if ( $page || $all ) {
+			do {
+				$batch = SavedCopies::batch( (int) $after, $all ? 100 : (int) $limit, $restore );
+				foreach ( $batch['items'] as $id ) {
+					$process( $id );
+				}
+				$next  = $batch['next_after'];
+				$after = $next;
+			} while ( $all && $next );
+		} else {
+			foreach ( array_unique( $ids ) as $id ) {
+				$process( (int) $id );
+			}
+		}
+		if ( $areas ) {
+			$process( 'widgets' );
+		}
+		if ( $format === 'json' ) {
+			\WP_CLI::line(
+				wp_json_encode(
+					$page ? array(
+						'items'      => $rows,
+						'next_after' => $next,
+					) : $rows
+				)
+			);
+		} else {
+			\WP_CLI\Utils\format_items( 'table', $rows, array( 'target', 'changed', 'present', 'protected', 'unsupported', 'empty', 'action' ) );
+			if ( $next ) {
+				\WP_CLI::line( 'Continue with --after=' . $next );
+			}
+			if ( ! $failed ) {
+				\WP_CLI::success( $apply ? 'Finished. Review skipped blocks separately.' : 'Read-only review. No content was rendered or changed.' );
+			}
+		}
+		if ( $failed ) {
+			\WP_CLI::halt( 1 );
+		}
+	}
+}

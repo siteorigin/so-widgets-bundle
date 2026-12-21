@@ -19,7 +19,7 @@ final class RollbackTools {
 	/** Snapshots are managed as a unit here, never via the custom-fields UI. */
 	public static function snapshot_caps( $caps, $cap, $user, $args ) {
 		if ( in_array( $cap, array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ), true ) &&
-			is_string( $args[1] ?? null ) && sanitize_key( trim( remove_accents( $args[1] ) ) ) === Rollback::META ) {
+			is_string( $args[1] ?? null ) && in_array( sanitize_key( trim( remove_accents( $args[1] ) ) ), array( Rollback::META, SavedCopies::META ), true ) ) {
 			return array( 'do_not_allow' );
 		}
 		return $caps;

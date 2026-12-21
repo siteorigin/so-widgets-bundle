@@ -1,0 +1,180 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Optional, additive preparation for older self-closing Widget blocks.
+ * Discovery only inspects block delimiters. Rendering is reserved for an
+ * explicit write and is confined to the selected, unrestricted built-ins.
+ */
+final class SavedCopies extends DocumentChange {
+	const PAGE    = 'sowb-copies';
+	const META    = '_sowb_saved_copy_source';
+	const AREA    = '_sowb_saved_copy_widgets';
+	const ERROR   = 'sowb_copies_';
+	const UPDATED = 'siteorigin_widgets_copies_updated';
+
+	public static function register() {
+		add_action( 'admin_menu', array( SavedCopiesTools::class, 'menu' ) );
+		add_action( 'admin_post_sowb_copies', array( SavedCopiesTools::class, 'submit' ) );
+		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
+			\WP_CLI::add_command( 'siteorigin-widgets copies', array( SavedCopiesCommand::class, 'cli' ) );
+		}
+	}
+
+	public static function url( int $post_id = 0 ): string {
+		$args = array( 'page' => self::PAGE );
+		if ( $post_id > 0 ) {
+			$args['post_id'] = $post_id;
+		}
+		return add_query_arg( $args, admin_url( 'tools.php' ) );
+	}
+
+	/** A page of document IDs. The workflow never edits a paginated selection. */
+	public static function batch( int $after, int $limit, bool $restore = false ): array {
+		if ( ! current_user_can( 'manage_options' ) || $after < 0 || $limit < 1 || $limit > 100 ) {
+			return array(
+				'items'      => array(),
+				'next_after' => null,
+			);
+		}
+		$ids      = self::candidates( $after, $limit + 1, $restore );
+		$more     = count( $ids ) > $limit;
+		$ids      = array_map( 'intval', array_slice( $ids, 0, $limit ) );
+		$next     = $more ? end( $ids ) : null;
+		$editable = array();
+		foreach ( $ids as $id ) {
+			if ( current_user_can( 'edit_post', $id ) ) {
+				$editable[] = $id;
+			}
+		}
+		return array(
+			'items'      => $editable,
+			'next_after' => $next,
+		);
+	}
+
+	private static function restricted( int $id ): bool {
+		return $id > 0 && ( '' !== get_post_field( 'post_password', $id, 'raw' ) || Audience::document( $id ) );
+	}
+
+	protected static function fingerprint( $current, $post ): string {
+		if ( ! $post ) {
+			return parent::fingerprint( $current, $post );
+		}
+		// Author Box and Premium visibility can change without a text edit.
+		return parent::fingerprint(
+			array( $current, $post->post_author, $post->post_status, self::restricted( $post->ID ) ),
+			$post
+		);
+	}
+
+	/**
+	 * Keep a strict stack for review. Unlike a frontend render, this tool
+	 * must refuse malformed boundaries and avoid other plugins' saved HTML.
+	 */
+	private static function leaves( string $content, bool $restricted ) {
+		$items = array();
+		$stack = array();
+		$owned = false;
+		foreach ( BlockContent::delimiters( $content ) as $token ) {
+			list( $kind, $name, $attrs, $start, $length, $wrapped ) = $token;
+			if ( 'block-closer' === $kind ) {
+				if ( ! $stack ) {
+					return false;
+				}
+				list( $parent, $restricted, $owned, $index ) = array_pop( $stack );
+				if ( $parent !== $name ) {
+					return false;
+				}
+				if ( $index !== null ) {
+					$open                       = $items[ $index ]['start'] + $items[ $index ]['length'];
+					$items[ $index ]['present'] = trim( substr( $content, $open, $start - $open ) ) !== '';
+					$items[ $index ]['length']  = $start + $length - $items[ $index ]['start'];
+				}
+				continue;
+			}
+
+			$widget = strpos( $name, 'sowb/' ) === 0;
+			$index  = null;
+			if ( $widget && ! $owned ) {
+				$index   = count( $items );
+				$items[] = compact( 'name', 'attrs', 'restricted', 'start', 'length', 'wrapped' );
+			}
+			if ( 'block-opener' === $kind ) {
+				$stack[]    = array( $name, $restricted, $owned, $index );
+				$owned      = $owned || $widget || strpos( $name, 'siteorigin-panels/' ) === 0 ||
+					in_array( $name, array( 'core/code', 'core/html', 'core/preformatted' ), true );
+				$restricted = $restricted || ! is_array( $attrs ) || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+			}
+		}
+		return $stack ? false : $items;
+	}
+
+	private static function classify( array $item ): string {
+		$attrs = $item['attrs'];
+		if ( ! empty( $item['present'] ) ) {
+			return 'present';
+		}
+		if ( ! is_array( $attrs ) || ! is_array( $attrs['widgetData'] ?? null ) ||
+			! empty( $attrs['widgetNotFound'] ) || isset( $attrs['sowFallbackHash'] ) ||
+			! empty( $attrs['fallback'] ) || ! empty( $attrs['html'] ) || ( $attrs['sowVersion'] ?? 0 ) > 2 ) {
+			return 'unsupported';
+		}
+		if ( $item['restricted'] || $item['wrapped'] || Audience::restricted( $attrs ) ) {
+			return 'protected';
+		}
+		$class = Blocks::resolve( $item['name'], $attrs );
+		if ( ! $class || ! Catalog::slug( $class ) || ( ! empty( $attrs['widgetClass'] ) && $class !== $attrs['widgetClass'] ) ) {
+			return 'unsupported';
+		}
+		return 'eligible';
+	}
+
+	private static function prepare( string $leaf, string $name, int $page, int $author ): string {
+		// The current editor already defines the allowed static subset. Feed
+		// only this leaf to its unchanged-settings path. Rebuilding its parent
+		// would unnecessarily touch every sibling block and its whitespace.
+		$next = Context::preview(
+			static function () use ( $leaf, $author ) {
+				return Blocks::rewrite( $leaf, $leaf, $author );
+			},
+			$page
+		);
+		return strpos( $next, '<!-- /wp:' . $name . ' -->' ) !== false ? $next : '';
+	}
+
+	public static function inspect( string $content, int $post_id = 0, int $author = 0, bool $apply = false ): array {
+		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty' ), 0 );
+		$items = false === strpos( $content, 'wp:sowb/' ) ? array() : self::leaves( $content, self::restricted( $post_id ) );
+		if ( false === $items ) {
+			$stats['unsupported'] = 1;
+			$items                = array();
+		}
+		$position = 0;
+		$out      = '';
+		foreach ( $items as $item ) {
+			$reason = self::classify( $item );
+			++$stats[ $reason ];
+			if ( ! $apply || 'eligible' !== $reason ) {
+				continue;
+			}
+			$leaf = substr( $content, $item['start'], $item['length'] );
+			$next = self::prepare( $leaf, $item['name'], $post_id, $author );
+			if ( '' === $next || $next === $leaf ) {
+				++$stats['empty'];
+				continue;
+			}
+			$out     .= substr( $content, $position, $item['start'] - $position ) . $next;
+			$position = $item['start'] + $item['length'];
+		}
+
+		return array(
+			'content' => $position ? $out . substr( $content, $position ) : $content,
+			'changed' => $stats['eligible'] - $stats['empty'],
+			'skipped' => $stats['unsupported'] + $stats['protected'] + $stats['empty'],
+			'stats'   => $stats,
+		);
+	}
+}

@@ -252,6 +252,7 @@ export async function matrix(context) {
 						wp('eval-file', join(directory, 'tests/markdown.php'), mode);
 					for (const suite of [
 						'rollback',
+						'copies',
 						'styles',
 						'style-variables',
 						'contact-options',

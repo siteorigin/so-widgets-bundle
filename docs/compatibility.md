@@ -105,6 +105,8 @@ done
 These checks exercise five saved image names, physical dimensions, the public image helpers and rendering in the Image widget. Post Carousel registers its crop at init. Blog and Recent Posts register theirs at wp_loaded so themes can filter the Blog sizes. A theme or form that lists every crop should refresh that list after wp_loaded.
 ## Audience rules and portable copies
 
+For older blocks, [review missing copies](copies.md) in Tools or WP-CLI. A preview only counts candidates. A separate [rollback procedure](rollback.md) prepares older editors to read version 2 blocks.
+
 Both the standalone and shared legacy blocks retain the `siteoriginPremium` attribute. A conditional Group carries its rules down to nested widgets. When a schedule, sign-in rule, role selection, document visibility rule or visibility shortcode applies, saving omits the public HTML copy. Conditional widgets can still be edited. A missing visibility provider suppresses the affected widget on the front end. Device settings remain presentation controls. A conversion to native blocks wraps the output in a Group to preserve those settings.
 
 The checks apply to generated widget content, editor conversion and the bundle's search and sitemap contributions. WordPress still stores the original editable data in its document and revisions. Use WordPress permissions for private material. An independently generated page cache, a copy exported by another plugin or a previously published document can retain older markup. Re-save older documents on staging and verify their public output before deactivating plugins.

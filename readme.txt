@@ -44,7 +44,7 @@ No. Use individual widgets as blocks or in widget areas. Layout fields that embe
 
 = What happens if I deactivate the plugin? =
 
-Widget blocks saved by version 2 include a static representation. Older blocks without saved HTML need to be opened and saved before that representation is available. Interactive elements require the plugin. A conversion to native WordPress blocks keeps visible content and removes the widget settings from that block.
+Widget blocks saved by version 2 include a static representation. For older blocks, review missing copies in Tools > SiteOrigin Widgets saved copies. An administrator can prepare and restore one document at a time. A normal editor save also creates eligible copies. Interactive elements require the plugin. A conversion to native WordPress blocks keeps visible content and removes the widget settings from that block.
 
 = How do I test an upgrade? =
 
@@ -59,6 +59,7 @@ Before downgrading, back up the site and use Tools > SiteOrigin Widgets rollback
 = 2.0.0 development =
 * Rebuilt the editor and rendering for all 28 widgets.
 * Added native WordPress block editing, per-widget previews and portable saved content.
+* Added a reversible saved-copy tool for older block documents and block widget areas.
 * Restored older widget and extension contracts, including nested editor settings and legacy block data.
 * Added regression tests for upgrades, integrations, translated content and front-end behavior.
 

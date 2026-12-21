@@ -77,6 +77,15 @@ const schemas = paths.filter((file) => file.startsWith(name + '/schema/'));
 assert.equal(schemas.length, 28);
 for (const file of schemas)
 	assert(Object.keys(JSON.parse(contents(file.slice(name.length + 1)))).length);
+for (const module of [
+	'DocumentChange',
+	'SavedCopies',
+	'SavedCopiesTools',
+	'SavedCopiesCommand',
+	'Rollback',
+	'RollbackTools',
+])
+	assert(contents('src/' + module + '.php').includes('ABSPATH'));
 for (const module of ['Loader', 'Admin', 'Products'])
 	assert(contents('src/Installer/' + module + '.php').includes('ABSPATH'));
 assert(
