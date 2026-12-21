@@ -439,6 +439,13 @@ async function checkSitemap(fixture) {
 			!images.some((src) => src.includes('/images/media/audio.png')),
 			name + ' contains an old or restricted image.',
 		);
+		if (name === 'media-widget' || name === 'media-shared') {
+			assert.equal(
+				images.filter((src) => src.endsWith('-source-photo.png')).length,
+				name === 'media-shared' ? 1 : 0,
+				'Respect current source visibility and a separately authored core image.',
+			);
+		}
 		if (name === 'synced' || name === 'mixed-synced') {
 			assert.equal(
 				images.filter((src) => src.endsWith('/images/media/video.png')).length,

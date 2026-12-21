@@ -80,9 +80,9 @@ if ( $mode === 'refresh' && $provider === 'woo' ) {
 if ( $mode === 'cleanup' ) {
 	$matches = get_posts(
 		array(
-			'post_type'      => array( 'page', 'wp_block' ),
+			'post_type'      => array( 'page', 'wp_block', 'attachment' ),
 			'post_status'    => 'any',
-			'posts_per_page' => 20,
+			'posts_per_page' => 50,
 			'lang'           => '',
 			'meta_key'       => $key,
 			'meta_value'     => $token,
@@ -90,6 +90,10 @@ if ( $mode === 'cleanup' ) {
 	);
 	foreach ( $matches as $post ) {
 		if ( strpos( $post->post_name, $prefix ) === 0 && get_post_meta( $post->ID, $key, true ) === $token ) {
+			if ( 'attachment' === $post->post_type ) {
+				wp_delete_attachment( $post->ID, true );
+				continue;
+			}
 			if ( $provider === 'woo' && (int) get_option( 'woocommerce_shop_page_id' ) === $post->ID ) {
 				$previous = get_post_meta( $post->ID, '_sowb_previous_shop', true );
 				if ( $previous === '' ) {

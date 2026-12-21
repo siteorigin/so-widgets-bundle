@@ -46,7 +46,29 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	);
 	$old      = $GLOBALS['post'] ?? null;
 	try {
-		$ready  = get_post( $id );
+		$ready           = get_post( $id );
+		$GLOBALS['post'] = $ready;
+		$warnings        = array();
+		set_error_handler(
+			static function ( $level, $message ) use ( &$warnings ) {
+				if ( false !== strpos( $message, 'representable as an int' ) ) {
+					$warnings[] = $message;
+					return true;
+				}
+				return false;
+			}
+		);
+		try {
+			foreach ( array( '0', '123456789123456789123456', '3e7' ) as $unavailable ) {
+				$check( $baseline === Indexing::entries( $baseline, $unavailable ), 'An unknown ID does not change provider metadata.' );
+				$check( '<url>' === Indexing::xmlImages( '<url>', $unavailable ), 'An unknown XML row cannot select the global post.' );
+				$check( array( $other ) === Indexing::images( array( $other ), (object) array( 'ID' => $unavailable ) ), 'An unsupported scheduled scan ID does not use the current document.' );
+			}
+			$check( ! $warnings, 'Unsupported sitemap IDs do not trigger PHP conversion warnings.' );
+		} finally {
+			restore_error_handler();
+			$GLOBALS['post'] = $old;
+		}
 		$styled = static function ( $row, $page ) use ( $id ) {
 			if ( $page->ID === $id ) {
 				$row['caption'] = 'Coast at dusk';

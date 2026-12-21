@@ -194,3 +194,5 @@ foreach ( $cases as $case => $document ) {
 		}
 	}
 }
+$media_cases = require __DIR__ . '/sitemap-media.php';
+$sitemaps   += $media_cases( $prefix, $key, $token, $legacy, $provider, $scan, $expect );

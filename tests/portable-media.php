@@ -171,11 +171,26 @@ return static function ( int $id, callable $expect ) {
 		);
 		$expect( ! is_wp_error( $listing ) && $listing, 'Create a separate public listing.' );
 		$expect( ! Indexing::entries( array(), $listing ), 'A public listing does not publish a private attachment in its image sitemap.' );
-		$indexed = apply_filters( 'aioseo_sitemap_images', array( $thumb, $url, $external ), get_post( $listing ) );
+		$record  = (object) array( 'ID' => (string) $listing );
+		$first   = array(
+			'src'   => $url,
+			'title' => 'Supplied caption',
+		);
+		$sibling = array(
+			'src'   => $external,
+			'title' => 'Unrelated link',
+		);
+		$prior   = array( $first, array( 'src' => $thumb ), $sibling, $first, $sibling );
+		$expect( array_values( Indexing::entries( $prior, $record ) ) === array( $sibling, $sibling ), 'Keep unrelated provider fields and rows while removing earlier full-size and thumbnail records.' );
+		$indexed = apply_filters( 'aioseo_sitemap_images', array( $thumb, $url, $external ), $record );
 		$expect( array( $external ) === array_values( $indexed ), 'A provider that scanned the active widget first keeps only unrelated public entries.' );
 		$listing_post                = get_post( $listing );
 		$listing_post->post_content .= '<img src="' . $url . '" alt="A separately authored use">';
-		$indexed                     = apply_filters( 'aioseo_sitemap_images', array( $thumb, $url, $external ), $listing_post );
+		$expect( array_values( Indexing::entries( $prior, $listing_post ) ) === array( $first, $sibling, $sibling ), 'A separate public use keeps the original provider caption once.' );
+		$indexed = apply_filters( 'aioseo_sitemap_images', array( $thumb, $url, $external, $url ), $listing_post );
+		$expect( 1 === count( array_keys( $indexed, $url, true ) ), 'A sibling core block retains the shared file once.' );
+		$single = '<image:image><image:loc>' . esc_xml( $url ) . '</image:loc></image:image>';
+		$expect( '<url>' . $single === Indexing::xmlImages( '<url>' . $single . $single, $listing_post ), 'One shared reference remains when a parser encountered both uses.' );
 		$expect( in_array( $url, $indexed, true ) && ! in_array( $thumb, $indexed, true ), 'A separate core sibling stays outside the widget policy.' );
 
 		$change(

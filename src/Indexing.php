@@ -32,11 +32,20 @@ final class Indexing {
 		add_filter( 'aioseo_sitemap_posts', array( self::class, 'listings' ), 1 );
 	}
 
+	/** Scheduled scans sometimes pass a partial row or a decimal ID string. */
+	private static function page( $record ) {
+		if ( $record instanceof \WP_Post ) {
+			return $record;
+		}
+		$id = Values::id( is_object( $record ) ? ( $record->ID ?? null ) : $record );
+		return $id ? get_post( $id ) : null;
+	}
+
 	public static function content( $source, $post = null ) {
 		if ( self::$running || ! is_string( $source ) || ! IndexPatterns::possible( $source ) ) {
 			return $source;
 		}
-		$page = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
+		$page = self::page( $post );
 		if ( ! $page && isset( $GLOBALS['post']->post_content ) && $GLOBALS['post']->post_content === $source ) {
 			$page = get_post( $GLOBALS['post'] );
 		}
@@ -217,10 +226,10 @@ final class Indexing {
 
 	/** Use the provider's image filters after checking the source document. */
 	public static function entries( $entries, $id ) {
-		if ( ! is_array( $entries ) || ! is_numeric( $id ) || $id < 1 ) {
+		if ( ! is_array( $entries ) ) {
 			return $entries;
 		}
-		$page = get_post( (int) $id );
+		$page = self::page( $id );
 		if ( ! self::applies( $page ) ) {
 			return $entries;
 		}
@@ -228,13 +237,29 @@ final class Indexing {
 		// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Rank Math uses slash-separated sitemap hook names.
 		$allow_external = $rank_math && apply_filters( 'rank_math/sitemap/include_external_image', false );
 		$host           = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		$seen           = array();
-		foreach ( $entries as $row ) {
+		$rows           = array();
+		foreach ( $entries as $key => $row ) {
 			if ( is_array( $row ) ) {
-				$seen[ self::url( $row['src'] ?? '' ) ] = true;
+				$url = self::url( $row['src'] ?? '' );
+				if ( $url ) {
+					$rows[ $key ] = $url;
+				}
 			}
 		}
-		foreach ( self::collect( $page )[0] as $url => $_ ) {
+		// An earlier scanner can still supply yesterday's eligible image.
+		// Remove only references owned by a now-hidden widget or upload.
+		list( $visible, $withheld, $native ) = self::collect( $page, ! empty( $rows ) );
+		$known                               = $visible + $withheld;
+		$withheld                            = array_diff_key( $withheld, $visible, $native );
+		$seen                                = array();
+		foreach ( $rows as $key => $url ) {
+			if ( isset( $withheld[ $url ] ) || isset( $known[ $url ], $seen[ $url ] ) ) {
+				unset( $entries[ $key ] );
+			} else {
+				$seen[ $url ] = true;
+			}
+		}
+		foreach ( $visible as $url => $_ ) {
 			$image_host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 			if ( isset( $seen[ $url ] ) || ( ! $allow_external && preg_replace( '/^www\./', '', $image_host ) !== preg_replace( '/^www\./', '', $host ) ) ) {
 				continue;
@@ -273,10 +298,10 @@ final class Indexing {
 
 	/** SEOPress passes the accumulated XML up to the current closing URL tag. */
 	public static function xmlImages( $xml, $id ) {
-		if ( ! is_string( $xml ) || ( ! is_numeric( $id ) && ! $id instanceof \WP_Post ) ) {
+		if ( ! is_string( $xml ) ) {
 			return $xml;
 		}
-		$page = get_post( $id );
+		$page = self::page( $id );
 		if ( ! self::applies( $page ) ) {
 			return $xml;
 		}
@@ -292,16 +317,17 @@ final class Indexing {
 				$wanted[ $url ] = true;
 			}
 		}
-		$widget_urls = array_diff_key( self::aliases( $visible + $hidden + $wanted ), $native );
+		$known       = self::aliases( $visible + $hidden + $wanted );
+		$widget_urls = array_diff_key( $known, $native );
 		$seen        = array();
 		$clean       = preg_replace_callback(
 			'~<image:image>.*?</image:image>~s',
-			static function ( $row ) use ( $widget_urls, $wanted, &$seen ) {
+			static function ( $row ) use ( $known, $widget_urls, $wanted, &$seen ) {
 				if ( ! preg_match( '~<image:loc>\s*(.*?)\s*</image:loc>~s', $row[0], $matches ) ) {
 					return $row[0];
 				}
 				$url = self::url( preg_replace( '/^<!\[CDATA\[(.*)\]\]>$/s', '$1', $matches[1] ) );
-				if ( isset( $widget_urls[ $url ] ) && ( ! isset( $wanted[ $url ] ) || isset( $seen[ $url ] ) ) ) {
+				if ( isset( $known[ $url ], $seen[ $url ] ) || ( isset( $widget_urls[ $url ] ) && ! isset( $wanted[ $url ] ) ) ) {
 					return '';
 				}
 				$seen[ $url ] = true;
@@ -320,8 +346,9 @@ final class Indexing {
 
 	/** The paginated AIOSEO response contains URLs but no longer the post IDs. */
 	public static function remember( $entry, $id ) {
-		if ( is_array( $entry ) && is_string( $entry['loc'] ?? null ) && is_array( $entry['images'] ?? null ) && is_numeric( $id ) && $id > 0 ) {
-			self::$sitemapPosts[ $entry['loc'] ] = array( (int) $id, $entry['images'] );
+		$id = Values::id( $id );
+		if ( $id && is_array( $entry ) && is_string( $entry['loc'] ?? null ) && is_array( $entry['images'] ?? null ) ) {
+			self::$sitemapPosts[ $entry['loc'] ] = array( $id, $entry['images'] );
 		}
 		return $entry;
 	}
@@ -365,13 +392,14 @@ final class Indexing {
 				$key                               = $keys[ $id ];
 				list( $visible, $hidden, $native ) = self::collect( $page, true );
 				$native                            = self::aliases( $native );
-				$owned                             = array_diff_key( self::aliases( $visible + $hidden ), $native );
+				$known                             = self::aliases( $visible + $hidden );
+				$owned                             = array_diff_key( $known, $native );
 				$output                            = array();
 				$seen                              = array();
 				foreach ( $entries[ $key ]['images'] as $item ) {
 					$image = (array) $item;
 					$url   = self::url( $image['image:loc'] ?? null );
-					if ( isset( $owned[ $url ] ) && ( ! isset( $visible[ $url ] ) || isset( $seen[ $url ] ) ) ) {
+					if ( isset( $known[ $url ], $seen[ $url ] ) || ( isset( $owned[ $url ] ) && ! isset( $visible[ $url ] ) ) ) {
 						continue;
 					}
 					$output[]     = $item;
@@ -388,23 +416,24 @@ final class Indexing {
 
 	public static function images( $images, $page ) {
 		// Scheduled scans use a partial database row without password, status or author.
-		if ( ! $page instanceof \WP_Post && is_object( $page ) && ! empty( $page->ID ) && is_numeric( $page->ID ) ) {
-			$page = get_post( (int) $page->ID );
-		}
+		$page = self::page( $page );
 		if ( ! is_array( $images ) || ! self::applies( $page ) ) {
 			return $images;
 		}
 		$reconcile                             = $images && current_filter() === 'aioseo_sitemap_images';
 		list( $remaining, $withheld, $native ) = self::collect( $page, $reconcile );
+		$known                                 = $remaining + $withheld;
+		$seen                                  = array();
 		if ( $reconcile ) {
 			// A published use of the very same file takes precedence.
 			$withheld = array_diff_key( $withheld, $remaining, $native );
 		}
 		foreach ( $images as $key => $item ) {
 			$url = self::url( $item );
-			if ( isset( $withheld[ $url ] ) ) {
+			if ( isset( $withheld[ $url ] ) || isset( $known[ $url ], $seen[ $url ] ) ) {
 				unset( $images[ $key ] );
 			} else {
+				$seen[ $url ] = true;
 				unset( $remaining[ $url ] );
 			}
 		}
