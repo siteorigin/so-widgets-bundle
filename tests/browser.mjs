@@ -1227,6 +1227,88 @@ async function editImageDimensions() {
 	);
 }
 
+async function extensionLinkField() {
+	const selected = fixtures.posts.conversion;
+	await page.evaluate((html) => {
+		const host = document.createElement('section');
+		host.id = 'sowb-link-check';
+		host.style.cssText =
+			'position:fixed;inset:80px 10% 10%;padding:20px;z-index:130000;background:white;overflow:auto';
+		const native = document.createElement('div');
+		native.className = 'sowb-native';
+		const php = document.createElement('div');
+		php.className = 'sowb-server';
+		php.innerHTML = html;
+		host.append(native, php);
+		document.body.append(host);
+		const root = wp.element.createRoot(native);
+		const field = {
+			type: 'link',
+			label: 'Page',
+			readonly: true,
+			single: true,
+			post_types: ['page'],
+			published_only: true,
+		};
+		const schema = { page: field };
+		function Test() {
+			const [value, setValue] = wp.element.useState({ page: '/saved-page/' });
+			return wp.element.createElement(window.SiteOriginWidgets.Fields, {
+				value,
+				schema,
+				onChange: setValue,
+			});
+		}
+		root.render(wp.element.createElement(Test));
+		host.dispose = () => {
+			root.unmount();
+			host.remove();
+		};
+		php.dataset.changes = '0';
+		php.querySelector('.sowb-value').addEventListener('change', () => {
+			php.dataset.changes = String(Number(php.dataset.changes) + 1);
+		});
+	}, fixtures.link);
+	const check = page.locator('#sowb-link-check');
+	try {
+		for (const name of ['.sowb-server', '.sowb-native']) {
+			const form = check.locator(name);
+			const target = form.locator('input[readonly]');
+			await form.locator('summary').waitFor();
+			if (name === '.sowb-server') {
+				await form.getByText('SiteOrigin browser test blank', { exact: true }).waitFor();
+				assert.equal(await target.inputValue(), String(fixtures.posts.blank.id));
+			} else assert.equal(await target.inputValue(), '/saved-page/');
+			await form.locator('summary').click();
+			const request = page.waitForRequest(
+				(req) => req.url().includes('links') && req.url().includes('conversion'),
+			);
+			await form
+				.getByRole('searchbox', { name: 'Page title' })
+				.fill('SiteOrigin browser test conversion');
+			const params = new URL((await request).url()).searchParams;
+			assert.equal(params.get('publishedOnly'), 'true');
+			assert.equal(params.get('postTypes'), 'page');
+			await form
+				.getByRole('button', { name: 'SiteOrigin browser test conversion', exact: true })
+				.first()
+				.click();
+			assert.equal(await target.inputValue(), 'post: ' + selected.id);
+			assert.equal(
+				await form
+					.locator('summary')
+					.evaluate((node) => node === node.ownerDocument.activeElement),
+				true,
+			);
+			await form.getByRole('button', { name: 'Remove', exact: true }).click();
+			assert.equal(await target.inputValue(), '');
+		}
+		assert.equal(await check.locator('.sowb-server').getAttribute('data-changes'), '2');
+	} finally {
+		await check.evaluate((node) => node.dispose());
+	}
+}
+
 async function extensionVariables() {
 	let loads = 0;
 	const count = (request) => {
@@ -1299,6 +1381,7 @@ async function run() {
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
 	await extensionVariables();
+	await extensionLinkField();
 	await extensionDateField();
 	await extensionQueryFields();
 	assert.equal(initial.portable, 0);

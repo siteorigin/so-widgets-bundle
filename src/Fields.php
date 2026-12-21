@@ -339,7 +339,28 @@ class SiteOrigin_Widget_Field_Icon extends SiteOrigin_Widget_Field_Base {
 }
 class SiteOrigin_Widget_Field_Image_Radio extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Image_Shape extends SiteOrigin_Widget_Field_Base {}
-class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Base {}
+class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected function get_input_classes() {
+		return array_merge( parent::get_input_classes(), array( 'sowb-value' ) );
+	}
+
+	protected function get_input_attributes() {
+		return parent::get_input_attributes() + array( 'readonly' => Values::yes( $this->field_options['readonly'] ?? false ) );
+	}
+
+	protected function render_field( $value, $instance ) {
+		$options = Assets::linkControl( $this->field_options );
+		echo '<div' . Html::attrs(
+			array(
+				'class'              => 'sowb-mount',
+				'data-sow-type'      => 'link',
+				'data-link-settings' => wp_json_encode( $options, JSON_HEX_AMP ),
+			)
+		) . '>';
+		parent::render_field( $value, $instance );
+		echo '<div class="sowb-fields-root sowb-fields"></div></div>';
+	}
+}
 class SiteOrigin_Widget_Field_Multi_Measurement extends SiteOrigin_Widget_Field_Text_Input_Base {}
 class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Base {
 	public static $default_thumbnail_dimensions = array( 64, 64 );

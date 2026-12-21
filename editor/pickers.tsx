@@ -384,70 +384,200 @@ export function DateRange({ value, change }: PickerProps) {
 	);
 }
 
-export function LinkPicker({ value, change, id, label, field }: PickerProps) {
-	const [results, setResults] = useState<{ id: number; title: string }[]>([]);
+type LinkResult = { id: number; title: string };
+
+function links(options: string, query: string, selected: string, signal: AbortSignal) {
+	const postId =
+		Number(wp.data.select('core/editor')?.getCurrentPostId?.()) ||
+		window.sowbConfig.postId ||
+		0;
+	const args = new URLSearchParams(options);
+	args.set('query', query);
+	args.set('postId', String(postId));
+	if (selected) args.set('selected', selected);
+	return wp.apiFetch<LinkResult[]>({ path: '/sowb/v2/links?' + args, signal });
+}
+
+/** Shared by the editor and by extensions rendering a PHP link field. */
+export function LinkChoices({
+	value,
+	change,
+	field,
+}: Pick<PickerProps, 'value' | 'change' | 'field'>) {
+	const details = wp.element.useRef<HTMLDetailsElement>(null);
+	const [results, setResults] = useState<LinkResult[]>([]);
+	const [chosen, setChosen] = useState<LinkResult>();
 	const [query, setQuery] = useState('');
+	const [status, setStatus] = useState('');
+	const types = Array.isArray(field.post_types) ? field.post_types.join(',') : '';
+	const pageOnly = types === 'page';
+	const options = new URLSearchParams();
+	if (types) options.set('postTypes', types);
+	if (field.published_only) options.set('publishedOnly', 'true');
+	const key = options.toString();
+	const raw = scalar(value);
+	const selected =
+		field.readonly || field.single ? mediaId(raw.trim().replace(/^post:\s*/i, '')) : '';
+	const active = selected && chosen && String(chosen.id) === selected ? chosen : undefined;
+
 	useEffect(() => {
+		if (!selected || active) return;
+		const controller = new AbortController();
+		links(key, '', selected, controller.signal)
+			.then(([item]) => {
+				if (!controller.signal.aborted && item && String(item.id) === selected)
+					setChosen(item);
+			})
+			.catch(() => {
+				/* Keep the saved value if the target cannot be selected. */
+			});
+		return () => controller.abort();
+	}, [key, selected, active]);
+
+	useEffect(() => {
+		if (query.trim().length < 2) return;
 		const controller = new AbortController();
 		const timer = setTimeout(() => {
-			if (query.trim().length < 2) {
-				setResults([]);
-				return;
-			}
-			const postId =
-				Number(wp.data.select('core/editor')?.getCurrentPostId?.()) ||
-				window.sowbConfig.postId ||
-				0;
-			wp.apiFetch<typeof results>({
-				path: '/sowb/v2/links?' + new URLSearchParams({ query, postId: String(postId) }),
-				signal: controller.signal,
-			})
+			links(key, query, '', controller.signal)
 				.then((items) => {
-					if (!controller.signal.aborted) setResults(items);
+					if (controller.signal.aborted) return;
+					setResults(items);
+					setStatus(items.length ? '' : wp.i18n.__('No matches', 'so-widgets-bundle'));
 				})
 				.catch(() => {
-					if (!controller.signal.aborted) setResults([]);
+					if (!controller.signal.aborted)
+						setStatus(
+							wp.i18n.__(
+								'Could not load suggestions. Try again.',
+								'so-widgets-bundle',
+							),
+						);
 				});
 		}, 350);
 		return () => {
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [query]);
+	}, [key, query]);
+
+	function search(next: string) {
+		setQuery(next);
+		setResults([]);
+		setStatus(next.trim().length < 2 ? '' : wp.i18n.__('Searching…', 'so-widgets-bundle'));
+	}
+	function choose(item?: LinkResult) {
+		setChosen(item);
+		search('');
+		change(item ? 'post: ' + item.id : '');
+		if (details.current) {
+			details.current.open = false;
+			details.current.querySelector('summary')?.focus();
+		}
+	}
+
 	return (
 		<>
-			<input
-				id={id}
-				value={scalar(value)}
-				placeholder={field.placeholder || wp.i18n.__('URL or post ID', 'so-widgets-bundle')}
-				aria-label={label}
-				onChange={(e) => change(e.target.value)}
-			/>
-			<details className="sowb-compact">
-				<summary>{wp.i18n.__('Find a page or post', 'so-widgets-bundle')}</summary>
+			{active && (
+				<span className="sowb-helper">
+					{active.title || wp.i18n.__('Untitled', 'so-widgets-bundle')}
+				</span>
+			)}
+			{field.readonly && raw && (
+				<button type="button" className="sowb-action" onClick={() => choose()}>
+					{wp.i18n.__('Remove', 'so-widgets-bundle')}
+				</button>
+			)}
+			<details ref={details} className="sowb-compact">
+				<summary>
+					{pageOnly
+						? wp.i18n.__('Find a page', 'so-widgets-bundle')
+						: wp.i18n.__('Find a page or post', 'so-widgets-bundle')}
+				</summary>
 				<input
 					type="search"
-					aria-label={wp.i18n.__('Page or post title', 'so-widgets-bundle')}
+					maxLength={256}
+					aria-label={
+						pageOnly
+							? wp.i18n.__('Page title', 'so-widgets-bundle')
+							: wp.i18n.__('Page or post title', 'so-widgets-bundle')
+					}
 					value={query}
-					onChange={(e) => setQuery(e.target.value)}
+					onChange={(e) => search(e.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter') {
+							event.preventDefault();
+							if (results.length === 1) choose(results[0]);
+						}
+					}}
 				/>
+				{status && (
+					<span role="status" className="sowb-helper">
+						{status}
+					</span>
+				)}
 				<ul>
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
 								type="button"
 								className="sowb-action"
-								onClick={() => {
-									change('post: ' + item.id);
-									setQuery('');
-								}}
+								onClick={() => choose(item)}
 							>
-								{item.title}
+								{item.title || wp.i18n.__('Untitled', 'so-widgets-bundle')}
 							</button>
 						</li>
 					))}
 				</ul>
 			</details>
 		</>
+	);
+}
+
+export function LinkPicker({ value, change, id, label, field }: PickerProps) {
+	return (
+		<>
+			<input
+				id={id}
+				value={scalar(value)}
+				placeholder={
+					field.placeholder ||
+					(field.readonly
+						? wp.i18n.__('Select content', 'so-widgets-bundle')
+						: wp.i18n.__('URL or post ID', 'so-widgets-bundle'))
+				}
+				aria-label={label}
+				readOnly={field.readonly}
+				onChange={(e) => {
+					if (!field.readonly) change(e.target.value);
+				}}
+			/>
+			<LinkChoices value={value} change={change} field={field} />
+		</>
+	);
+}
+
+export function ClassicLink({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
+	const [value, setValue] = useState(input.value);
+	const [options] = useState(() => object(host.dataset.linkSettings));
+	useEffect(() => {
+		const sync = () => setValue(input.value);
+		input.addEventListener('input', sync);
+		input.addEventListener('change', sync);
+		return () => {
+			input.removeEventListener('input', sync);
+			input.removeEventListener('change', sync);
+		};
+	}, [input]);
+	return (
+		<LinkChoices
+			value={value}
+			field={{ ...options, type: 'link' }}
+			change={(next) => {
+				input.value = scalar(next);
+				setValue(input.value);
+				for (const name of ['input', 'change'])
+					input.dispatchEvent(new Event(name, { bubbles: true }));
+			}}
+		/>
 	);
 }

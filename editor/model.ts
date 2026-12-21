@@ -19,6 +19,10 @@ export type Definition = {
 	fields?: Schema;
 	multiple?: boolean;
 	show_count?: boolean;
+	readonly?: boolean;
+	single?: boolean;
+	published_only?: boolean;
+	post_types?: string[];
 	posts_limit?: boolean;
 	query_fields?: Record<
 		string,

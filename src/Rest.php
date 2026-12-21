@@ -61,12 +61,27 @@ final class Rest {
 				'permission_callback' => array( self::class, 'edit' ),
 				'callback'            => array( self::class, 'links' ),
 				'args'                => array(
-					'query'  => array(
+					'query'         => array(
 						'type'      => 'string',
 						'required'  => true,
 						'maxLength' => 256,
 					),
-					'postId' => array(
+					'postTypes'     => array(
+						'type'      => 'string',
+						'maxLength' => 512,
+						'default'   => '',
+					),
+					'publishedOnly' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+					'selected'      => array(
+						'type'      => 'string',
+						'default'   => '',
+						'pattern'   => '^[0-9]*$',
+						'maxLength' => 32,
+					),
+					'postId'        => array(
 						'type'    => 'integer',
 						'minimum' => 0,
 						'default' => 0,
@@ -108,10 +123,33 @@ final class Rest {
 	public static function links( $request ) {
 		$language = Languages::page( (int) $request['postId'] );
 		$results  = array();
-		foreach ( \SiteOrigin_Widgets_Bundle_Actions::postResults( $request['query'], '', $language ) as $row ) {
+		$types    = Values::text( $request['postTypes'] );
+		$allowed  = $types ? array_intersect( get_post_types( array( 'public' => true ) ), array_map( 'sanitize_key', explode( ',', $types ) ) ) : array();
+		$selected = Values::text( $request['selected'] );
+		$id       = Values::id( $selected );
+		if ( ( $types && ! $allowed ) || ( '' !== $selected && ! $id ) ) {
+			return rest_ensure_response( array() );
+		}
+		$published = Values::yes( $request['publishedOnly'] );
+		$matches   = \SiteOrigin_Widgets_Bundle_Actions::postResults( $id ? '' : $request['query'], implode( ',', $allowed ), $language, $id ? array( $id ) : array(), $published );
+		foreach ( $matches as $row ) {
 			if ( is_array( $row ) && isset( $row['label'], $row['value'] ) ) {
+				$match = Values::id( $row['value'] );
+				if ( ! $match || ( $id && $match !== $id ) ) {
+					continue;
+				}
+				// Extensions can add suggestions. Enforce the field's restriction
+				// after that filter as well as in the native query.
+				if ( $types || $published || $id ) {
+					$post = get_post( $match );
+					if ( ! $post || ! current_user_can( 'read_post', $match ) ||
+						( $allowed && ! in_array( $post->post_type, $allowed, true ) ) ||
+						( $published && ( 'publish' !== $post->post_status || '' !== $post->post_password || ! is_post_publicly_viewable( $post ) ) ) ) {
+						continue;
+					}
+				}
 				$results[] = array(
-					'id'    => (int) $row['value'],
+					'id'    => $match,
 					'title' => wp_strip_all_tags( $row['label'] ),
 				);
 			}

@@ -80,3 +80,8 @@ The form bridge supports the following calls in the normal editor and the WordPr
 - `displayNotice(container, title, message, buttons, before)` inserts an accessible notice above a field or at the start of the container. Use plain text, and a list of objects with `label`, optional `url` and optional `callback`. The callback receives the notice as a jQuery object when available, otherwise a native element.
 
 Declare only data intended for editors. Keep private server settings and stored post-specific values out of JavaScript variable providers.
+## Selecting an existing page
+
+A link control can use `readonly: true` to keep the destination input read-only while allowing search, selection and removal. Set `single: true` and `post_types: ['page']` to show one page reference and its title. The optional `published_only: true` also excludes password-protected and unpublished targets. Existing URLs and bare IDs remain until an editor chooses another destination. A new choice uses `post: ID`.
+
+The authenticated links endpoint accepts `postTypes` as a comma-separated list, `publishedOnly` as a boolean, and `selected` as a single positive identifier to resolve the current choice. These controls narrow suggestions for the editor. Continue to check eligibility where the destination is used, especially for pages whose status can change later.

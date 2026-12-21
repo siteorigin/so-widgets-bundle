@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:81
+#: src/Blocks.php:83
 msgid "SiteOrigin"
 msgstr ""
 
@@ -82,32 +82,32 @@ msgstr ""
 msgid "Your request could not be verified. Reload the page to continue."
 msgstr ""
 
-#: src/Actions.php:161
+#: src/Actions.php:165
 msgid "Image search is temporarily unavailable."
 msgstr ""
 
-#: src/Actions.php:204
+#: src/Actions.php:208
 #: src/BlockData.php:192
 msgid "The widget is unavailable."
 msgstr ""
 
-#: src/Actions.php:254
+#: src/Actions.php:258
 msgid "This post is unavailable."
 msgstr ""
 
-#: src/Actions.php:256
+#: src/Actions.php:260
 msgid "(No Title)"
 msgstr ""
 
-#: src/Actions.php:278
+#: src/Actions.php:282
 msgid "Enter a search term."
 msgstr ""
 
-#: src/Actions.php:296
+#: src/Actions.php:300
 msgid "This image is unavailable."
 msgstr ""
 
-#: src/Actions.php:309
+#: src/Actions.php:313
 msgid "The image could not be imported."
 msgstr ""
 
@@ -447,11 +447,11 @@ msgstr ""
 msgid "SiteOrigin Video Player"
 msgstr ""
 
-#: src/Collections.php:67
+#: src/Collections.php:71
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:352
+#: src/Collections.php:363
 msgid "Sections"
 msgstr ""
 
@@ -741,7 +741,7 @@ msgstr ""
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
-#: src/functions.php:286
+#: src/functions.php:287
 msgid "Reload this page to see more posts."
 msgstr ""
 
@@ -884,15 +884,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:231
+#: src/Legacy.php:246
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:236
+#: src/Legacy.php:251
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:241
+#: src/Legacy.php:256
 msgid "Message"
 msgstr ""
 
@@ -908,28 +908,28 @@ msgstr ""
 msgid "Choose a Lottie JSON file with a frame rate, dimensions and layers."
 msgstr ""
 
-#: src/Map.php:34
+#: src/Map.php:139
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:389
-#: src/Slides.php:395
+#: src/Media.php:401
+#: src/Slides.php:408
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:413
+#: src/Media.php:425
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:432
+#: src/Media.php:444
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:447
+#: src/Media.php:459
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:461
+#: src/Media.php:473
 msgid "Play animation"
 msgstr ""
 
@@ -1068,7 +1068,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:143
+#: src/Rest.php:181
 #: src/WidgetBlock.php:189
 msgid "This widget is unavailable."
 msgstr ""
@@ -4144,24 +4144,24 @@ msgstr ""
 msgid "carousel"
 msgstr ""
 
-#: src/Slides.php:300
+#: src/Slides.php:313
 msgid "Load more posts"
 msgstr ""
 
-#: src/Slides.php:303
+#: src/Slides.php:316
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:572
-#: src/Slides.php:576
+#: src/Slides.php:587
+#: src/Slides.php:591
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:611
+#: src/Slides.php:626
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:702
+#: src/Slides.php:717
 msgid "Slides"
 msgstr ""
 
@@ -4169,7 +4169,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:563
+#: src/Widget.php:568
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
@@ -4283,7 +4283,26 @@ msgid "To"
 msgstr ""
 
 #: assets/editor.js:2
-msgid "URL or post ID"
+#: assets/editor.js:6
+msgid "No matches"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Could not load suggestions. Try again."
+msgstr ""
+
+#: assets/editor.js:2
+#: assets/editor.js:6
+msgid "Searching…"
+msgstr ""
+
+#: assets/editor.js:2
+#: assets/editor.js:6
+msgid "Untitled"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Find a page"
 msgstr ""
 
 #: assets/editor.js:2
@@ -4291,7 +4310,19 @@ msgid "Find a page or post"
 msgstr ""
 
 #: assets/editor.js:2
+msgid "Page title"
+msgstr ""
+
+#: assets/editor.js:2
 msgid "Page or post title"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Select content"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "URL or post ID"
 msgstr ""
 
 #: assets/editor.js:2
@@ -4414,23 +4445,11 @@ msgid "Move %s earlier"
 msgstr ""
 
 #: assets/editor.js:6
-msgid "Untitled"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Searching…"
-msgstr ""
-
-#: assets/editor.js:6
 msgid "Search unavailable. Edit the query directly under Advanced."
 msgstr ""
 
 #: assets/editor.js:6
 msgid "Press Enter to use this ID."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "No matches"
 msgstr ""
 
 #: assets/editor.js:6

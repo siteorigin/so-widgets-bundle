@@ -347,6 +347,10 @@ final class Values {
 				}
 				return self::number( $value, $field['min'] ?? -PHP_INT_MAX, $field['max'] ?? PHP_INT_MAX, '' );
 			case 'link':
+				// Older selectors also stored the bare ID. Do not turn it into a hostname.
+				if ( ( ! empty( $field['single'] ) || ! empty( $field['readonly'] ) ) && self::id( $text ) ) {
+					return $text;
+				}
 				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );
 			case 'image-size':
 			case 'image_size':

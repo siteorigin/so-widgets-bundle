@@ -1032,8 +1032,28 @@ foreach ( $contents as $mode => $content ) {
 		'url' => get_permalink( $key ),
 	);
 }
+$link_control = SiteOrigin_Widget_Field_Factory::single()->create_field(
+	'destination',
+	array(
+		'type'           => 'link',
+		'label'          => 'Saved destination',
+		'readonly'       => true,
+		'single'         => true,
+		'post_types'     => array( 'page' ),
+		'published_only' => true,
+	),
+	Catalog::widget( 'button' )
+);
+ob_start();
+try {
+	$link_control->render( (string) $posts['blank']['id'] );
+	$link_field = ob_get_contents();
+} finally {
+	ob_end_clean();
+}
 echo wp_json_encode(
 	array(
+		'link'             => $link_field,
 		'posts'            => $posts,
 		'classes'          => $classes,
 		'appearance_count' => substr_count( $contents['appearance'], '<!-- wp:sowb/' ),

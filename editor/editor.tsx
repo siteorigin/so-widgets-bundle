@@ -5,6 +5,7 @@ import { registerBlocks } from './blocks.tsx';
 import { bindValidation } from './validation.ts';
 import { Fields } from './fields.tsx';
 import { RichField } from './rich.tsx';
+import { ClassicLink } from './pickers.tsx';
 import { object, readForm } from './model.ts';
 import type { Schema } from './model.ts';
 
@@ -101,6 +102,8 @@ function bindClassic() {
 		const content =
 			input instanceof HTMLTextAreaElement ? (
 				<LegacyRich host={host} input={input} />
+			) : host.dataset.sowType === 'link' ? (
+				<ClassicLink host={host} input={input} />
 			) : (
 				<Classic host={host} input={input} />
 			);

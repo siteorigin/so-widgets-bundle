@@ -287,6 +287,24 @@ final class Assets {
 		return wp_kses( Values::text( $value ), $tags, array( 'http', 'https', 'mailto' ) );
 	}
 
+	/** Shared choices for native React forms and the PHP field adapter. */
+	public static function linkControl( array $field ): array {
+		$out = array( 'type' => 'link' );
+		foreach ( array( 'readonly', 'single', 'published_only' ) as $flag ) {
+			if ( isset( $field[ $flag ] ) ) {
+				$out[ $flag ] = Values::yes( $field[ $flag ] );
+			}
+		}
+		$types = $field['post_types'] ?? null;
+		if ( is_array( $types ) ) {
+			$types = array_filter( array_map( 'sanitize_key', array_filter( $types, 'is_string' ) ) );
+			if ( $types ) {
+				$out['post_types'] = array_values( array_unique( $types ) );
+			}
+		}
+		return $out;
+	}
+
 	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
@@ -298,6 +316,9 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( 'link' === $field['type'] ) {
+				$out[ $key ] += self::linkControl( $field );
+			}
 			if ( 'select' === $field['type'] && is_array( $field['value_aliases'] ?? null ) && empty( $field['multiple'] ) ) {
 				$out[ $key ]['value_aliases'] = array_map( 'strval', array_filter( $field['value_aliases'], 'is_scalar' ) );
 			}
