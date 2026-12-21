@@ -333,6 +333,63 @@ try {
 	$expect( count( $messages ) === 1, 'A zero value is a valid response.' );
 	$contains( $messages[0]['message'], 'Guests', 'Number fields are included in mail.' );
 	$contains( $messages[0]['message'], '0', 'The numeric value appears in the message.' );
+	$contains( $messages[0]['message'], '<!DOCTYPE html>', 'HTML mail is sent as a complete document.' );
+	$contains( $messages[0]['message'], '<meta charset="UTF-8">', 'The message declares its charset.' );
+
+	// f0691ff7, 204a49a0 and 93bccc78. Retain prefilled labels, email
+	// headers and hooks on both sides of a real same-page submission.
+	$prefill      = static function ( $rows ) {
+		$rows[0]['value'] = 'Earlier choice';
+		return $rows;
+	};
+	$headers      = static function ( $supplied ) {
+		$supplied[] = 'X-Example: Coastal';
+		return $supplied;
+	};
+	$after_submit = static function () {
+		echo '<small>Local office</small>';
+	};
+	$observed     = array();
+	$observe      = static function ( $answer ) use ( &$observed ) {
+		$observed[] = $answer;
+	};
+	add_filter( 'siteorigin_widgets_contact_fields', $prefill );
+	add_filter( 'siteorigin_widgets_contact_email_headers', $headers );
+	add_action( 'siteorigin_widgets_contact_after_submit', $after_submit );
+	add_action( 'siteorigin_widgets_contact_post_var_field', $observe, 20 );
+	try {
+		$field                               = array(
+			'label'    => 'متى',
+			'type'     => 'text',
+			'required' => array( 'required' => true ),
+		);
+		$form['fields']                      = array( $field, $field );
+		$form['settings']['default_subject'] = 'Tide & swell ' . wp_rand();
+		$view                                = $widget( 'contact' )->html( $form );
+		$slug                                = sanitize_title( 'متى' );
+		$contains( $view, 'name="' . $slug . '-2"', 'Duplicate non-Latin labels retain distinct HTTP names.' );
+		$contains( $view, 'value="Earlier choice"', 'Contact prefill filters appear in the generated control.' );
+		$contains( $view, '<small>Local office</small>', 'The after-submit hook runs in the form.' );
+		$reply = $submit(
+			$form,
+			array(
+				$slug . '-1' => 'السبت',
+				$slug . '-2' => 'الأحد',
+			)
+		);
+		$contains( $reply, 'sow-contact-form-success', 'Both non-Latin fields pass required validation.' );
+		$expect( $observed === array( 'السبت', 'الأحد' ), 'An observer can read submitted values without replacing them.' );
+		$expect( count( $messages ) === 2, 'A second distinct form delivers exactly once.' );
+		$contains( $messages[1]['message'], 'السبت', 'The first value appears in the email.' );
+		$contains( $messages[1]['message'], 'الأحد', 'The second value also appears in the email.' );
+		$contains( $messages[1]['message'], '<title>Tide &amp; swell', 'The subject is encoded in the document title.' );
+		$expect( in_array( 'X-Example: Coastal', $messages[1]['headers'], true ), 'The email header filter applies before delivery.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_contact_fields', $prefill );
+		remove_filter( 'siteorigin_widgets_contact_email_headers', $headers );
+		remove_action( 'siteorigin_widgets_contact_after_submit', $after_submit );
+		remove_action( 'siteorigin_widgets_contact_post_var_field', $observe, 20 );
+	}
 } finally {
 	remove_shortcode( 'sowb_history_visit' );
 	remove_filter( 'pre_wp_mail', $local, PHP_INT_MAX );

@@ -987,4 +987,71 @@ $check( $map_values['address'] === 'Cape & Coast' && $map_values['directions']['
 $check( $map_values['markerPositions'][0]['place'] === 'Cape & Coast' && $map_values['markerPositions'][0]['info'] === $plain_location, 'Marker popup HTML remains separate from address decoding.' );
 $location = SiteOrigin_Widget_Field_Factory::single()->create_field( 'center', array( 'type' => 'location' ), $map_widget );
 $check( $location instanceof SiteOrigin_Widget_Field_Location, 'The PHP field factory recognizes map locations.' );
+
+// 7443269d and 89725297 preserve scalar design settings including false.
+$contact = Catalog::widget( 'contact' );
+$check( SiteOrigin_Widgets_ContactForm_Widget::single() === $contact, 'The contact widget shares the active registry instance.' );
+foreach ( array( '', '0', false, 0, 22, array( 'discard' ) ) as $setting ) {
+	$data = array( 'design' => array( 'labels' => array( 'size' => $setting ) ) );
+	$check( $contact->design_setting( $data, 'labels', 'size', 'none' ) === ( is_scalar( $setting ) ? $setting : 'none' ), 'The template design reader preserves scalar data and has a fallback.' );
+}
+$check( $contact->name_from_label( 'Héllö Café!' ) === 'hello-cafe-1', 'Contact labels use WordPress slugs.' );
+$check( $contact->name_from_label( 'Héllö Café!' ) === 'hello-cafe-2', 'Repeated labels are numbered.' );
+$check( $contact->name_from_label( 'Héllö Café!', array( 'hello-cafe-7' => 'Mornings' ) ) === 'hello-cafe-7', 'Older templates can resolve posted keys.' );
+$check( $contact->name_from_label( '東京' ) === sanitize_title( '東京' ) . '-1', 'WordPress non-Latin field keys are preserved.' );
+$check( $contact->sanitize_multiple_emails( 'a@example.test, b@example.test; c@example.test' ) === 'a@example.test,b@example.test,c@example.test', 'Separate destinations are never joined into one.' );
+$check( $contact::sanitize_header( "  A   message \r\n today " ) === 'A message today', 'Headers use one line of text.' );
+$check( $contact->encode_brackets( 'Ask [when]' ) === 'Ask &#091;when&#093;', 'Templates can protect literal brackets from shortcode passes.' );
+$check(
+	count( $contact->validate_mail( array() ) ) === 2 && empty(
+		$contact->validate_mail(
+			array(
+				'email'   => 'visitor@example.test',
+				'subject' => '',
+			)
+		)
+	),
+	'Mail validation distinguishes a missing subject from an empty one.'
+);
+$check( $contact->contact_form_action( array() ) === false, 'The template action returns false outside a matching submission.' );
+$verification = array(
+	'site_key'    => 'public',
+	'secret_key'  => 'fixture',
+	'use_captcha' => 'v2',
+);
+$check( $contact::is_recaptcha_enabled( $verification ) && ! $contact::is_recaptcha_enabled( $verification, true ), 'Version 2 does not require version 3.' );
+$verification = array(
+	'site_key_v3'   => 'public',
+	'secret_key_v3' => 'fixture',
+	'use_captcha'   => 'v3',
+);
+$check( $contact::is_recaptcha_enabled( $verification ) && $contact::is_recaptcha_enabled( $verification, true ), 'Version 3 uses its matching pair.' );
+$field = array(
+	'label'       => 'City',
+	'type'        => 'text',
+	'name'        => 'city-7',
+	'value'       => 'Salt River',
+	'description' => 'Near the sea',
+	'required'    => array( 'required' => true ),
+);
+ob_start();
+$contact->render_form_field( $field, array( 'city-7' => 'Choose one' ), 'left', array(), true );
+$public_field = ob_get_clean();
+$contains( $public_field, 'for="sow-contact-form-field-city-7"', 'Template labels target an explicit field name.' );
+$contains( $public_field, 'aria-describedby="sow-contact-form-field-city-7-description sow-contact-form-field-city-7-error"', 'Descriptions and validation messages remain connected.' );
+$contains( $public_field, 'value="Salt River"', 'Template fields can be prefilled.' );
+$contains( $public_field, 'sow-form-field-label-left', 'Template styles can address individual label positions.' );
+$contains( $public_field, 'sow-form-field-required', 'Required fields support the optional indicator.' );
+$render_fields = static function ( $output, $fields ) {
+	return '<p>' . esc_html( $fields[0]['label'] ) . ' replaced</p>';
+};
+add_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields, 10, 2 );
+try {
+	ob_start();
+	$contact->render_form_fields( array( $field ), array(), array() );
+	$check( ob_get_clean() === '<p>City replaced</p>', 'A template can replace the generated fields.' );
+	$contains( $contact->html( array( 'fields' => array( $field ) ) ), '<p>City replaced</p>', 'The same field override fires on the live form.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

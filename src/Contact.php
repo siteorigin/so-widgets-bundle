@@ -5,17 +5,40 @@ defined( 'ABSPATH' ) || exit;
 
 final class Contact {
 	/** Stable names for HTTP, unique element IDs for each occurrence on the page. */
-	private static function named( array $fields ): array {
+	public static function named( array $fields, $namer = null ): array {
+		$rows = apply_filters( 'siteorigin_widgets_contact_fields', $fields );
+		$rows = Values::defaults( array( 'fields' => Catalog::schema( 'contact' )['fields'] ), array( 'fields' => $rows ) )['fields'];
 		$list = array();
 		$seen = array();
-		foreach ( $fields as $field ) {
-			$slug                                 = sanitize_title( $field['label'] );
-			$slug                                 = preg_replace( '/%[a-f0-9]{2}/', '', $slug );
-			$slug                                 = sanitize_html_class( $slug ) ?: 'field';
-			$seen[ $slug ]                        = 1 + ( $seen[ $slug ] ?? 0 );
-			$list[ $slug . '-' . $seen[ $slug ] ] = $field;
+		foreach ( $rows as $field ) {
+			// WordPress encodes non-Latin slugs. Those percent escapes also
+			// belong in the HTTP field name sent back by the browser.
+			$slug          = sanitize_title( $field['label'] );
+			$seen[ $slug ] = 1 + ( $seen[ $slug ] ?? 0 );
+			$name          = $namer ? $namer( $field['label'] ) : $slug . '-' . $seen[ $slug ];
+			$list[ $name ] = $field;
 		}
 		return $list;
+	}
+
+	public static function signature( array $data, array $fields ): string {
+		foreach ( $fields as $key => $field ) {
+			// A prefill is transient and can change when the form is submitted.
+			unset( $fields[ $key ]['value'] );
+		}
+		return substr( wp_hash( get_the_ID() . '|' . wp_json_encode( array( $data['settings'], $fields ) ) ), 0, 20 );
+	}
+
+	public static function controls( array $data, array $fields, string $id, array $result ): string {
+		$override = apply_filters( 'siteorigin_widgets_contact_form_field_output', '', array_values( $fields ), $result, $data );
+		if ( is_string( $override ) && $override !== '' ) {
+			return $override;
+		}
+		$body = '';
+		foreach ( $fields as $name => $field ) {
+			$body .= self::field( $data, $field, $name, $id . '-' . $name, $result );
+		}
+		return $body;
 	}
 
 	public static function view( array $data, array $args, bool $portable ): string {
@@ -32,7 +55,7 @@ final class Contact {
 			return $title . Html::tag( 'p', array(), esc_html( apply_filters( 'siteorigin_widgets_contact_fallback', $message, $data ) ) );
 		}
 		$preview  = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || Context::isPreview();
-		$hash     = substr( wp_hash( get_the_ID() . '|' . wp_json_encode( array( $data['settings'], $fields ) ) ), 0, 20 );
+		$hash     = self::signature( $data, $fields );
 		$id       = wp_unique_id( 'contact-form-' . $hash . '-' );
 		$result   = $preview ? array(
 			'success'   => false,
@@ -83,14 +106,10 @@ final class Contact {
 		if ( $settings['required_field_indicator'] ) {
 			$body .= '<p class="sow-required-message">' . esc_html( $settings['required_field_indicator_message'] ) . '</p>';
 		}
-		foreach ( $fields as $name => $field ) {
-			$body .= self::field( $data, $field, $name, $id . '-' . $name, $result );
-		}
+		$body .= self::controls( $data, $fields, $id, $result );
 		if ( ! $preview ) {
 			$body .= self::spamControls( $data['spam'] );
-			ob_start();
-			do_action( 'siteorigin_widgets_contact_before_submit', $data, $result );
-			$body .= ob_get_clean();
+			$body .= Html::action( 'siteorigin_widgets_contact_before_submit', $data, $result );
 		}
 		$submit = $design['submit'];
 		$button = Html::tag(
@@ -105,13 +124,16 @@ final class Contact {
 			esc_html( $settings['submit_text'] )
 		);
 		$body  .= Html::wrap( 'sow-submit-wrapper', $button, array( 'text-align' => Css::align( $submit['align'] ) ) );
-		$style  = self::box( $design['container'] ) + array(
+		if ( ! $preview ) {
+			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $result );
+		}
+		$style = self::box( $design['container'] ) + array(
 			'color'             => Css::color( $design['container']['text_color'] ),
 			'--sow-focus-width' => Css::length( $design['focus']['width'] ),
 			'--sow-focus-color' => Css::color( $design['focus']['color'] ),
 			'--sow-focus-style' => self::border( $design['focus']['style'] ),
 		);
-		$label  = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
+		$label = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
 		return $title . Html::tag(
 			$preview ? 'div' : 'form',
 			array(
@@ -125,7 +147,24 @@ final class Contact {
 		);
 	}
 
-	private static function field( array $data, array $field, string $name, string $id, array $result ): string {
+	public static function label( string $id, string $label, array $settings, bool $required, bool $group = false, bool $hidden = false ): string {
+		$position = sanitize_html_class( Values::text( $settings['position'] ?? 'above' ) );
+		$marker   = '<span class="sow-form-field-required" aria-hidden="true">*</span>';
+		return Html::tag(
+			$group ? 'legend' : 'label',
+			array(
+				'for'   => $group ? '' : $id,
+				'class' => 'sow-form-field-label sow-form-field-label-' . $position . ( $hidden ? ' screen-reader-text' : '' ),
+				'style' => Css::type( $settings ) + array(
+					'text-align' => Css::align( $settings['align'] ?? '' ),
+					'width'      => Css::length( $settings['width'] ?? '' ),
+				),
+			),
+			esc_html( $label ) . ( $required ? ' ' . $marker : '' )
+		);
+	}
+
+	public static function field( array $data, array $field, string $name, string $id, array $result ): string {
 		$type     = $field['type'];
 		$design   = $data['design'];
 		$labels   = $design['labels'];
@@ -134,20 +173,11 @@ final class Contact {
 		$group    = in_array( $type, array( 'checkboxes', 'radio' ), true );
 		$inside   = $labels['position'] === 'inside' && ! $group && $type !== 'select';
 		$multi    = $type === 'select' && $field['multiple_select'] || $type === 'checkboxes';
-		$values   = $result['values'][ $name ] ?? array();
+		$prefill  = empty( $result['submitted'] ) && isset( $field['value'] );
+		$values   = (array) ( $result['values'][ $name ] ?? ( $prefill ? $field['value'] : array() ) );
+		$values   = array_map( array( Values::class, 'text' ), $values );
 		$invalid  = isset( $result['errors'][ $name ] );
-		$label    = Html::tag(
-			$group ? 'legend' : 'label',
-			array(
-				'for'   => $group ? '' : $id,
-				'class' => 'sow-form-field-label' . ( $inside ? ' screen-reader-text' : '' ),
-				'style' => Css::type( $labels ) + array(
-					'text-align' => Css::align( $labels['align'] ),
-					'width'      => Css::length( $labels['width'] ),
-				),
-			),
-			esc_html( $field['label'] ) . ( $data['settings']['required_field_indicator'] && $required ? ' <span aria-hidden="true">*</span>' : '' )
-		);
+		$label    = self::label( $id, $field['label'], $labels, $data['settings']['required_field_indicator'] && $required, $group, $inside );
 		$common   = array(
 			'name'             => $name . ( $multi ? '[]' : '' ),
 			'required'         => $required && $type !== 'checkboxes',
@@ -170,7 +200,7 @@ final class Contact {
 			$control = '';
 			foreach ( array_values( $field['options'] ) as $index => $entry ) {
 				$option   = $entry['value'];
-				$selected = $result['submitted'] ? in_array( $option, $values, true ) : $entry['default'];
+				$selected = ( ! empty( $result['submitted'] ) || $prefill ) ? in_array( $option, $values, true ) : $entry['default'];
 				if ( $group ) {
 					$key      = $index === 0 ? $id : $id . '-' . $index;
 					$input    = '<input' . Html::attrs(

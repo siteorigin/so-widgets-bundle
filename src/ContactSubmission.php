@@ -38,8 +38,10 @@ final class ContactSubmission {
 		$mail     = array( 'message' => array() );
 		$settings = $form['settings'];
 		foreach ( $fields as $key => $field ) {
-			$input  = apply_filters( 'siteorigin_widgets_contact_post_var_field', $posted[ $key ] ?? '', $field );
-			$values = array();
+			// Older extensions observed this as an action and returned nothing.
+			$original = $posted[ $key ] ?? '';
+			$input    = apply_filters( 'siteorigin_widgets_contact_post_var_field', $original, $field ) ?? $original;
+			$values   = array();
 			foreach ( (array) $input as $item ) {
 				$entry = $field['type'] === 'textarea' ? sanitize_textarea_field( Values::text( $item ) ) : sanitize_text_field( Values::text( $item ) );
 				if ( $entry !== '' ) {
@@ -125,7 +127,7 @@ final class ContactSubmission {
 		return $result;
 	}
 
-	private static function spam( array $posted, array $mail, array $form, string $id ): array {
+	public static function spam( array $posted, array $mail, array $form, string $id ): array {
 		$checks   = $form['spam'];
 		$errors   = array();
 		$rejected = __( 'We could not verify the submission. Please reload and try again.', 'so-widgets-bundle' );
@@ -203,21 +205,26 @@ final class ContactSubmission {
 		}
 		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 		$sender  = Values::text( $settings['from'] ?? '' );
-		$reply   = Values::text( $mail['email'] ?? '' );
+		if ( ! is_email( $sender ) ) {
+			$domain = preg_replace( '/^www\./i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			$sender = Values::text( apply_filters( 'siteorigin_widgets_contact_default_email', 'wordpress@' . $domain ) );
+		}
+		$reply = Values::text( $mail['email'] ?? '' );
 		if ( is_email( $sender ) ) {
 			$headers[] = 'From: ' . $sender;
 		}
 		if ( is_email( $reply ) ) {
 			$headers[] = 'Reply-To: ' . $reply;
 		}
-		$body = '<p>' . esc_html( trim( Values::text( $mail['name'] ?? '' ) . ' ' . $reply ) ) . '</p>';
+		$headers = apply_filters( 'siteorigin_widgets_contact_email_headers', $headers );
+		$body    = '<p>' . esc_html( trim( Values::text( $mail['name'] ?? '' ) . ' ' . $reply ) ) . '</p>';
 		foreach ( (array) ( $mail['message'] ?? array() ) as $entry ) {
 			$body .= '<p><strong>' . esc_html( Values::text( $entry['label'] ?? '' ) ) . '</strong><br>' . nl2br( esc_html( Values::text( $entry['value'] ?? '' ) ) ) . '</p>';
 		}
 		if ( ! empty( $settings['log_ip_address'] ) && ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
 			$body .= '<p>' . esc_html( $_SERVER['REMOTE_ADDR'] ) . '</p>';
 		}
-		$subject = sanitize_text_field( Values::text( $mail['subject'] ?? '' ) );
+		$subject = \SiteOrigin_Widgets_ContactForm_Widget::sanitize_header( $mail['subject'] ?? '' );
 		$body    = apply_filters( 'siteorigin_widgets_contact_body', $body, $subject, $form ) ?: $body;
 		return (bool) wp_mail( array_values( $destinations ), $subject, $body, $headers );
 	}
