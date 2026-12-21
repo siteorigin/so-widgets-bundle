@@ -34,7 +34,7 @@ The suite creates temporary published pages marked with a unique token. Builder 
 
 | Area | Current coverage |
 | --- | --- |
-| SiteOrigin Page Builder and Premium | Companion editor embeds `SiteOriginWidgets.Fields`. Nested layouts, slider navigation, contact fields and carousel overlays have additional integration coverage in the companion projects. |
+| SiteOrigin Page Builder and Premium | Companion editor embeds `SiteOriginWidgets.Fields`. The older Premium upgrade profile checks Post Carousel and Overlay templates, per-screen navigation, an explicit dot opt-out and a second page of Cards. Companion projects also test nested layouts, slider navigation and contact fields. |
 | Block editor and Gutenberg | Native block registrations, legacy shared block, repeatable server saves, inspector edits, conversion to core blocks and readable fallback when the bundle is disabled. |
 | WordPress classic widgets and third-party widgets | Public registration, folder discovery, form callbacks, templates, field sanitization and legacy field factories. Some external widgets use their own scripts or styles and need individual checks. |
 | Livemesh SiteOrigin Widgets 3.9.2 | Verified registration, editor fields, templates and wrappers for 18 widget classes. Browser tests edit and reopen a Button, verify custom colors across two instances and compare Carousel gutters on three viewport widths. Vendor-defined link target quoting matches the released bundle. |

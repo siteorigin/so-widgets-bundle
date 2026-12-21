@@ -267,6 +267,9 @@ final class Values {
 				return self::yes( $value );
 			case 'number':
 			case 'slider':
+				if ( ! empty( $field['abs'] ) && is_numeric( $value ) ) {
+					$value = abs( $value + 0 );
+				}
 				return self::number( $value, $field['min'] ?? -PHP_INT_MAX, $field['max'] ?? PHP_INT_MAX, '' );
 			case 'link':
 				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );

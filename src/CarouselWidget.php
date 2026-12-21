@@ -38,35 +38,81 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 		return Catalog::schema( $this->carousel_type(), $settings ? 'settings' : 'fields' );
 	}
 
+	/**
+	 * The shared form contains controls that the base Post Carousel hides.
+	 * An add-on can remove a restriction or provide its own per-screen values.
+	 * Keep widget fields inheriting global numbers until a user sets a value.
+	 */
+	private function screen_fields( $screen, $fields, $overrides, $settings ) {
+		$dots = $overrides['navigation_dots_label'] ?? null;
+		if ( isset( $overrides['slides_to_show'] ) && ! $overrides['slides_to_show'] ) {
+			unset( $fields['slides_to_show'] );
+		}
+		if ( isset( $dots ) && ! $dots ) {
+			unset( $fields['navigation_dots'] );
+		} elseif ( is_string( $dots ) ) {
+			$fields['navigation_dots']['label'] = $dots;
+		}
+		foreach ( $fields as $name => $field ) {
+			$key = $name;
+			if ( 'breakpoint' === $name ) {
+				$key = 'breakpoints';
+			} elseif ( 'navigation_dots' === $name ) {
+				$key = 'navigation';
+			}
+			$default = isset( $overrides[ $key ] ) ? ( $overrides[ $key ][ $screen ] ?? null ) : $field['default'];
+			if ( 'number' === $field['type'] ) {
+				if ( 'breakpoint' !== $name ) {
+					$fields[ $name ]['abs'] = true;
+				}
+				if ( ! $settings ) {
+					unset( $fields[ $name ]['default'] );
+					$fields[ $name ]['placeholder'] = $default;
+					continue;
+				}
+			} elseif ( 'checkbox' === $field['type'] ) {
+				$gate                             = 'navigation' === $name ? 'nav_arrows' : 'nav_dots';
+				$fields[ $name ]['state_handler'] = array(
+					$gate . '[show]' => array( 'show' ),
+					$gate . '[hide]' => array( 'hide' ),
+				);
+			}
+			$fields[ $name ]['default'] = $default;
+		}
+		return $fields;
+	}
+
 	public function responsive_form_fields( $context = 'widget' ) {
 		$settings  = 'widget' !== $context;
 		$group     = $this->definition( $settings )['responsive'];
+		$all       = Catalog::schema( 'anything-carousel', 'settings' )['responsive']['fields'];
 		$overrides = $this->override_carousel_settings();
-		foreach ( array(
-			'breakpoints'      => 'breakpoint',
-			'slides_to_scroll' => 'slides_to_scroll',
-			'slides_to_show'   => 'slides_to_show',
-			'navigation'       => 'navigation',
-		) as $source => $target ) {
-			foreach ( $overrides[ $source ] ?? array() as $key => $value ) {
-				if ( in_array( $key, array( 'tablet_landscape', 'tablet_portrait' ), true ) ) {
-					$container = &$group['fields']['tablet']['fields'][ substr( $key, 7 ) ]['fields'];
-				} elseif ( in_array( $key, array( 'desktop', 'mobile' ), true ) ) {
-					$container = &$group['fields'][ $key ]['fields'];
-				} else {
-					continue;
-				}
-				if ( isset( $container[ $target ] ) ) {
-					$container[ $target ][ $settings || $target === 'navigation' ? 'default' : 'placeholder' ] = $value;
-				}
-				unset( $container );
-			}
+		foreach ( array( 'desktop', 'mobile' ) as $device ) {
+			$group['fields'][ $device ]['fields'] = $this->screen_fields( $device, $all[ $device ]['fields'], $overrides, $settings );
+		}
+		foreach ( array( 'landscape', 'portrait' ) as $orientation ) {
+			$group['fields']['tablet']['fields'][ $orientation ]['fields'] = $this->screen_fields(
+				'tablet_' . $orientation,
+				$all['tablet']['fields'][ $orientation ]['fields'],
+				$overrides,
+				$settings
+			);
 		}
 		return $group;
 	}
 
 	public function carousel_settings_form_fields() {
-		return $this->definition()['carousel_settings'];
+		$group   = $this->definition()['carousel_settings'];
+		$options = $this->override_carousel_settings();
+		if ( isset( $options['navigation_dots_label'] ) && ! $options['navigation_dots_label'] ) {
+			unset( $group['fields']['dots'] );
+		} elseif ( ! isset( $group['fields']['dots'] ) ) {
+			$group['fields'] = array(
+				'loop' => $group['fields']['loop'],
+				'dots' => Catalog::schema( 'anything-carousel' )['carousel_settings']['fields']['dots'],
+			) + $group['fields'];
+		}
+		return $group;
 	}
 
 	public function design_settings_form_fields( $settings = array() ) {
@@ -80,8 +126,9 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function get_widget_form() {
-		$form               = $this->definition();
-		$form['responsive'] = $this->responsive_form_fields();
+		$form                      = $this->definition();
+		$form['responsive']        = $this->responsive_form_fields();
+		$form['carousel_settings'] = $this->carousel_settings_form_fields();
 		return $form;
 	}
 
@@ -274,10 +321,12 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 	}
 
 	public function get_template_variables( $instance, $args ) {
-		$instance                               = $this->add_defaults( $this->form_options(), $instance );
-		$options                                = $instance['carousel_settings'];
-		$controls                               = $this->carousel_settings_template_variables( $options, false );
-		$controls['dots']                       = ! empty( $options['dots'] );
+		$instance = $this->add_defaults( $this->form_options(), $instance );
+		$options  = $instance['carousel_settings'];
+		$controls = $this->carousel_settings_template_variables( $options, false );
+		if ( ! isset( $options['dots'] ) || 'base' === self::get_theme( $instance ) ) {
+			unset( $controls['dots'] );
+		}
 		$controls['item_overflow']              = true;
 		$controls['autoplay_continuous_scroll'] = $controls['autoplay'] === 'continuous';
 		if ( $controls['autoplay_continuous_scroll'] ) {
@@ -300,7 +349,7 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 			'item_template'     => apply_filters( 'siteorigin_post_carousel_item_template', '' ),
 			'navigation'        => 'title',
 			'navigation_arrows' => $options['arrows'] && empty( $controls['autoplay_continuous_scroll'] ),
-			'navigation_dots'   => ! empty( $controls['dots'] ),
+			'navigation_dots'   => Values::yes( $controls['dots'] ?? $options['dots'] ?? false ),
 			'height'            => 'min-height: ' . $height . 'px',
 			'item_title_tag'    => Html::heading( $instance['design']['item_title']['tag'] ),
 			'attributes'        => array(

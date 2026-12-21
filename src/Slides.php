@@ -138,6 +138,12 @@ final class Slides {
 				$data['carousel_settings'][ $key ] = Values::yes( $settings[ 'navigation_' . $key ] );
 			}
 		}
+		// Base Post Carousel sizes items from the thumbnail width. Other themes
+		// can opt in to dots and a fixed item count via their settings filter.
+		$base = 'post' === ( $settings['attributes']['widget'] ?? '' ) && 'base' === ( $settings['theme'] ?? '' );
+		if ( $base && ! isset( $controls['dots'] ) ) {
+			$data['carousel_settings']['dots'] = false;
+		}
 		$responsive = Values::data( $settings['attributes']['responsive'] ?? array() );
 		foreach ( array( 'desktop', 'tablet_landscape', 'tablet_portrait', 'mobile' ) as $screen ) {
 			foreach ( array( 'slides_to_show', 'slides_to_scroll', 'breakpoint' ) as $key ) {
@@ -200,6 +206,14 @@ final class Slides {
 		$slug               = isset( $data['items'] ) ? 'anything-carousel' : 'post-carousel';
 		$defaults           = Catalog::widget( $slug )->get_global_settings( 'responsive' );
 		$data['responsive'] = self::responsive( $data['responsive'], $defaults );
+		if ( 'post-carousel' === $slug && 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ) ) {
+			unset(
+				$data['responsive']['desktop']['slides_to_show'],
+				$data['responsive']['tablet']['landscape']['slides_to_show'],
+				$data['responsive']['tablet']['portrait']['slides_to_show'],
+				$data['responsive']['mobile']['slides_to_show']
+			);
+		}
 		if ( $controls['autoplay'] === 'continuous' && empty( $controls['animation_speed'] ) ) {
 			$controls['animation_speed'] = 8000;
 		}

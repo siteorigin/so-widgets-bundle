@@ -437,6 +437,73 @@ $gallery    = Catalog::widget( 'anything-carousel' );
 $post_strip = Catalog::widget( 'post-carousel' );
 $check( $gallery instanceof SiteOrigin_Widget_Base_Carousel && $post_strip instanceof SiteOrigin_Widget_Base_Carousel, 'Both carousel classes can be extended using the shared API.' );
 $check( isset( $gallery->responsive_form_fields( 'settings' )['fields']['desktop']['fields']['slides_to_show']['default'] ), 'The global carousel form provides a default number of items.' );
+$restrictions  = array(
+	'slides_to_show'        => array(),
+	'navigation_dots_label' => '',
+);
+$option_filter = static function ( $options ) use ( &$restrictions ) {
+	unset( $options['slides_to_show'], $options['navigation_dots_label'] );
+	return $restrictions + $options;
+};
+add_filter( 'siteorigin_widgets_post_carousel_settings_form', $option_filter, 99 );
+try {
+	$limited = $post_strip->get_widget_form();
+	$check( ! isset( $limited['carousel_settings']['fields']['dots'] ) && ! isset( $limited['responsive']['fields']['desktop']['fields']['slides_to_show'] ), 'Empty overrides intentionally hide controls on the base theme.' );
+	$restrictions = array();
+	$restored     = $post_strip->get_widget_form();
+	$published    = SiteOrigin\Widgets\Assets::publicFields( $restored, $post_strip );
+	$check( array_slice( array_keys( $published['carousel_settings']['fields'] ), 0, 3 ) === array( 'loop', 'dots', 'arrows' ), 'The dots selector is exposed in its original position with the navigation controls.' );
+	$check( $published['carousel_settings']['fields']['dots']['type'] === 'checkbox' && $published['carousel_settings']['fields']['dots']['default'] === true, 'An extension can restore the global navigation dots switch.' );
+	$check( isset( $published['carousel_settings']['fields']['dots']['state_emitter'] ), 'Changing the global selection controls responsive choices.' );
+	$device_fields = static function ( $source ) {
+		$group = $source['responsive']['fields'];
+		return array(
+			$group['desktop']['fields'],
+			$group['tablet']['fields']['landscape']['fields'],
+			$group['tablet']['fields']['portrait']['fields'],
+			$group['mobile']['fields'],
+		);
+	};
+	$global        = $device_fields( $post_strip->get_settings_form() );
+	$local         = $device_fields( $published );
+	foreach ( array( 3, 3, 2, 1 ) as $index => $count_visible ) {
+		$check( $local[ $index ]['slides_to_show']['type'] === 'number' && $local[ $index ]['slides_to_show']['placeholder'] === $count_visible, 'Each responsive item control can inherit the site default.' );
+		$check( ! isset( $local[ $index ]['slides_to_show']['default'] ) && $global[ $index ]['slides_to_show']['default'] === $count_visible, 'Only the global form sets a default slide count.' );
+		$check( $local[ $index ]['navigation_dots']['default'] === ( 3 !== $index ) && isset( $local[ $index ]['navigation_dots']['state_handler'] ), 'The original per-screen navigation choices are retained.' );
+	}
+	$submitted = $post_strip->update(
+		array(
+			'responsive' => array(
+				'desktop' => array(
+					'slides_to_show'   => -2.5,
+					'slides_to_scroll' => -2,
+				),
+				'mobile'  => array(
+					'slides_to_show'   => '',
+					'slides_to_scroll' => 0,
+				),
+			),
+		),
+		array()
+	)['responsive'];
+	$check( 2.5 === $submitted['desktop']['slides_to_show'] && 2 === $submitted['desktop']['slides_to_scroll'], 'The absolute number option applies before rendering without truncating fractional data.' );
+	$check( '' === $submitted['mobile']['slides_to_show'] && 0 === $submitted['mobile']['slides_to_scroll'], 'Zero and blank fields remain distinct for inheritance.' );
+	$restrictions = array(
+		'slides_to_show'        => array(
+			'desktop' => 5,
+			'mobile'  => 3,
+		),
+		'navigation_dots_label' => 'Trail markers',
+	);
+	$configured   = $device_fields( $post_strip->get_widget_form() );
+	$check( $configured[0]['slides_to_show']['placeholder'] === 5 && $configured[3]['slides_to_show']['placeholder'] === 3, 'Filtered choices are used in the editor.' );
+	$check( $configured[2]['navigation_dots']['label'] === 'Trail markers', 'A replacement label applies at each breakpoint.' );
+	$restrictions = array( 'slides_to_show' => false );
+	$independent  = $device_fields( $post_strip->get_widget_form() );
+	$check( ! isset( $independent[0]['slides_to_show'] ) && isset( $independent[0]['navigation_dots'] ), 'The dots switch and the number of visible items can be restored independently.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_post_carousel_settings_form', $option_filter, 99 );
+}
 $flat = $gallery->responsive_template_variables( array( 'desktop' => array( 'slides_to_show' => 5 ) ), false );
 $check( $flat['desktop_slides_to_show'] === 5 && $flat['mobile_slides_to_show'] === 1, 'An instance may override just one breakpoint.' );
 $carousel_controls = $gallery->carousel_settings_template_variables(
@@ -480,18 +547,25 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_template_variables_sow-anything-carousel', $gallery_filter );
 }
-$thumbnail   = static function ( $image, $post, $instance ) {
+$thumbnail = static function ( $image, $post, $instance ) {
 	return $image . '<span>' . esc_html( $instance['design']['theme'] . ' ' . get_the_title( $post ) ) . '</span>';
 };
-$detail      = static function ( $markup, $post ) {
+$detail    = static function ( $markup, $post ) {
 	return $markup . '<small>' . esc_html( get_the_title( $post ) . ' details' ) . '</small>';
 };
-$controls    = static function ( $settings ) {
+$controls  = static function ( $settings ) {
 	$settings['dots']            = true;
 	$settings['animation_speed'] = 677;
 	return $settings;
 };
-$article_ids = array();
+// Some theme providers intentionally replace the entire item template.
+// Select the built-in view here to exercise its per-item filters.
+$native_items = static function ( $vars ) {
+	$vars['settings']['item_template'] = '';
+	return $vars;
+};
+$article_ids  = array();
+add_filter( 'siteorigin_widgets_template_variables_sow-post-carousel', $native_items, 99 );
 add_filter( 'siteorigin_widgets_post_carousel_thumbnail', $thumbnail, 10, 3 );
 add_filter( 'siteorigin_widgets_post_carousel_item_content', $detail, 10, 2 );
 add_filter( 'siteorigin_widgets_post_carousel_settings_frontend', $controls );
@@ -528,6 +602,7 @@ try {
 	$contains( $html, 'data-speed="8000"', 'Continuous scrolling receives a nonzero duration.' );
 	$check( strpos( $html, 'sow-carousel-navigation-next' ) === false, 'Continuous mode does not show navigation arrows.' );
 } finally {
+	remove_filter( 'siteorigin_widgets_template_variables_sow-post-carousel', $native_items, 99 );
 	remove_filter( 'siteorigin_widgets_post_carousel_thumbnail', $thumbnail );
 	remove_filter( 'siteorigin_widgets_post_carousel_item_content', $detail );
 	remove_filter( 'siteorigin_widgets_post_carousel_settings_frontend', $controls );

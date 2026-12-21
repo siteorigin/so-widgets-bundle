@@ -101,6 +101,26 @@ try {
 }
 $expect( strpos( $css, '.siteorigin-premium-embed-blocker-message{' ) !== false, 'The embed blocker compiles its own local rules.' );
 $expect( strpos( $css, '.siteorigin-premium-embed-blocker-message-content{' ) !== false && strpos( $css, 'position:relative' ) !== false, 'Nested blocker styles are flattened.' );
+$post_carousel   = Catalog::widget( 'post-carousel' );
+$carousel_fields = Assets::publicFields( $post_carousel->form_options(), $post_carousel );
+$desktop         = $carousel_fields['responsive']['fields']['desktop']['fields'];
+$mobile          = $carousel_fields['responsive']['fields']['mobile']['fields'];
+$expect( $desktop['slides_to_show']['type'] === 'number' && $desktop['slides_to_show']['placeholder'] === 3, 'Premium can restore the desktop item count.' );
+$expect( $mobile['navigation_dots']['type'] === 'checkbox' && false === $mobile['navigation_dots']['default'], 'Mobile dots remain opt-in.' );
+$expect( ! empty( $carousel_fields['carousel_settings']['fields']['dots']['default'] ), 'The complete dot selector is available to legacy Premium.' );
+$expect( $post_carousel->get_settings_form()['responsive']['fields']['tablet']['fields']['portrait']['fields']['slides_to_show']['default'] === 2, 'Portrait inherits the original two-post setting.' );
+if ( (int) wp_count_posts( 'page' )->publish >= 2 && ! is_admin() ) {
+	$examples = array( 'posts' => 'post_type=page&posts_per_page=2' );
+	$base     = $post_carousel->html( $examples );
+	$expect( strpos( $base, 'sow-carousel-dots' ) === false, 'The base theme stays free of dots even when an extension enables them for other views.' );
+	$examples['design'] = array( 'theme' => 'overlay' );
+	$overlay            = $post_carousel->html( $examples );
+	$expect( strpos( $overlay, 'sow-carousel-overlay' ) !== false && strpos( $overlay, 'sow-carousel-item-title' ) !== false, 'Overlay supplies its own template for each post.' );
+	$expect( strpos( $overlay, 'sow-carousel-dots' ) !== false, 'Overlay exposes navigation dots by default.' );
+	$examples['carousel_settings'] = array( 'dots' => false );
+	$expect( strpos( $post_carousel->html( $examples ), 'sow-carousel-dots' ) === false, 'A saved false value disables dots.' );
+}
+
 $cards  = $GLOBALS['wp_widget_factory']->widgets['SiteOrigin_Premium_Post_Carousel_Cards'];
 $fields = $cards->form_options();
 $expect( isset( $fields['carousel_settings']['fields']['featured_image'], $fields['responsive']['fields']['desktop'] ), 'A Post Carousel subclass inherits the complete public field tree.' );

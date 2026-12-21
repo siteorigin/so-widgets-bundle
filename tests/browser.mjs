@@ -914,6 +914,22 @@ async function run() {
 	assert.equal((await value('accordion')).panels[0].title, 'Sunset route');
 	await close();
 	console.log('Duplicated, moved, removed and restored a repeated item.');
+	await expand('anything-carousel');
+	const motion = await openGroup(side, /^Settings$/);
+	const responsive = await openGroup(side, /^Responsive$/);
+	const desktopStrip = await openGroup(responsive, /^Desktop$/);
+	const showDots = field(motion, 'dots').locator('input');
+	const localDots = field(desktopStrip, 'navigation_dots').locator('input');
+	assert.equal(await localDots.isChecked(), true);
+	await localDots.uncheck();
+	await showDots.uncheck();
+	await localDots.waitFor({ state: 'hidden' });
+	await showDots.check();
+	assert.equal(await localDots.isChecked(), false);
+	const itemCount = field(desktopStrip, 'slides_to_show').locator('input');
+	assert.equal(await itemCount.getAttribute('placeholder'), '3');
+	await itemCount.fill('2');
+	await close();
 	await expand('contact');
 	const fields = side.locator('.sowb-repeater').first();
 	await fields.getByRole('button', { name: 'Add Field' }).click();
@@ -1040,6 +1056,14 @@ async function run() {
 	await recentQuery.getByLabel('Number of posts').waitFor();
 	assert.equal(await recentQuery.getByLabel('Include posts').count(), 0);
 	await close();
+	await expand('anything-carousel');
+	const reopenedStrip = await openGroup(await openGroup(side, /^Responsive$/), /^Desktop$/);
+	assert.equal(await field(reopenedStrip, 'navigation_dots').locator('input').isChecked(), false);
+	assert.equal(await field(reopenedStrip, 'slides_to_show').locator('input').inputValue(), '2');
+	await close();
+	console.log(
+		'Saved a device-specific item count and retained dot choices across global toggles.',
+	);
 	await expand('post-carousel');
 	const carouselQuery = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
 	assert.equal(await carouselQuery.getByLabel('Posts Per Load').inputValue(), '1');
