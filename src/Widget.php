@@ -318,8 +318,8 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 			$wrapper = $this->wrapper_defaults( $data );
 			$classes = array_merge( array( 'so-widget-' . $this->id_base, 'so-widget-' . $style ), $wrapper['classes'] );
-			if ( $this->slug && Context::legacy() ) {
-				$classes[] = 'sowb-legacy';
+			if ( Context::legacy() ) {
+				$classes[] = $this->slug ? 'sowb-legacy' : 'sowb-extension-legacy';
 			}
 			if ( ! empty( $args['className'] ) ) {
 				$classes = array_merge( $classes, preg_split( '/\s+/', Values::text( $args['className'] ) ) );
@@ -432,8 +432,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$css  = $this->get_instance_css( $instance );
 		$name = $this->id_base . '-' . $this->get_style_name( $instance );
 		if ( $css ) {
-			$name .= '-' . $this->get_style_hash( $instance );
-			Css::queue( $css );
+			$name  .= '-' . $this->get_style_hash( $instance );
+			$before = ! $this->slug && Context::legacy() ? array_keys( $this->frontend_styles ) : array();
+			Css::queue( $css, $before );
 		}
 		return $name;
 	}

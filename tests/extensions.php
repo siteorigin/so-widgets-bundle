@@ -1830,4 +1830,28 @@ if ( function_exists( 'simplexml_load_file' ) ) {
 }
 require __DIR__ . '/fixtures/indexing.php';
 require __DIR__ . '/fixtures/pattern-index.php';
+
+// Legacy extension styles follow the release's cascade. Each request may
+// include the same widget twice and a late-rendered instance in a sidebar.
+$vendor_style = 'sowb-verify-style';
+$vendor_css   = '.sowb-sample-one{color:#135790}';
+$late_css     = '.sowb-sample-two{color:#246801}';
+wp_enqueue_style( $vendor_style, home_url( '/test-only-vendor.css' ), array(), null );
+SiteOrigin\Widgets\Css::queue( $vendor_css, array( $vendor_style ) );
+SiteOrigin\Widgets\Css::queue( $vendor_css, array( $vendor_style ) );
+ob_start();
+wp_styles()->do_items( array( $vendor_style ) );
+$vendor_output = ob_get_clean();
+$check( substr_count( $vendor_output, $vendor_css ) === 1, 'Two identical instances share an inline style dependency.' );
+$contains( $vendor_output, 'test-only-vendor.css', 'The extension stylesheet remains enqueued.' );
+$check( strpos( $vendor_output, $vendor_css ) < strpos( $vendor_output, 'test-only-vendor.css' ), 'The extension stylesheet follows instance rules when both are in the WordPress queue.' );
+SiteOrigin\Widgets\Css::queue( $late_css, array( $vendor_style ) );
+SiteOrigin\Widgets\Css::queue( $vendor_css, array( $vendor_style ) );
+ob_start();
+SiteOrigin\Widgets\Css::flush();
+$late_output = ob_get_clean();
+$contains( $late_output, $late_css, 'A sidebar rendered after the vendor sheet receives new CSS in the footer.' );
+$check( strpos( $late_output, $vendor_css ) === false, 'Printing a late sidebar does not reorder rules that were already printed.' );
+wp_dequeue_style( $vendor_style );
+wp_deregister_style( $vendor_style );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

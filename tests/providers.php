@@ -66,7 +66,7 @@ if ( $mode === 'without' && $provider === 'livemesh' ) {
 	$raw = $matches[0]->post_content;
 	$expect( BlockContent::save( $raw, $raw, get_current_user_id() ) === $raw, 'Missing widgets retain their complete block content when saved.' );
 	$readable = wp_strip_all_tags( do_blocks( $raw ) );
-	foreach ( array( 'Garden visits in bloom', 'Meet the gardeners', 'Estuary walk' ) as $label ) {
+	foreach ( array( 'Garden visits in bloom', 'Meet the gardeners', 'Estuary walk', 'Under the canopy', 'Coastal paths', 'Fields in bloom.', 'Finding the way.' ) as $label ) {
 		$expect( substr_count( $readable, $label ) === 1, 'The inactive vendor still has a readable fallback for ' . $label );
 	}
 	echo wp_json_encode( array( 'assertions' => $assertions ) );
@@ -166,7 +166,9 @@ if ( $provider === 'livemesh' ) {
 	$button_2['text']                     = 'Meet the gardeners';
 	$button_2['settings']['custom_color'] = '#704815';
 	$content                              = '';
-	foreach ( array( array( $button, $settings ), array( $button, $button_2 ), array( $carousel, $list ) ) as $entry ) {
+	$examples                             = require __DIR__ . '/fixtures/livemesh.php';
+	$entries                              = array_merge( array( array( $button, $settings ), array( $button, $button_2 ), array( $carousel, $list ) ), $examples );
+	foreach ( $entries as $entry ) {
 		list($class, $data) = $entry;
 		$content           .= get_comment_delimited_block_content(
 			Catalog::block( $class ),
@@ -192,7 +194,7 @@ if ( $provider === 'livemesh' ) {
 	);
 	$expect( ! is_wp_error( $id ), 'The Livemesh test document saved successfully.' );
 	$stored = get_post_field( 'post_content', $id, 'raw' );
-	$expect( count( iterator_to_array( BlockContent::tokens( $stored ) ) ) === 3, 'Vendor blocks remain addressable by the SiteOrigin editor.' );
+	$expect( count( iterator_to_array( BlockContent::tokens( $stored ) ) ) === count( $entries ), 'Vendor blocks remain addressable by the SiteOrigin editor.' );
 	$expect( strpos( $stored, 'Visit the herb garden' ) !== false, 'The saved page retains the vendor link.' );
 	echo wp_json_encode(
 		array(
@@ -202,6 +204,8 @@ if ( $provider === 'livemesh' ) {
 			'url'        => get_permalink( $id ),
 			'target'     => $target,
 			'count'      => count( $vendor ),
+			'blocks'     => count( $entries ),
+			'legacy'     => 'legacy' === siteorigin_widgets_css_mode(),
 		)
 	);
 	return;

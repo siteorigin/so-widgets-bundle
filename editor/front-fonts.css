@@ -122,3 +122,7 @@
 .sow-icon-container .sow-icon {
 	line-height: 1;
 }
+/* Avoid increasing a third-party icon's line box with an extra descender. */
+.sowb-extension-legacy [data-sow-icon]:not(:where(.sowb-legacy *))::before {
+	vertical-align: top;
+}

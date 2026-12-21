@@ -105,10 +105,38 @@ final class Css {
 		return implode( ';', $result );
 	}
 
-	public static function queue( $content ) {
-		if ( is_string( $content ) && $content !== '' && strpos( $content, '<' ) === false ) {
-			self::$queued[ $content ] = true;
+	/**
+	 * The released bundle enqueued an extension's instance rules before its
+	 * registered styles. When selectors tie, the extension's sheet wins.
+	 * Add a request-local dependency while WordPress still controls this
+	 * queue. An inline footer rule remains available for late sidebars.
+	 */
+	public static function queue( $content, array $before = array() ) {
+		if ( ! is_string( $content ) || $content === '' || strpos( $content, '<' ) !== false ) {
+			return;
 		}
+		if ( $before && ! is_admin() && ! wp_doing_ajax() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			$handle = 'sowb-instance-' . substr( md5( $content ), 0, 16 );
+			$placed = wp_style_is( $handle, 'done' );
+			foreach ( $before as $name ) {
+				$style = wp_styles()->query( $name, 'registered' );
+				if ( ! $style || ! wp_style_is( $name, 'enqueued' ) || wp_style_is( $name, 'done' ) ) {
+					continue;
+				}
+				if ( ! wp_style_is( $handle, 'registered' ) ) {
+					wp_register_style( $handle, false, array(), null );
+					wp_add_inline_style( $handle, $content );
+				}
+				if ( ! in_array( $handle, $style->deps, true ) ) {
+					$style->deps[] = $handle;
+				}
+				$placed = true;
+			}
+			if ( $placed ) {
+				return;
+			}
+		}
+		self::$queued[ $content ] = true;
 	}
 
 	public static function flush() {

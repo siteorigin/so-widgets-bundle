@@ -291,18 +291,54 @@ async function checkLivemesh(fixture) {
 			.locator('.lsow-carousel-item')
 			.first()
 			.evaluate((el) => getComputedStyle(el).paddingLeft);
-	assert.equal(await spacing(), '18px');
-	await live.setViewportSize({ width: 760, height: 940 });
-	assert.equal(await spacing(), '11px');
-	await live.setViewportSize({ width: 420, height: 850 });
-	assert.equal(await spacing(), '6px');
+	const verifyLayout = async () => {
+		await live.setViewportSize({ width: 1280, height: 940 });
+		const read = (selector, property) =>
+			live
+				.locator(selector)
+				.first()
+				.evaluate((el, prop) => getComputedStyle(el)[prop], property);
+		const icon = '.lsow-icon-list [data-sow-icon]';
+		const service = '.lsow-services [data-sow-icon]';
+		assert.match(await read('.so-widget-lsow-heading .lsow-title', 'fontFamily'), /^Georgia/);
+		assert.match(await read('.lsow-standard-header .lsow-heading', 'fontFamily'), /^Arial/);
+		assert.equal(await read(icon, 'fontSize'), '29px');
+		assert.equal(await read(service, 'fontSize'), fixture.legacy ? '96px' : '39px');
+		assert.equal(await read(service, 'color'), 'rgb(99, 37, 73)');
+		assert.equal(await read(icon, 'color'), 'rgb(114, 67, 25)');
+		if (fixture.legacy) {
+			assert.equal((await live.locator(icon).first().boundingBox()).height, 29);
+			assert.equal((await live.locator(service).first().boundingBox()).height, 96);
+		}
+		await live.locator(icon).first().hover();
+		await live.waitForFunction(
+			(selector) =>
+				getComputedStyle(document.querySelector(selector)).color === 'rgb(54, 83, 36)',
+			icon,
+		);
+		await live.getByText('Summer', { exact: true }).click();
+		await live.getByText('Fields in bloom.', { exact: true }).waitFor();
+		await live.getByText('Perennials return.', { exact: true }).waitFor({ state: 'hidden' });
+		for (const [width, gutter, top, bottom] of [
+			[1280, '18px', '94px', '106px'],
+			[760, '11px', '58px', '67px'],
+			[420, '6px', '33px', '39px'],
+		]) {
+			await live.setViewportSize({ width, height: 940 });
+			assert.equal(await spacing(), gutter);
+			assert.equal(await read('.lsow-hero-header', 'paddingTop'), top);
+			assert.equal(await read('.lsow-hero-header', 'paddingBottom'), bottom);
+		}
+	};
+	await verifyLayout();
 	const page = await authenticatedPage();
 	const edit = '/wp-admin/post.php?post=' + fixture.id + '&action=edit';
 	await page.goto(edit, { waitUntil: 'domcontentloaded' });
 	await page.waitForFunction(
-		() =>
+		(count) =>
 			window.SiteOriginWidgets &&
-			window.wp?.data?.select('core/block-editor')?.getBlocks()?.length === 3,
+			window.wp?.data?.select('core/block-editor')?.getBlocks()?.length === count,
+		fixture.blocks,
 	);
 	const welcome = page
 		.getByRole('dialog')
@@ -354,11 +390,12 @@ async function checkLivemesh(fixture) {
 		text,
 	);
 	await live.reload();
+	await verifyLayout();
 	assert.equal(await buttons.first().textContent(), text);
 	assert.equal(await buttons.last().textContent(), 'Meet the gardeners');
 	assert.deepEqual(await colors(), ['rgb(22, 65, 87)', 'rgb(112, 72, 21)']);
 	console.log(
-		'Verified Livemesh block editing, conditional controls, scoped colors, tablet and phone gutters.',
+		'Verified Livemesh editing, scoped colors, responsive gutters, hero padding, typography, icon sizing and tab switching.',
 	);
 	await live.close();
 	await page.close();
@@ -630,7 +667,7 @@ try {
 	console.log(provider, data.version, data.assertions, 'WordPress assertions passed.');
 	if (provider === 'livemesh') {
 		await checkLivemesh(data);
-		assert.equal(JSON.parse(fixtures('without')).assertions, 5);
+		assert.equal(JSON.parse(fixtures('without')).assertions, 9);
 		console.log(
 			'Verified readable content and an unchanged post when Livemesh is unavailable.',
 		);
