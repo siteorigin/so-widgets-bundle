@@ -235,8 +235,29 @@ async function run() {
 	const initial = await load(upgrade, 28);
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
+	await page.evaluate(() => {
+		wp.hooks.addFilter(
+			'siteorigin.widgets.fieldVisible',
+			'sowb-tests/dependency',
+			(visible, details) => {
+				if (
+					details.slug === 'button' &&
+					details.field.type === 'checkbox' &&
+					details.path.join('.') === 'download'
+				) {
+					return details.sibling('text') === 'A day on the bay';
+				}
+				return visible;
+			},
+		);
+	});
 	await expand('button');
+	assert.equal(await field(side, 'download').count(), 0);
 	await field(side, 'text').locator('input').fill('A day on the bay');
+	await field(side, 'download').waitFor();
+	await page.evaluate(() =>
+		wp.hooks.removeFilter('siteorigin.widgets.fieldVisible', 'sowb-tests/dependency'),
+	);
 	await openGroup(side, /^Icon$/);
 	await side.getByRole('button', { name: 'Replace icon' }).click();
 	const picker = page.locator('.sowb-icon-modal');

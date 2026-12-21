@@ -17,3 +17,15 @@ document.addEventListener('sowb:map', (event) => {
 ```
 
 The method updates the map and its configured center marker. It accepts finite latitude and longitude values in degrees and returns false for invalid coordinates or a removed canvas. Browser fixtures exercise both legacy and advanced markers, independent of an external API key.
+## Conditional editor fields
+
+A `siteorigin.widgets.fieldVisible` JavaScript filter receives the visibility decision and a context containing `slug`, `name`, `field`, `path`, `root` and `sibling`. Paths include the current field name. Calling `sibling('style_method')` reads from the same section or repeated item and falls back to the local field default. Hidden metadata stays hidden. Changing the visibility of a control leaves its stored value intact.
+
+```js
+wp.hooks.addFilter('siteorigin.widgets.fieldVisible', 'my-site/map-option', (visible, context) => {
+	if (context.slug === 'google-map' && context.name === 'trail_color') {
+		return context.sibling('style_method') === 'custom';
+	}
+	return visible;
+});
+```

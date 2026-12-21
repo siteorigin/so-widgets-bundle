@@ -779,9 +779,22 @@ function Control(ctx: Single) {
 
 function show(ctx: Context, name: string, field: Definition): boolean {
 	if (field.hidden || field.type === 'hidden') return false;
+	const { slug, root, path, schema } = ctx;
+	const sibling = (other: string) => get(root, [...path, other]) ?? schema[other]?.default;
+	const visible = defaultVisibility(ctx, name, sibling);
+	return !!wp.hooks.applyFilters('siteorigin.widgets.fieldVisible', visible, {
+		slug,
+		name,
+		field,
+		path: [...path, name],
+		root,
+		sibling,
+	});
+}
+
+function defaultVisibility(ctx: Context, name: string, sibling: (key: string) => unknown): boolean {
 	const { slug, root, path } = ctx;
 	const key = path[path.length - 1];
-	const sibling = (name: string) => get(root, [...path, name]);
 	if (ctx.schema.content_type && ctx.schema.content_layout && ctx.schema.content_text) {
 		const contentType = sibling('content_type') ?? ctx.schema.content_type.default;
 		if (name === 'content_layout') return contentType === 'layout';
