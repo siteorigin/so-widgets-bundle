@@ -211,7 +211,7 @@ class SiteOrigin_Widgets_Color_Object extends SiteOrigin_Widgets_Color {
 		foreach ( self::CHANNELS as $space => $channels ) {
 			$key = array_search( $name, $channels, true );
 			if ( $key !== false ) {
-				return $this->$space[ $key ];
+				return $this->{$space}[ $key ];
 			}
 		}
 		return null;
