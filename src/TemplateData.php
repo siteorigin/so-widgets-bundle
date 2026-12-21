@@ -23,6 +23,20 @@ final class TemplateData {
 
 	public static function export( string $slug, array $data, array $args ): array {
 		switch ( $slug ) {
+			case 'author-box':
+				$settings = (array) ( $data['settings'] ?? array() );
+				$design   = (array) ( $data['design'] ?? array() );
+				$size     = Values::number( $design['avatar']['size'] ?? 100, 1, 512, 100 );
+				return array(
+					'title_tag'             => Html::heading( $design['name']['tag'] ?? '', 'h4' ),
+					'responsive_breakpoint' => Responsive::size( Catalog::widget( 'author-box' )->get_global_settings( 'responsive_breakpoint' ) ),
+					'show_avatar'           => Values::yes( $settings['avatar'] ?? false ),
+					'link_avatar'           => Values::yes( $settings['link_avatar'] ?? false ),
+					'link_name'             => Values::yes( $settings['link_name'] ?? false ),
+					'author_bio'            => Values::yes( $settings['author_bio'] ?? false ),
+					'link_all_posts'        => Values::yes( $settings['link_all_posts'] ?? false ),
+					'avatar_image_size'     => $size . 'px',
+				);
 			case 'taxonomy':
 				return Terms::template( $data );
 			case 'blog':
@@ -38,8 +52,10 @@ final class TemplateData {
 				$heading = (bool) preg_match( '/^h[1-6]$/', $tag );
 				return array(
 					'panels'                   => self::titles( $data['panels'] ?? array() ),
+					'icon_open'                => Values::text( $data['design']['heading']['icon_open'] ?? '' ) ?: 'ionicons-plus',
+					'icon_close'               => Values::text( $data['design']['heading']['icon_close'] ?? '' ) ?: 'ionicons-minus',
 					'title_tag'                => $tag,
-					'title_level'              => $heading ? (int) substr( $tag, 1 ) : null,
+					'title_level'              => $heading ? (int) substr( $tag, 1 ) : 2,
 					'title_has_native_heading' => $heading,
 				);
 			case 'tabs':
@@ -62,7 +78,7 @@ final class TemplateData {
 			case 'features':
 				return array(
 					'tag'           => Html::heading( $data['fonts']['title_options']['tag'] ?? 'h5', 'h5' ),
-					'feature_width' => 100 / max( 1, (int) ( $data['per_row'] ?? 3 ) ),
+					'feature_width' => Catalog::widget( 'features' )->calculate_feature_width( $data ),
 				);
 			case 'price-table':
 				return array(
@@ -87,7 +103,34 @@ final class TemplateData {
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
 
+	/** A feature filter traditionally returns a length or calc(percentage - spacing). */
+	private static function featureWidth( $value ): string {
+		$text = trim( Values::text( $value ) );
+		if ( preg_match( '/^calc\(([\d.]+%)\s+-\s+([-.\d]+[A-Za-z%]*)\)$/D', $text, $parts ) ) {
+			$width = Css::length( $parts[1] );
+			$gap   = Css::length( $parts[2] );
+			return $width && '' !== $gap ? 'calc(' . $width . ' - ' . $gap . ')' : '';
+		}
+		return Css::length( $text );
+	}
+
 	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( 'author-box' === $slug ) {
+			foreach ( array( 'show_avatar', 'link_avatar', 'link_name', 'author_bio', 'link_all_posts' ) as $option ) {
+				if ( isset( $vars[ $option ] ) ) {
+					$key                      = 'show_avatar' === $option ? 'avatar' : $option;
+					$data['settings'][ $key ] = Values::yes( $vars[ $option ] );
+				}
+			}
+			$data['design']['name']['tag'] = Html::heading( $vars['title_tag'] ?? $data['design']['name']['tag'], 'h4' );
+			if ( preg_match( '/^(\d+)(?:px)?$/iD', Values::text( $vars['avatar_image_size'] ?? '' ), $parts ) ) {
+				$data['design']['avatar']['size'] = (int) Values::number( $parts[1], 16, 512, 100 );
+			}
+			if ( isset( $vars['responsive_breakpoint'] ) ) {
+				$data['_sow_breakpoint'] = Responsive::size( $vars['responsive_breakpoint'] );
+			}
+			return $data;
+		}
 		if ( $slug === 'blog' ) {
 			if ( ( $vars['posts'] ?? null ) instanceof \WP_Query ) {
 				$data['_sow_blog_query'] = $vars['posts'];
@@ -178,10 +221,24 @@ final class TemplateData {
 			$data['initial_tab_position'] = (int) ( $vars['initial_tab_index'] ?? 0 ) + 1;
 		}
 		if ( $slug === 'accordion' ) {
-			$data['design']['heading']['title_tag'] = $vars['title_tag'] ?? 'div';
+			$heading                                = $data['design']['heading'];
+			$data['design']['heading']['title_tag'] = Html::heading( $vars['title_tag'] ?? '', 'div' );
+			$data['_sow_heading_level']             = (int) Values::number( $vars['title_level'] ?? 2, 1, 6, 2 );
+			$data['_sow_filtered_icons']            = false;
+			foreach ( array(
+				'icon_open'  => 'ionicons-plus',
+				'icon_close' => 'ionicons-minus',
+			) as $key => $default ) {
+				$previous                          = Values::text( $heading[ $key ] ?? '' ) ?: $default;
+				$icon                              = Values::text( $vars[ $key ] ?? $previous );
+				$data['_sow_filtered_icons']       = $data['_sow_filtered_icons'] || $icon !== $previous;
+				$data['design']['heading'][ $key ] = $icon;
+			}
 		}
 		if ( $slug === 'features' ) {
 			$data['fonts']['title_options']['tag'] = $vars['tag'] ?? 'h5';
+			$width                                 = $vars['feature_width'] ?? '';
+			$data['_sow_feature_width']            = $width === Catalog::widget( 'features' )->calculate_feature_width( $data ) ? '' : self::featureWidth( $width );
 		}
 		if ( in_array( $slug, array( 'post-carousel', 'anything-carousel' ), true ) && isset( $vars['settings'] ) ) {
 			$data = Slides::configured( $data, (array) $vars['settings'] );

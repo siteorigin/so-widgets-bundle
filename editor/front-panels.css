@@ -141,3 +141,19 @@
 		transition: none;
 	}
 }
+.sow-accordion-custom-icons .sow-accordion-panel-header-container::after,
+.sow-accordion-custom-icons .sow-accordion-panel:not([open]) > summary .sow-accordion-close-button,
+.sow-accordion-custom-icons .sow-accordion-panel[open] > summary .sow-accordion-open-button {
+	display: none;
+}
+.sow-accordion-custom-icons .sow-accordion-panel-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75em;
+	flex: 1;
+}
+.sow-accordion-custom-icons .sow-accordion-open-close-button {
+	flex: none;
+	line-height: 0;
+}

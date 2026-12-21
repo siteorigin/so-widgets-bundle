@@ -39,7 +39,11 @@ final class Collections {
 			'--sow-icon-gap'  => Css::length( $data['icon_spacing'] ),
 			'justify-content' => $data['center_items'] ? 'center' : '',
 		);
-		$html       = '';
+		if ( ! empty( $data['_sow_feature_width'] ) ) {
+			$classes[]                       = 'sow-features-custom-width';
+			$style['--sow-feature-override'] = $data['_sow_feature_width'];
+		}
+		$html = '';
 		foreach ( $data['features'] as $feature ) {
 			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), $classic ? 'left' : 'top' );
 			$url      = Html::url( $feature['more_url'] );
@@ -236,11 +240,12 @@ final class Collections {
 		if ( $classic ) {
 			$styles = self::borders( $styles );
 		}
-		if ( $classic && ! empty( $data['panels'] ) ) {
+		$custom = ! $classic && ! empty( $data['_sow_filtered_icons'] );
+		if ( ! $portable && ( $classic || $custom ) && ! empty( $data['panels'] ) ) {
 			// Empty picks used the bundled icons. An unavailable family must
 			// never turn both controls into literal text in feeds or copies.
-			$open  = Icons::render( Values::text( $header['icon_open'] ?? '' ) ?: 'ionicons-plus' );
-			$close = Icons::render( Values::text( $header['icon_close'] ?? '' ) ?: 'ionicons-minus' );
+			$open  = Icons::render( Values::text( $header['icon_open'] ?? 'ionicons-plus' ) );
+			$close = Icons::render( Values::text( $header['icon_close'] ?? 'ionicons-minus' ) );
 			$icons = Html::tag(
 				'span',
 				array(
@@ -251,13 +256,19 @@ final class Collections {
 				Html::tag( 'span', array( 'class' => 'sow-accordion-close-button' ), $close )
 			);
 		}
+		$tag        = Html::heading( $header['title_tag'], 'div' );
+		$attributes = array( 'class' => 'sow-accordion-title' );
+		if ( ! preg_match( '/^h[1-6]$/D', $tag ) ) {
+			// Keep the native summary interactive. Only the text is a heading.
+			$attributes['role']       = 'heading';
+			$attributes['aria-level'] = $data['_sow_heading_level'] ?? 2;
+		}
 		$content = '';
 		foreach ( $data['panels'] as $row ) {
-			$tag     = Html::heading( $header['title_tag'], 'div' );
 			$heading = Html::inline( $row['title'] );
 			$label   = Html::tag(
 				$tag,
-				array( 'class' => 'sow-accordion-title' ),
+				$attributes,
 				Values::text( $row['before_title'] ?? '' ) . $heading . Values::text( $row['after_title'] ?? '' )
 			);
 			$text    = self::panel( 'accordion', $row, $data, $portable );
@@ -277,7 +288,7 @@ final class Collections {
 				$summary . "\n" . $inner
 			) . "\n";
 		}
-		return "\n" . Html::title( $data['title'], $args ) . "\n" . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
+		return "\n" . Html::title( $data['title'], $args ) . "\n" . Html::wrap( $custom ? 'sow-accordion sow-accordion-custom-icons' : 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 
 	public static function tabs( array $data, array $args, bool $portable ): string {

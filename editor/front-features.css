@@ -197,3 +197,6 @@ ul.sow-features-fixed > .sow-position-inherit {
 .sow-features-more-at-bottom .sow-features-feature:has(.textwidget:empty) > .sow-more-text {
 	margin-top: var(--sow-icon-gap, 1em);
 }
+ul.sow-features-list.sow-features-custom-width > .sow-features-feature {
+	flex-basis: var(--sow-feature-width, var(--sow-feature-override));
+}

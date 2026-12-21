@@ -260,6 +260,7 @@ export async function matrix(context) {
 						'css-mode',
 						'wordpress',
 						'labels',
+						'template-filters',
 						'history',
 						'extensions',
 						'media',
