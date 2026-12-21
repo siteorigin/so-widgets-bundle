@@ -226,15 +226,15 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/BlogPaging.php:163
+#: src/BlogPaging.php:172
 msgid "Previous page"
 msgstr ""
 
-#: src/BlogPaging.php:164
+#: src/BlogPaging.php:173
 msgid "Next page"
 msgstr ""
 
-#: src/BlogPaging.php:199
+#: src/BlogPaging.php:209
 #: src/SchemaText.php:883
 msgid "Pagination"
 msgstr ""
@@ -698,7 +698,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:190
+#: src/Posts.php:191
 msgid "View all posts"
 msgstr ""
 
@@ -3876,7 +3876,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:494
+#: src/Widget.php:495
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

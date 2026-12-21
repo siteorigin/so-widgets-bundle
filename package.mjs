@@ -60,6 +60,9 @@ for (const file of [
 	'assets/lottie-license.txt',
 	'widgets/social-media-buttons/data/networks.php',
 	'widgets/social-media-buttons/data/defaults.json',
+	...['standard', 'grid', 'masonry', 'portfolio', 'offset', 'alternate'].map(
+		(layout) => 'widgets/blog/tpl/' + layout + '.php',
+	),
 ]) {
 	assert(files.includes(file), 'Missing asset ' + file);
 }

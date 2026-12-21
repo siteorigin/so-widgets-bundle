@@ -99,9 +99,10 @@ final class Posts {
 			$columns = in_array( $layout, array( 'standard', 'offset', 'alternate' ), true ) ? 1 : (int) Values::number( $data['settings']['columns'], 1, 12, 3 );
 			$body    = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
 			$body   .= Html::wrap( 'sow-blog-posts', implode( '', $items ), array( '--sow-cols' => $columns ) );
-			$body   .= BlogPaging::navigation( $data['settings'], $query, $data );
+			$client  = BlogClient::attributes( $data, $query );
+			$body   .= BlogPaging::navigation( $data['settings'], $query, $data, $client['data-hash'] !== '' );
 			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive(), $before . $body . $after, array(), BlogPaging::scroll( $data, Context::active() ) );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive(), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
 			self::$rendering = false;
 		}

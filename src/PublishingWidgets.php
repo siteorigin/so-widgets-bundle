@@ -4,6 +4,25 @@ defined( 'ABSPATH' ) || exit;
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 	private $content_settings = array();
 
+	public function get_stored_instance( $hash ) {
+		if ( is_string( $hash ) && preg_match( '/^[a-zA-Z0-9_-]{1,96}$/D', $hash ) ) {
+			$source = parent::get_stored_instance( $hash );
+			if ( \SiteOrigin\Widgets\BlogClient::valid( $source ) ) {
+				return $source;
+			}
+		}
+		// The earlier AJAX handler sets 'paged' directly on the return value.
+		return \SiteOrigin\Widgets\BlogClient::request() ? array() : false;
+	}
+
+	public function get_template_variables( $instance, $args ) {
+		// An expired transient cannot identify the template for an AJAX loop.
+		if ( \SiteOrigin\Widgets\BlogClient::request() && ! \SiteOrigin\Widgets\BlogClient::valid( $instance ) ) {
+			return array();
+		}
+		return parent::get_template_variables( $instance, $args );
+	}
+
 	public static function get_template( $instance ) {
 		return \SiteOrigin\Widgets\Blog::file( (array) $instance );
 	}

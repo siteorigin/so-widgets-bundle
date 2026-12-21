@@ -73,7 +73,8 @@ final class BlogPaging {
 
 	/** Filter before a query is created, so extensions get the final page and offset. */
 	public static function args( array $data ): array {
-		$vars          = Queries::args( $data['posts'] ?? array() );
+		$document      = BlogClient::request() ? absint( $data['_sow_blog_document'] ?? 0 ) : 0;
+		$vars          = Queries::args( $data['posts'] ?? array(), true, $document );
 		$vars['paged'] = self::page( $data, $vars );
 		$data['paged'] = $vars['paged'];
 		if ( isset( $vars['offset'] ) && ( $vars['posts_per_page'] ?? 0 ) > 0 ) {
@@ -128,7 +129,7 @@ final class BlogPaging {
 		return max( 0, (int) $posts->max_num_pages );
 	}
 
-	private static function links( int $page, int $total, string $id ): string {
+	private static function links( int $page, int $total, string $id, bool $numbered ): string {
 		if ( $total < 2 || $id === '' ) {
 			return '';
 		}
@@ -141,6 +142,14 @@ final class BlogPaging {
 					$base = remove_query_arg( $key, $base );
 				}
 			}
+		}
+		if ( $numbered && $total <= BlogClient::LINK_LIMIT ) {
+			$items = array();
+			for ( $number = 1; $number <= $total; ++$number ) {
+				$url     = $number === 1 ? $base : add_query_arg( 'sow-' . $id, $number, $base );
+				$items[] = Html::link( $url, (string) $number, false, array( 'class' => 'page-numbers' ) );
+			}
+			return implode( ' ', $items );
 		}
 		$url               = add_query_arg( 'sow-' . $id, '999999999', $base );
 		$strip_other_pages = static function ( $link ) use ( $id ) {
@@ -182,16 +191,17 @@ final class BlogPaging {
 		return $styles;
 	}
 
-	public static function navigation( array $settings, $posts, array $instance ): string {
+	public static function navigation( array $settings, $posts, array $instance, bool $legacy_ajax = false ): string {
 		if ( ! $posts instanceof \WP_Query || ! apply_filters( 'siteorigin_widgets_blog_pagination_enabled', true, $settings, $posts, $instance ) ) {
 			return '';
 		}
+		$mode   = Values::choices( $settings['pagination'] ?? '', array( 'standard', 'links', 'load', 'infinite', 'disabled' ), 'standard' );
 		$custom = apply_filters( 'siteorigin_widgets_blog_pagination_markup', false, $settings, $posts, $instance );
 		$links  = is_string( $custom ) ? $custom : '';
 		if ( $links === '' ) {
 			$id    = self::identifier( $instance['paged_id'] ?? '' );
 			$page  = max( 1, (int) $posts->get( 'paged' ) );
-			$links = self::links( $page, self::total( $posts ), $id );
+			$links = self::links( $page, self::total( $posts ), $id, $legacy_ajax && $mode === 'standard' );
 		}
 		if ( trim( $links ) === '' ) {
 			return '';
@@ -205,7 +215,7 @@ final class BlogPaging {
 				'aria-label' => $label,
 				'style'      => self::style( (array) ( $instance['design']['pagination'] ?? array() ) ),
 			),
-			$title . Html::wrap( 'sow-nav-links', $links )
+			$title . Html::wrap( 'sow-nav-links sow-post-pagination-' . $mode, $links )
 		);
 	}
 }

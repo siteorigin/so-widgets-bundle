@@ -273,15 +273,16 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			$args['instance']     = $data;
 			$args['sow_portable'] = (bool) $portable;
 			$args['id_base']      = $this->id_base;
-			$context              = $this->get_template_variables( $data, $args );
-			$context              = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			// Extensions register handles here and enqueue them from template filters.
 			if ( ! $portable ) {
 				$this->enqueue_frontend_scripts( $data );
 			}
-			$style = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
-			$body  = $this->body( $data, $args, $context, $style, $portable );
-			$body  = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
-			$body  = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
+			$context = $this->get_template_variables( $data, $args );
+			$context = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			$style   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
+			$body    = $this->body( $data, $args, $context, $style, $portable );
+			$body    = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
+			$body    = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
 			if ( $portable ) {
 				$wrapper = Blocks::wrapper( $args );
 				if ( $wrapper ) {

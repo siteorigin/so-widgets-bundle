@@ -27,7 +27,7 @@ final class Blog {
 	/** Only an explicit PHP extension may select a file outside the built-in set. */
 	public static function file( array $data ): string {
 		$layout  = Values::choices( $data['template'] ?? '', self::LAYOUTS, 'standard' );
-		$default = __DIR__ . '/templates/blog/' . $layout . '.php';
+		$default = SOW_BUNDLE_DIR . 'widgets/blog/tpl/' . $layout . '.php';
 		$custom  = apply_filters( 'siteorigin_widgets_blog_template_file', $default, $data );
 		if ( $custom === $default || ! is_string( $custom ) || strpos( $custom, "\0" ) !== false || wp_is_stream( $custom ) ||
 			pathinfo( $custom, PATHINFO_EXTENSION ) !== 'php' ) {
@@ -49,7 +49,7 @@ final class Blog {
 		$template_settings = $instance['template_settings'] ?? array();
 		$query             = $posts->query;
 		$widget            = Context::active();
-		$custom            = dirname( $template ) !== __DIR__ . '/templates/blog' && $widget instanceof \SiteOrigin_Widget_Blog_Widget;
+		$custom            = dirname( $template ) !== SOW_BUNDLE_DIR . 'widgets/blog/tpl' && $widget instanceof \SiteOrigin_Widget_Blog_Widget;
 		if ( $custom ) {
 			$widget->override_read_more( $settings );
 		}

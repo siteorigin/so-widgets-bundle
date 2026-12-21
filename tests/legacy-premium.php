@@ -121,4 +121,47 @@ try {
 	remove_filter( $settings_hook, $profile_networks );
 }
 $expect( strpos( $profile, 'Bluesky' ) !== false && strpos( $profile, 'GitLab' ) !== false, 'Premium profile labels use the current Social Media Buttons registry.' );
+
+if ( (int) wp_count_posts( 'page' )->publish >= 4 && ! is_admin() ) {
+	$blog   = Catalog::widget( 'blog' );
+	$sample = array(
+		'posts'    => 'post_type=page&posts_per_page=2',
+		'template' => 'grid',
+		'settings' => array(
+			'pagination_reload'       => 'ajax',
+			'pagination'              => 'standard',
+			'content'                 => 'excerpt',
+			'private_extension_value' => 'kept-off-the-page',
+		),
+	);
+	foreach ( array( 'standard', 'links', 'load', 'infinite', 'disabled' ) as $mode ) {
+		$sample['settings']['pagination'] = $mode;
+		$view                             = $blog->html( $sample );
+		if ( $mode === 'disabled' ) {
+			$expect( strpos( $view, 'data-hash=' ) === false && strpos( $view, 'sow-post-navigation' ) === false, 'Disabled Blog pagination has no controls or stored handle.' );
+			continue;
+		}
+		$expect( strpos( $view, 'sow-post-pagination-' . $mode ) !== false, 'Premium locates ' . $mode . ' controls.' );
+		preg_match( '/data-settings="([^"]+)"/', $view, $result );
+		$options = json_decode( html_entity_decode( $result[1] ?? '', ENT_QUOTES ), true );
+		$expect( isset( $options['pagination_reload'] ) && $options['pagination_reload'] === 'ajax' && $options['pagination'] === $mode, 'The frontend can request a second batch for ' . $mode );
+		$expect( strpos( $view, 'kept-off-the-page' ) === false, 'Client settings omit unrelated extension fields.' );
+		preg_match( '/data-hash="([^"]+)"/', $view, $result );
+		$key    = $result[1] ?? '';
+		$stored = $blog->get_stored_instance( $key );
+		$expect( is_array( $stored ) && $stored['template'] === 'grid' && $stored['posts'] === $sample['posts'], 'Saved Blog query for ' . $mode );
+		$stored['paged'] = 2;
+		$context         = $blog->get_template_variables( $stored, array() );
+		$expect( count( $context['posts']->posts ) === 2 && $context['posts']->query['paged'] === 2, 'A second page retains the batch size.' );
+		if ( $mode === 'standard' ) {
+			$expect( substr_count( $view, 'class="page-numbers"' ) === $blog->total_pages( $context['posts'] ), 'The earlier script selects by numeric link index.' );
+		}
+		$expect( strpos( $blog->html( $sample, array(), true ), 'data-hash=' ) === false, 'Portable Blog markup never carries a paging handle.' );
+		delete_transient( 'sow_inst[sow-blog][' . $key . ']' );
+	}
+	foreach ( SiteOrigin\Widgets\Blog::LAYOUTS as $layout ) {
+		$path = $blog->get_template( array( 'template' => $layout ) );
+		$expect( $path === siteorigin_widget_get_plugin_dir_path( 'sow-blog' ) . 'tpl/' . $layout . '.php' && is_readable( $path ), 'Available Blog item template ' . $layout );
+	}
+}
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );
