@@ -5,8 +5,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Media {
 	public static function source( $file, $fallback = '' ): string {
-		if ( is_numeric( $file ) && (int) $file > 0 ) {
-			$attachment = wp_get_attachment_url( (int) $file );
+		$id = Values::id( $file );
+		if ( $id ) {
+			$attachment = wp_get_attachment_url( $id );
 			if ( $attachment ) {
 				return $attachment;
 			}
@@ -29,14 +30,14 @@ final class Media {
 		if ( ! apply_filters( 'siteorigin_widgets_' . $group . '_lazy_load', 'lazy', $instance, $widget ) ) {
 			return $attrs + $defaults;
 		}
-		if ( is_numeric( $source ) && (int) $source > 0 ) {
+		if ( Values::id( $source ) ) {
 			return $attrs;
 		}
 		return array_merge( $attrs, wp_get_loading_optimization_attributes( 'img', $attrs, 'wp_get_attachment_image' ) ) + $defaults;
 	}
 
 	public static function title( array $data, string $base ): string {
-		$id    = is_numeric( $data['image'] ?? '' ) ? absint( $data['image'] ) : 0;
+		$id    = Values::id( $data['image'] ?? null );
 		$title = Values::text( $data['title'] ?? '' );
 		if ( $title === '' && $id && apply_filters( 'siteorigin_widgets_auto_title', true, $base ) ) {
 			$title = wp_get_attachment_caption( $id ) ?: '';
@@ -52,7 +53,7 @@ final class Media {
 	}
 
 	public static function imageArgs( array $data, \SiteOrigin_Widget $widget, array $args = array() ): array {
-		$id        = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		$id        = Values::id( $data['image'] );
 		$title     = self::title( $data, 'sow-image' );
 		$rendering = Context::active() === $widget;
 		// When no extension reads the template, leave attachment resolution to

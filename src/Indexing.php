@@ -106,7 +106,8 @@ final class Indexing {
 	/** Normalize visitor URLs without merging distinct query strings. */
 	private static function url( $value ): string {
 		if ( is_numeric( $value ) ) {
-			$value = wp_get_attachment_url( (int) $value );
+			$id    = Values::id( $value );
+			$value = $id ? wp_get_attachment_url( $id ) : '';
 		}
 		if ( ! is_string( $value ) || $value === '' ) {
 			return '';

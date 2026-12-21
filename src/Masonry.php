@@ -80,10 +80,11 @@ final class Masonry {
 	}
 
 	private static function item( array $data, array $item, array $caption, bool $classic ): string {
-		$image   = $item['image'] ?? '';
-		$title   = Values::text( $item['title'] ?? '' );
-		$alt     = is_numeric( $image ) ? get_post_meta( absint( $image ), '_wp_attachment_image_alt', true ) : '';
-		$picture = Html::image(
+		$image      = $item['image'] ?? '';
+		$title      = Values::text( $item['title'] ?? '' );
+		$attachment = Values::id( $image );
+		$alt        = $attachment ? get_post_meta( $attachment, '_wp_attachment_image_alt', true ) : '';
+		$picture    = Html::image(
 			$image,
 			$item['image_fallback'] ?? '',
 			'full',

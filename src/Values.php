@@ -14,6 +14,26 @@ final class Values {
 		return is_scalar( $value ) ? (string) $value : '';
 	}
 
+	/**
+	 * Reject unrepresentable selections before casting. Older PHP builds
+	 * clamp to PHP_INT_MAX and newer builds also emit a warning.
+	 */
+	public static function id( $value ): int {
+		if ( is_int( $value ) ) {
+			return $value > 0 ? $value : 0;
+		}
+		if ( ! is_string( $value ) || ! ctype_digit( $value ) ) {
+			return 0;
+		}
+		$digits = ltrim( $value, '0' );
+		$limit  = (string) PHP_INT_MAX;
+		$width  = strlen( $digits );
+		if ( ! $width || $width > strlen( $limit ) || ( $width === strlen( $limit ) && strcmp( $digits, $limit ) > 0 ) ) {
+			return 0;
+		}
+		return (int) $digits;
+	}
+
 	public static function data( $value ): array {
 		if ( is_string( $value ) && $value !== '' ) {
 			$value = json_decode( $value, true, 64 );
@@ -332,7 +352,7 @@ final class Values {
 			case 'image_size':
 				return self::imageSize( $value );
 			case 'media':
-				return is_numeric( $text ) ? absint( $text ) : esc_url_raw( $text, array( 'http', 'https' ) );
+				return is_numeric( $text ) ? self::id( $value ) : esc_url_raw( $text, array( 'http', 'https' ) );
 			case 'icon':
 				return sanitize_html_class( $text );
 			case 'color':

@@ -457,7 +457,7 @@ final class Slides {
 	}
 
 	public static function background( array $frame ): array {
-		$layer  = $frame['background'] ?? array(
+		$layer      = $frame['background'] ?? array(
 			'color'          => $frame['background_color'] ?? '',
 			'image'          => $frame['background_image'] ?? '',
 			'image_fallback' => $frame['background_image_fallback'] ?? '',
@@ -466,9 +466,10 @@ final class Slides {
 			'url'            => $frame['url'] ?? '',
 			'new_window'     => $frame['new_window'] ?? false,
 		);
-		$id     = $layer['image'] ?? '';
-		$source = is_numeric( $id ) && (int) $id > 0 ? wp_get_attachment_image_src( (int) $id, $layer['size'] ?? 'full' ) : false;
-		$result = array(
+		$id         = $layer['image'] ?? '';
+		$attachment = Values::id( $id );
+		$source     = $attachment ? wp_get_attachment_image_src( $attachment, $layer['size'] ?? 'full' ) : false;
+		$result     = array(
 			'color'        => Css::color( $layer['color'] ?? '' ) ?: false,
 			'image'        => $source ? $source[0] : ( Media::source( $id, $layer['image_fallback'] ?? '' ) ?: false ),
 			'image-width'  => $source ? $source[1] : 0,
@@ -483,7 +484,7 @@ final class Slides {
 		if ( isset( $frame['background'] ) ) {
 			$result['image-alt'] = Values::text( $layer['alt'] ?? '' );
 			if ( $result['image-alt'] === '' && $source ) {
-				$result['image-alt'] = get_post_meta( (int) $id, '_wp_attachment_image_alt', true );
+				$result['image-alt'] = get_post_meta( $attachment, '_wp_attachment_image_alt', true );
 			}
 		}
 		return $result;
@@ -546,7 +547,8 @@ final class Slides {
 		}
 		$attrs = apply_filters( 'siteorigin_widgets_slider_attr', $attrs, $entry, $index );
 		// Retain WordPress srcsets when the extension uses the original source.
-		if ( ! is_numeric( $source ) || wp_get_attachment_image_url( (int) $source, $size ) !== $bg['image'] ) {
+		$source = Values::id( $source );
+		if ( ! $source || wp_get_attachment_image_url( $source, $size ) !== $bg['image'] ) {
 			$source = '';
 		}
 		if ( $widget instanceof \SiteOrigin_Widget_Slider_Widget ) {

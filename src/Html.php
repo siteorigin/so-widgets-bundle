@@ -101,10 +101,11 @@ final class Html {
 	public static function url( $value ): string {
 		$value = trim( Values::text( $value ) );
 		if ( preg_match( '/^post:\s*(\d+)$/', $value, $parts ) ) {
-			if ( Context::portable() && 'attachment' === get_post_type( (int) $parts[1] ) && PortableMedia::restricted( $parts[1] ) ) {
+			$id = Values::id( $parts[1] );
+			if ( ! $id || ( Context::portable() && 'attachment' === get_post_type( $id ) && PortableMedia::restricted( $id ) ) ) {
 				return '';
 			}
-			$value = get_permalink( (int) $parts[1] ) ?: '';
+			$value = get_permalink( $id ) ?: '';
 		}
 		return sow_esc_url_raw( $value );
 	}
@@ -142,7 +143,8 @@ final class Html {
 				$size = 'full';
 			}
 		}
-		if ( is_numeric( $id ) && absint( $id ) > 0 ) {
+		$attachment = Values::id( $id );
+		if ( $attachment ) {
 			// Core escapes image attribute values. Retain the same attribute
 			// name rules here as on an image with an external source.
 			foreach ( $attrs as $name => $value ) {
@@ -167,7 +169,7 @@ final class Html {
 					unset( $attrs[ $axis ] );
 				}
 			}
-			$src = wp_get_attachment_image( absint( $id ), $size ?: 'full', false, $attrs );
+			$src = wp_get_attachment_image( $attachment, $size ?: 'full', false, $attrs );
 			if ( $src ) {
 				if ( $dimensions ) {
 					$image = new \WP_HTML_Tag_Processor( $src );

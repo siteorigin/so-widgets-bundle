@@ -9,10 +9,11 @@ final class PortableMedia {
 
 	/** A missing imported ID can use its fallback. An existing private record cannot. */
 	public static function restricted( $id ): bool {
-		if ( ! is_numeric( $id ) || absint( $id ) < 1 ) {
+		$id = Values::id( $id );
+		if ( ! $id ) {
 			return false;
 		}
-		$item = get_post( absint( $id ) );
+		$item = get_post( $id );
 		if ( ! $item ) {
 			return false;
 		}
@@ -47,8 +48,8 @@ final class PortableMedia {
 			return;
 		}
 		self::note( $fallback );
-		$id = absint( $id );
-		if ( 'attachment' !== get_post_type( $id ) ) {
+		$id = Values::id( $id );
+		if ( ! $id || 'attachment' !== get_post_type( $id ) ) {
 			return;
 		}
 		self::note( wp_get_attachment_url( $id ) );
@@ -158,7 +159,7 @@ final class PortableMedia {
 			return 0;
 		}
 		$class = Values::text( $tag->get_attribute( 'class' ) );
-		return preg_match( '/(?:^|\s)wp-(?:image|audio|video)-(\d+)(?:\s|$)/', $class, $id ) ? (int) $id[1] : 0;
+		return preg_match( '/(?:^|\s)wp-(?:image|audio|video)-(\d+)(?:\s|$)/', $class, $id ) ? Values::id( $id[1] ) : 0;
 	}
 
 	private static function attributes( \WP_HTML_Tag_Processor $tag ): array {

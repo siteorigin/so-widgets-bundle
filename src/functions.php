@@ -123,7 +123,8 @@ function siteorigin_widgets_get_image_size( $size ) {
 
 function siteorigin_widgets_get_attachment_image_src( $attachment, $size = 'full', $fallback = false, $fallback_size = array() ) {
 	if ( is_numeric( $attachment ) ) {
-		$image = wp_get_attachment_image_src( absint( $attachment ), $size ?: 'full' );
+		$id    = Values::id( $attachment );
+		$image = $id ? wp_get_attachment_image_src( $id, $size ?: 'full' ) : false;
 		if ( $image ) {
 			return $image;
 		}

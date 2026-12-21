@@ -57,12 +57,7 @@ final class UploadLookup {
 	 * or retain an editor's visibility decision. The same callback can nest.
 	 */
 	public static function withAttachments( array $ids, callable $render ) {
-		$ids = array_filter(
-			array_unique( array_map( 'intval', $ids ) ),
-			static function ( $id ) {
-				return $id > 0;
-			}
-		);
+		$ids = array_unique( array_filter( array_map( array( Values::class, 'id' ), $ids ) ) );
 		if ( count( $ids ) < 2 ) {
 			return $render();
 		}

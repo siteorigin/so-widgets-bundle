@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mediaId } from '../editor/model.ts';
 import {
 	conflictingMailbox,
 	patchForm,
@@ -152,5 +153,25 @@ test('an editor snapshot waits for matching extension callbacks and returns inde
 	} finally {
 		if (previous === undefined) delete globalThis.window;
 		else globalThis.window = previous;
+	}
+});
+test('Media Library previews request the exact selected record or no record', () => {
+	assert.equal(mediaId(42), '42');
+	assert.equal(mediaId('000042'), '42');
+	assert.equal(mediaId(Number.MAX_SAFE_INTEGER), String(Number.MAX_SAFE_INTEGER));
+	for (const item of [
+		0,
+		'0',
+		'-5',
+		1.5,
+		'5.0',
+		'1e5',
+		null,
+		true,
+		'https://example.test/image.jpg',
+		'123456789123456789123456',
+		String(Number.MAX_SAFE_INTEGER + 1),
+	]) {
+		assert.equal(mediaId(item), '');
 	}
 });

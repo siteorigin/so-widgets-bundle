@@ -134,6 +134,14 @@ export function toggleEnabled(value: unknown, fallback?: unknown): boolean {
 export function toggleValue(value: unknown, enabled: boolean): Instance {
 	return { ...record(value), enabled, so_field_container_state: enabled ? 'open' : 'closed' };
 }
+/** Only request a REST preview when JavaScript can address that exact attachment. */
+export function mediaId(value: unknown): string {
+	const text = scalar(value);
+	if (!/^\d+$/.test(text)) return '';
+	const id = Number(text);
+	return Number.isSafeInteger(id) && id > 0 ? String(id) : '';
+}
+
 export function record(value: unknown): Instance {
 	return value !== null && typeof value === 'object' && !Array.isArray(value)
 		? (value as Instance)

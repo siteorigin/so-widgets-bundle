@@ -10,8 +10,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class MediaBatch {
 	private static function add( array &$ids, $value ) {
-		if ( ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) && (int) $value > 0 ) {
-			$ids[ (int) $value ] = (int) $value;
+		$id = Values::id( $value );
+		if ( $id ) {
+			$ids[ $id ] = $id;
 		}
 	}
 
@@ -123,7 +124,7 @@ final class MediaBatch {
 		}
 		// A single positive ID cannot benefit from this pass. Find the first
 		// two possible controls before spending time on the block parser.
-		$pattern = '/"(?:image|icon_image|foreground_image|background_image|marker_icon|custom_marker_icon|fallback_image)"\s*:\s*"?[1-9]/';
+		$pattern = '/"(?:image|icon_image|foreground_image|background_image|marker_icon|custom_marker_icon|fallback_image)"\s*:\s*"?0*[1-9]/';
 		if ( ! preg_match( $pattern, $source, $match, PREG_OFFSET_CAPTURE ) ||
 			! preg_match( $pattern, $source, $next, 0, $match[0][1] + strlen( $match[0][0] ) ) ) {
 			return array();
@@ -138,6 +139,7 @@ final class MediaBatch {
 	}
 
 	public static function copy( array $ids, callable $render ) {
+		$ids = array_unique( array_filter( array_map( array( Values::class, 'id' ), $ids ) ) );
 		if ( count( $ids ) < 2 ) {
 			return $render();
 		}

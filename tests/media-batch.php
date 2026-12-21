@@ -232,6 +232,8 @@ try {
 	$expect( $records === $read_only['stats']['eligible'] && 0 === array_sum( $queries ), 'Reviewing unprepared blocks leaves images untouched.' );
 	$collected = MediaBatch::document( $blocks );
 	$expect( array_values( $collected ) === $ids, 'Recognize positive numeric strings and integers in source order.' );
+	$imports = require __DIR__ . '/fixtures/imported-media-ids.php';
+	$imports( $ids, $make, $expect );
 	$alias = static function ( $image, $id ) use ( $ids ) {
 		if ( $image && $id === $ids[1] ) {
 			$image[0] = home_url( '/translated-trip.png' );

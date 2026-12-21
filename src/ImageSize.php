@@ -24,7 +24,7 @@ final class ImageSize {
 	 */
 	public static function selected( array $data, array $args ): array {
 		$classic  = Context::legacy();
-		$external = ! is_numeric( $data['image'] ) || absint( $data['image'] ) === 0;
+		$external = ! Values::id( $data['image'] );
 		$prefix   = $external && ( 'custom_size' === $data['size_external'] || is_array( $data['size_external'] ) ) ? 'size_external' : 'size';
 		$size     = self::requested( $data, $prefix );
 		$pair     = $classic && ! $external && is_array( $data['size'] );
@@ -48,7 +48,7 @@ final class ImageSize {
 	/** Source attributes for PHP template hooks. WordPress chooses loading policy separately. */
 	public static function attributes( array $data, array $args ): array {
 		list( $size, $native ) = self::selected( $data, $args );
-		$id                    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		$id                    = Values::id( $data['image'] );
 		if ( $native && is_array( $size ) ) {
 			$size = array_map( 'absint', $size );
 		}
@@ -90,7 +90,8 @@ final class ImageSize {
 	 */
 	public static function proportional( $id, array $request, bool $fit = false ): array {
 		list( $width, $height ) = Values::imageSize( $request );
-		$media                  = is_numeric( $id ) && absint( $id ) > 0 ? wp_get_attachment_metadata( absint( $id ) ) : false;
+		$id                     = Values::id( $id );
+		$media                  = $id ? wp_get_attachment_metadata( $id ) : false;
 		$w                      = absint( $media['width'] ?? 0 );
 		$h                      = absint( $media['height'] ?? 0 );
 		if ( $w && $h ) {

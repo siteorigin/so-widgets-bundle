@@ -1,5 +1,5 @@
 import type { Definition, Instance } from './model.ts';
-import { object, scalar, humanize } from './model.ts';
+import { object, scalar, humanize, mediaId } from './model.ts';
 const { useEffect, useState } = wp.element;
 const { Modal, Spinner } = wp.components;
 
@@ -84,6 +84,7 @@ export function MediaPicker({
 	select,
 }: PickerProps & { fallback: string; select: (file: MediaItem) => void }) {
 	const numeric = /^\d+$/.test(scalar(value));
+	const selected = mediaId(value);
 	const url = fallback || (!numeric ? scalar(value) : '');
 	const [thumbnail, setThumbnail] = useState('');
 	const [error, setError] = useState('');
@@ -100,9 +101,9 @@ export function MediaPicker({
 	}
 	useEffect(() => {
 		setThumbnail('');
-		if (!numeric || (field.library && field.library !== 'image') || url) return;
+		if (!selected || (field.library && field.library !== 'image') || url) return;
 		const controller = new AbortController();
-		const path = '/wp/v2/media/' + scalar(value) + '?_fields=source_url,media_details';
+		const path = '/wp/v2/media/' + selected + '?_fields=source_url,media_details';
 		wp.apiFetch<{
 			source_url: string;
 			media_details: { sizes?: { thumbnail?: { source_url: string } } };
@@ -115,7 +116,7 @@ export function MediaPicker({
 			})
 			.catch(() => {});
 		return () => controller.abort();
-	}, [value, url, numeric, field.library]);
+	}, [selected, url, field.library]);
 	const src = thumbnail || url;
 	return (
 		<div className="sowb-media">
@@ -144,7 +145,7 @@ export function MediaPicker({
 				id={id}
 				aria-label={label}
 				placeholder={
-					numeric
+					selected
 						? wp.i18n.sprintf(
 								wp.i18n.__('Media #%d', 'so-widgets-bundle'),
 								Number(value),
@@ -155,7 +156,7 @@ export function MediaPicker({
 					setError('');
 					change(e.target.value);
 				}}
-				value={url}
+				value={url || (numeric && !selected ? scalar(value) : '')}
 			/>
 		</div>
 	);
