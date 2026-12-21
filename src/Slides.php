@@ -138,10 +138,25 @@ final class Slides {
 		if ( $portable ) {
 			return $title . $contents;
 		}
-		$track   = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
-		$nav     = self::nav( count( $items ), $controls['arrows'], ! empty( $controls['dots'] ), $autoplay, true );
+		$track = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
+		$more  = Values::text( $args['sow_more'] ?? '' );
+		$count = $more ? max( 2, count( $items ) ) : count( $items );
+		$nav   = self::nav( $count, $controls['arrows'], ! empty( $controls['dots'] ), $autoplay, true );
+		if ( $more ) {
+			$nav .= Html::tag(
+				'button',
+				array(
+					'type'   => 'button',
+					'class'  => 'sow-carousel-more',
+					'hidden' => true,
+				),
+				esc_html__( 'Load more posts', 'so-widgets-bundle' )
+			);
+		}
 		$options = self::options( $controls, $data['title'] ?: __( 'Highlights', 'so-widgets-bundle' ), $autoplay ) + array(
 			'data-location'   => $navigation['arrows_location'] ?? '',
+			'data-sow-more'   => $more,
+			'data-animation'  => strtolower( Values::text( $controls['animation'] ?? '' ) ) === 'linear' ? 'linear' : 'ease',
 			'data-continuous' => $controls['autoplay'] === 'continuous' ? '1' : '0',
 			'data-responsive' => wp_json_encode( Values::safeTree( $data['responsive'] ) ),
 			'data-step'       => (int) Values::number( $desktop['slides_to_scroll'], 1, 20, 1 ),

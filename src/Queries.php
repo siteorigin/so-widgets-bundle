@@ -44,6 +44,9 @@ final class Queries {
 			'order'          => strtoupper( Values::text( $input['order'] ?? '' ) ) === 'ASC' ? 'ASC' : 'DESC',
 			'orderby'        => Values::choices( $input['orderby'] ?? '', array( 'ID', 'author', 'title', 'name', 'date', 'modified', 'parent', 'rand', 'comment_count', 'menu_order', 'post__in', 'meta_value', 'meta_value_num' ), 'date' ),
 		);
+		if ( ! empty( $input['posts_limit'] ) && is_numeric( $input['posts_limit'] ) && $input['posts_limit'] > 0 ) {
+			$args['posts_limit'] = min( 1000000, (int) $input['posts_limit'] );
+		}
 		foreach ( array( 'author', 'cat', 'paged', 'offset', 'post_parent', 'p', 'year', 'monthnum', 'day' ) as $key ) {
 			if ( isset( $input[ $key ] ) && is_numeric( $input[ $key ] ) ) {
 				$args[ $key ] = (int) $input[ $key ];

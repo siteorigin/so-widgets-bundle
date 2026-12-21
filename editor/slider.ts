@@ -60,6 +60,21 @@ export function position(
 	return Math.max(0, Math.min(end, current + direction * step));
 }
 
+export function carouselSource(source: string | undefined, base: string) {
+	if (!source) return null;
+	try {
+		const address = new URL(source, base);
+		if (
+			address.origin !== new URL(base).origin ||
+			address.searchParams.get('action') !== 'sow_carousel_load' ||
+			!address.pathname.endsWith('/admin-ajax.php')
+		)
+			return null;
+		return address;
+	} catch {
+		return null;
+	}
+}
 export function slider(host: HTMLElement, signal: AbortSignal) {
 	const track = host.querySelector<HTMLElement>(
 		':scope > .sow-slider-images,:scope > .sow-carousel-wrapper > .sow-carousel-items',
@@ -70,6 +85,11 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	);
 	if (!items.length) return;
 	const controls = host.querySelector<HTMLElement>(':scope > .sow-slide-controls');
+	const more = host.querySelector<HTMLButtonElement>(':scope > .sow-carousel-more');
+	const source = carouselSource(host.dataset.sowMore, location.href);
+	let hasMore = Boolean(source && more),
+		page = 1,
+		loading = false;
 	const previous = controls?.querySelector<HTMLButtonElement>('[data-action=prev]');
 	const next = controls?.querySelector<HTMLButtonElement>('[data-action=next]');
 	const pause = controls?.querySelector<HTMLButtonElement>('[data-action=pause]');
@@ -122,7 +142,11 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			if (height > 0) track.style.height = height + 'px';
 		}
 		if (previous) previous.disabled = !loop && index === 0;
-		if (next) next.disabled = !loop && index === options.last;
+		if (next) next.disabled = loading || (!hasMore && !loop && index === options.last);
+		if (more) {
+			more.hidden = !hasMore || (options.last > 0 && options.arrows && Boolean(next));
+			more.disabled = loading;
+		}
 		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(index === n)));
 		if (pause) {
 			pause.setAttribute('aria-pressed', String(paused));
@@ -137,12 +161,13 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			hover ||
 			!visible ||
 			document.hidden ||
+			loading ||
 			!options.last ||
-			(!loop && index === options.last)
+			(!loop && !hasMore && index === options.last)
 		)
 			return;
 		timer = window.setTimeout(
-			() => go(position(index, 1, options.step, options.last, loop)),
+			() => navigate(1),
 			continuous ? speed + 25 : Math.max(timeout, speed + 350),
 		);
 	}
@@ -167,7 +192,10 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 				const progress = Math.min(1, Math.max(0, (now - begin) / speed));
 				track.scrollLeft =
 					start +
-					(left - start) * (continuous ? progress : 1 - Math.pow(1 - progress, 3));
+					(left - start) *
+						(continuous || settings.animation === 'linear'
+							? progress
+							: 1 - Math.pow(1 - progress, 3));
 				if (progress < 1) animation = requestAnimationFrame(advance);
 				else stopAnimation();
 			};
@@ -176,6 +204,56 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		update();
 		schedule();
 	}
+	async function loadMore() {
+		if (!hasMore || !source || !more || !track || loading || signal.aborted) return;
+		const previousIndex = index;
+		loading = true;
+		host.setAttribute('aria-busy', 'true');
+		update();
+		try {
+			const nextPage = page + 1;
+			source.searchParams.set('paged', String(nextPage));
+			const response = await fetch(source, {
+				signal,
+				credentials: 'same-origin',
+				mode: 'same-origin',
+			});
+			if (!response.ok) throw Error();
+			const result = await response.json();
+			if (signal.aborted) return;
+			if (result.page !== nextPage || typeof result.html !== 'string') throw Error();
+			const content = document.createElement('template');
+			content.innerHTML = result.html;
+			const added = Array.from(content.content.children).filter(
+				(node): node is HTMLElement =>
+					node instanceof HTMLElement && node.classList.contains('sow-carousel-item'),
+			);
+			page = nextPage;
+			hasMore = Boolean(result.more);
+			items.push(...added);
+			track.append(...added);
+			resize();
+			if (index === previousIndex && added.length)
+				go(Math.min(options.last, previousIndex + options.step));
+		} catch {
+			if (!signal.aborted) hasMore = false;
+		} finally {
+			loading = false;
+			host.removeAttribute('aria-busy');
+			if (!signal.aborted) {
+				update();
+				schedule();
+				if (more.hidden && document.activeElement === more)
+					track.focus({ preventScroll: true });
+			}
+		}
+	}
+	function navigate(direction: number) {
+		if (direction > 0 && index === options.last && hasMore) {
+			void loadMore();
+		} else go(position(index, direction, options.step, options.last, loop));
+	}
+	more?.addEventListener('click', () => void loadMore(), { signal });
 	function resize() {
 		options = geometry(responsive, innerWidth, items.length, defaults);
 		host.style.setProperty('--sow-visible', String(options.visible));
@@ -206,15 +284,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 				schedule();
 				return;
 			}
-			go(
-				position(
-					index,
-					button.dataset.action === 'prev' ? -1 : 1,
-					options.step,
-					options.last,
-					loop,
-				),
-			);
+			navigate(button.dataset.action === 'prev' ? -1 : 1);
 		},
 		{ signal },
 	);
@@ -224,10 +294,10 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			if (event.target !== track || event.ctrlKey || event.altKey || event.metaKey) return;
 			switch (event.key) {
 				case 'ArrowLeft':
-					go(position(index, -direction, options.step, options.last, loop));
+					navigate(-direction);
 					break;
 				case 'ArrowRight':
-					go(position(index, direction, options.step, options.last, loop));
+					navigate(direction);
 					break;
 				case 'Home':
 					go(0);

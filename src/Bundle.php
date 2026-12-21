@@ -134,6 +134,9 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );
 		add_action( 'widgets_init', array( SiteOrigin_Widgets_Widget_Manager::single(), 'widgets_init' ), 10 );
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
+		add_action( 'init', 'sow_carousel_register_image_sizes' );
+		add_action( 'wp_ajax_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
+		add_action( 'wp_ajax_nopriv_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_action( 'init', array( Blocks::class, 'register' ), 12 );
 		add_action( 'init', 'siteorigin_widget_shortcode_register', 15 );
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );

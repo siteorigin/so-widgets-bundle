@@ -16,11 +16,12 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 	WP_CLI::error( 'Use an administrator on a local disposable installation.' );
 }
 
-$prefix = 'sowb-browser-' . $session . '-';
-$modes  = array( 'upgrade', 'conversion' );
+$prefix   = 'sowb-browser-' . $session . '-';
+$modes    = array( 'upgrade', 'conversion' );
+$articles = array( 'North', 'East', 'West', 'South' );
 if ( $action === 'cleanup' ) {
-	foreach ( $modes as $mode ) {
-		$post = get_page_by_path( $prefix . $mode );
+	foreach ( array_merge( $modes, $articles ) as $mode ) {
+		$post = get_page_by_path( $prefix . strtolower( $mode ), OBJECT, array( 'page', 'post' ) );
 		if ( $post && get_post_meta( $post->ID, '_sowb_browser_test', true ) === $session ) {
 			wp_delete_post( $post->ID, true );
 		}
@@ -33,10 +34,27 @@ if ( $action !== 'seed' ) {
 
 // Seed the same data shapes as earlier versions, before v2 save hooks run.
 remove_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18 );
-$legacy_file   = getenv( 'SOWB_TEST_LEGACY' );
-$legacy        = $legacy_file ? json_decode( file_get_contents( $legacy_file ), true ) : array();
-$items         = require __DIR__ . '/examples.php';
-$contents      = array_fill_keys( $modes, '' );
+$legacy_file = getenv( 'SOWB_TEST_LEGACY' );
+$legacy      = $legacy_file ? json_decode( file_get_contents( $legacy_file ), true ) : array();
+$items       = require __DIR__ . '/examples.php';
+$article_ids = array();
+foreach ( $articles as $place ) {
+	$article_ids[] = wp_insert_post(
+		array(
+			'post_title'  => 'Trail ' . $place,
+			'post_name'   => $prefix . strtolower( $place ),
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'meta_input'  => array( '_sowb_browser_test' => $session ),
+		)
+	);
+}
+$items['sow-post-carousel']['posts']             = 'posts_per_page=1&posts_limit=3&orderby=post__in&post__in=' . implode( ',', $article_ids );
+$items['sow-post-carousel']['carousel_settings'] = array(
+	'autoplay' => 'off',
+	'loop'     => false,
+);
+$contents                                        = array_fill_keys( $modes, '' );
 $classes       = array();
 $default_image = includes_url( 'images/media/default.png' );
 foreach ( Catalog::all() as $slug => $definition ) {

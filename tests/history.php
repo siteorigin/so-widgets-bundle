@@ -421,4 +421,59 @@ try {
 		wp_delete_post( $sample, true );
 	}
 }
+
+// 538383b4. A total cap and a page size are independent.
+$ids        = array();
+$observed   = array();
+$prior_post = $GLOBALS['post'] ?? null;
+$observe    = static function ( $html, $settings, $id ) use ( &$observed ) {
+	$observed[] = array( $id, get_the_ID() );
+	return $html;
+};
+try {
+	for ( $n = 0; $n < 5; $n++ ) {
+		$ids[] = wp_insert_post(
+			array(
+				'post_title'   => 'Carousel history ' . $n,
+				'post_content' => 'Original article ' . $n,
+				'post_status'  => 'publish',
+			)
+		);
+	}
+	$settings = array(
+		'post__in'       => $ids,
+		'posts_per_page' => 2,
+		'posts_limit'    => 3,
+		'orderby'        => 'post__in',
+	);
+	$expect( siteorigin_widget_post_selector_count_posts( $settings ) === 3, 'Counts respect the total cap.' );
+	$args  = Queries::args( $settings, false );
+	$one   = SiteOrigin\Widgets\CarouselPages::query( $args );
+	$two   = SiteOrigin\Widgets\CarouselPages::query( $args, 2 );
+	$three = SiteOrigin\Widgets\CarouselPages::query( $args, 3 );
+	$expect( $one->post_count === 2 && $one->found_posts === 3 && $one->max_num_pages === 2, 'First carousel page retains its requested size.' );
+	$expect( $two->post_count === 1 && $two->posts[0]->ID === $ids[2], 'A partial final page is sliced once.' );
+	$expect( $three->post_count === 0, 'A completed carousel does not load further posts.' );
+	$offset = SiteOrigin\Widgets\CarouselPages::query( $args + array( 'offset' => 1 ), 2 );
+	$expect( $offset->post_count === 1 && $offset->posts[0]->ID === $ids[3], 'Explicit offsets advance with the requested page.' );
+	$expect( siteorigin_widgets_get_image_size( 'sow-carousel-default' )['width'] === 272, 'The historical carousel image size remains registered.' );
+	add_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe, 10, 3 );
+	$blog = $widget( 'blog' )->html(
+		array(
+			'posts'    => $settings,
+			'settings' => array(
+				'featured_image' => true,
+				'content'        => 'full',
+			),
+		)
+	);
+	$expect( $observed === array( array( $ids[0], $ids[0] ), array( $ids[1], $ids[1] ) ), 'Blog add-ons see the post being rendered.' );
+	$contains( $blog, 'Original article 0', 'Blog full content is rendered.' );
+	$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The outer post returns after the Blog finishes.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe );
+	foreach ( $ids as $id ) {
+		wp_delete_post( $id, true );
+	}
+}
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

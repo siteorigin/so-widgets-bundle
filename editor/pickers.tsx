@@ -333,6 +333,7 @@ export function PostQuery({ value, change, label }: PickerProps) {
 					_all: t('All public types'),
 				})}
 				{field('posts_per_page', t('Number of posts'), '5', undefined, 'number')}
+				{field('posts_limit', t('Maximum posts'), '', undefined, 'number')}
 				{field('orderby', t('Order by'), 'date', {
 					date: t('Published date'),
 					modified: t('Modified date'),

@@ -179,7 +179,12 @@ function siteorigin_widget_post_selector_all_post_types() {
 }
 
 function siteorigin_widget_post_selector_count_posts( $query ): int {
-	return (int) ( new WP_Query( Queries::args( $query ) + array( 'fields' => 'ids' ) ) )->found_posts;
+	$args                   = Queries::args( $query );
+	$args['fields']         = 'ids';
+	$args['posts_per_page'] = 1;
+	$args['no_found_rows']  = false;
+	$total                  = (int) ( new WP_Query( $args ) )->found_posts;
+	return min( max( 0, $total - absint( $args['offset'] ?? 0 ) ), $args['posts_limit'] ?? PHP_INT_MAX );
 }
 
 function siteorigin_widget_shortcode_register() {
@@ -266,4 +271,27 @@ function siteorigin_widget_add_bundle_groups( $widgets ) {
 		$widgets[ $class ]['groups'] = array_values( array_unique( array_merge( $groups, array( 'so-widgets-bundle' ) ) ) );
 	}
 	return $widgets;
+}
+function sow_carousel_register_image_sizes() {
+	add_image_size( 'sow-carousel-default', 272, 182, true );
+}
+
+function sow_carousel_handle_post_limit( $posts, $paged = 0 ) {
+	if ( ! $posts instanceof WP_Query ) {
+		return $posts;
+	}
+	$limited = SiteOrigin\Widgets\CarouselPages::limit( $posts, max( 1, (int) $paged ) );
+	set_query_var( 'sow-total_posts', $limited->found_posts );
+	return $limited;
+}
+
+function sow_carousel_get_next_posts_page() {
+	check_ajax_referer( 'widgets_action', '_widgets_nonce' );
+	$key    = SiteOrigin_Widgets_Bundle_Actions::request( 'instance_hash' );
+	$page   = absint( SiteOrigin_Widgets_Bundle_Actions::request( 'paged' ) );
+	$result = SiteOrigin\Widgets\CarouselPages::page( $key, $page );
+	if ( $result === null ) {
+		wp_send_json_error( array( 'message' => __( 'Reload this page to see more posts.', 'so-widgets-bundle' ) ), 404 );
+	}
+	wp_send_json( $result );
 }

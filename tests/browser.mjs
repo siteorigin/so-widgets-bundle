@@ -274,6 +274,17 @@ async function run() {
 		.locator('.sow-image-container[data-shape="hexagon"] img')
 		.evaluate((el) => getComputedStyle(el).maskImage);
 	assert.match(mask, /hexagon\.svg/);
+	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
+	const more = carousel.getByRole('button', { name: 'Load more posts' });
+	await carousel.scrollIntoViewIfNeeded();
+	for (const name of ['Trail East', 'Trail West']) {
+		await more.click();
+		await carousel.getByText(name, { exact: true }).waitFor();
+	}
+	assert.equal(await carousel.locator('.sow-carousel-item').count(), 3);
+	assert.equal(await more.count(), 0);
+	assert.equal(await carousel.getByText('Trail South').count(), 0);
+	console.log('Loaded additional post carousel pages up to a configured limit.');
 	await front.close();
 	await load(conversion, 3);
 	await select('editor');

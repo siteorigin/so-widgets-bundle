@@ -15,7 +15,7 @@ import {
 	queryValues,
 	changeQuery,
 } from '../editor/model.ts';
-import { geometry, position } from '../editor/slider.ts';
+import { carouselSource, geometry, position } from '../editor/slider.ts';
 
 test('editing one nested widget keeps unchanged rows and old snapshots intact', () => {
 	const initial = {
@@ -120,4 +120,12 @@ test('carousels wrap only at either endpoint and partial pages stop at the last 
 	assert.equal(position(3, 1, 2, 3, false), 3);
 	assert.equal(position(0, -1, 2, 3, true), 3);
 	assert.equal(position(0, -1, 2, 3, false), 0);
+});
+test('post carousel requests stay on the same WordPress installation', () => {
+	const home = 'https://site.test/wordpress/page/';
+	const action = '/wordpress/wp-admin/admin-ajax.php?action=sow_carousel_load';
+	assert.equal(carouselSource(action, home).origin, 'https://site.test');
+	assert.equal(carouselSource('https://other.test' + action, home), null);
+	assert.equal(carouselSource('/news/', home), null);
+	assert.equal(carouselSource(undefined, home), null);
 });
