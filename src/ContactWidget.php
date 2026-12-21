@@ -12,6 +12,15 @@ defined( 'ABSPATH' ) || exit;
 class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	private $label_counts = array();
 
+	public function get_widget_form() {
+		$schema                              = parent::get_widget_form();
+		$fields                              = &$schema['fields']['fields'];
+		$fields['label']['allow_html']       = true;
+		$fields['description']['allow_html'] = true;
+		$fields['options']['fields']['value']['allow_html'] = true;
+		return $schema;
+	}
+
 	public function initialize() {
 		// Extensions may replace the body filter or remove it entirely.
 		static $registered = false;

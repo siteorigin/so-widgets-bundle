@@ -157,6 +157,34 @@ final class Contact {
 		);
 	}
 
+	/** Links in a consent choice belong outside the input and retain their own hit target. */
+	public static function inline( string $value ): string {
+		$allowed         = array_fill_keys( array( 'b', 'br', 'code', 'em', 'i', 'small', 'strong', 'sub', 'sup', 'u' ), array() );
+		$allowed['a']    = array_fill_keys( array( 'href', 'title', 'target', 'rel' ), true );
+		$allowed['span'] = array( 'class' => true );
+		$safe            = wp_kses( $value, $allowed );
+		if ( stripos( $safe, '<a' ) === false ) {
+			return $safe;
+		}
+		$links = new \WP_HTML_Tag_Processor( $safe );
+		while ( $links->next_tag( 'A' ) ) {
+			$target = $links->get_attribute( 'target' );
+			if ( $target === '_blank' ) {
+				$rel = preg_split( '/\s+/', strtolower( Values::text( $links->get_attribute( 'rel' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
+				$links->set_attribute( 'rel', implode( ' ', array_unique( array_merge( array( 'noopener' ), array_diff( $rel, array( 'opener' ) ) ) ) ) );
+			} elseif ( $target !== '_self' && $target !== null ) {
+				$links->remove_attribute( 'target' );
+			}
+		}
+		return $links->get_updated_html();
+	}
+
+	/** Compare exactly what the browser receives, including entities and line breaks. */
+	public static function optionValue( $value ): string {
+		$raw = wp_check_invalid_utf8( Values::text( $value ) );
+		return str_replace( array( "\r\n", "\r" ), "\n", html_entity_decode( $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
 	public static function label( string $id, string $label, array $settings, bool $required, bool $group = false, bool $hidden = false ): string {
 		$position = sanitize_html_class( Values::text( $settings['position'] ?? 'above' ) );
 		$marker   = '<span class="sow-form-field-required" aria-hidden="true">*</span>';
@@ -229,7 +257,7 @@ final class Contact {
 						'margin-top' => Css::length( $description['top_margin'] ),
 					),
 				),
-				esc_html( $field['description'] )
+				self::inline( $field['description'] )
 			);
 		}
 		if ( $invalid ) {
@@ -273,11 +301,12 @@ final class Contact {
 			$selected_any = false;
 			foreach ( array_values( (array) ( $field['options'] ?? array() ) ) as $index => $entry ) {
 				$option       = Values::text( $entry['value'] ?? '' );
-				$selected     = $has_value ? in_array( $option, $values, true ) : ! empty( $entry['default'] );
+				$identity     = self::optionValue( $option );
+				$selected     = $has_value ? in_array( $identity, $values, true ) : ! empty( $entry['default'] );
 				$selected_any = $selected_any || $selected;
 				if ( $group ) {
-					$key      = $index === 0 ? $id : $id . '-' . $index;
-					$input    = '<input' . Html::attrs(
+					$key   = $index === 0 ? $id : $id . '-' . $index;
+					$input = '<input' . Html::attrs(
 						$common + array(
 							'id'      => $key,
 							'type'    => $type === 'radio' ? 'radio' : 'checkbox',
@@ -285,14 +314,19 @@ final class Contact {
 							'checked' => $selected,
 						)
 					) . '>';
-					$control .= Html::tag(
-						'label',
-						array(
-							'for'   => $key,
-							'class' => 'sow-choice',
-						),
-						$input . ' ' . esc_html( $option )
-					);
+					if ( $type === 'checkboxes' ) {
+						$label    = Html::tag( 'label', array( 'for' => $key ), self::inline( $option ) );
+						$control .= Html::tag( 'span', array( 'class' => 'sow-choice' ), $input . ' ' . $label );
+					} else {
+						$control .= Html::tag(
+							'label',
+							array(
+								'for'   => $key,
+								'class' => 'sow-choice',
+							),
+							$input . ' ' . esc_html( $option )
+						);
+					}
 				} else {
 					$control .= Html::tag(
 						'option',

@@ -1,0 +1,113 @@
+<?php
+/** Round-trip contact text, rich consent choices and link descriptions without sending mail. */
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) || ! current_user_can( 'manage_options' ) ) {
+	WP_CLI::error( 'Use a local administrator on a disposable WordPress installation.' );
+}
+$checks     = 0;
+$expect     = static function ( $valid, $message ) use ( &$checks ) {
+	if ( ! $valid ) {
+		throw new RuntimeException( $message );
+	}
+	++$checks;
+};
+$widget     = Catalog::widget( 'contact' );
+$messages   = array();
+$local      = static function ( $response, $message ) use ( &$messages ) {
+	$messages[] = $message;
+	return true;
+};
+$submission = static function ( array $form, bool $complete ) use ( $widget, $expect ) {
+	$_SERVER['REQUEST_METHOD'] = 'GET';
+	$_POST                     = array();
+	$markup                    = $widget->html( $form );
+	$fields                    = array( 'sowb_browser' => '1' );
+	$parser                    = new WP_HTML_Tag_Processor( $markup );
+	while ( $parser->next_tag( 'input' ) ) {
+		$name = $parser->get_attribute( 'name' );
+		if ( in_array( $name, array( 'sowb_contact', 'sowb_check' ), true ) ) {
+			$fields[ $name ] = $parser->get_attribute( 'value' );
+		} elseif ( $name === 'agreement-1[]' ) {
+			$fields['agreement-1'][] = $parser->get_attribute( 'value' );
+		} elseif ( $name === 'time-1' ) {
+			$fields['time-1'] = $parser->get_attribute( 'value' );
+		}
+	}
+	$expect( count( $fields['agreement-1'] ) === 2, 'A browser can submit both configured checkboxes.' );
+	$expect( $fields['agreement-1'][1] === 'Acacia & Pine', 'The browser decodes an ampersand once.' );
+	$expect( $fields['time-1'] === '0', 'A zero-valued answer remains selectable.' );
+	if ( $complete ) {
+		$fields['full-name-1'] = 'Harbour Visitor';
+	}
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_POST                     = wp_slash( $fields );
+	return $widget->html( $form );
+};
+$sample     = array(
+	'settings' => array(
+		'to'              => 'guides@example.test',
+		'default_subject' => wp_unique_id( 'Visiting the harbour ' ) . wp_rand(),
+	),
+	'spam'     => array( 'akismet' => array( 'use_akismet' => false ) ),
+	'fields'   => array(
+		array(
+			'type'        => 'checkboxes',
+			'label'       => 'Agreement',
+			'description' => 'Read the <a href="/trip-guide/">guide</a>.',
+			'required'    => array( 'required' => true ),
+			'options'     => array(
+				array( 'value' => 'I accept the <a href="/terms/" target="_blank">conditions</a> <strong>today</strong>.' ),
+				array( 'value' => 'Acacia & Pine' ),
+			),
+		),
+		array(
+			'type'    => 'radio',
+			'label'   => 'Time',
+			'options' => array( array( 'value' => '0' ) ),
+		),
+		array(
+			'type'     => 'name',
+			'label'    => 'Full Name',
+			'required' => array(
+				'required'        => true,
+				'missing_message' => 'Please add a name',
+			),
+		),
+	),
+);
+$initial    = $widget->update_without_saving( $sample );
+$editable   = $widget->update( $initial, $initial );
+$expect( $initial['fields'] === $editable['fields'], 'An unchanged saved choice round-trips exactly.' );
+$before = $_POST;
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+add_filter( 'pre_wp_mail', $local, PHP_INT_MAX, 2 );
+try {
+	$markup = $widget->html( $editable );
+	$expect( strpos( $markup, 'href="/terms/"' ) !== false && strpos( $markup, 'rel="noopener"' ) !== false, 'The external-window checkbox link remains separate and opener-safe.' );
+	$expect( strpos( $markup, '<strong>today</strong>' ) !== false && strpos( $markup, 'href="/trip-guide/"' ) !== false, 'Inline emphasis and the guide link survive.' );
+	$expect( preg_match( '~<input [^>]*type="checkbox"[^>]*>\s*<label for="[^"]+">I accept~', $markup ), 'Each linked label is a sibling of its input.' );
+	$issue = $submission( $editable, false );
+	$expect( ! $messages && strpos( $issue, 'Please add a name' ) !== false, 'A different missing field prevents delivery.' );
+	$expect( strpos( $issue, 'Choose one of the available options' ) === false, 'Linked choices validate against their configured browser values.' );
+	$parser  = new WP_HTML_Tag_Processor( $issue );
+	$checked = 0;
+	while ( $parser->next_tag( 'input' ) ) {
+		if ( in_array( $parser->get_attribute( 'type' ), array( 'checkbox', 'radio' ), true ) && $parser->get_attribute( 'checked' ) !== null ) {
+			++$checked;
+		}
+	}
+	$expect( $checked === 3, 'Validation restores both linked checkbox choices and the chosen time.' );
+	$editable['settings']['default_subject'] .= ' next request';
+	$reply                                    = $submission( $editable, true );
+	$expect( count( $messages ) === 1 && strpos( $reply, 'sow-contact-form-success' ) !== false, 'A completed form reaches the in-process mail filter.' );
+	$text = html_entity_decode( wp_strip_all_tags( $messages[0]['message'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	$expect( strpos( $text, 'I accept the conditions today., Acacia & Pine' ) !== false, 'Email contains the readable answer and decoded ampersand.' );
+	$expect( strpos( $messages[0]['message'], '/terms/' ) === false, 'A presentation link is not part of the submitted answer.' );
+} finally {
+	remove_filter( 'pre_wp_mail', $local, PHP_INT_MAX );
+	$_SERVER['REQUEST_METHOD'] = $method;
+	$_POST                     = $before;
+}
+WP_CLI::success( $checks . ' local consent and selection checks.' );

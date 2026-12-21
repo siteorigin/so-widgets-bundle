@@ -423,15 +423,15 @@ msgstr ""
 msgid "Contact"
 msgstr ""
 
-#: src/Contact.php:367
+#: src/Contact.php:401
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:388
+#: src/Contact.php:422
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:416
+#: src/Contact.php:450
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
@@ -439,55 +439,55 @@ msgstr ""
 msgid "The form has expired. Reload the page to try again."
 msgstr ""
 
-#: src/ContactSubmission.php:57
-msgid "This field is required."
-msgstr ""
-
-#: src/ContactSubmission.php:63
-msgid "Please check this answer."
-msgstr ""
-
-#: src/ContactSubmission.php:68
-msgid "Enter a valid email address."
-msgstr ""
-
-#: src/ContactSubmission.php:73
-msgid "Enter a valid phone number."
-msgstr ""
-
-#: src/ContactSubmission.php:78
-msgid "Enter a number."
-msgstr ""
-
-#: src/ContactSubmission.php:85
+#: src/ContactSubmission.php:61
 msgid "Choose one of the available options."
 msgstr ""
 
-#: src/ContactSubmission.php:119
+#: src/ContactSubmission.php:79
+msgid "This field is required."
+msgstr ""
+
+#: src/ContactSubmission.php:85
+msgid "Please check this answer."
+msgstr ""
+
+#: src/ContactSubmission.php:90
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/ContactSubmission.php:95
+msgid "Enter a valid phone number."
+msgstr ""
+
+#: src/ContactSubmission.php:100
+msgid "Enter a number."
+msgstr ""
+
+#: src/ContactSubmission.php:134
 msgid "We could not send your message. Please try again later."
 msgstr ""
 
-#: src/ContactSubmission.php:133
+#: src/ContactSubmission.php:148
 msgid "We could not verify the submission. Please reload and try again."
 msgstr ""
 
-#: src/ContactSubmission.php:142
+#: src/ContactSubmission.php:157
 msgid "Too many messages. Please wait a few minutes."
 msgstr ""
 
-#: src/ContactSubmission.php:178
+#: src/ContactSubmission.php:193
 msgid "Please complete the CAPTCHA before sending."
 msgstr ""
 
-#: src/ContactWidget.php:143
+#: src/ContactWidget.php:152
 msgid "A valid email is required"
 msgstr ""
 
-#: src/ContactWidget.php:145
+#: src/ContactWidget.php:154
 msgid "The email address is invalid"
 msgstr ""
 
-#: src/ContactWidget.php:148
+#: src/ContactWidget.php:157
 msgid "Missing subject"
 msgstr ""
 

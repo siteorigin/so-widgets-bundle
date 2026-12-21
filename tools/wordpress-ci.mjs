@@ -254,6 +254,7 @@ export async function matrix(context) {
 						'rollback',
 						'styles',
 						'style-variables',
+						'contact-options',
 						'fonts',
 						'wordpress',
 						'history',

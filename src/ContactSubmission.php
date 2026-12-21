@@ -39,10 +39,32 @@ final class ContactSubmission {
 		$settings = $form['settings'];
 		foreach ( $fields as $key => $field ) {
 			// Older extensions observed this as an action and returned nothing.
-			$original = $posted[ $key ] ?? '';
-			$input    = apply_filters( 'siteorigin_widgets_contact_post_var_field', $original, $field ) ?? $original;
-			$values   = array();
+			$original  = $posted[ $key ] ?? '';
+			$input     = apply_filters( 'siteorigin_widgets_contact_post_var_field', $original, $field ) ?? $original;
+			$values    = array();
+			$choices   = array();
+			$selected  = array();
+			$is_choice = in_array( $field['type'], array( 'checkboxes', 'radio', 'select' ), true );
+			if ( $is_choice ) {
+				foreach ( (array) $field['options'] as $choice ) {
+					$identity             = Contact::optionValue( $choice['value'] ?? '' );
+					$choices[ $identity ] = sanitize_text_field( wp_strip_all_tags( $identity ) );
+				}
+			}
 			foreach ( (array) $input as $item ) {
+				if ( $is_choice ) {
+					$key_text = str_replace( array( "\r\n", "\r" ), "\n", Values::text( $item ) );
+					if ( $key_text === '' ) {
+						continue;
+					}
+					if ( ! isset( $choices[ $key_text ] ) ) {
+						$result['errors'][ $key ] = __( 'Choose one of the available options.', 'so-widgets-bundle' );
+						continue;
+					}
+					$selected[] = $key_text;
+					$values[]   = $choices[ $key_text ];
+					continue;
+				}
 				$entry = $field['type'] === 'textarea' ? sanitize_textarea_field( Values::text( $item ) ) : sanitize_text_field( Values::text( $item ) );
 				if ( $entry !== '' ) {
 					$values[] = $entry;
@@ -51,9 +73,9 @@ final class ContactSubmission {
 			$values = array_values( array_unique( $values ) );
 			$answer = implode( ', ', $values );
 			// Keep display values separate from the normalized email text.
-			$result['values'][ $key ] = is_string( $input ) ? array( wp_check_invalid_utf8( $input ) ) : $values;
+			$result['values'][ $key ] = $is_choice ? $selected : ( is_string( $input ) ? array( wp_check_invalid_utf8( $input ) ) : $values );
 			if ( $answer === '' ) {
-				if ( $field['required']['required'] ) {
+				if ( $field['required']['required'] && ! isset( $result['errors'][ $key ] ) ) {
 					$result['errors'][ $key ] = $field['required']['missing_message'] ?: __( 'This field is required.', 'so-widgets-bundle' );
 				}
 				continue;
@@ -76,13 +98,6 @@ final class ContactSubmission {
 				case 'number':
 					if ( ! is_numeric( $answer ) ) {
 						$result['errors'][ $key ] = __( 'Enter a number.', 'so-widgets-bundle' );
-					}
-					break;
-				case 'select':
-				case 'radio':
-				case 'checkboxes':
-					if ( array_diff( $values, wp_list_pluck( $field['options'], 'value' ) ) ) {
-						$result['errors'][ $key ] = __( 'Choose one of the available options.', 'so-widgets-bundle' );
 					}
 					break;
 			}
