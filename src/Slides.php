@@ -106,6 +106,7 @@ final class Slides {
 		}
 		if ( isset( $settings['posts'] ) && $settings['posts'] instanceof \WP_Query ) {
 			$data['_sow_carousel_query'] = $settings['posts'];
+			$data['_sow_carousel_theme'] = CarouselTheme::from( $settings );
 		}
 		if ( isset( $settings['item_title_tag'] ) ) {
 			$data['design']['item_title']['tag'] = Html::heading( $settings['item_title_tag'] );
@@ -194,7 +195,7 @@ final class Slides {
 		return $specific;
 	}
 
-	public static function carousel( array $data, array $args, array $items, bool $portable ): string {
+	public static function carousel( array $data, array $args, array $items, bool $portable, string $custom = '' ): string {
 		$controls           = $data['carousel_settings'];
 		$slug               = isset( $data['items'] ) ? 'anything-carousel' : 'post-carousel';
 		$defaults           = Catalog::widget( $slug )->get_global_settings( 'responsive' );
@@ -227,8 +228,12 @@ final class Slides {
 			$styles['--sow-thumbnail-color']   = Css::color( $design['thumbnail']['thumbnail_overlay_hover_color'] ?? '' );
 			$styles['--sow-thumbnail-opacity'] = Values::number( $design['thumbnail']['thumbnail_overlay_hover_opacity'] ?? '', 0, 1, 0.5 );
 		}
-		foreach ( $items as $item ) {
-			$contents .= Html::wrap( 'sow-carousel-item', $item );
+		if ( $custom !== '' ) {
+			$contents = $custom;
+		} else {
+			foreach ( $items as $item ) {
+				$contents .= Html::wrap( 'sow-carousel-item', $item );
+			}
 		}
 		if ( $portable ) {
 			return $title . $contents;

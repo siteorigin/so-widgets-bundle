@@ -49,6 +49,8 @@ The suite creates temporary published pages marked with a unique token. Builder 
 
 Built-in widgets use static CSS, native properties and small instance rules. External widgets may still provide a local `styles/{name}.less` stylesheet. The compatibility reader handles scalar variables, nested selectors, parent pseudo-classes, media queries, numeric units, font stacks and simple equality guards. Each selector receives a widget-specific wrapper. The reader skips imports, JavaScript, resource URLs, arbitrary mixins and expressions. It has no disk cache and reads only the local style directory.
 
+The old `base/inc/lessc.inc.php` and `base/inc/less-functions.php` entry points remain available for callers such as Premium Embed Blocker. The standalone compiler accepts complete stylesheets from PHP and keeps their top-level selectors. It can return compiled CSS from local plugin and active theme files. Its legacy file-output methods decline writes and callback registration never executes PHP from stylesheets.
+
 An extension needing the full LESS language can ship a compiled stylesheet through its existing WordPress style handle, or add its own scoped CSS through `siteorigin_widgets_instance_css`. Check custom styles on staging. Editing and rendering an extension template still requires that extension to be active. New saves retain visible content inside each block.
 ## Rich text
 

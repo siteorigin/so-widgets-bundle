@@ -10,6 +10,7 @@
 * Retained empty objects and numeric-key extension records during partial block updates.
 * Restored integration with legacy Premium image shapes, Related Posts presets and CTA headings.
 * Preserved button grid alignment overrides, social network styles and link attribute filters.
+* Supported older Premium Embed Blocker styles, Carousel Cards templates, overlay flags and accordion limits.
 * Added reversible downgrade preparation for Gutenberg posts and block widget areas in Tools and WP-CLI.
 * Expanded tests for existing content, editor changes, front-end behavior and plugin deactivation.
 * This development build is intended for staging and upgrade verification.

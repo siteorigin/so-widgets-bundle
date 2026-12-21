@@ -51,9 +51,12 @@ final class CarouselPages {
 		$widget            = Catalog::widget( 'post-carousel' );
 		$instance          = array_intersect_key( $data, array_flip( array( 'design', 'responsive', 'carousel_settings', 'default_thumbnail', 'default_thumbnail_fallback', 'image_size', 'link_target' ) ) );
 		$instance['posts'] = $args;
-		$instance          = $widget->modify_stored_instance( $instance );
-		$key               = wp_hash( wp_json_encode( $instance ) );
-		$cache             = 'sow_inst[' . $widget->id_base . '][' . $key . ']';
+		if ( ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
+			$instance['_sow_theme_options'] = $data['_sow_carousel_theme']->stored();
+		}
+		$instance = $widget->modify_stored_instance( $instance );
+		$key      = wp_hash( wp_json_encode( $instance ) );
+		$cache    = 'sow_inst[' . $widget->id_base . '][' . $key . ']';
 		if ( get_transient( $cache ) === false ) {
 			set_transient( $cache, $instance, 2 * DAY_IN_SECONDS );
 		}
@@ -84,7 +87,11 @@ final class CarouselPages {
 		$args   = Queries::args( $stored['posts'], false );
 		$query  = self::query( $args, $page );
 		$markup = '';
-		foreach ( $query->posts as $post ) {
+		$theme  = isset( $stored['_sow_theme_options'] ) ? CarouselTheme::from( $stored['_sow_theme_options'], true, $data ) : null;
+		if ( $theme ) {
+			list( $markup ) = $theme->render( $query, $data, array(), true );
+		}
+		foreach ( $theme ? array() : $query->posts as $post ) {
 			if ( Queries::visible( $post ) && $post->post_password === '' ) {
 				$markup .= Posts::withPost(
 					$query,

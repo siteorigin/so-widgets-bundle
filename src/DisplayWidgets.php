@@ -21,6 +21,15 @@ trait SiteOrigin_Widget_Panel_Content {
 
 class SiteOrigin_Widget_Accordion_Widget extends SiteOrigin_Bundled_Widget {
 	use SiteOrigin_Widget_Panel_Content;
+
+	public function modify_instance( $instance ) {
+		// Previous versions of Premium look up an icon slot on every panel,
+		// including widgets created before the placement control was added.
+		if ( empty( $instance['design']['heading']['title_icon_location'] ) && has_filter( 'siteorigin_widgets_template_variables_sow-accordion' ) ) {
+			$instance['design']['heading']['title_icon_location'] = 'left';
+		}
+		return $instance;
+	}
 }
 
 class SiteOrigin_Widget_Tabs_Widget extends SiteOrigin_Bundled_Widget {

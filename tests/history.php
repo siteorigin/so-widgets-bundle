@@ -1102,6 +1102,14 @@ foreach ( array(
 		'p',
 	),
 	array( array( 'sub_title_tag' => 'h6' ), 'h4', 'h6' ),
+	array(
+		array(
+			'title_tag'     => '',
+			'sub_title_tag' => '',
+		),
+		'h4',
+		'h4',
+	),
 ) as $example ) {
 	list( $tags, $title, $subtitle ) = $example;
 	$html                            = $cta->html( $cta_sample + array( 'design' => array( 'fonts' => $tags ) ) );

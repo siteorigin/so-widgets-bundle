@@ -60,6 +60,14 @@ final class ExtensionStyles {
 		if ( ! is_string( $source ) || strlen( $source ) > self::MAX_BYTES || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $scope ) ) {
 			return '';
 		}
+		return self::sheet( $source, $variables, '.' . $scope );
+	}
+
+	/** Compile local styles supplied by PHP extensions such as Premium. */
+	public static function sheet( $source, array $variables = array(), string $parent = '' ): string {
+		if ( ! is_string( $source ) || strlen( $source ) > self::MAX_BYTES || ( $parent && ! preg_match( '/^\.[a-zA-Z0-9_-]+$/D', $parent ) ) ) {
+			return '';
+		}
 		$parser         = new self();
 		$source         = preg_replace( '~\/\*.*?\*\/|^[\t ]*//[^\r\n]*~ms', '', $source );
 		$parser->tokens = preg_split( '/([{};])/', $source, -1, PREG_SPLIT_DELIM_CAPTURE );
@@ -72,7 +80,7 @@ final class ExtensionStyles {
 			}
 			$parser->properties[ ltrim( $name, '@' ) ] = (string) $value;
 		}
-		$css = $parser->group( array( '.' . $scope ), 0 );
+		$css = $parser->group( array( $parent ), 0 );
 		return strlen( $css ) <= self::MAX_BYTES * 4 ? $css : '';
 	}
 
@@ -118,6 +126,9 @@ final class ExtensionStyles {
 		if ( ! preg_match( '/^([a-z][a-z0-9-]*)\s*:\s*(.+)$/siD', $entry, $parts ) ) {
 			return '';
 		}
+		if ( $parts[1] === 'content' && preg_match( '/^(?:"\s*"|\'\s*\')$/D', $parts[2] ) ) {
+			return 'content:""';
+		}
 		$value     = $this->substitute( $parts[2] );
 		$value     = preg_replace( '/\bunit\(\s*(-?(?:\d*\.)?\d+)[a-z%]*\s*,\s*([a-z%]+)\s*\)/i', '$1$2', $value );
 		$important = substr( $value, -10 ) === '!important';
@@ -144,7 +155,7 @@ final class ExtensionStyles {
 				if ( count( $result ) >= self::MAX_SELECTORS || strlen( $parent ) > 1500 ) {
 					return array();
 				}
-				$result[] = $selector[0] === '&' ? $parent . substr( $selector, 1 ) : $parent . ' ' . $selector;
+				$result[] = $selector[0] === '&' ? $parent . substr( $selector, 1 ) : ltrim( $parent . ' ' . $selector );
 			}
 		}
 		return $result;
@@ -205,7 +216,7 @@ final class ExtensionStyles {
 			}
 		}
 		$this->variables = $local;
-		$head            = $declarations ? implode( ',', $parents ) . '{' . implode( ';', $declarations ) . '}' : '';
+		$head            = $declarations && $parents !== array( '' ) ? implode( ',', $parents ) . '{' . implode( ';', $declarations ) . '}' : '';
 		return $head . $nested;
 	}
 }

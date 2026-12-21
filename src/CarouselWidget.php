@@ -29,8 +29,13 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 		return array();
 	}
 
+	/** Some extensions call the base widget constructor with their own identity. */
+	private function carousel_type() {
+		return $this->slug ?: ( $this instanceof SiteOrigin_Widget_PostCarousel_Widget ? 'post-carousel' : 'anything-carousel' );
+	}
+
 	private function definition( $settings = false ) {
-		return Catalog::schema( $this->slug ?: 'anything-carousel', $settings ? 'settings' : 'fields' );
+		return Catalog::schema( $this->carousel_type(), $settings ? 'settings' : 'fields' );
 	}
 
 	public function responsive_form_fields( $context = 'widget' ) {
@@ -75,7 +80,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function get_widget_form() {
-		$form               = parent::get_widget_form();
+		$form               = $this->definition();
 		$form['responsive'] = $this->responsive_form_fields();
 		return $form;
 	}
@@ -152,10 +157,14 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function render_template( $settings, $args, $instance ) {
-		$slug = $this->slug ?: 'anything-carousel';
+		echo $this->carousel_markup( $settings, $args, $instance );
+	}
+
+	public function carousel_markup( $settings, $args, $instance, $portable = false ) {
+		$slug = $this->carousel_type();
 		$data = $this->add_defaults( Catalog::schema( $slug ), $instance );
 		$data = TemplateData::apply( $slug, $data, array( 'settings' => $settings ) );
-		echo $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, false ) : Slides::items( $data, (array) $args, false );
+		return $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, $portable ) : Slides::items( $data, (array) $args, $portable );
 	}
 
 	public function render_navigation( $nav ) {
@@ -287,8 +296,8 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 			'posts'             => $query,
 			'default_thumbnail' => $instance['default_thumbnail'] ?: false,
 			'image_size'        => $instance['image_size'],
-			'link_target'       => $instance['link_target'] ?: 'same',
-			'item_template'     => '',
+			'link_target'       => ( $instance['link_target'] ?? '' ) ?: 'same',
+			'item_template'     => apply_filters( 'siteorigin_post_carousel_item_template', '' ),
 			'navigation'        => 'title',
 			'navigation_arrows' => $options['arrows'] && empty( $controls['autoplay_continuous_scroll'] ),
 			'navigation_dots'   => ! empty( $controls['dots'] ),

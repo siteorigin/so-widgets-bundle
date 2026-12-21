@@ -1466,4 +1466,33 @@ try {
 } finally {
 	remove_filter( $settings_option, $theme_breakpoint );
 }
+
+foreach ( array( 'lessc.inc', 'less-functions' ) as $path ) {
+	require_once SOW_BUNDLE_DIR . 'base/inc/' . $path . '.php';
+}
+$compiler = new SiteOrigin_LessC();
+$compiler->setVariables( array( 'primary' => '#216a7b' ) );
+$style = $compiler->compile( '@primary: #333; .guide { color:@primary; .detail { top:0; } & when not (@primary = default) { &::after { content:""; background:@primary; } } }' );
+$contains( $style, '.guide{color:#216a7b}', 'Old compiler callers can supply their palette without a wrapper.' );
+$contains( $style, '.guide .detail{top:0}', 'Legacy extension stylesheet nesting is preserved.' );
+$contains( $style, '.guide::after{content:"";background:#216a7b}', 'Optional decorative pseudo-elements appear when configured.' );
+$compiler->unsetVariable( 'primary' );
+$check( $compiler->parse( '@primary: #333; .guide { color:@primary; }' ) === '.guide{color:#333}', 'Unsetting a palette override restores stylesheet defaults.' );
+$helper = new SiteOrigin_Widgets_Less_Functions( $button, array() );
+$helper->registerFunctions( $compiler );
+$check( $helper->length( array( 'list', ',', array( '1px', '2px' ) ) ) === 2, 'Old styles can query a list length.' );
+$flags = static function () {
+	return array(
+		'enabled'  => true,
+		'disabled' => false,
+	);
+};
+add_filter( 'siteorigin_widgets_wrapper_data_sow-button', $flags );
+try {
+	$wrapped = $button->html( array( 'text' => 'View the river' ) );
+	$contains( $wrapped, 'data-enabled="1"', 'A true wrapper flag is available to legacy scripts.' );
+	$contains( $wrapped, 'data-disabled="0"', 'A false wrapper flag remains explicit.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_wrapper_data_sow-button', $flags );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

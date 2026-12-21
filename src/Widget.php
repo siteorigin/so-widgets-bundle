@@ -307,6 +307,11 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 				'class' => (array) apply_filters( 'siteorigin_widgets_wrapper_classes_' . $this->id_base, $classes, $data, $this ),
 			);
 			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, $wrapper['data'], $data, $this ) as $name => $value ) {
+				// A data attribute is a value, unlike an HTML boolean attribute.
+				// Legacy extension scripts read these flags with jQuery.data().
+				if ( is_bool( $value ) ) {
+					$value = $value ? '1' : '0';
+				}
 				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value, JSON_HEX_AMP ) : $value;
 			}
 			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );
@@ -327,6 +332,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		}
 		if ( method_exists( $this, 'get_html_content' ) ) {
 			return $this->get_html_content( $instance, $args, $template_vars, $css_name );
+		}
+		if ( $this instanceof SiteOrigin_Widget_Base_Carousel && isset( $template_vars['settings']['posts'] ) ) {
+			return $this->carousel_markup( $template_vars['settings'], $args, $instance, $portable );
 		}
 		$root = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
 		$dir  = $this->get_template_dir( $instance );

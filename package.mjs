@@ -31,6 +31,7 @@ const files = [
 	'languages/so-widgets-bundle.pot',
 ];
 const allowed = {
+	base: /\.php$/,
 	assets: /\.(?:js|css|svg|woff2?|txt|json)$/,
 	src: /\.php$/,
 	schema: /\.json$/,

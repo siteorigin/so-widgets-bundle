@@ -58,6 +58,12 @@ final class Posts {
 				$data['template'] = Blog::layout( $data );
 				$render           = Blog::renderer( $data, $query );
 			}
+			if ( ! $portable && $slug === 'post-carousel' && ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
+				$theme                  = $data['_sow_carousel_theme'];
+				list( $custom, $total ) = $theme->render( $query, $data, $args );
+				$args['sow_more']       = CarouselPages::source( $data, $vars, $query );
+				return Slides::carousel( $data, $args, array_fill( 0, $total, '' ), false, $custom );
+			}
 			$items = array();
 			foreach ( $query->posts as $post ) {
 				if ( ! Queries::visible( $post, $portable ) ) {

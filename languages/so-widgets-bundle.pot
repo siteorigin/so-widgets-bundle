@@ -674,7 +674,7 @@ msgid "View map"
 msgstr ""
 
 #: src/Media.php:352
-#: src/Slides.php:329
+#: src/Slides.php:334
 msgid "Watch video"
 msgstr ""
 
@@ -698,7 +698,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:184
+#: src/Posts.php:190
 msgid "View all posts"
 msgstr ""
 
@@ -3851,24 +3851,24 @@ msgstr ""
 msgid "carousel"
 msgstr ""
 
-#: src/Slides.php:248
+#: src/Slides.php:253
 msgid "Load more posts"
 msgstr ""
 
-#: src/Slides.php:251
+#: src/Slides.php:256
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:488
-#: src/Slides.php:492
+#: src/Slides.php:493
+#: src/Slides.php:497
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:527
+#: src/Slides.php:532
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:588
+#: src/Slides.php:593
 msgid "Slides"
 msgstr ""
 
@@ -3876,7 +3876,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:486
+#: src/Widget.php:494
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

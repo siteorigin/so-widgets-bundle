@@ -64,4 +64,32 @@ $options = $editor['widget']['fields']['template']['options'];
 foreach ( array( 'grid', 'masonry' ) as $layout ) {
 	$expect( isset( $options[ $layout ]['values']['widget']['settings'] ), 'A nested preset applies its values to the Related Posts child.' );
 }
+
+$blocker = SiteOrigin_Premium::single()->load_addon( 'plugin/embed-blocker' );
+ob_start();
+try {
+	$blocker->add_blocker_less();
+	$css = ob_get_contents();
+} finally {
+	ob_end_clean();
+}
+$expect( strpos( $css, '.siteorigin-premium-embed-blocker-message{' ) !== false, 'The embed blocker compiles its own local rules.' );
+$expect( strpos( $css, '.siteorigin-premium-embed-blocker-message-content{' ) !== false && strpos( $css, 'position:relative' ) !== false, 'Nested blocker styles are flattened.' );
+$cards  = $GLOBALS['wp_widget_factory']->widgets['SiteOrigin_Premium_Post_Carousel_Cards'];
+$fields = $cards->form_options();
+$expect( isset( $fields['carousel_settings']['fields']['featured_image'], $fields['responsive']['fields']['desktop'] ), 'A Post Carousel subclass inherits the complete public field tree.' );
+$card_data = array(
+	'title' => 'A selection',
+	'posts' => 'post_type=page&posts_per_page=2',
+);
+$card_html = $cards->html( $card_data );
+$expect( strpos( $card_html, 'sow-post-carousel-cards' ) !== false, 'The prior Cards widget loads its theme and settings.' );
+if ( (int) wp_count_posts( 'page' )->publish >= 4 && ! is_admin() ) {
+	$expect( substr_count( $card_html, 'sow-carousel-item-inner' ) === 2, 'The registered Cards item template runs for the requested batch.' );
+	preg_match( '/data-sow-more="([^"]+)"/', $card_html, $parts );
+	$url = html_entity_decode( $parts[1] ?? '', ENT_QUOTES );
+	parse_str( wp_parse_url( $url, PHP_URL_QUERY ) ?: '', $query );
+	$next = SiteOrigin\Widgets\CarouselPages::page( $query['instance_hash'] ?? '', 2 );
+	$expect( substr_count( $next['html'] ?? '', 'sow-carousel-item-inner' ) === 2, 'The second page preserves the extension template and page size.' );
+}
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );

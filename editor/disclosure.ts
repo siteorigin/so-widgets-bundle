@@ -88,6 +88,33 @@ export function tabs(host: HTMLElement, signal: AbortSignal) {
 }
 export function accordion(host: HTMLElement, signal: AbortSignal) {
 	const panels = Array.from(host.querySelectorAll<HTMLDetailsElement>(':scope > details'));
+	// Earlier Premium supplies these flags on the outer widget. Newer wrappers
+	// coordinate their own open panels and may contain a nested accordion.
+	const data = host.parentElement?.matches('.so-widget-sow-accordion')
+		? host.parentElement.dataset
+		: {};
+	const limit = Number(data.maxOpenPanels);
+	if (Number.isInteger(limit) && limit > 0) {
+		const opened: HTMLDetailsElement[] = [];
+		const remember = (panel: HTMLDetailsElement) => {
+			const previous = opened.indexOf(panel);
+			if (previous >= 0) opened.splice(previous, 1);
+			if (panel.open) opened.push(panel);
+			while (opened.length > limit) {
+				const first = opened.shift();
+				if (first) first.open = false;
+			}
+		};
+		panels.forEach((panel) => {
+			remember(panel);
+			panel.addEventListener('toggle', () => remember(panel), { signal });
+		});
+	}
+	const initial = panels[Number(data.initialScrollPanel) - 1];
+	if (initial && !anchor()) {
+		initial.open = true;
+		requestAnimationFrame(() => reveal(initial));
+	}
 	const navigate = () => {
 		const fragment = anchor();
 		if (!fragment) return;

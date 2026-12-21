@@ -62,7 +62,7 @@ final class Legacy {
 				$design = $data['design'] ?? array();
 				// Older CTA views rendered both lines using the title tag. Preserve
 				// their heading hierarchy until an editor chooses another subtitle tag.
-				if ( ! isset( $design['fonts']['sub_title_tag'] ) && isset( $data['sub_title'] ) ) {
+				if ( empty( $design['fonts']['sub_title_tag'] ) && isset( $data['sub_title'] ) ) {
 					$data['design']['fonts']['sub_title_tag'] = Html::heading( $design['fonts']['title_tag'] ?? '', 'h4' );
 				}
 				$colors = $design['colors'] ?? array();
