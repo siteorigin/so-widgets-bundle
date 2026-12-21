@@ -26,6 +26,11 @@ final class Admin {
 		echo '<div class="sowb-fields-root"></div></div>';
 	}
 
+	/** The shared installer remains a site setting even if widget access was delegated. */
+	private static function showInstaller(): bool {
+		return current_user_can( 'manage_options' ) && ( ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ) );
+	}
+
 	public static function page() {
 		if ( ! current_user_can( self::permission() ) ) {
 			return;
@@ -73,6 +78,13 @@ final class Admin {
 				echo '</article>';
 			}
 			echo '</div>';
+			if ( self::showInstaller() ) {
+				echo '<p><input type="hidden" name="installer_status" value="0">';
+				echo '<label><input class="installer_status" type="checkbox" name="installer_status" value="1" ' .
+					checked( get_option( 'siteorigin_installer', true ), true, false ) .
+					' data-nonce="' . esc_attr( wp_create_nonce( 'siteorigin_installer_status' ) ) . '"> ';
+				echo esc_html__( 'Enable SiteOrigin Installer', 'so-widgets-bundle' ) . '</label></p>';
+			}
 		}
 		submit_button();
 		echo '</form></div>';
@@ -106,6 +118,10 @@ final class Admin {
 			}
 			update_option( 'siteorigin_widgets_active', $active );
 			wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
+			// Older forms did not submit the shared preference with the widget list.
+			if ( self::showInstaller() && in_array( $_POST['installer_status'] ?? null, array( '0', '1' ), true ) ) {
+				update_option( 'siteorigin_installer', $_POST['installer_status'] === '1' ? '1' : '' );
+			}
 		}
 		wp_safe_redirect( add_query_arg( $target, admin_url( 'plugins.php' ) ) );
 		exit;

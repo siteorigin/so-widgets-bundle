@@ -264,9 +264,44 @@ async function bakeryParameter() {
 	console.log('Verified the WPBakery parameter form and shortcode round trip.');
 }
 
+async function preferences() {
+	const before = JSON.parse(wp('eval-file', file, 'settings', session));
+	try {
+		await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
+		const form = page.locator('.sowb-admin form');
+		const installer = form.locator('input.installer_status[type=checkbox]');
+		assert.equal(await installer.count(), before.visible ? 1 : 0);
+		if (!before.visible) return;
+		assert.equal(await installer.isChecked(), before.enabled);
+		assert(await installer.getAttribute('data-nonce'));
+		const buttons = form.locator('input[name="active[]"][value=button]');
+		const unaffected = form.locator('input[name="active[]"][value=image]');
+		const original = await unaffected.isChecked();
+		await form.locator('input[type=search]').fill('Button');
+		await form.locator('[data-enable="0"]').click();
+		assert.equal(await buttons.isChecked(), false);
+		assert.equal(await installer.isChecked(), before.enabled);
+		await form.locator('[data-enable="1"]').click();
+		assert.equal(await buttons.isChecked(), true);
+		assert.equal(await installer.isChecked(), before.enabled);
+		for (const enabled of [!before.enabled, before.enabled]) {
+			await installer.setChecked(enabled);
+			await form.locator('.sowb-admin-actions input[type=submit]').click();
+			await page.waitForURL(/saved=1/);
+			await page.reload();
+			assert.equal(await installer.isChecked(), enabled);
+			assert.equal(await buttons.isChecked(), true);
+		}
+		assert.equal(await unaffected.isChecked(), original);
+		console.log('Verified installer visibility, filtered bulk actions and saved preferences.');
+	} finally {
+		wp('eval-file', file, 'restore', session);
+	}
+}
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
 	assert.equal(initial.portable, 0);

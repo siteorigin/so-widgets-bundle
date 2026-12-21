@@ -35,7 +35,40 @@ if ( $action === 'bakery' ) {
 	);
 	return;
 }
-if ( $action === 'cleanup' ) {
+if ( $action === 'settings' ) {
+	$snapshot = array();
+	foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer' ) as $name ) {
+		$snapshot[ $name ] = get_option( $name, null );
+	}
+	if ( ! set_transient( $prefix . 'preferences', $snapshot, HOUR_IN_SECONDS ) ) {
+		WP_CLI::error( 'Could not retain the original local settings.' );
+	}
+	echo wp_json_encode(
+		array(
+			'visible' => ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ),
+			'enabled' => (bool) get_option( 'siteorigin_installer', true ),
+		)
+	);
+	return;
+}
+if ( $action === 'cleanup' || $action === 'restore' ) {
+	$snapshot = get_transient( $prefix . 'preferences' );
+	if ( is_array( $snapshot ) ) {
+		foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer' ) as $name ) {
+			if ( array_key_exists( $name, $snapshot ) ) {
+				if ( $snapshot[ $name ] === null ) {
+					delete_option( $name );
+				} else {
+					update_option( $name, $snapshot[ $name ] );
+				}
+			}
+		}
+		wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
+		delete_transient( $prefix . 'preferences' );
+	}
+	if ( $action === 'restore' ) {
+		return;
+	}
 	foreach ( array( 'media', 'legacy-motion', 'motion' ) as $suffix ) {
 		$media = get_page_by_path( $prefix . $suffix, OBJECT, 'attachment' );
 		if ( $media && get_post_meta( $media->ID, '_sowb_browser_test', true ) === $session ) {

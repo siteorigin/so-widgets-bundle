@@ -94,6 +94,13 @@ if (process.env.SOWB_LEGACY_UI === '1') {
 		await page.locator('#user_pass').fill(password);
 		await page.locator('#wp-submit').click();
 		await page.waitForURL('**/wp-admin/**');
+		await page.goto(new URL('wp-admin/plugins.php?page=so-widgets-plugins', site).href);
+		await page.locator('.sowb-admin-grid article').first().waitFor();
+		assert.equal(
+			await page.locator('.sowb-admin input.installer_status').count(),
+			0,
+			'When both companion plugins are present the installer preference is not repeated here.',
+		);
 		const addons = new URL('wp-admin/admin.php?page=siteorigin-premium-addons', site);
 		const dialog = page.locator('#siteorigin-premium-settings-dialog');
 		await page.goto(addons.href);
