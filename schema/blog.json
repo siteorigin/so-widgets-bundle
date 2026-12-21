@@ -848,8 +848,7 @@
     },
     "posts": {
       "type": "posts",
-      "label": "Posts Query",
-      "default": "posts_per_page=5"
+      "label": "Posts Query"
     }
   },
   "settings": {

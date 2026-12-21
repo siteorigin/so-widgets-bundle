@@ -379,6 +379,43 @@ async function run() {
 	const query = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
 	await query.getByLabel('Number of posts').fill('6');
 	await query.getByLabel('Order by').selectOption('modified');
+	const include = query.getByRole('combobox', { name: 'Include posts' });
+	const pick = async (name, text) => {
+		const input = query.getByRole('combobox', { name, exact: true });
+		await input.fill(text);
+		await query.getByRole('option').filter({ hasText: text }).first().click();
+		await input.press('Escape');
+		await input.blur();
+	};
+	await query.locator('input[value="page"]').check();
+	await query.locator('input[value="post"]').uncheck();
+	await include.fill('Trail North');
+	await query.getByText('No matches', { exact: true }).waitFor();
+	await query.locator('input[value="post"]').check();
+	await query.locator('input[value="page"]').uncheck();
+	await include.focus();
+	await query.getByRole('option').filter({ hasText: 'Trail North' }).waitFor();
+	await include.press('ArrowDown');
+	await include.press('Enter');
+	await include.press('Escape');
+	await pick('Include posts', 'Trail East');
+	await query.getByRole('button', { name: 'Move Trail East earlier' }).click();
+	await pick('Exclude posts', 'Trail North');
+	await pick('Categories and tags', fixtures.category);
+	await pick('Authors', fixtures.author);
+	await query.getByLabel('Match terms').selectOption('AND');
+	await query.getByLabel('Date range').selectOption('specific');
+	await query.getByLabel('From date').fill('2008-04-09');
+	await query.getByLabel('Through date').fill('2008-04-10');
+	await query.getByText('0 matching posts', { exact: true }).waitFor();
+	await query.getByRole('button', { name: 'Clear dates' }).click();
+	await query.getByLabel('Date range').selectOption('relative');
+	await query.getByLabel('Start amount').fill('2');
+	await query.getByLabel('Start unit').selectOption('weeks');
+	await query.getByLabel('End amount').fill('0');
+	await query.getByText('1 matching post', { exact: true }).waitFor();
+	if (process.env.SOWB_TEST_QUERY_SCREEN)
+		await side.screenshot({ path: process.env.SOWB_TEST_QUERY_SCREEN });
 	await close();
 	console.log('Edited a multiple-selection contact field and portfolio query.');
 	await expand('hero');
@@ -404,6 +441,38 @@ async function run() {
 	assert.equal((await value('contact')).fields.at(-1).multiple_select, true);
 	assert.equal((await value('blog')).settings.columns, 3);
 	assert.equal(new URLSearchParams((await value('blog')).posts).get('posts_per_page'), '6');
+	const storedQuery = new URLSearchParams((await value('blog')).posts);
+	assert.equal(storedQuery.get('date_type'), 'relative');
+	assert.equal(storedQuery.get('date_query_relative[from][unit]'), 'weeks');
+	assert.equal(storedQuery.get('date_query_relative[to][value]'), '0');
+	assert.equal(storedQuery.has('date_query[after]'), false);
+	assert.equal(
+		storedQuery.get('post__in'),
+		[fixtures.articles[1], fixtures.articles[0]].join(','),
+	);
+	assert.equal(storedQuery.get('post__not_in'), String(fixtures.articles[0]));
+	assert.equal(storedQuery.get('tax_query_relation'), 'AND');
+	assert.match(storedQuery.get('tax_query'), /^category:/);
+	await expand('blog');
+	const reopenedQuery = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
+	await reopenedQuery.getByRole('button', { name: 'Move Trail East earlier' }).waitFor();
+	await reopenedQuery.getByRole('button', { name: 'Remove ' + fixtures.category }).waitFor();
+	await reopenedQuery.getByText('1 matching post', { exact: true }).waitFor();
+	assert.equal(await reopenedQuery.getByLabel('Start amount').inputValue(), '2');
+	await close();
+	await expand('recent-posts');
+	const recent = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
+	await recent.getByLabel('Number of posts').waitFor();
+	assert.equal(await recent.getByLabel('Include posts').count(), 0);
+	await close();
+	await expand('post-carousel');
+	const carouselQuery = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
+	assert.equal(await carouselQuery.getByLabel('Posts Per Load').inputValue(), '1');
+	assert.equal(await carouselQuery.getByLabel('Maximum posts').inputValue(), '3');
+	await close();
+	console.log(
+		'Reopened ordered posts, date limits and author and term selections with the current match count.',
+	);
 	assert.equal((await value('hero')).frames[0].buttons[0].button.text, 'Pack a picnic');
 	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
 	console.log('Saved all 28 blocks and verified non-default settings after reload.');

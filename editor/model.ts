@@ -15,6 +15,18 @@ export type Definition = {
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
 	fields?: Schema;
 	multiple?: boolean;
+	show_count?: boolean;
+	posts_limit?: boolean;
+	query_fields?: Record<
+		string,
+		{
+			label?: string;
+			default?: unknown;
+			remove?: boolean;
+			description?: string;
+			placeholder?: string;
+		}
+	>;
 	custom_size?: boolean;
 	custom_size_enforce?: boolean;
 	hidden?: boolean;
@@ -205,19 +217,105 @@ export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = 
 	return value;
 }
 
+/**
+ * Read the nested PHP bracket notation used by classic query forms.
+ * Dense, numeric groups become arrays. Mixed relation/rule groups remain
+ * objects. Never assign through inherited keys, including in extension data.
+ */
+function parameters(source: string): Instance {
+	const root: Instance = {};
+	const next = new WeakMap<Instance, number>();
+	for (const [name, value] of new URLSearchParams(source.trimStart())) {
+		const match = /^([^[\]]+)((?:\[[^[\]]*\]){0,12})$/.exec(name);
+		if (!match) continue;
+		const path = [
+			match[1],
+			...Array.from(match[2].matchAll(/\[([^[\]]*)\]/g), (slot) => slot[1]),
+		];
+		if (!path.every(valid)) continue;
+		let parent = root;
+		for (let index = 0; index < path.length; index++) {
+			const key = path[index] || String(next.get(parent) || 0);
+			if (/^\d{1,9}$/.test(key))
+				next.set(parent, Math.max(next.get(parent) || 0, Number(key) + 1));
+			if (index === path.length - 1) parent[key] = value;
+			else {
+				if (!Object.hasOwn(parent, key) || typeof parent[key] !== 'object')
+					parent[key] = {};
+				parent = parent[key] as Instance;
+			}
+		}
+	}
+	const hydrate = (value: unknown): unknown => {
+		if (value === null || typeof value !== 'object') return value;
+		const entries = Object.entries(value);
+		return entries.every(([key], i) => key === String(i))
+			? entries.map(([, item]) => hydrate(item))
+			: Object.fromEntries(entries.map(([key, item]) => [key, hydrate(item)]));
+	};
+	return Object.fromEntries(Object.entries(root).map(([key, item]) => [key, hydrate(item)]));
+}
 export function queryValues(value: unknown): Instance {
-	if (typeof value === 'string' && !value.trimStart().startsWith('{'))
-		return Object.fromEntries(new URLSearchParams(value));
+	if (typeof value === 'string' && !value.trimStart().startsWith('{')) return parameters(value);
 	return object(value);
 }
-export function changeQuery(value: unknown, key: string, input: string): unknown {
-	if (value && typeof value === 'object') return { ...record(value), [key]: input };
-	if (typeof value === 'string' && value.trimStart().startsWith('{'))
-		return JSON.stringify({ ...object(value), [key]: input });
-	const params = new URLSearchParams(scalar(value));
-	if (input === '') params.delete(key);
-	else params.set(key, input);
-	return params.toString();
+
+/** Only rewrite the properties the editor touched. Embedded query strings
+ * and extension data retain their precise level of percent encoding. */
+export function patchQuery(value: unknown, changes: Instance): unknown {
+	const keys = Object.keys(changes).filter((key) => valid(key) && /^[a-zA-Z0-9_-]+$/.test(key));
+	const text = typeof value === 'string' ? value.trimStart() : '';
+	if ((value && typeof value === 'object') || text.startsWith('{')) {
+		const updated = { ...queryValues(value) };
+		for (const key of keys) {
+			if (changes[key] === undefined) delete updated[key];
+			else updated[key] = changes[key];
+		}
+		return text.startsWith('{') ? JSON.stringify(updated) : updated;
+	}
+	const args = new URLSearchParams();
+	const add = (key: string, item: unknown, depth: number) => {
+		if (item == null || depth > 12) return;
+		if (typeof item === 'object') {
+			for (const [name, child] of Object.entries(item)) {
+				if (valid(name) && !/[[\]]/.test(name))
+					add(key + '[' + name + ']', child, depth + 1);
+			}
+		} else if (typeof item === 'boolean') args.append(key, item ? '1' : '0');
+		else args.append(key, scalar(item));
+	};
+	for (const key of keys) {
+		if (changes[key] !== '' || key === 'meta_value') add(key, changes[key], 0);
+	}
+	const preserved = text
+		.replace(/^\?/, '')
+		.split('&')
+		.filter((pair) => {
+			if (!pair) return false;
+			const raw = new URLSearchParams(pair).keys().next().value || '';
+			return !keys.includes(raw.split('[', 1)[0]);
+		});
+	if (args.toString()) preserved.push(args.toString());
+	return (text.startsWith('?') ? '?' : '') + preserved.join('&');
+}
+export function changeQuery(value: unknown, key: string, input: unknown): unknown {
+	return patchQuery(value, { [key]: input });
+}
+
+/** Preserve the compact "category:coast,garden" notation when a selected
+ * term is removed. Each returned entry is independent of its predecessor. */
+export function queryItems(input: unknown, terms = false): string[] {
+	const entries = Array.isArray(input) ? input.map(scalar) : scalar(input).split(',');
+	const result: string[] = [];
+	let taxonomy = 'category';
+	for (const entry of entries) {
+		const part = entry.trim();
+		if (!part) continue;
+		if (terms && part.includes(':')) taxonomy = part.slice(0, part.indexOf(':')).trim();
+		const key = terms ? taxonomy + ':' + part.slice(part.indexOf(':') + 1).trim() : part;
+		if (!result.includes(key)) result.push(key);
+	}
+	return result;
 }
 export function humanize(text: string) {
 	return text.replaceAll(/[-_]+/g, ' ').replace(/^\p{L}/u, (c) => c.toUpperCase());

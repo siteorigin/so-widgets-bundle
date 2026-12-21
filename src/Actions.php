@@ -38,7 +38,7 @@ class SiteOrigin_Widgets_Bundle_Actions {
 		return wp_unslash( Values::text( $_REQUEST[ $field ] ?? '' ) );
 	}
 
-	public static function postResults( string $query, string $select = '', string $language = '' ) {
+	public static function postResults( string $query, string $select = '', string $language = '', array $ids = array() ) {
 		$types    = get_post_types( array( 'public' => true ) );
 		$eligible = (array) apply_filters( 'siteorigin_widgets_search_posts_post_types', $types );
 		$types    = array_intersect( $types, array_filter( $eligible, 'is_string' ) );
@@ -68,6 +68,10 @@ class SiteOrigin_Widgets_Bundle_Actions {
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
 			);
+			if ( $ids ) {
+				$args['post__in'] = $ids;
+				$args['orderby']  = 'post__in';
+			}
 			if ( $language ) {
 				$args['lang'] = sanitize_key( $language );
 			}
@@ -95,7 +99,7 @@ class SiteOrigin_Widgets_Bundle_Actions {
 		wp_send_json( self::postResults( self::request( 'query' ), self::request( 'postTypes' ), self::request( 'language' ) ) );
 	}
 
-	public static function termResults( string $query, string $select = '', string $language = '' ) {
+	public static function termResults( string $query, string $select = '', string $language = '', array $terms = array() ) {
 		$for_posts = $select ? get_object_taxonomies( explode( ',', $select ) ) : array();
 		$types     = array();
 		$rows      = array();
@@ -114,6 +118,9 @@ class SiteOrigin_Widgets_Bundle_Actions {
 		);
 		if ( $language ) {
 			$args['lang'] = sanitize_key( $language );
+		}
+		if ( $terms ) {
+			$args['slug'] = $terms;
 		}
 		$terms = $types ? SiteOrigin\Widgets\Languages::query(
 			$language,

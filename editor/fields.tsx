@@ -24,9 +24,9 @@ import {
 	LinkPicker,
 	MediaPicker,
 	MultipleMedia,
-	PostQuery,
 	RichField,
 } from './pickers.tsx';
+import { PostQuery } from './query.tsx';
 import { createVisibility } from './visibility.ts';
 import { t, format } from './i18n.ts';
 

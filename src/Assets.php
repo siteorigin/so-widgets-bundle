@@ -117,7 +117,7 @@ final class Assets {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
-		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'state_emitter', 'state_handler' ) );
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
@@ -130,7 +130,13 @@ final class Assets {
 					$nested                = Values::children( $field, $widget );
 					$out[ $key ]['fields'] = self::publicFields( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
 				}
-			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) && $field['type'] !== 'posts' ) {
+			} elseif ( $field['type'] === 'posts' ) {
+				foreach ( (array) ( $field['fields'] ?? array() ) as $name => $options ) {
+					if ( is_array( $options ) ) {
+						$out[ $key ]['query_fields'][ $name ] = array_intersect_key( $options, array_flip( array( 'label', 'description', 'default', 'placeholder', 'remove' ) ) );
+					}
+				}
+			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
 				$out[ $key ]['fields'] = self::publicFields( $field['fields'], $widget, $stack, $depth + 1 );
 			}
 			if ( $field['type'] === 'notify' && ! empty( $field['custom_label'] ) && is_string( $field['custom_label'] ) ) {

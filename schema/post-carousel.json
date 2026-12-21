@@ -117,7 +117,13 @@
     "posts": {
       "type": "posts",
       "label": "Posts Query",
-      "default": "posts_per_page=5"
+      "posts_limit": true,
+      "fields": {
+        "posts_per_page": {
+          "label": "Posts Per Load",
+          "description": "Choose how many posts to load at a time. Leave this blank to load ten."
+        }
+      }
     },
     "design": {
       "type": "section",

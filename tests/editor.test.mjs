@@ -15,6 +15,8 @@ import {
 	rows,
 	set,
 	queryValues,
+	patchQuery,
+	queryItems,
 	changeQuery,
 } from '../editor/model.ts';
 import { carouselSource, geometry, position } from '../editor/slider.ts';
@@ -193,4 +195,56 @@ test('new frame and layout defaults are stored while explicit blank values stay 
 	assert.deepEqual(newDefaults(row, { background: { color: '' } }), {
 		background: { color: '' },
 	});
+});
+test('post queries decode bracket groups, JSON subvalues and repeated ID fields', () => {
+	const query =
+		'?post_type[]=post&post_type[]=page&post__in[0]=49&post__in[1]=3&date_query_relative[from][value]=6&date_query_relative[from][unit]=months&meta_query[relation]=OR&meta_query[0][key]=colour&meta_query[0][value]=';
+	assert.deepEqual(queryValues(query), {
+		post_type: ['post', 'page'],
+		post__in: ['49', '3'],
+		date_query_relative: { from: { value: '6', unit: 'months' } },
+		meta_query: { relation: 'OR', 0: { key: 'colour', value: '' } },
+	});
+	const updated = patchQuery(query, {
+		post_type: ['page', 'post'],
+		post__in: undefined,
+		date_type: 'relative',
+	});
+	assert.match(updated, /^\?date_query_relative\[from\]\[value\]=6/);
+	assert.deepEqual(queryValues(updated).post_type, ['page', 'post']);
+	assert.equal(queryValues(updated).post__in, undefined);
+	assert.equal(queryValues(updated).date_type, 'relative');
+	assert.deepEqual(queryValues(updated).meta_query, queryValues(query).meta_query);
+});
+test('query edits do not re-encode additional parameters, zero and intentional blanks', () => {
+	const original =
+		'additional=s%3DPlan%2520a%2520route%26post_type%3Dpost&custom=%2f%23&custom=%2B';
+	const changed = changeQuery(original, 'date_query', {
+		after: '2026-01-01',
+		before: '2026-03-31',
+	});
+	assert(changed.startsWith(original + '&'));
+	assert.deepEqual(queryValues(changed).date_query, {
+		after: '2026-01-01',
+		before: '2026-03-31',
+	});
+	assert.equal(changeQuery(changed, 'date_query', undefined), original);
+	assert.equal(queryValues(changeQuery(changed, 'offset', 0)).offset, '0');
+	assert.equal(queryValues(changeQuery(changed, 'meta_value', '')).meta_value, '');
+	const json = JSON.stringify({ post_type: ['post'], post__in: [1, 5], unknown: { meta: '0' } });
+	assert.deepEqual(JSON.parse(patchQuery(json, { post__in: undefined, order: 'ASC' })), {
+		post_type: ['post'],
+		unknown: { meta: '0' },
+		order: 'ASC',
+	});
+});
+test('term chips preserve inherited taxonomy names and manual order', () => {
+	assert.deepEqual(queryItems('beach,garden,region:city,cape,region:city', true), [
+		'category:beach',
+		'category:garden',
+		'region:city',
+		'region:cape',
+	]);
+	assert.deepEqual(queryItems(['4', 2, '4', '', 9]), ['4', '2', '9']);
+	assert.deepEqual(queryItems(' 9,4,3,9 '), ['9', '4', '3']);
 });

@@ -334,7 +334,15 @@
     "recent_query": {
       "type": "posts",
       "label": "Posts Query",
-      "default": "posts_per_page=5"
+      "default": "posts_per_page=5",
+      "fields": {
+        "post__in": {
+          "remove": true
+        },
+        "posts_per_page": {
+          "default": 5
+        }
+      }
     }
   },
   "settings": {

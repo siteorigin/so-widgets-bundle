@@ -817,4 +817,24 @@ foreach ( Catalog::all() as $slug => $definition ) {
 }
 sort( $no_titles );
 $check( $no_titles === array( 'author-box', 'blog', 'button-grid', 'features', 'hero', 'layout-slider', 'recent-posts', 'slider' ), 'Page Builder skips summary captions only on the eight matching 1.77.1 widget classes.' );
+
+$schema = \SiteOrigin\Widgets\Assets::publicFields(
+	array(
+		'query' => array(
+			'type'        => 'posts',
+			'show_count'  => false,
+			'posts_limit' => true,
+			'fields'      => array(
+				'posts_per_page' => array(
+					'default'  => 5,
+					'label'    => 'Stories per page',
+					'sanitize' => 'absint',
+				),
+				'post__in'       => array( 'remove' => true ),
+			),
+		),
+	)
+)['query'];
+$check( ! $schema['show_count'] && $schema['posts_limit'], 'Posts fields can opt out of automatic counts or show their total cap.' );
+$check( $schema['query_fields']['post__in']['remove'] && 5 === $schema['query_fields']['posts_per_page']['default'] && ! isset( $schema['query_fields']['posts_per_page']['sanitize'] ), 'Query control metadata excludes server-only callbacks.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

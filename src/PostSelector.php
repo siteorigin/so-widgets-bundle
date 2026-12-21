@@ -30,6 +30,11 @@ final class PostSelector {
 						'default'   => '',
 						'maxLength' => 256,
 					),
+					'selected'  => array(
+						'type'      => 'string',
+						'default'   => '',
+						'maxLength' => 4096,
+					),
 					'postTypes' => array(
 						'type'      => 'string',
 						'default'   => 'post',
@@ -57,9 +62,10 @@ final class PostSelector {
 		);
 	}
 
-	private static function authors( $search, $types ) {
+	private static function authors( $search, $types, $selected ) {
 		$authors = get_users(
 			array(
+				'include'             => $selected,
 				'fields'              => array( 'ID', 'display_name' ),
 				'has_published_posts' => array_values( $types ),
 				'search'              => $search === '' ? '' : '*' . $search . '*',
@@ -88,17 +94,38 @@ final class PostSelector {
 		if ( ! $types ) {
 			return rest_ensure_response( array() );
 		}
-		$list = implode( ',', $types );
+		$list     = implode( ',', $types );
+		$selected = $request['selected'] !== '' ? array_slice( explode( ',', $request['selected'] ), 0, 12 ) : array();
+		$ids      = array();
+		if ( $selected && $request['kind'] !== 'terms' ) {
+			$ids = array_filter( array_map( 'absint', array_filter( $selected, 'is_numeric' ) ) );
+			if ( ! $ids ) {
+				return rest_ensure_response( array() );
+			}
+		}
 		if ( $request['kind'] === 'terms' ) {
-			$rows = \SiteOrigin_Widgets_Bundle_Actions::termResults( $search, $list, $language );
+			$slugs = array();
+			foreach ( $selected as $term ) {
+				$pair = explode( ':', $term, 2 );
+				if ( isset( $pair[1] ) && $pair[1] !== '' ) {
+					$slugs[] = sanitize_title( $pair[1] );
+				}
+			}
+			if ( $selected && ! $slugs ) {
+				return rest_ensure_response( array() );
+			}
+			$rows = \SiteOrigin_Widgets_Bundle_Actions::termResults( $search, $list, $language, $slugs );
 		} elseif ( $request['kind'] === 'authors' ) {
-			$rows = self::authors( $search, $types );
+			$rows = self::authors( $search, $types, $ids );
 		} else {
-			$rows = \SiteOrigin_Widgets_Bundle_Actions::postResults( $search, $list, $language );
+			$rows = \SiteOrigin_Widgets_Bundle_Actions::postResults( $search, $list, $language, $ids );
 		}
 		$choices = array();
 		foreach ( (array) $rows as $row ) {
 			if ( ! is_array( $row ) || ! isset( $row['value'], $row['label'] ) ) {
+				continue;
+			}
+			if ( $selected && ! in_array( Values::text( $row['value'] ), $selected, true ) ) {
 				continue;
 			}
 			$choices[] = array(

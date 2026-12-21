@@ -508,7 +508,7 @@ try {
 	);
 	$expect( $range['date_query']['after'] === current_datetime()->modify( '-2 weeks' )->format( 'Y-m-d' ) && $range['date_query']['before'] === current_datetime()->format( 'Y-m-d' ) && $range['date_query']['inclusive'], 'The site calendar sets both inclusive boundaries, including today.' );
 	// 15ff43e5. Editor searches follow the current post type and counts omit the page being edited.
-	$lookup_request = static function ( $kind, $types, $search ) use ( $ids ) {
+	$lookup_request = static function ( $kind, $types, $search, $selected = '' ) use ( $ids ) {
 		$request = new WP_REST_Request( 'GET', '/sowb/v2/query-options' );
 		$request->set_query_params(
 			array(
@@ -516,6 +516,7 @@ try {
 				'kind'      => $kind,
 				'postTypes' => $types,
 				'query'     => $search,
+				'selected'  => $selected,
 			)
 		);
 		return rest_do_request( $request );
@@ -530,6 +531,13 @@ try {
 	$authors = $lookup_request( 'authors', 'post', wp_get_current_user()->display_name );
 	$expect( $authors->get_status() === 200 && in_array( (string) get_current_user_id(), wp_list_pluck( $authors->get_data(), 'value' ), true ), 'The picker can find authors with published posts.' );
 	$expect( array_keys( $authors->get_data()[0] ) === array( 'value', 'label', 'type' ), 'Only public author choices are included.' );
+	$resolved = $lookup_request( 'posts', 'post', '', (string) $ids[1] );
+	$expect( wp_list_pluck( $resolved->get_data(), 'value' ) === array( (string) $ids[1] ), 'Reopening a picker restores only the selected label.' );
+	$expect( $lookup_request( 'posts', 'page', '', (string) $ids[1] )->get_data() === array(), 'Resolved post labels obey the selected type.' );
+	$chosen_term = 'category:' . $categories[0]->slug;
+	$expect( wp_list_pluck( $lookup_request( 'terms', 'post', '', $chosen_term )->get_data(), 'value' ) === array( $chosen_term ), 'Selected terms use the exact taxonomy and slug.' );
+	$chosen_author = (string) get_current_user_id();
+	$expect( wp_list_pluck( $lookup_request( 'authors', 'post', '', $chosen_author )->get_data(), 'value' ) === array( $chosen_author ), 'Selected authors recover public display names.' );
 	$count_request = new WP_REST_Request( 'POST', '/sowb/v2/query-count' );
 	$count_request->set_body_params(
 		array(

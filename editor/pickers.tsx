@@ -1,5 +1,5 @@
 import type { Definition, Instance } from './model.ts';
-import { object, scalar, queryValues, changeQuery, humanize } from './model.ts';
+import { object, scalar, humanize } from './model.ts';
 import { t, format } from './i18n.ts';
 const { useEffect, useState, useRef } = wp.element;
 const { Modal, Spinner } = wp.components;
@@ -290,89 +290,6 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 				</Modal>
 			)}
 		</>
-	);
-}
-
-export function PostQuery({ value, change, label }: PickerProps) {
-	const record = queryValues(value);
-	const field = (
-		key: string,
-		caption: string,
-		defaultValue = '',
-		options?: Record<string, string>,
-		mode = 'text',
-	) => {
-		const current = scalar(record[key] ?? defaultValue);
-		const update = (item: string) => change(changeQuery(value, key, item));
-		return (
-			<label className="sowb-field">
-				<span className="sowb-label">{caption}</span>
-				{options ? (
-					<select value={current} onChange={(e) => update(e.target.value)}>
-						{!Object.hasOwn(options, current) && (
-							<option value={current}>{current}</option>
-						)}
-						{Object.entries(options).map(([item, description]) => (
-							<option key={item} value={item}>
-								{description}
-							</option>
-						))}
-					</select>
-				) : (
-					<input type={mode} value={current} onChange={(e) => update(e.target.value)} />
-				)}
-			</label>
-		);
-	};
-	return (
-		<details className="sowb-group">
-			<summary>{label}</summary>
-			<div className="sowb-stack">
-				{field('post_type', t('Post type'), 'post', {
-					...window.sowbConfig.postTypes,
-					_all: t('All public types'),
-				})}
-				{field('posts_per_page', t('Number of posts'), '5', undefined, 'number')}
-				{field('posts_limit', t('Maximum posts'), '', undefined, 'number')}
-				{field('orderby', t('Order by'), 'date', {
-					date: t('Published date'),
-					modified: t('Modified date'),
-					author: t('Author'),
-					title: t('Title'),
-					comment_count: t('Comment count'),
-					rand: t('Random'),
-					post__in: t('Post IDs'),
-					menu_order: t('Menu order'),
-					ID: t('ID'),
-					meta_value: t('Custom field'),
-					meta_value_num: t('Numeric custom field'),
-				})}
-				{field('order', t('Order'), 'DESC', { ASC: t('Ascending'), DESC: t('Descending') })}
-				{field('sticky', t('Sticky posts'), '', {
-					'': t('Default'),
-					ignore: t('Ignore status'),
-					only: t('Only sticky posts'),
-					exclude: t('Exclude sticky posts'),
-				})}
-				{field('tax_query', t('Taxonomy and terms (category:news,events)'))}
-				{field('tax_query_relation', t('Match terms'), 'OR', {
-					OR: t('Any'),
-					AND: t('All'),
-				})}
-				{field('post__in', t('Include IDs'))}
-				{field('post__not_in', t('Exclude IDs'))}
-				{field('author', t('Author ID'))}
-				{field('s', t('Search text'))}
-				{field('offset', t('Offset'), '', undefined, 'number')}
-				{field('additional', t('Additional query parameters'))}
-				{typeof value === 'string' && (
-					<label className="sowb-field">
-						<span className="sowb-label">{t('Query string')}</span>
-						<textarea rows={3} value={value} onChange={(e) => change(e.target.value)} />
-					</label>
-				)}
-			</div>
-		</details>
 	);
 }
 

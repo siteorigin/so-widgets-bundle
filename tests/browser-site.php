@@ -193,9 +193,12 @@ foreach ( $contents as $mode => $content ) {
 }
 echo wp_json_encode(
 	array(
-		'posts'   => $posts,
-		'classes' => $classes,
-		'bakery'  => $bakery->siteorigin_widget_form(
+		'posts'    => $posts,
+		'classes'  => $classes,
+		'articles' => $article_ids,
+		'author'   => wp_get_current_user()->display_name,
+		'category' => get_the_category( $article_ids[0] )[0]->name,
+		'bakery'   => $bakery->siteorigin_widget_form(
 			array(),
 			$bakery::encode(
 				array(
