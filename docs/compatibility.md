@@ -6,10 +6,10 @@ Use a staging copy when testing a migration. Each row distinguishes the behavior
 
 | Plugin | Scope | Evidence |
 | --- | --- | --- |
-| Yoast SEO 29.1 | Gutenberg content analysis, legacy and current block images in sitemaps, canonical URL and Open Graph title | A live observer received one copy of the updated paragraph. The plugin's image parser returned one image for each representation. |
-| Rank Math SEO 1.0.285 | Gutenberg content analysis, sitemap images, canonical URL and Open Graph title | Local setup used Skip Registration. A live `rank_math_content` observer received the edited text once. The image parser also passed. |
-| All in One SEO 5.0.7 | Public description and social title, canonical URL, image scanning and editor coexistence | The provider's image scan ran against both block versions. A local empty emoji dictionary replaced a CDN request, and the optional remote spell checker was disabled. |
-| SEOPress 10.5.2 | Public description and social title, canonical URL and sitemap XML integration | The installed plugin produced the metadata. Invoking the image XML filter a second time preserved a single image entry. Full sitemap crawl pending. |
+| Yoast SEO 29.1 | Gutenberg content analysis, legacy and current block images in sitemaps, canonical URL and Open Graph title | A live observer received one copy of the updated paragraph. The provider's parser and published XML passed for seven documents including a mixed Layout with a stale widget copy. |
+| Rank Math SEO 1.0.285 | Gutenberg content analysis, sitemap images, canonical URL and Open Graph title | Local setup used Skip Registration. A live `rank_math_content` observer received the edited text once. The image parser and final sitemap passed the same seven cases. |
+| All in One SEO 5.0.7 | Public description and social title, canonical URL, image scanning and editor coexistence | The scheduled-scan field set and published XML passed six cases on SQLite and MariaDB. A local empty emoji dictionary replaced a CDN request, and the optional remote spell checker was disabled. |
+| SEOPress 10.5.2 | Public description and social title, canonical URL and sitemap XML integration | The installed plugin produced the metadata. Both the image filter and published sitemap passed six cases including existing CDATA entries. |
 | Polylang 3.9.3 | English, French and Arabic pages and linked target pages, page-aware autocomplete, language switch links, right-to-left text | Real plugin, REST round trips, browser content edits and public HTML. Fixtures set the language and translations using [Polylang functions](https://polylang.pro/documentation/support/developers/function-reference/). |
 | WPML | Nested widget paths for Gutenberg, classic widgets and the shared legacy block. Language-restricted link lookup | Generated XML validates against the WPML 4.7.4 schema. It retains 150 block and 91 classic paths and adds three classic Button Grid paths. Filter tests cover language restoration after an exception. The commercial translation editor still needs a real installation. |
 
@@ -25,6 +25,8 @@ Regenerate `wpml-config.xml` with `npm run translations`. Review the diff before
 2. Install dependencies and a browser with `npm ci`, `npm run build` and `npx playwright install chromium`.
 3. Set `SOWB_TEST_URL`, `SOWB_TEST_USER`, `SOWB_TEST_PASS` and `SOWB_TEST_PATH` in the test environment. `SOWB_TEST_WP` optionally points to a CLI executable or local wrapper.
 4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress`, `polylang`, `elementor`, `beaver`, `woo`, `amp` and `livemesh`, then run `npm run test:providers`. The Livemesh case requires its auto-activation setting for the full collection.
+
+The SEO runs need post-name permalinks and the provider's page and image sitemaps enabled. Use a small installation so the test pages land on the first sitemap. Disable the optional AIOSEO spell checker in an offline environment.
 
 The suite creates temporary published pages marked with a unique token. Builder runs edit a WordPress widget, publish the page and reopen it. SEO and language runs check repeated REST saves, preserved markup, current and legacy blocks, and public metadata. They then edit a translated or English paragraph in Chromium, save and verify the public response. The suite deletes its own marked pages when finished. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
 
@@ -97,7 +99,13 @@ Both the standalone and shared legacy blocks retain the `siteoriginPremium` attr
 The checks apply to generated widget content, editor conversion and the bundle's search and sitemap contributions. WordPress still stores the original editable data in its document and revisions. Use WordPress permissions for private material. An independently generated page cache, a copy exported by another plugin or a previously published document can retain older markup. Re-save older documents on staging and verify their public output before deactivating plugins.
 
 A provider changing document metadata can regenerate the static bodies using `SiteOrigin\Widgets\Blocks::rewrite( $source, $source, $author_id, $restricted )`. Set the post context before invoking this function. A true final argument suppresses every widget body in that document. A false argument still respects individual widget and ancestor rules. This method returns a string. The caller owns persistence and revision handling.
-With Yoast SEO, Rank Math, All in One SEO and SEOPress, the provider suite checks a current public image, a legacy self-closing image block and a second image in a conditional Group. All four provider paths include the public image once and omit the conditional image.
+
+### Search and image sitemaps
+
+The provider suite covers standalone Gutenberg widgets and preserves adjacent markup. Opening or changing a visibility rule immediately clears the previous widget text from editor analysis. The PHP analysis hooks derive current public HTML without invoking shortcodes. For images, Yoast and Rank Math supply the source post ID in their final image filters. The bundle uses that ID to check document visibility, then passes each new URL through the provider's filters. Page Builder can use `SiteOrigin\Widgets\Indexing::withoutWidgets()` to leave standalone widget handling to the bundle.
+
+Each suite requests the actual page sitemap as a visitor. The cases cover legacy self-closing blocks, current HTML, repeated uses of an image, distinct query strings, a conditional Group and a change to the document's visibility metadata. Yoast and Rank Math also cover a Layout beside two standalone widget blocks when Page Builder 3 is installed. All in One SEO reconciles its saved scan results in batches. Its 5.0.7 XML writer emits an HTML-escaped ampersand inside CDATA. That provider behavior is visible in the test. The SQLite integration did not store the AIOSEO image rows in this lab. The MariaDB run confirmed persisted image rows, and both sites returned the expected image entries over HTTP.
+
 ### Older Premium with the new Widgets Bundle
 
 Use a local upgrade clone with the previous Premium generation's full set of 43 modules active and the default Related Posts settings. Run `npm run test:legacy-premium` using `SOWB_TEST_USER` and `SOWB_TEST_PATH` or a local `SOWB_TEST_WP` wrapper. Repeat once with Page Builder 2.39 and once with version 3. The test checks the usual plugin list as well as the earlier WP-CLI evaluation path. Both load the active plugins. It reads all modules' settings, tests a Premium shape, verifies the nested Blog presets and renders examples for all 28 widgets. No license or external account is required by the test.

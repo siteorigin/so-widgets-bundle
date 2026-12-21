@@ -515,65 +515,14 @@ foreach ( $languages as $language => $copy ) {
 	$results = rest_do_request( $link_request );
 	$expect( $results->get_status() === 200 && wp_list_pluck( $results->get_data(), 'id' ) === array( $targets[ $language ] ), 'The editor route should offer the target in this document language.' );
 	if ( $provider !== 'polylang' ) {
-		$current                    = get_post( $id );
-		$legacy                     = clone $current;
-		$image                      = includes_url( 'images/media/default.png' );
-		$legacy->post_content       = $widget_block(
-			'image',
-			array(
-				'image_fallback' => $image,
-				'alt'            => $copy[3],
-			),
-			true
-		);
-		$conditional                = clone $current;
-		$other_image                = includes_url( 'images/media/audio.png' );
-		$limited                    = $widget_block(
-			'image',
-			array(
-				'image_fallback' => $other_image,
-				'alt'            => 'Limited route',
-			),
-			true
-		);
-		$conditional->post_content .= get_comment_delimited_block_content(
-			'core/group',
-			array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) ),
-			'<div class="wp-block-group">' . $limited . '</div>'
-		);
-		foreach ( array( $legacy, $current, $conditional ) as $test_post ) {
-			$images = array();
-			if ( $provider === 'yoast' || $provider === 'rankmath' ) {
-				$parser = $provider === 'yoast' ? new WPSEO_Sitemap_Image_Parser() : new RankMath\Sitemap\Image_Parser();
-				$images = wp_list_pluck( $parser->get_images( $test_post ), 'src' );
-			} elseif ( $provider === 'aioseo' ) {
-				$record = static function ( $urls ) use ( &$images ) {
-					$images = $urls;
-					return $urls;
-				};
-				add_filter( 'aioseo_sitemap_images', $record, 999 );
-				try {
-					aioseo()->sitemap->image->scanPost( $test_post );
-				} finally {
-					remove_filter( 'aioseo_sitemap_images', $record, 999 );
-				}
-			} elseif ( $provider === 'seopress' ) {
-				$xml = apply_filters( 'seopress_sitemaps_single_img', '<url>', $test_post );
-				$xml = apply_filters( 'seopress_sitemaps_single_img', $xml, $test_post );
-				preg_match_all( '~<image:loc>(.*?)</image:loc>~', $xml, $paths );
-				$images = $paths[1];
-			}
-			$expect( count( array_keys( $images, $image, true ) ) === 1, 'Sitemaps include the image exactly once in both current and legacy documents.' );
-			if ( $test_post === $conditional ) {
-				$expect( ! in_array( $other_image, $images, true ), 'Restricted images in nested Groups are omitted from public sitemaps.' );
-			}
-		}
+		require __DIR__ . '/fixtures/sitemap.php';
 	}
 	$urls[ $language ] = array(
-		'id'     => $id,
-		'url'    => get_permalink( $id ),
-		'target' => get_permalink( $targets[ $language ] ),
-		'text'   => $copy,
+		'id'       => $id,
+		'url'      => get_permalink( $id ),
+		'target'   => get_permalink( $targets[ $language ] ),
+		'text'     => $copy,
+		'sitemaps' => $sitemaps ?? null,
 	);
 }
 echo wp_json_encode(

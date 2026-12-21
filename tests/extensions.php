@@ -1659,4 +1659,5 @@ $check( \SiteOrigin\Widgets\Values::clean( array( 'details' => $help ), array( '
 if ( function_exists( 'simplexml_load_file' ) ) {
 	require __DIR__ . '/fixtures/wpml-checks.php';
 }
+require __DIR__ . '/fixtures/indexing.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

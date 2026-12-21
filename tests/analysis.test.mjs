@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visitorContent } from '../editor/analysis.ts';
+import { analysis, updateAnalysis, removeAnalysis, visitorContent } from '../editor/analysis.ts';
 
 const body =
 	'<!-- wp:sowb/example {"widgetData":{"text":"River"}} --><p>Old river</p><!-- /wp:sowb/example -->';
@@ -67,4 +67,27 @@ test('identical widget text remains scoped to the enclosing visibility rules', (
 		[],
 	]);
 	assert.equal(output, enclosing + close + '<p>River</p>');
+});
+test('pending analysis never offers a stale fallback or unpublished attributes', () => {
+	const saved = globalThis.window;
+	globalThis.window = {
+		sowbConfig: { widgets: { Example: { blockName: 'sowb/example', defaults: { level: 1 } } } },
+		setTimeout: () => 0,
+	};
+	try {
+		const wrapped = (block) =>
+			'<!-- wp:group {"siteoriginPremium":{"disable_widget":true}} -->' +
+			block +
+			'<!-- /wp:group -->';
+		assert.equal(analysis(body), '');
+		updateAnalysis('one', 'Example', { level: 1, text: 'River' }, '<p>River</p>');
+		assert.equal(analysis(body + body), '<p>River</p><p>River</p>');
+		assert.equal(analysis(wrapped(body)), wrapped(''));
+		assert.equal(analysis(body.replace('River', 'Lake')), '');
+		removeAnalysis('one');
+		assert.equal(analysis(body), '');
+	} finally {
+		if (saved === undefined) delete globalThis.window;
+		else globalThis.window = saved;
+	}
 });

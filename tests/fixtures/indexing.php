@@ -1,0 +1,115 @@
+<?php
+/** Indexers must not republish a stale copy while a remote cache is cold. */
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Indexing;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+( static function () use ( $check ) {
+	$widget = Catalog::all()['image'][0];
+	$source = home_url( '/shore.png' );
+	$other  = home_url( '/house.png' );
+	$cdn    = 'https://static.example.org/dusk.png';
+	$before = '<p>Public</p><img src="' . esc_url( $other ) . '" alt="Public">';
+	$leaf   = static function ( $url ) use ( $widget ) {
+		return get_comment_delimited_block_content(
+			Catalog::block( $widget ),
+			array(
+				'widgetData'  => array(
+					'image_fallback' => $url,
+					'alt'            => 'Dune walk',
+				),
+				'widgetClass' => $widget,
+			),
+			'<p>Previous caption</p>'
+		);
+	};
+	$body   = $before . $leaf( $source ) . $leaf( $source ) . $leaf( $cdn );
+	$check( Indexing::withoutWidgets( $body ) === $before, 'The pre-scan preserves unrelated HTML exactly.' );
+	$check( Indexing::withoutWidgets( 47 ) === 47, 'A provider can opt out with a non-string.' );
+	$id = wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Local sitemap example',
+				'post_content' => $body,
+			)
+		)
+	);
+	$check( $id > 0, 'Create a disposable image page.' );
+	$baseline = array(
+		array(
+			'src'     => $other,
+			'caption' => 'Retain this one',
+		),
+	);
+	$old      = $GLOBALS['post'] ?? null;
+	try {
+		$ready  = get_post( $id );
+		$styled = static function ( $row, $page ) use ( $id ) {
+			if ( $page->ID === $id ) {
+				$row['caption'] = 'Coast at dusk';
+			}
+			return $row;
+		};
+		add_filter( 'wpseo_xml_sitemap_img', $styled, 99, 2 );
+		try {
+			$entries = apply_filters( 'wpseo_sitemap_urlimages', $baseline, $id );
+			$check(
+				$entries === array_merge(
+					$baseline,
+					array(
+						array(
+							'src'     => $source,
+							'caption' => 'Coast at dusk',
+						),
+					)
+				),
+				'Apply the plugin image filter once per local address.'
+			);
+			$check( apply_filters( 'wpseo_sitemap_urlimages', $entries, $id ) === $entries, 'Re-running the provider leaves its own image records in place.' );
+		} finally {
+			remove_filter( 'wpseo_xml_sitemap_img', $styled, 99 );
+		}
+		add_filter( 'rank_math/sitemap/include_external_image', '__return_true' );
+		try {
+			$entries = apply_filters( 'rank_math/sitemap/urlimages', $baseline, $id ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Rank Math hook.
+			$check( wp_list_pluck( $entries, 'src' ) === array( $other, $source, $cdn ), 'Rank Math can explicitly include a remote image.' );
+		} finally {
+			remove_filter( 'rank_math/sitemap/include_external_image', '__return_true' );
+		}
+		$entry              = array(
+			'loc'    => get_permalink( $id ),
+			'images' => array(
+				array( 'image:loc' => $source ),
+				array( 'image:loc' => $other ),
+				array( 'image:loc' => $cdn ),
+			),
+		);
+		$modified           = Indexing::remember( $entry, $id );
+		$modified['images'] = array();
+		$check( Indexing::listings( array( $modified ) ) === array( $modified ), 'An explicit per-page filter takes precedence over the widget projection.' );
+		update_post_meta(
+			$id,
+			'siteorigin_premium_meta',
+			array(
+				'toggle_visibility' => array(
+					'target' => 'content',
+					'action' => 'hide',
+				),
+			)
+		);
+		$GLOBALS['post'] = $ready;
+		$check( Indexing::content( $ready->post_content ) === $before, 'A text-only hook inspects the matching global post and removes restricted widgets.' );
+		$batch = Indexing::listings( array( Indexing::remember( $entry, $id ) ) );
+		$check( $batch[0]['images'] === array( $entry['images'][1] ), 'A previously scanned image is removed on the next XML request when access changed.' );
+		$xml   = '<url><image:image><image:loc>' . esc_xml( $source ) . '</image:loc></image:image></url><url>';
+		$added = '<image:image><image:loc><![CDATA[' . $source . ']]></image:loc></image:image>';
+		$check( Indexing::xmlImages( $xml . $added, $id ) === $xml, 'Only the current sitemap item is reconciled, even for CDATA values.' );
+		$check( get_post_field( 'post_content', $id, 'raw' ) === $ready->post_content, 'No search provider changed the saved post body.' );
+	} finally {
+		$GLOBALS['post'] = $old;
+		wp_delete_post( $id, true );
+	}
+} )();

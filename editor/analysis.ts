@@ -120,7 +120,9 @@ export function analysis(content: string) {
 		const type = name === 'sowb/widget-block' ? scalar(attrs.widgetClass) : types.get(name);
 		if (!type || !Object.hasOwn(definitions, type)) return;
 		const key = signature(type, { ...definitions[type].defaults, ...data }, audiences);
-		return views.get(key);
+		// The old fallback can contain text which just became conditional.
+		// Keep it out of the analysis copy while the new preview is pending.
+		return views.get(key) ?? '';
 	});
 }
 

@@ -9,26 +9,37 @@ defined( 'ABSPATH' ) || exit;
  * its visitor-facing fallback. Never use the stored editor HTML.
  */
 final class Indexing {
-	private static $running = false;
+	private static $running      = false;
+	private static $sitemapPosts = array();
 
 	public static function register() {
 		foreach ( array(
 			'wpseo_pre_analysis_post_content',
-			'wpseo_sitemap_content_before_parse_html_images',
-			'rank_math/sitemap/content_before_parse_html_images',
 			'aioseo_analysis_content',
 		) as $filter ) {
 			add_filter( $filter, array( self::class, 'content' ), 20, 2 );
 		}
+		// Yoast sends only a string before scanning images. Defer widget
+		// rendering to the per-post step where visibility metadata is known.
+		foreach ( array( 'wpseo_sitemap_content_before_parse_html_images', 'rank_math/sitemap/content_before_parse_html_images' ) as $filter ) {
+			add_filter( $filter, array( self::class, 'withoutWidgets' ), 20 );
+		}
+		add_filter( 'wpseo_sitemap_urlimages', array( self::class, 'entries' ), 20, 2 );
+		add_filter( 'rank_math/sitemap/urlimages', array( self::class, 'entries' ), 20, 2 );
 		add_filter( 'seopress_sitemaps_single_img', array( self::class, 'xmlImages' ), 20, 2 );
 		add_filter( 'aioseo_sitemap_images', array( self::class, 'images' ), 20, 2 );
+		add_filter( 'aioseo_sitemap_post', array( self::class, 'remember' ), 1, 2 );
+		add_filter( 'aioseo_sitemap_posts', array( self::class, 'listings' ), 1 );
 	}
 
 	public static function content( $source, $post = null ) {
 		if ( self::$running || ! is_string( $source ) || strpos( $source, 'wp:sowb/' ) === false ) {
 			return $source;
 		}
-		$page          = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
+		$page = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
+		if ( ! $page && isset( $GLOBALS['post']->post_content ) && $GLOBALS['post']->post_content === $source ) {
+			$page = get_post( $GLOBALS['post'] );
+		}
 		$restricted    = ( $page && $page->post_password !== '' ) || Audience::document( $page ? (int) $page->ID : 0 );
 		self::$running = true;
 		try {
@@ -66,53 +77,301 @@ final class Indexing {
 		}
 	}
 
+	/** Leave every unrelated byte, including media from an adjacent Layout. */
+	public static function withoutWidgets( $content ) {
+		if ( ! is_string( $content ) || strpos( $content, 'wp:sowb/' ) === false ) {
+			return $content;
+		}
+		$out      = '';
+		$position = 0;
+		foreach ( BlockContent::tokens( $content ) as $token ) {
+			if ( Catalog::slug( $token['class'] ) ) {
+				$out     .= substr( $content, $position, $token['start'] - $position );
+				$position = $token['start'] + $token['length'];
+			}
+		}
+		return $out . substr( $content, $position );
+	}
+
+	/** Normalize visitor URLs without merging distinct query strings. */
+	private static function url( $value ): string {
+		if ( is_numeric( $value ) ) {
+			$value = wp_get_attachment_url( (int) $value );
+		}
+		if ( ! is_string( $value ) || $value === '' ) {
+			return '';
+		}
+		$value = wp_specialchars_decode( $value );
+		if ( $value[0] === '/' ) {
+			$value = \WP_Http::make_absolute_url( $value, home_url( '/' ) );
+		}
+		if ( ! preg_match( '~^https?://~i', $value ) ) {
+			return '';
+		}
+		$url   = esc_url_raw( $value, array( 'http', 'https' ) );
+		$parts = wp_parse_url( $url );
+		return ! empty( $parts['host'] ) && ! isset( $parts['user'] ) && ! isset( $parts['pass'] ) ? $url : '';
+	}
+
+	private static function sources( string $html ): array {
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		$urls = array();
+		while ( $tags->next_tag( 'IMG' ) ) {
+			if ( $tags->get_attribute( 'hidden' ) !== null || $tags->get_attribute( 'data-sitemapexclude' ) !== null ) {
+				continue;
+			}
+			$url = self::url( $tags->get_attribute( 'data-src' ) ) ?: self::url( $tags->get_attribute( 'src' ) );
+			if ( $url ) {
+				$urls[ $url ] = true;
+			}
+		}
+		return $urls;
+	}
+
+	private static function applies( $post ): bool {
+		return $post instanceof \WP_Post && strpos( $post->post_content, 'wp:sowb/' ) !== false;
+	}
+
+	/**
+	 * Most parsers receive only public URLs. AIOSEO also sends URLs it has
+	 * already discovered by calling do_blocks() outside the document context.
+	 * Reconcile only those matching our own widgets. Nothing here executes
+	 * shortcodes or consults the saved block's untrusted HTML cache.
+	 */
+	private static function collect( \WP_Post $page, bool $reconcile = false ): array {
+		$restricted = $page->post_password !== '' || ! is_post_publicly_viewable( $page ) ||
+			Audience::document( (int) $page->ID ) || ( function_exists( 'siteorigin_panels_render' ) && get_post_meta( $page->ID, 'panels_data', true ) );
+		if ( self::$running || ( $restricted && ! $reconcile ) ) {
+			return array( array(), array() );
+		}
+		self::$running = true;
+		try {
+			return Context::preview(
+				static function () use ( $page, $restricted, $reconcile ) {
+					$visible  = array();
+					$withheld = array();
+					foreach ( BlockContent::tokens( $page->post_content ) as $token ) {
+						$hidden = $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] );
+						if ( ( $hidden && ! $reconcile ) || ! Catalog::slug( $token['class'] ) ) {
+							continue;
+						}
+						$widget = Catalog::widget( $token['class'] );
+						if ( ! $widget ) {
+							continue;
+						}
+						$args               = Blocks::wrapper( $token['attrs'] );
+						$args['sow_author'] = (int) $page->post_author;
+						$html               = $widget->html( $token['attrs']['widgetData'], $args, true );
+						if ( $hidden ) {
+							$withheld += self::sources( $html );
+						} else {
+							$visible += self::sources( $html );
+						}
+					}
+					return array( $visible, $withheld );
+				},
+				(int) $page->ID
+			);
+		} finally {
+			self::$running = false;
+		}
+	}
+
+	/** Use the provider's image filters after checking the source document. */
+	public static function entries( $entries, $id ) {
+		if ( ! is_array( $entries ) || ! is_numeric( $id ) || $id < 1 ) {
+			return $entries;
+		}
+		$page = get_post( (int) $id );
+		if ( ! self::applies( $page ) ) {
+			return $entries;
+		}
+		$rank_math = current_filter() === 'rank_math/sitemap/urlimages';
+		// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Rank Math uses slash-separated sitemap hook names.
+		$allow_external = $rank_math && apply_filters( 'rank_math/sitemap/include_external_image', false );
+		$host           = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$seen           = array();
+		foreach ( $entries as $row ) {
+			if ( is_array( $row ) ) {
+				$seen[ self::url( $row['src'] ?? '' ) ] = true;
+			}
+		}
+		foreach ( self::collect( $page )[0] as $url => $_ ) {
+			$image_host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+			if ( isset( $seen[ $url ] ) || ( ! $allow_external && preg_replace( '/^www\./', '', $image_host ) !== preg_replace( '/^www\./', '', $host ) ) ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Rank Math uses slash-separated sitemap hook names.
+			$source = $rank_math ? apply_filters( 'rank_math/sitemap/xml_img_src', $url, $page ) : apply_filters( 'wpseo_xml_sitemap_img_src', $url, $page );
+			if ( ! self::url( $source ) ) {
+				continue;
+			}
+			$item = array( 'src' => $source );
+			// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Rank Math uses slash-separated sitemap hook names.
+			$item     = $rank_math ? apply_filters( 'rank_math/sitemap/xml_img', $item, $page ) : apply_filters( 'wpseo_xml_sitemap_img', $item, $page );
+			$filtered = is_array( $item ) ? self::url( $item['src'] ?? '' ) : '';
+			if ( $filtered && ! isset( $seen[ $filtered ] ) ) {
+				$item['src']       = $filtered;
+				$entries[]         = $item;
+				$seen[ $filtered ] = true;
+				$seen[ $url ]      = true;
+			}
+		}
+		return $entries;
+	}
+
+	/** SEOPress emits a shortened CDATA variant of an existing image src. */
+	private static function aliases( array $urls ): array {
+		$aliases = $urls;
+		foreach ( $urls as $url => $_ ) {
+			$aliases[ preg_replace( '/[?#].*$/', '', $url ) ] = true;
+			$parts = wp_parse_url( $url );
+			if ( isset( $parts['scheme'], $parts['host'], $parts['path'] ) ) {
+				$aliases[ $parts['scheme'] . '://' . $parts['host'] . $parts['path'] ] = true;
+			}
+		}
+		return $aliases;
+	}
+
 	/** SEOPress passes the accumulated XML up to the current closing URL tag. */
 	public static function xmlImages( $xml, $id ) {
 		if ( ! is_string( $xml ) || ( ! is_numeric( $id ) && ! $id instanceof \WP_Post ) ) {
 			return $xml;
 		}
 		$page = get_post( $id );
-		if ( ! $page || strpos( $page->post_content, 'wp:sowb/' ) === false ) {
+		if ( ! self::applies( $page ) ) {
 			return $xml;
 		}
-		$start   = strrpos( $xml, '<url>' );
-		$current = $start === false ? $xml : substr( $xml, $start );
-		foreach ( self::images( array(), $page ) as $image ) {
-			$url = esc_url_raw( apply_filters( 'seopress_sitemaps_single_img_url', $image ), array( 'https', 'http' ) );
-			if ( ! $url || ! wp_parse_url( $url, PHP_URL_HOST ) || strpos( $current, esc_xml( $url ) ) !== false ) {
+		$start                    = strrpos( $xml, '<url>' );
+		$offset                   = $start === false ? 0 : $start;
+		$current                  = substr( $xml, $offset );
+		list( $visible, $hidden ) = self::collect( $page, true );
+		$native                   = self::aliases( self::sources( self::withoutWidgets( $page->post_content ) ) );
+		$wanted                   = array();
+		foreach ( $visible as $image => $_ ) {
+			$url = self::url( apply_filters( 'seopress_sitemaps_single_img_url', $image ) );
+			if ( $url ) {
+				$wanted[ $url ] = true;
+			}
+		}
+		$widget_urls = array_diff_key( self::aliases( $visible + $hidden + $wanted ), $native );
+		$seen        = array();
+		$clean       = preg_replace_callback(
+			'~<image:image>.*?</image:image>~s',
+			static function ( $row ) use ( $widget_urls, $wanted, &$seen ) {
+				if ( ! preg_match( '~<image:loc>\s*(.*?)\s*</image:loc>~s', $row[0], $matches ) ) {
+					return $row[0];
+				}
+				$url = self::url( preg_replace( '/^<!\[CDATA\[(.*)\]\]>$/s', '$1', $matches[1] ) );
+				if ( isset( $widget_urls[ $url ] ) && ( ! isset( $wanted[ $url ] ) || isset( $seen[ $url ] ) ) ) {
+					return '';
+				}
+				$seen[ $url ] = true;
+				return $row[0];
+			},
+			$current
+		);
+		if ( $clean === null ) {
+			return $xml;
+		}
+		foreach ( array_diff_key( $wanted, $seen ) as $url => $_ ) {
+			$clean .= '<image:image><image:loc>' . esc_xml( $url ) . '</image:loc></image:image>';
+		}
+		return substr( $xml, 0, $offset ) . $clean;
+	}
+
+	/** The paginated AIOSEO response contains URLs but no longer the post IDs. */
+	public static function remember( $entry, $id ) {
+		if ( is_array( $entry ) && is_string( $entry['loc'] ?? null ) && is_array( $entry['images'] ?? null ) && is_numeric( $id ) && $id > 0 ) {
+			self::$sitemapPosts[ $entry['loc'] ] = array( (int) $id, $entry['images'] );
+		}
+		return $entry;
+	}
+
+	/**
+	 * AIOSEO stores relative paths with query strings removed. Refresh just
+	 * the widget-owned entries so a visibility change does not require waiting
+	 * for the next scheduled scan. Do not override a later per-post filter.
+	 */
+	public static function listings( $entries ) {
+		global $wpdb;
+		$posts              = self::$sitemapPosts;
+		self::$sitemapPosts = array();
+		if ( ! $posts || ! is_array( $entries ) || self::$running ) {
+			return $entries;
+		}
+		$keys = array();
+		foreach ( $entries as $index => $entry ) {
+			$loc = $entry['loc'] ?? null;
+			if ( is_string( $loc ) && isset( $posts[ $loc ] ) && $posts[ $loc ][1] === ( $entry['images'] ?? null ) ) {
+				$keys[ $posts[ $loc ][0] ] = $index;
+			}
+		}
+		// One ID lookup per batch. Ordinary posts need no widget or metadata reads.
+		foreach ( array_chunk( array_keys( $keys ), 250 ) as $ids ) {
+			$selected = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_content LIKE %s',
+					array_merge( $ids, array( '%wp:sowb/%' ) )
+				)
+			);
+			if ( ! $selected ) {
 				continue;
 			}
-			$xml .= '<image:image><image:loc>' . esc_xml( $url ) . '</image:loc></image:image>';
+			_prime_post_caches( $selected, false, true );
+			foreach ( $selected as $id ) {
+				$page = get_post( $id );
+				if ( ! self::applies( $page ) ) {
+					continue;
+				}
+				$key                      = $keys[ $id ];
+				list( $visible, $hidden ) = self::collect( $page, true );
+				$native                   = self::aliases( self::sources( self::withoutWidgets( $page->post_content ) ) );
+				$owned                    = array_diff_key( self::aliases( $visible + $hidden ), $native );
+				$output                   = array();
+				$seen                     = array();
+				foreach ( $entries[ $key ]['images'] as $item ) {
+					$image = (array) $item;
+					$url   = self::url( $image['image:loc'] ?? null );
+					if ( isset( $owned[ $url ] ) && ( ! isset( $visible[ $url ] ) || isset( $seen[ $url ] ) ) ) {
+						continue;
+					}
+					$output[]     = $item;
+					$seen[ $url ] = true;
+				}
+				foreach ( array_diff_key( $visible, $seen ) as $url => $_ ) {
+					$output[] = array( 'image:loc' => $url );
+				}
+				$entries[ $key ]['images'] = $output;
+			}
 		}
-		return $xml;
+		return $entries;
 	}
 
 	public static function images( $images, $page ) {
-		if ( ! is_array( $images ) || ! $page instanceof \WP_Post || $page->post_password !== '' ||
-			! is_post_publicly_viewable( $page ) || Audience::document( (int) $page->ID ) || strpos( $page->post_content, 'wp:sowb/' ) === false ) {
+		// Scheduled scans use a partial database row without password, status or author.
+		if ( ! $page instanceof \WP_Post && is_object( $page ) && ! empty( $page->ID ) && is_numeric( $page->ID ) ) {
+			$page = get_post( (int) $page->ID );
+		}
+		if ( ! is_array( $images ) || ! self::applies( $page ) ) {
 			return $images;
 		}
-		$seen = array();
-		foreach ( $images as $image ) {
-			$url = is_numeric( $image ) ? wp_get_attachment_url( (int) $image ) : Values::text( $image );
-			if ( $url ) {
-				$seen[ $url ] = true;
+		$reconcile                    = $images && current_filter() === 'aioseo_sitemap_images';
+		list( $remaining, $withheld ) = self::collect( $page, $reconcile );
+		if ( $reconcile ) {
+			// A published use of the very same file takes precedence.
+			$withheld = array_diff_key( $withheld, $remaining, self::sources( self::withoutWidgets( $page->post_content ) ) );
+		}
+		foreach ( $images as $key => $item ) {
+			$url = self::url( $item );
+			if ( isset( $withheld[ $url ] ) ) {
+				unset( $images[ $key ] );
+			} else {
+				unset( $remaining[ $url ] );
 			}
 		}
-		// Inspect only the widget fragments. Other plugins own their own images.
-		foreach ( BlockContent::tokens( $page->post_content ) as $token ) {
-			if ( $token['conditional'] || Audience::restricted( $token['attrs'] ) || ! Catalog::slug( $token['class'] ) ) {
-				continue;
-			}
-			$source = substr( $page->post_content, $token['start'], $token['length'] );
-			$tags   = new \WP_HTML_Tag_Processor( self::content( $source, $page ) );
-			while ( $tags->next_tag( 'IMG' ) ) {
-				$url = esc_url_raw( Values::text( $tags->get_attribute( 'src' ) ), array( 'http', 'https' ) );
-				if ( $url && ! isset( $seen[ $url ] ) ) {
-					$seen[ $url ] = true;
-					$images[]     = $url;
-				}
-			}
+		foreach ( $remaining as $url => $_ ) {
+			$images[] = $url;
 		}
 		return $images;
 	}

@@ -364,17 +364,76 @@ async function checkLivemesh(fixture) {
 	await page.close();
 }
 
+async function checkSitemap(fixture) {
+	const path = provider === 'seopress' ? '/page-sitemap1.xml' : '/page-sitemap.xml';
+	const response = await context.request.get(path, { maxRedirects: 0 });
+	assert.equal(response.status(), 200);
+	const page = await context.newPage();
+	const rows = await page.evaluate(
+		(text) => {
+			const xml = new DOMParser().parseFromString(text, 'application/xml');
+			if (xml.querySelector('parsererror')) throw Error('Invalid XML');
+			return Object.fromEntries(
+				Array.from(xml.querySelectorAll('url'), (row) => [
+					row.querySelector('loc').textContent,
+					Array.from(
+						row.getElementsByTagNameNS(
+							'http://www.google.com/schemas/sitemap-image/1.1',
+							'loc',
+						),
+						(item) => item.textContent.trim(),
+					),
+				]),
+			);
+		},
+		await response.text(),
+	);
+	await page.close();
+	for (const [name, url] of Object.entries(fixture.sitemaps)) {
+		const images = rows[url];
+		assert(images, name + ' page must be present in ' + path);
+		const ordinary = images.filter((src) => src.endsWith('/images/media/default.png'));
+		assert.equal(
+			ordinary.length,
+			name === 'document' ? 0 : 1,
+			name + ' page has ' + ordinary.length + ' matching images.',
+		);
+		assert(
+			!images.some((src) => src.includes('/images/media/audio.png')),
+			name + ' contains an old or restricted image.',
+		);
+		if (name === 'variants') {
+			// AIOSEO 5.0.7 HTML-escapes this separator inside its CDATA wrapper.
+			const query = provider === 'aioseo' ? 'lang=en&amp;view=narrow' : 'lang=en&view=narrow';
+			const variants = images.filter((src) =>
+				src.endsWith('/images/media/default.png?' + query),
+			);
+			assert.equal(variants.length, 1, 'Keep a distinct query string in the final XML.');
+		}
+	}
+	console.log(
+		'Verified visitor-facing sitemap XML for ' +
+			Object.keys(fixture.sitemaps).length +
+			' pages.',
+	);
+}
+
 async function checkEditor(fixture) {
 	const page = await authenticatedPage();
 	await page.goto('/wp-admin/post.php?post=' + fixture.id + '&action=edit', {
 		waitUntil: 'domcontentloaded',
 	});
-	await page.waitForFunction(() => {
+	await page.waitForFunction((copy) => {
 		const store = window.wp?.data?.select('core/block-editor');
 		if (!store?.getBlocks()?.length || !window.SiteOriginWidgets?.analysis) return false;
 		const raw = wp.blocks.serialize(store.getBlocks());
-		return raw.includes('wp:sowb/') && !SiteOriginWidgets.analysis(raw).includes('wp:sowb/');
-	});
+		const visible = SiteOriginWidgets.analysis(raw);
+		return (
+			raw.includes('wp:sowb/') &&
+			!visible.includes('wp:sowb/') &&
+			copy.every((text) => visible.includes(text))
+		);
+	}, fixture.text);
 	const summary = await page.evaluate(() => {
 		const store = wp.data.select('core/block-editor');
 		const raw = wp.blocks.serialize(store.getBlocks());
@@ -406,6 +465,30 @@ async function checkEditor(fixture) {
 			} else wp.hooks.addFilter('rank_math_content', 'sowb/observer', observe, 99);
 		}, provider);
 	}
+	const restrictedPreview = page.waitForResponse((response) => {
+		if (!response.url().includes('sowb/v2/preview') || response.request().method() !== 'POST')
+			return false;
+		return response.request().postDataJSON()?.audiences?.[0]?.disable_logged_out === true;
+	});
+	const restrict = (hidden) =>
+		page.evaluate((hidden) => {
+			const store = wp.data.select('core/block-editor');
+			const group = store.getBlocks()[0];
+			wp.data.dispatch('core/block-editor').updateBlockAttributes(group.clientId, {
+				siteoriginPremium: hidden ? { disable_logged_out: true } : undefined,
+			});
+			return SiteOriginWidgets.analysis(wp.blocks.serialize(store.getBlocks()));
+		}, hidden);
+	const pending = await restrict(true);
+	assert.doesNotMatch(pending, /widgetData|Earlier language copy/);
+	for (const expected of fixture.text) assert(!pending.includes(expected));
+	assert.equal((await (await restrictedPreview).json()).fallback, '');
+	await restrict(false);
+	await page.waitForFunction((copy) => {
+		const raw = wp.blocks.serialize(wp.data.select('core/block-editor').getBlocks());
+		const text = SiteOriginWidgets.analysis(raw);
+		return copy.every((value) => text.includes(value));
+	}, fixture.text);
 	const updated = 'Morning tide on the salt marsh';
 	await page.evaluate((text) => {
 		const editor = wp.data.select('core/block-editor').getBlocks()[0].innerBlocks[0];
@@ -460,6 +543,7 @@ try {
 		console.log(
 			'Verified public HTML, metadata, canonical URLs and language links where applicable.',
 		);
+		if (data.pages.en.sitemaps) await checkSitemap(data.pages.en);
 		await checkEditor(data.pages.fr || data.pages.en);
 		console.log('Verified the live editor, content analysis and published changes.');
 	}
