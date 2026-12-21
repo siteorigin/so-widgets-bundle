@@ -134,7 +134,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'rest_api_init', [ Rest::class, 'routes' ] );
 		add_action( 'enqueue_block_editor_assets', [ Assets::class, 'editor' ] );
 		add_action( 'enqueue_block_assets', [ Assets::class, 'canvas' ] );
-		add_action( 'admin_enqueue_scripts', [ Admin::class, 'assets' ] );
+		add_action( 'admin_enqueue_scripts', [ Admin::class, 'assets' ], 100 );
 		add_action( 'admin_menu', [ Admin::class, 'menu' ] );
 		add_action( 'admin_post_sowb_save', [ Admin::class, 'save' ] );
 		add_action( 'admin_init', [ $this, 'plugin_version_check' ] );

@@ -15,7 +15,7 @@ final class Admin {
 	}
 
 	public static function assets( $page ) {
-		if ( in_array( $page, [ 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ], true ) ) {
+		if ( wp_script_is( 'sowb-editor', 'enqueued' ) || in_array( $page, [ 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ], true ) ) {
 			Assets::editor();
 		}
 	}
