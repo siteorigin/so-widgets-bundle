@@ -132,14 +132,17 @@ page.on('console', (message) => {
 	)
 		failures.push(message.text().slice(0, 120));
 });
+function widgetPreview(address) {
+	return (
+		address.pathname.endsWith('/sowb/v2/preview') ||
+		address.searchParams.get('rest_route') === '/sowb/v2/preview'
+	);
+}
 page.on('response', (response) => {
 	const address = new URL(response.url());
 	if (address.origin !== url.origin) return;
 	if (response.status() >= 400) failures.push(response.status() + ' ' + address.pathname);
-	if (
-		address.pathname.endsWith('/sowb/v2/preview') ||
-		address.searchParams.get('rest_route') === '/sowb/v2/preview'
-	) {
+	if (widgetPreview(address)) {
 		const payload = response.request().postDataJSON();
 		if (response.ok()) previews.add(payload.widgetClass);
 	}
@@ -165,6 +168,100 @@ async function login() {
 	await page.locator('#user_pass').fill(password);
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
+}
+async function previewRequests() {
+	const requests = [];
+	const record = (request) => {
+		const address = new URL(request.url());
+		if (address.origin !== url.origin || !widgetPreview(address) || request.method() !== 'POST')
+			return;
+		const body = request.postDataJSON();
+		requests.push(body.widgetData?.text);
+	};
+	const visible = ({ count, text }) => {
+		const frame =
+			document.querySelector('iframe[name="editor-canvas"]')?.contentDocument || document;
+		const results = frame.querySelectorAll('.sowb-editable .sowb-result');
+		return results.length === count && (!text || results[0].textContent.includes(text));
+	};
+	page.on('request', record);
+	try {
+		await load(fixtures.posts.static, 20);
+		await page.waitForFunction(visible, { count: 20 });
+		assert.equal(
+			await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
+			false,
+		);
+		assert.deepEqual(
+			[...requests].sort(),
+			Array.from({ length: 10 }, (_, i) => [
+				'Trail guide ' + (i + 1),
+				'Trail notes ' + (i + 1),
+			])
+				.flat()
+				.sort(),
+		);
+		requests.length = 0;
+		await load(fixtures.posts.single, 1);
+		await page.waitForFunction(visible, { count: 1, text: 'Trail guide 1' });
+		assert.deepEqual(requests, ['Trail guide 1']);
+		assert.equal(
+			await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
+			false,
+		);
+
+		// Hold a real, completed WordPress response while a later edit renders.
+		// The superseded request must not overwrite the new content on release.
+		await page.evaluate(() => {
+			wp.apiFetch.use(async (options, next) => {
+				const result = await next(options);
+				if (options.data?.widgetData?.text === 'Delayed guide') {
+					await new Promise((resolve) => {
+						document.addEventListener('sowb-release-preview', resolve, { once: true });
+						document.documentElement.dataset.waitingForPreview = 'yes';
+					});
+				}
+				return result;
+			});
+		});
+		const change = (labels) =>
+			page.evaluate(async (labels) => {
+				const [block] = wp.data.select('core/block-editor').getBlocks();
+				const editor = wp.data.dispatch('core/block-editor');
+				for (const text of labels) {
+					editor.updateBlockAttributes(block.clientId, {
+						widgetData: { ...block.attributes.widgetData, text },
+					});
+					await new Promise((resolve) => requestAnimationFrame(resolve));
+				}
+			}, labels);
+		await change(['Delayed guide']);
+		await page.waitForFunction(
+			() => document.documentElement.dataset.waitingForPreview === 'yes',
+		);
+		await change(['Quay', 'Quay to', 'Quay to pier']);
+		await page.waitForFunction(visible, { count: 1, text: 'Quay to pier' });
+		await page.evaluate(async () => {
+			document.dispatchEvent(new Event('sowb-release-preview'));
+			await new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			);
+		});
+		assert.equal(await page.evaluate(visible, { count: 1, text: 'Quay to pier' }), true);
+		await change(['Trail guide 1']);
+		await page.waitForFunction(visible, { count: 1, text: 'Trail guide 1' });
+		assert.deepEqual(requests, [
+			'Trail guide 1',
+			'Delayed guide',
+			'Quay to pier',
+			'Trail guide 1',
+		]);
+		console.log(
+			'Verified one initial preview per block, coalesced edits and a delayed response.',
+		);
+	} finally {
+		page.off('request', record);
+	}
 }
 async function extensionDateField() {
 	const result = await page.evaluate(async () => {
@@ -900,6 +997,7 @@ async function editImageDimensions() {
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	await previewRequests();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	await editImageDimensions();

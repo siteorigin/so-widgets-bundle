@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -472,14 +472,18 @@ $contents['appearance'] = require __DIR__ . '/appearance.php';
 $contents['ordinary']   = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
 for ( $i = 1; $i <= 10; ++$i ) {
 	foreach ( array( 'button', 'editor' ) as $slug ) {
-		$attrs               = array(
+		$attrs        = array(
 			'widgetClass' => $classes[ $slug ],
 			'widgetData'  => $slug === 'button' ? array(
 				'text' => 'Trail guide ' . $i,
 				'url'  => '/walk/',
 			) : array( 'text' => 'Trail notes ' . $i ),
 		);
-		$contents['static'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
+		$widget_block = get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
+		if ( 1 === $i && 'button' === $slug ) {
+			$contents['single'] = $widget_block;
+		}
+		$contents['static'] .= $widget_block;
 	}
 }
 // Earlier Hero documents kept measurements in design. Layout Slider later

@@ -1,6 +1,7 @@
 import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
+import { previewScheduler } from './preview.ts';
 import { Fields } from './fields.tsx';
 import { connectCanvas } from './validation.ts';
 import { FontNotice, previewFonts } from './font.tsx';
@@ -74,6 +75,7 @@ function usePreview(
 	const [busy, setBusy] = useState(true);
 	const [error, setError] = useState(false);
 	const [retry, setRetry] = useState(0);
+	const [schedule] = useState(previewScheduler);
 	const payload = JSON.stringify({
 		widgetClass: name,
 		widgetData: data,
@@ -82,35 +84,30 @@ function usePreview(
 	});
 	useEffect(() => {
 		if (!name) return;
-		const controller = new AbortController();
 		setError(false);
 		setBusy(true);
-		const timer = setTimeout(() => {
+		return schedule(clientId + ':' + name, retry, (signal) => {
 			wp.apiFetch<Preview>({
 				path: '/sowb/v2/preview',
 				method: 'POST',
 				data: JSON.parse(payload),
-				signal: controller.signal,
+				signal,
 			})
 				.then((result) => {
-					if (!controller.signal.aborted) {
+					if (!signal.aborted) {
 						last.current = payload;
 						setPreview(result);
 						updateAnalysis(clientId, name, data, result.fallback, audiences);
 					}
 				})
 				.catch(() => {
-					if (!controller.signal.aborted) setError(true);
+					if (!signal.aborted) setError(true);
 				})
 				.finally(() => {
-					if (!controller.signal.aborted) setBusy(false);
+					if (!signal.aborted) setBusy(false);
 				});
-		}, 280);
-		return () => {
-			clearTimeout(timer);
-			controller.abort();
-		};
-	}, [payload, retry, name]);
+		});
+	}, [payload, retry, name, clientId, schedule]);
 	return {
 		preview,
 		busy: busy || (!error && last.current !== payload),
