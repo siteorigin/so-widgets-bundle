@@ -2,6 +2,7 @@ import { Bakery } from './bakery.tsx';
 import { isHTML } from './dom.ts';
 import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
+import { bindValidation } from './validation.ts';
 import { Fields } from './fields.tsx';
 import { RichField } from './rich.tsx';
 import { object, readForm } from './model.ts';
@@ -159,6 +160,7 @@ function init() {
 	if (config.editor) registerAnalysis();
 	wp.domReady(() => {
 		registerBlocks();
+		bindValidation();
 		bindAdmin();
 		bindClassic();
 	});

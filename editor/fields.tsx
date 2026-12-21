@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { trackForm } from './validation.ts';
 import { slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
@@ -947,7 +948,11 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 		? saved
 		: newDefaults(fields, saved);
 	return (
-		<div className="sowb-fields">
+		<div
+			className="sowb-fields sowb-form"
+			data-id-base={widget?.id}
+			ref={(node) => trackForm(node, widgetClass, widget?.id || '', root)}
+		>
 			<Stack
 				schema={fields}
 				root={root}

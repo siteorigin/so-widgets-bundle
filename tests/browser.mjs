@@ -1049,6 +1049,39 @@ async function run() {
 	assert.equal(savedField.options[0].value, 'River mouth');
 	assert.equal(savedField.options[0].default, true);
 	assert.equal(savedField.multiple_select, true);
+	const validation = await side.evaluate(async (el) => {
+		const $ = window.jQuery;
+		const forms = window.sowbForms;
+		const events = [];
+		const target = $(document);
+		const dialog = (name) => {
+			const event = $.Event('close_dialog_validation');
+			target.triggerHandler(event, [{}, name, 'contact', { el, $el: $(el) }]);
+			return event.isDefaultPrevented();
+		};
+		const hook = 'sow_validate_widget_data.sowbFixture';
+		target.on(hook, (event, valid, form, id) => {
+			const data = forms.getWidgetFormValues(form);
+			events.push([valid, id, forms.getWidgetIdBase(form), data.fields.at(-1).label]);
+			data.fields.at(-1).label = 'Detached value';
+			event.preventDefault();
+			return true;
+		});
+		try {
+			const own = dialog('SiteOrigin_Widgets_ContactForm_Widget');
+			const unrelated = dialog('WP_Widget_Text');
+			const read = await forms.getWidgetFormSnapshot($(el));
+			return { own, unrelated, events, saved: read.fields.at(-1).label };
+		} finally {
+			target.off(hook);
+		}
+	});
+	assert.deepEqual(validation, {
+		own: true,
+		unrelated: false,
+		events: [[true, 'sow-contact-form', 'sow-contact-form', 'Places']],
+		saved: 'Places',
+	});
 	await close();
 	await expand('blog');
 	const earlierTemplate = await field(side, 'template').locator('select').inputValue();
