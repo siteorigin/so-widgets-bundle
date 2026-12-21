@@ -385,6 +385,72 @@ async function compareGrid(preview, classic) {
 	assert(single.oneColumn && !single.sameRow && single.fits);
 }
 
+async function compareSplitPosts(preview, classic) {
+	const alternate = preview.locator('#appearance-alternate article.sow-blog-entry').first();
+	const offset = preview.locator('#appearance-offset article.sow-blog-entry').first();
+	await preview.setViewportSize({ width: 1370, height: 810 });
+	await alternate.scrollIntoViewIfNeeded();
+	await alternate.locator('.sow-entry-thumbnail img').evaluate((img) => img.decode());
+	const row = () =>
+		alternate.evaluate((item) => {
+			const image = item.querySelector('.sow-entry-thumbnail');
+			const wrapper = item.querySelector('.sow-blog-content-wrapper');
+			const bounds = wrapper.getBoundingClientRect();
+			const thumb = image.getBoundingClientRect();
+			return {
+				width: item.clientWidth,
+				image: thumb.width,
+				copy: bounds.width,
+				margin: getComputedStyle(item).marginBottom,
+				gap: getComputedStyle(item.querySelector('.sow-entry-content')).marginTop,
+				padding: getComputedStyle(wrapper).padding,
+				stacked: bounds.top >= thumb.bottom - 1,
+			};
+		});
+	const column = () =>
+		offset.evaluate((item) => {
+			const side = item.querySelector('.sow-blog-entry-offset');
+			const avatar = side.querySelector('.avatar');
+			const main = item.querySelector('.sow-blog-main');
+			const bounds = side.getBoundingClientRect();
+			return {
+				width: item.clientWidth,
+				side: bounds.width,
+				avatar: avatar
+					? [avatar.getAttribute('width'), getComputedStyle(avatar).width]
+					: null,
+				date: main.querySelector('.sow-posted-on')?.textContent.trim(),
+				margin: getComputedStyle(side).marginBottom,
+				labels: [...side.querySelectorAll('.sow-meta-text')].map((el) => el.innerText),
+				stacked: main.getBoundingClientRect().top >= bounds.bottom - 1,
+			};
+		});
+	const wide = await row();
+	assert(!wide.stacked);
+	if (classic) {
+		assert.equal(wide.margin, '30px');
+		assert.equal(wide.gap, '18px');
+		assert.equal(wide.padding, '25px 30px 33px');
+		assert(Math.abs(wide.copy - wide.image - 60) < 1);
+		const side = await column();
+		assert(Math.abs(side.side - side.width * 0.22) < 1);
+		assert(!side.stacked);
+		assert.deepEqual(side.labels.slice(0, 2), ['Written by', 'Posted in']);
+		assert.match(side.date, /^Posted on /);
+		if (side.avatar) assert.deepEqual(side.avatar, ['140', '70px']);
+	}
+	await preview.setViewportSize({ width: 390, height: 810 });
+	const phone = await row();
+	assert(phone.stacked);
+	if (classic) {
+		assert(Math.abs(phone.width - phone.image) < 1);
+		assert(Math.abs(phone.width - phone.copy) < 1);
+		const side = await column();
+		assert(side.stacked && Math.abs(side.width - side.side) < 1);
+		assert.equal(side.margin, '15px');
+	}
+}
+
 async function compareFeatures(preview, classic) {
 	await preview.setViewportSize({ width: 1280, height: 870 });
 	const host = preview.locator('#appearance-stops .sow-features-list');
@@ -745,6 +811,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareCarousel(preview);
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
+		await compareSplitPosts(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');
 		await compareAuthor(preview, mode === 'legacy');

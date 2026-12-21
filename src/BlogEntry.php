@@ -33,7 +33,7 @@ final class BlogEntry {
 				'class'          => get_post_class( array_merge( $classes, $slugs ), $this->post->ID ),
 				'data-sow-terms' => implode( ' ', $slugs ),
 				'style'          => $styles + array(
-					'background-color' => $this->layout === 'standard' && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
+					'background-color' => in_array( $this->layout, array( 'standard', 'offset' ), true ) && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
 					'border-color'     => Css::color( $color['border'] ?? '' ),
 				),
 			),
@@ -55,7 +55,7 @@ final class BlogEntry {
 		$title      = BlogParts::title( $settings, $this->post, $this->design['title'] ?? array() );
 		$meta       = $additional ?? BlogParts::meta( $settings, $this->post );
 		$meta_style = Css::type( $this->design['meta'] ?? array() );
-		$classic    = Context::legacy() && in_array( $this->layout, array( 'standard', 'grid' ), true );
+		$classic    = Context::legacy() && in_array( $this->layout, array( 'standard', 'grid', 'alternate', 'offset', 'masonry' ), true );
 		if ( $classic ) {
 			$meta_style['--sow-entry-meta-color'] = $meta_style['color'];
 			unset( $meta_style['color'] );
@@ -63,7 +63,7 @@ final class BlogEntry {
 		$header = Html::tag(
 			'header',
 			array( 'class' => 'sow-entry-header' ),
-			$title . ( $meta || $classic ? Html::wrap( 'sow-entry-meta', $meta, $meta_style ) : '' )
+			$title . ( $meta || $classic && 'offset' !== $this->layout ? Html::wrap( 'sow-entry-meta', $meta, $meta_style ) : '' )
 		);
 		$body   = BlogParts::content( $this->options, $this->post, $space, $this->design['content'] ?? array() );
 		$html   = BlogParts::wrapper( $settings, $wrapper ) . $header . $body . '</div>';
@@ -76,9 +76,9 @@ final class BlogEntry {
 		if ( $media && $overlay ) {
 			$settings['categories'] = false;
 		}
-		if ( Context::legacy() && in_array( $this->layout, array( 'grid', 'masonry' ), true ) ) {
+		if ( Context::legacy() && in_array( $this->layout, array( 'grid', 'masonry', 'alternate' ), true ) ) {
 			$padding = '25px 30px 33px';
-			$space   = 20;
+			$space   = 'alternate' === $this->layout ? 18 : 20;
 		}
 		$wrapper = $padding !== '' ? array( 'padding' => Css::length( $padding, 4 ) ) : array();
 		if ( $this->layout === 'standard' && Context::legacy() ) {
@@ -92,8 +92,31 @@ final class BlogEntry {
 		$style            = $this->design['offset_post_meta'] ?? array();
 		$date             = ! empty( $settings['date'] ) ? BlogParts::date( $settings, $this->post ) : '';
 		$settings['date'] = false;
-		$avatar           = ! empty( $settings['author'] ) ? get_avatar( $this->post->post_author, 100 ) : '';
-		$sidebar          = Html::wrap(
+		$classic          = Context::legacy();
+		$author           = $this->post->post_author;
+		$avatar           = ! empty( $settings['author'] ) && $author ? get_avatar( $author, $classic ? 140 : 100 ) : '';
+		$wrapper          = array();
+		if ( $classic ) {
+			if ( $avatar ) {
+				$avatar = Html::wrap(
+					'sow-entry-author-avatar',
+					Html::link(
+						get_author_posts_url( $author ),
+						$avatar,
+						false,
+						array(
+							'aria-label' => get_the_author_meta( 'display_name', $author ),
+							'rel'        => 'author',
+						)
+					)
+				);
+			}
+			$wrapper = array(
+				'padding'          => '25px 30px 33px',
+				'background-color' => Css::color( $this->design['post']['background'] ?? '' ),
+			);
+		}
+		$sidebar = Html::wrap(
 			'sow-blog-entry-offset',
 			$avatar . BlogParts::meta( $settings, $this->post ),
 			Css::type( $style ) + array(
@@ -102,14 +125,14 @@ final class BlogEntry {
 				'--sow-offset-size' => Css::length( $style['link_font_size'] ?? '' ),
 			)
 		);
-		$main             = $this->image() . $this->body(
+		$main    = $this->image() . $this->body(
 			array(
 				'author'        => false,
 				'tags'          => false,
 				'categories'    => false,
 				'comment_count' => false,
 			) + $settings,
-			array(),
+			$wrapper,
 			20,
 			$date
 		);

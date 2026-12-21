@@ -144,8 +144,8 @@ final class BlogParts {
 		$type   = Css::type( $style );
 		$link   = array( 'rel' => 'bookmark' );
 		$layout = $settings['template'] ?? '';
-		if ( Context::legacy() && in_array( $layout, array( 'standard', 'grid' ), true ) ) {
-			// Standard styles the link alone. Grid applies its typography
+		if ( Context::legacy() && in_array( $layout, array( 'standard', 'grid', 'alternate', 'offset', 'masonry' ), true ) ) {
+			// Standard styles just the link. The other templates apply typography
 			// to the surrounding heading. Unstyled links retain theme colors.
 			if ( 'standard' === $layout ) {
 				$link['style'] = array_diff_key(
@@ -181,15 +181,21 @@ final class BlogParts {
 	public static function date( array $settings, \WP_Post $post ): string {
 		$format = Values::text( $settings['date_output_format'] ?? $settings['date_format'] ?? '' );
 		$format = $format === 'default' ? '' : $format;
+		$offset = Context::legacy() && ( $settings['template'] ?? '' ) === 'offset';
 		$time   = Html::tag(
 			'time',
 			array(
-				'class'    => 'published',
+				'class'    => $offset ? 'entry-date published updated' : 'published',
 				'datetime' => get_the_date( 'c', $post ),
 			),
 			esc_html( get_the_date( $format, $post ) )
 		);
-		$time  .= ' ' . Html::tag(
+		if ( $offset ) {
+			$link = Html::link( get_permalink( $post ), $time, false, array( 'rel' => 'bookmark' ) );
+			/* translators: %s is a link to the post date. */
+			return Html::tag( 'span', array( 'class' => 'sow-posted-on' ), sprintf( esc_html__( 'Posted on %s', 'so-widgets-bundle' ), $link ) );
+		}
+		$time .= ' ' . Html::tag(
 			'time',
 			array(
 				'class'    => 'updated',
@@ -228,7 +234,8 @@ final class BlogParts {
 		if ( ! empty( $settings['date'] ) ) {
 			$items[] = self::date( $settings, $post );
 		}
-		$links = array();
+		$offset = Context::legacy() && ( $settings['template'] ?? '' ) === 'offset';
+		$links  = array();
 		if ( ! empty( $settings['author'] ) && $post->post_author ) {
 			$name            = get_the_author_meta( 'display_name', $post->post_author );
 			$links['author'] = Html::link(
@@ -250,10 +257,24 @@ final class BlogParts {
 		}
 		if ( ! empty( $settings['comment_count'] ) && comments_open( $post ) && ! post_password_required( $post ) ) {
 			$url               = get_comments_number( $post ) ? get_comments_link( $post ) : apply_filters( 'respond_link', get_permalink( $post ) . '#respond', $post->ID );
-			$label             = get_comments_number_text( __( 'Leave a comment', 'so-widgets-bundle' ), __( 'One Comment', 'so-widgets-bundle' ), false, $post );
+			$label             = get_comments_number_text( $offset ? __( 'Post a comment', 'so-widgets-bundle' ) : __( 'Leave a comment', 'so-widgets-bundle' ), __( 'One Comment', 'so-widgets-bundle' ), false, $post );
 			$links['comments'] = Html::link( $url, esc_html( $label ) );
 		}
+		if ( $offset ) {
+			$labels = array(
+				'author'     => esc_html__( 'Written by', 'so-widgets-bundle' ),
+				'categories' => esc_html__( 'Posted in', 'so-widgets-bundle' ),
+				'tags'       => esc_html__( 'Tagged', 'so-widgets-bundle' ),
+				'comments'   => esc_html__( 'Comments', 'so-widgets-bundle' ),
+			);
+		}
 		foreach ( array_filter( $links ) as $name => $link ) {
+			if ( $offset ) {
+				$label   = Html::tag( 'span', array( 'class' => 'sow-meta-text' ), $labels[ $name ] );
+				$class   = 'author' === $name ? 'sow-entry-author-link' : 'sow-entry-' . $name;
+				$items[] = Html::wrap( $class, $label . ' ' . $link );
+				continue;
+			}
 			if ( ( $settings['template'] ?? '' ) === 'offset' ) {
 				$link = Html::tag( 'span', array( 'class' => 'sow-meta-text' ), $link );
 			}
