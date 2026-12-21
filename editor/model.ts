@@ -33,6 +33,7 @@ export type Definition = {
 };
 export type Schema = Record<string, Definition>;
 export interface Widget {
+	description: string;
 	name: string;
 	slug: string;
 	id: string;

@@ -40,4 +40,12 @@ require_once SOW_BUNDLE_DIR . 'src/Widget.php';
 require_once SOW_BUNDLE_DIR . 'src/BuiltinWidgets.php';
 require_once SOW_BUNDLE_DIR . 'src/Bundle.php';
 
+require_once SOW_BUNDLE_DIR . 'src/WidgetDescriber.php';
+require_once SOW_BUNDLE_DIR . 'src/Abilities.php';
+require_once SOW_BUNDLE_DIR . 'src/BlockData.php';
+require_once SOW_BUNDLE_DIR . 'src/BlockAbilities.php';
+
 SiteOrigin_Widgets_Bundle::single();
+SiteOrigin_Widgets_Abilities::single();
+SiteOrigin_Widgets_Block_Abilities::single();
+SiteOrigin_Widgets_Bundle_AI_Exposure::single();

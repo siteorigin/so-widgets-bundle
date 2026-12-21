@@ -416,6 +416,7 @@ export function registerBlocks() {
 		if (wp.blocks.getBlockType(name)) return;
 		wp.blocks.registerBlockType(name, {
 			apiVersion: 3,
+			description: widget?.description,
 			title: widget?.name || t('SiteOrigin Widget'),
 			category: 'siteorigin',
 			icon: widget?.icon || 'screenoptions',

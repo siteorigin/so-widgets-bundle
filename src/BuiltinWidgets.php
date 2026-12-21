@@ -17,7 +17,7 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 		$this->slug = $slug;
 		$definition = Catalog::all()[ $slug ];
 		parent::__construct( $definition[1], $definition[2], [
-			'description' => $definition[2],
+			'description' => SiteOrigin\Widgets\Description::get( $slug ),
 			'show_instance_in_rest' => false,
 		], [], [], SOW_BUNDLE_DIR );
 	}

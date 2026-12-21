@@ -1,0 +1,145 @@
+<?php
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Values;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Describe data only. Field callbacks and widget instances stay server-side. */
+class SiteOrigin_Widgets_Widget_Describer {
+	private $root;
+	private $stack = [];
+
+	public static function single() {
+		static $describer;
+		return $describer ?: ( $describer = new self() );
+	}
+
+	public function get_schema( $widget ) {
+		$previous = [ $this->root, $this->stack ];
+		$this->root = $widget;
+		$this->stack = [ get_class( $widget ) ];
+		try {
+			return $this->translate_form( $widget->form_options() );
+		} finally {
+			list( $this->root, $this->stack ) = $previous;
+		}
+	}
+
+	public function translate_form( $form_options, $depth = 0 ) {
+		$properties = [];
+		foreach ( (array) $form_options as $key => $field ) {
+			if ( ! is_array( $field ) || ! empty( $field['hidden'] ) || $depth > 12 ) {
+				continue;
+			}
+			$schema = $this->translate_field( $field, $depth );
+			if ( ! $schema ) {
+				continue;
+			}
+			$properties[ $key ] = $schema;
+			if ( ( $field['type'] ?? '' ) === 'media' && ! isset( $form_options[ $key . '_fallback' ] ) ) {
+				$properties[ $key . '_fallback' ] = [
+					'type' => 'string', 'x-sowb-field-type' => 'media-fallback',
+					'description' => __( 'Alternative file URL when the media ID is unavailable.', 'so-widgets-bundle' ),
+				];
+			}
+		}
+		return [ 'type' => 'object', 'properties' => $properties ?: new stdClass() ];
+	}
+
+	public function translate_field( $field, $depth = 0 ) {
+		$type = $field['type'] ?? '';
+		$schema = [ 'type' => 'string' ];
+		switch ( $type ) {
+			case '':
+			case 'builder':
+			case 'presets':
+			case 'html':
+			case 'multiple_media':
+			case 'multiple-media':
+			case 'multiplemedia':
+			case 'message':
+			case 'label':
+				return null;
+			case 'toggle':
+			case 'section':
+			case 'tabs':
+				$schema = $this->translate_form( $field['fields'] ?? [], $depth + 1 );
+				break;
+			case 'widget':
+				$class = $field['class'] ?? '';
+				$schema = [ 'type' => 'object' ];
+				$widget = $depth < 12 && is_string( $class ) && ! in_array( $class, $this->stack, true ) ? Catalog::widget( $class ) : null;
+				if ( $widget ) {
+					$this->stack[] = $class;
+					try {
+						$schema = $this->translate_form( $widget->form_options( $this->root ), $depth + 1 );
+					} finally {
+						array_pop( $this->stack );
+					}
+				}
+				break;
+			case 'repeater':
+				$schema = [ 'type' => 'array', 'items' => $this->translate_form( $field['fields'] ?? [], $depth + 1 ) ];
+				break;
+			case 'checkbox':
+				$schema['type'] = 'boolean';
+				break;
+			case 'slider':
+			case 'number':
+				$schema['type'] = 'number';
+				foreach ( [ 'min' => 'minimum', 'max' => 'maximum' ] as $attr => $limit ) {
+					if ( isset( $field[ $attr ] ) && is_numeric( $field[ $attr ] ) ) {
+						$schema[ $limit ] = $field[ $attr ] + 0;
+					}
+				}
+				break;
+			case 'media':
+				$schema['type'] = 'integer';
+				break;
+			case 'select':
+			case 'radio':
+			case 'checkboxes':
+			case 'multi-select':
+				if ( ! empty( $field['options'] ) ) {
+					$schema['enum'] = array_map( 'strval', array_keys( (array) $field['options'] ) );
+				}
+				if ( ! empty( $field['multiple'] ) || in_array( $type, [ 'checkboxes', 'multi-select' ], true ) ) {
+					$schema = [ 'type' => 'array', 'items' => $schema ];
+				}
+				break;
+			case 'tinymce':
+				$schema['format'] = 'html';
+				$schema['x-sowb-text'] = true;
+				break;
+			case 'text':
+			case 'textarea':
+				$schema['x-sowb-text'] = true;
+				break;
+			case 'color':
+				$schema['format'] = 'color';
+				break;
+			case 'measurement':
+				$schema['pattern'] = '^(?:0|-?(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?(?:px|%|in|cm|mm|em|rem|pt|pc|ex|ch|vw|vh|vmin|vmax))$';
+				break;
+		}
+		$schema['x-sowb-field-type'] = $type;
+		foreach ( [ 'label' => 'title', 'description' => 'description' ] as $key => $attribute ) {
+			if ( ! empty( $field[ $key ] ) && is_string( $field[ $key ] ) ) {
+				$schema[ $attribute ] = wp_strip_all_tags( $field[ $key ] );
+			}
+		}
+		if ( isset( $field['default'] ) && $schema['type'] !== 'object' && $type !== 'hidden' ) {
+			$value = $field['default'];
+			if ( $schema['type'] === 'boolean' ) {
+				$schema['default'] = Values::yes( $value );
+			} elseif ( $schema['type'] === 'string' && is_scalar( $value ) ) {
+				$schema['default'] = (string) $value;
+			} elseif ( $schema['type'] === 'array' && is_array( $value ) ) {
+				$schema['default'] = Values::safeTree( $value );
+			} elseif ( is_numeric( $value ) ) {
+				$schema['default'] = $value + 0;
+			}
+		}
+		return $schema;
+	}
+}

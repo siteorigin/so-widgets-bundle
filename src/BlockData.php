@@ -1,0 +1,193 @@
+<?php
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Values;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Normalize structured edits at a separate boundary from normal WP editing.
+ * A partial patch never needs to re-interpret saved HTML as new input.
+ */
+class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
+	const MAX_DEPTH = 16;
+
+	public static function neutralize_shortcodes( $text ) {
+		if ( ! is_string( $text ) ) {
+			return $text;
+		}
+		$text = preg_replace_callback( '/&(?:amp;)*(?:#(?:x[0-9a-f]+|[0-9]+)|lbrack|rbrack|lsqb|rsqb);/i', static function ( $item ) {
+			$decoded = html_entity_decode( preg_replace( '/^&(?:amp;)+/', '&', $item[0] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			return in_array( $decoded, [ '[', ']' ], true ) ? $decoded : $item[0];
+		}, $text );
+		return strtr( $text, [ '[' => '［', ']' => '］' ] );
+	}
+
+	public static function normalize( $value, $depth = 0 ) {
+		if ( $depth > self::MAX_DEPTH ) {
+			throw new InvalidArgumentException( 'Too many levels in the supplied widget.' );
+		}
+		if ( $value instanceof JsonSerializable ) {
+			return self::normalize( $value->jsonSerialize(), $depth + 1 );
+		}
+		if ( $value instanceof stdClass ) {
+			$value = get_object_vars( $value );
+		}
+		if ( ! is_array( $value ) ) {
+			return is_scalar( $value ) ? $value : null;
+		}
+		$result = [];
+		foreach ( $value as $key => $item ) {
+			$normalized = self::normalize( $item, $depth + 1 );
+			if ( $normalized !== null ) {
+				$result[ $key ] = $normalized;
+			}
+		}
+		return $result;
+	}
+
+	public static function assert_patch_keys( array $patch, $depth = 0 ) {
+		if ( $depth > self::MAX_DEPTH ) {
+			throw new InvalidArgumentException( 'Too many levels in the supplied widget.' );
+		}
+		foreach ( $patch as $key => $value ) {
+			if ( ! preg_match( '/^[a-z0-9_-]+$/iD', $key ) || in_array( $key, [ '__proto__', 'constructor', 'prototype' ], true ) ) {
+				throw new InvalidArgumentException( 'Unknown field name.' );
+			}
+			if ( is_array( $value ) ) {
+				self::assert_patch_keys( $value, $depth + 1 );
+			}
+		}
+	}
+
+	public static function merge( array $stored, array $patch ) : array {
+		foreach ( $patch as $key => $value ) {
+			if ( is_array( $value ) && isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ) {
+				$stored[ $key ] = self::merge( $stored[ $key ], $value );
+			} else {
+				$stored[ $key ] = $value;
+			}
+		}
+		return $stored;
+	}
+
+	public static function leaf_paths( array $patch, array $prefix = [] ) : array {
+		$paths = [];
+		foreach ( $patch as $key => $value ) {
+			$path = array_merge( $prefix, [ $key ] );
+			if ( is_array( $value ) && $value ) {
+				foreach ( self::leaf_paths( $value, $path ) as $child ) {
+					$paths[] = $child;
+				}
+			} else {
+				$paths[] = $path;
+			}
+		}
+		return $paths;
+	}
+
+	public static function paths_overlap( array $path, array $paths ) {
+		foreach ( $paths as $candidate ) {
+			$length = min( count( $path ), count( $candidate ) );
+			if ( array_slice( $candidate, 0, $length ) === array_slice( $path, 0, $length ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static function get_path( array $data, array $path, &$found ) {
+		$found = false;
+		foreach ( $path as $key ) {
+			if ( ! is_array( $data ) || ! array_key_exists( $key, $data ) ) {
+				return null;
+			}
+			$data = $data[ $key ];
+		}
+		$found = true;
+		return $data;
+	}
+
+	private static function confidential( $name ) : bool {
+		return (bool) preg_match( '/(^|_)(secret|secretkey|api_key|password|token|authorization)(_|$)/i', $name );
+	}
+
+	public static function redact( array $values ) : array {
+		foreach ( $values as $key => $item ) {
+			if ( self::confidential( $key ) ) {
+				unset( $values[ $key ] );
+			} elseif ( is_array( $item ) ) {
+				$values[ $key ] = self::redact( $item );
+			}
+		}
+		return $values;
+	}
+
+	private static function scrub( array $schema, array $patch ) : array {
+		$out = [];
+		foreach ( $patch as $name => $input ) {
+			$field = $schema[ $name ] ?? [];
+			if ( ! $field && substr( $name, -9 ) === '_fallback' && ( $schema[ substr( $name, 0, -9 ) ]['type'] ?? '' ) === 'media' ) {
+				$field = [ 'type' => 'link' ];
+			}
+			$type = $field['type'] ?? '';
+			if ( ! $type || ! empty( $field['hidden'] ) || self::confidential( $name ) ||
+				in_array( $name, [ 'on_click', 'onclick', 'panels_info' ], true ) ||
+				in_array( $type, [ 'builder', 'code', 'hidden', 'html', 'multiple_media' ], true ) ) {
+				throw new InvalidArgumentException( 'This setting cannot be updated here.' );
+			}
+			if ( $type === 'repeater' ) {
+				if ( ! is_array( $input ) ) {
+					throw new InvalidArgumentException( 'A collection was expected.' );
+				}
+				$out[ $name ] = [];
+				foreach ( $input as $offset => $item ) {
+					if ( ! is_int( $offset ) || $offset < 0 || ! is_array( $item ) ) {
+						throw new InvalidArgumentException( 'Invalid collection item.' );
+					}
+					$out[ $name ][ $offset ] = self::scrub( Values::children( $field ), $item );
+				}
+			} elseif ( in_array( $type, [ 'section', 'tabs', 'widget' ], true ) || $type === 'toggle' && ! empty( $field['fields'] ) ) {
+				if ( ! is_array( $input ) ) {
+					throw new InvalidArgumentException( 'A group of settings was expected.' );
+				}
+				$out[ $name ] = self::scrub( Values::children( $field ), $input );
+			} else {
+				if ( is_string( $input ) ) {
+					$input = self::neutralize_shortcodes( wp_kses_post( $input ) );
+				} elseif ( is_array( $input ) ) {
+					if ( empty( $field['multiple'] ) && ! in_array( $type, [ 'checkboxes', 'order', 'multi-select', 'date-range', 'date_range' ], true ) ) {
+						throw new InvalidArgumentException( 'A single field value was expected.' );
+					}
+					foreach ( $input as &$item ) {
+						$item = self::neutralize_shortcodes( sanitize_text_field( Values::text( $item ) ) );
+					}
+					unset( $item );
+				}
+				$out[ $name ] = Values::field( $input, $field );
+			}
+		}
+		return $out;
+	}
+
+	public static function patch( array $attrs, $changes ) {
+		$class = Values::text( $attrs['widgetClass'] ?? '' );
+		$widget = SiteOrigin_Widgets_Widget_Manager::get_widget_instance( $class );
+		if ( ! $widget instanceof SiteOrigin_Widget ) {
+			return new WP_Error( 'sowb_widget_unavailable', __( 'The widget is unavailable.', 'so-widgets-bundle' ), [ 'status' => 404 ] );
+		}
+		try {
+			$raw = self::normalize( $changes );
+			if ( ! is_array( $raw ) || ! $raw ) {
+				throw new InvalidArgumentException( 'Provide widget fields to change.' );
+			}
+			self::assert_patch_keys( $raw );
+			$patch = self::scrub( $widget->form_options(), $raw );
+			$attrs['widgetData'] = self::merge( Values::data( $attrs['widgetData'] ?? [] ), $patch );
+		} catch ( InvalidArgumentException $failure ) {
+			return new WP_Error( 'sowb_widget_data_invalid', __( 'Provide valid editable widget fields.', 'so-widgets-bundle' ), [ 'status' => 400 ] );
+		}
+		$attrs['widgetMarkup'] = '';
+		$attrs['widgetIcons'] = [];
+		return $attrs;
+	}
+}

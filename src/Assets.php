@@ -68,6 +68,7 @@ final class Assets {
 				'name' => wp_strip_all_tags( $widget->name ),
 				'id' => $id,
 				'slug' => $slug ?: $id,
+				'description' => wp_strip_all_tags( $widget->widget_options['description'] ?? '' ),
 				'active' => $slug === '' || ! empty( $active[ $slug ] ),
 				'blockName' => Catalog::block( $class ),
 				'icon' => Catalog::all()[ $slug ][3] ?? 'screenoptions',
