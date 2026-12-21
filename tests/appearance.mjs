@@ -1165,6 +1165,16 @@ async function compareSlides(preview, classic) {
 		assert.equal(await host.getByRole('button', { name: 'Previous slide' }).count(), 1);
 	}
 	const images = slider.locator('.sow-slider-background-image, .sow-slider-foreground-image');
+	// The browser may only schedule lazy requests after the next layout.
+	await preview.waitForFunction(() => {
+		const photos = document.querySelectorAll(
+			'#appearance-slides .sow-slider-background-image, #appearance-slides .sow-slider-foreground-image',
+		);
+		return (
+			photos.length === 2 &&
+			[...photos].every((node) => node.complete && node.naturalWidth > 0)
+		);
+	});
 	await images.evaluateAll((nodes) => Promise.all(nodes.map((node) => node.decode())));
 	const button = hero.locator('.sowb-button');
 	assert.deepEqual(
@@ -1211,7 +1221,8 @@ async function compareSlides(preview, classic) {
 		const frame = await slider.boundingBox();
 		for (const [index, size] of [
 			[0, small ? 112 : 190],
-			[1, 190],
+			// The 80px WordPress logo can grow as a background only.
+			[1, 80],
 		]) {
 			const rect = await images.nth(index).boundingBox();
 			assert.equal(Math.round(rect.height), size);

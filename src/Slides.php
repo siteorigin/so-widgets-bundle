@@ -520,7 +520,7 @@ final class Slides {
 			'siteorigin_widgets_slider_attr',
 			array(
 				'class' => 'sow-slider-foreground-image',
-				'style' => '',
+				'style' => SlideStyle::image( $frame, true ),
 			),
 			$frame,
 			$index
@@ -539,7 +539,7 @@ final class Slides {
 		$size   = $entry['background']['size'] ?? 'full';
 		$attrs  = array(
 			'class' => 'sow-slider-background-image',
-			'style' => '',
+			'style' => $widget instanceof \SiteOrigin_Widget_Slider_Widget ? SlideStyle::image( $entry, false ) : '',
 		);
 		if ( isset( $bg['image-alt'] ) ) {
 			$attrs['alt'] = Values::text( $bg['image-alt'] );
@@ -583,12 +583,17 @@ final class Slides {
 		$media       = array( 'videos' => (array) $background['videos'] ) + ( $entry['background'] ?? $entry );
 		$caption     = '';
 		if ( $background['url'] ) {
-			$caption = Html::link( $background['url'], Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ) ), $background['new_window'], array( 'class' => 'sow-slider-link' ) );
+			$attributes = 'slider' === $slug && isset( $entry['link_attributes'] )
+				? ButtonStyles::link( (array) $entry['link_attributes'] )
+				: ButtonStyles::link( $background['new_window'] ? array( 'target' => '_blank' ) : array() );
+			$label      = esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) );
+			if ( ! $portable ) {
+				$attributes['class'][] = 'sow-slider-link';
+				$label                 = Html::tag( 'span', array( 'class' => 'so-sr-only' ), $label );
+			}
+			$caption = Html::link( $background['url'], $label, false, $attributes );
 		}
 		if ( $portable ) {
-			if ( $background['url'] ) {
-				$caption = Html::link( $background['url'], esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ), $background['new_window'] );
-			}
 			if ( $slug === 'hero' ) {
 				$body = self::hero( $entry, true );
 			} elseif ( $slug === 'slider' ) {

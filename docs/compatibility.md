@@ -269,6 +269,7 @@ The Post Carousel and Anything Carousel headings and item names remain literal. 
 ## Encoded destinations
 
 The URL control used in older Testimonials and Social Media Buttons forms remains a text field. Saving preserves international path segments, spaces, query strings and percent-encoded values. The same applies to the background video controls in Slider, Layout Slider and Hero. Sites that supply an explicit contact scheme keep it. A phone network given a bare telephone number now dials the number and an email network given a bare address opens the mail application. The older widget interpreted those two unqualified values as HTTP addresses. Registered `siteorigin_esc_url_protocols` schemes are allowed in a widget's saved copy as well as its active output.
+
 Button’s Destination URL also accepts a shortcode that returns an address or part of one. The Link control preserves quoted attributes and percent escapes when `allow_shortcode` is set. Only the live Button resolves a provider, after template filters have had a chance to replace the destination. A missing provider or one returning HTML leaves the label visible with no link. Editor previews, saved copies and Page Builder caches also keep the label without resolving a dynamic address. Previously escaped single and double quotes around arguments still work.
 
 ## Dialog shortcuts

@@ -70,6 +70,8 @@ try {
 	require __DIR__ . '/fixtures/image-loading.php';
 	$image_template = require __DIR__ . '/fixtures/image-template.php';
 	$image_template( $attachment, $expect );
+	$slider_templates = require __DIR__ . '/fixtures/slider-templates.php';
+	$slider_templates( $attachment, $expect );
 	$maps         = Catalog::widget( 'google-map' );
 	$locations    = array(
 		'map_center' => 'Main avenue',

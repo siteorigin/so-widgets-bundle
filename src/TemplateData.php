@@ -71,6 +71,8 @@ final class TemplateData {
 				return RecentPosts::template( $data );
 			case 'simple-masonry':
 				return Masonry::template( $data, $args );
+			case 'slider':
+				return SlideStyle::template( $data );
 			case 'video':
 				return Media::videoArgs( $data, ! empty( $args['sow_portable'] ) );
 			case 'accordion':
@@ -123,7 +125,6 @@ final class TemplateData {
 			'icon'          => array( 'icon', 'url', 'new_window', 'title' ),
 			'image'         => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
 			'lottie-player' => array( 'file', 'url', 'new_window' ),
-			'slider'        => array( 'controls', 'frames' ),
 			'testimonial'   => array( 'testimonials', 'settings', 'design' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
@@ -180,6 +181,9 @@ final class TemplateData {
 			if ( isset( $vars['settings'] ) && is_array( $vars['settings'] ) ) {
 				$data['recent_settings'] = $vars['settings'] + $data['recent_settings'];
 			}
+		}
+		if ( 'slider' === $slug && is_array( $vars['frames'] ?? null ) ) {
+			$vars['frames'] = SlideStyle::frames( $vars['frames'], $data );
 		}
 		if ( $slug === 'video' ) {
 			$data['_sow_video'] = $vars;

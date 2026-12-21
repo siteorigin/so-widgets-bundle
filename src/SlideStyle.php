@@ -148,6 +148,60 @@ final class SlideStyle {
 		return (float) $length > 0 ? $length : '';
 	}
 
+	/**
+	 * The Slider template exposes a computed link and desktop size on each
+	 * frame. A filter can change either before the image tags are created.
+	 */
+	public static function template( array $data ): array {
+		$height = $data['design']['height'] ?? 0;
+		$frames = array();
+		foreach ( (array) ( $data['frames'] ?? array() ) as $key => $source ) {
+			$frame                    = Values::data( $source );
+			$frame['custom_height']   = is_scalar( $height ) && $height ? $height : 0;
+			$frame['link_attributes'] = Values::yes( $frame['new_window'] ?? false ) ? ButtonStyles::link( array( 'target' => '_blank' ) ) : array();
+			$frames[ $key ]           = $frame;
+		}
+		return array(
+			'controls' => (array) ( $data['controls'] ?? array() ),
+			'frames'   => $frames,
+		);
+	}
+
+	/** Distinguish an extension's override from responsive sizes in the shared stylesheet. */
+	public static function frames( array $frames, array $data ): array {
+		$base = self::height( $data['design']['height'] ?? '' );
+		foreach ( $frames as $index => $source ) {
+			$frame                      = Values::data( $source );
+			$height                     = self::height( $frame['custom_height'] ?? '' );
+			$frame['_sow_image_height'] = array_key_exists( 'custom_height', $frame ) && $height !== $base ? ( $height ?: 'auto' ) : '';
+			$frames[ $index ]           = $frame;
+		}
+		return $frames;
+	}
+
+	public static function image( array $frame, bool $foreground ): string {
+		if ( ! $foreground && ( ! empty( $frame['foreground_image'] ) || ! empty( $frame['foreground_image_fallback'] ) ) ) {
+			return '';
+		}
+		$styles = array();
+		$height = Css::length( $frame['_sow_image_height'] ?? self::height( $frame['custom_height'] ?? '' ) );
+		if ( $height ) {
+			$styles = array(
+				'height' => $height,
+				'width'  => 'auto',
+			);
+		}
+		// Keep a low-resolution foreground from growing past its original size.
+		if ( $foreground && Context::legacy() && self::height( $frame['custom_height'] ?? '' ) ) {
+			$attachment = Values::id( $frame['foreground_image'] ?? '' );
+			$size       = $attachment ? wp_get_attachment_image_src( $attachment, 'full' ) : false;
+			if ( ! empty( $size[2] ) ) {
+				$styles['max-height'] = (int) $size[2] . 'px';
+			}
+		}
+		return Css::style( $styles );
+	}
+
 	public static function values( string $kind, array $data, string $size ): array {
 		$result = array( 'responsive_breakpoint' => $size );
 		foreach ( self::paths( $kind ) as $key => $path ) {

@@ -90,3 +90,7 @@ The authenticated links endpoint accepts `postTypes` as a comma-separated list, 
 A selected layout can retain earlier text in the editor. When a layout add-on is unavailable the widget keeps the item title and displays no body. The inactive text and layout remain in the block for future editing.
 
 Live providers receive the usual content hooks. For a selected layout, supply static HTML using `siteorigin_widgets_accordion_portable_panel_content`, `siteorigin_widgets_tabs_portable_panel_content` or `siteorigin_widgets_anything_carousel_portable_item_content`. Each receives an initially empty body, the item and the widget instance. Preserve audience and media restrictions, and avoid executing shortcodes, private requests or a live Page Builder render in a public copy. Plain text items continue to use their normal text hooks.
+
+## Slider frame metadata
+
+The `siteorigin_widgets_template_variables_sow-slider` filter receives a `frames` list. Each entry includes `custom_height` with the desktop measurement or zero and `link_attributes` with the target and relation for a new window. A theme can change a single frame's height, add link metadata, set an accessible name or assign a gallery class here. The live anchor retains `sow-slider-link` for navigation. A saved copy keeps the ordinary destination and accessible name and omits runtime `data-*` attributes. Classic styles cap foreground images at their original Media Library height.
