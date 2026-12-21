@@ -163,6 +163,41 @@ try {
 	remove_filter( 'pre_get_avatar', $avatar, PHP_INT_MAX );
 }
 
+$headline = Catalog::widget( 'headline' );
+$paired   = $examples['sow-headline'];
+$none     = $paired + array( 'divider' => array( 'style' => 'none' ) );
+$spacer   = $paired + array( 'divider' => array( 'style' => '' ) );
+$expect( ! $variables( $headline, $none )['has_divider'], 'An explicit none hides the separator.' );
+$expect( $variables( $headline, $spacer )['has_divider'], 'A saved empty style still occupies the space between two headings.' );
+$video = Catalog::widget( 'video' );
+$clip  = $examples['sow-video'];
+foreach ( array( 'legacy', 'modern' ) as $mode ) {
+	$hidden = $render( $headline, $paired, array( 'has_divider' => false ), $mode );
+	$expect( false === strpos( $hidden, 'class="decoration' ), 'A template filter removes a configured divider and its space.' );
+	$shown = $render(
+		$headline,
+		$none,
+		array(
+			'has_divider' => true,
+			'order'       => array( 'sub_headline', 'divider', 'headline' ),
+		),
+		$mode
+	);
+	$expect( strpos( $shown, 'Routes for the weekend' ) < strpos( $shown, 'class="decoration"' ) && strpos( $shown, 'class="decoration"' ) < strpos( $shown, 'Into the wild' ), 'A restored divider preserves the filtered order.' );
+	$blank = $render( $headline, $spacer, array(), $mode );
+	$expect( false !== strpos( $blank, 'legacy' === $mode ? 'border-top-style:solid' : 'sow-headline-spacer' ), 'A direct blank style follows the selected stylesheet mode.' );
+	$old_movie     = $render( $video, $clip, array(), $mode );
+	$expected_flag = 'legacy' === $mode ? '0' : '1';
+	$expect( false !== strpos( $old_movie, 'data-fitvids="' . $expected_flag . '"' ), 'Sparse Video embeds retain the default for the selected stylesheet mode.' );
+	foreach ( array( true, false ) as $enabled ) {
+		$input = $clip + array( 'playback' => array( 'fitvids' => $enabled ) );
+		$movie = $render( $video, $input, array(), $mode );
+		$expect( false !== strpos( $movie, 'data-fitvids="' . (int) $enabled . '"' ), 'Both modes honor an explicit FitVids setting.' );
+		$switched = $render( $video, $input, array( 'fitvids' => ! $enabled ), $mode );
+		$expect( false !== strpos( $switched, 'data-fitvids="' . (int) ( ! $enabled ) . '"' ), 'The final template filter can change the responsive flag.' );
+	}
+}
+
 // A theme may receive both static and interactive maps. Use a temporary
 // synthetic provider setting. This test never contacts a map endpoint.
 $map        = Catalog::widget( 'google-map' );

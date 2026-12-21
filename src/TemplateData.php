@@ -92,7 +92,7 @@ final class TemplateData {
 			case 'headline':
 				$vars = array(
 					'order'       => $data['order'] ?? array(),
-					'has_divider' => ! empty( $data['divider']['style'] ),
+					'has_divider' => ! empty( $data['divider'] ) && 'none' !== ( $data['divider']['style'] ?? '' ),
 				);
 				foreach ( array( 'headline', 'sub_headline' ) as $part ) {
 					$vars[ $part ] = $data[ $part ]['text'] ?? '';
@@ -193,7 +193,16 @@ final class TemplateData {
 					}
 				}
 			}
-			$data['order'] = $vars['order'] ?? $data['order'];
+			if ( isset( $vars['has_divider'] ) ) {
+				if ( ! Values::yes( $vars['has_divider'] ) ) {
+					$data['divider']['style'] = 'none';
+				} elseif ( 'none' === $data['divider']['style'] ) {
+					$data['divider']['style'] = 'solid';
+				}
+			}
+			if ( is_array( $vars['order'] ?? null ) ) {
+				$data['order'] = $vars['order'];
+			}
 			return $data;
 		}
 		if ( $slug === 'taxonomy' && isset( $vars['taxonomy_name'] ) ) {

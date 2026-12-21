@@ -11,6 +11,15 @@ defined( 'ABSPATH' ) || exit;
 final class Classic {
 	public static function design( string $slug, array $data, array $source = array(), bool $block = false ): array {
 		switch ( $slug ) {
+			case 'video':
+				// Videos saved before the FitVids control kept their original
+				// aspect ratio. New forms save their explicit responsive default.
+				$playback = Values::data( $data['playback'] ?? null );
+				if ( ! isset( $playback['fitvids'] ) ) {
+					$playback['fitvids'] = false;
+				}
+				$data['playback'] = $playback;
+				return $data;
 			case 'testimonial':
 				return $block ? Testimonials::block( $data ) : $data;
 			case 'contact':
