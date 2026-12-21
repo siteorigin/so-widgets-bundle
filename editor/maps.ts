@@ -35,15 +35,19 @@ interface MapOptions {
 	disableUi: boolean;
 	mapId: string;
 	mapStyles: unknown[];
+	styledMapName?: string;
 	directions?: RouteOptions;
 }
 interface MapView {
+	mapTypes?: { set(id: string, style: unknown): void };
+	setMapTypeId?(id: string): void;
 	fitBounds(bounds: unknown): void;
 	setZoom(zoom: number): void;
 }
 interface MapsLibrary {
 	importLibrary?(name: string): Promise<any>;
 	Map: new (node: Element, settings: object) => MapView;
+	StyledMapType?: new (rules: unknown[], config: { name: string }) => unknown;
 	InfoWindow: new (options: object) => { open(options: object): void; close(): void };
 	Marker?: new (options: object) => { addListener(event: string, fn: () => void): void };
 	Geocoder: new () => {
@@ -270,13 +274,28 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 	const canvas = document.createElement('div');
 	canvas.className = 'sow-map-live';
 	host.prepend(canvas);
+	const styleName = options.styledMapName?.trim() || '';
+	const Style = !options.mapId && styleName && options.mapStyles?.length && maps.StyledMapType;
 	const map = new maps.Map(canvas, {
 		center: location,
 		zoom: size(host, options),
 		gestureHandling: options.gestureHandling,
 		disableDefaultUI: options.disableUi,
-		...(options.mapId ? { mapId: options.mapId } : { styles: options.mapStyles }),
+		...(options.mapId
+			? { mapId: options.mapId }
+			: Style
+				? {
+						mapTypeControlOptions: {
+							mapTypeIds: ['roadmap', 'satellite', 'hybrid', 'terrain', 'sow-styled'],
+						},
+					}
+				: { styles: options.mapStyles }),
 	});
+	if (Style && map.mapTypes && map.setMapTypeId) {
+		const style = new Style(options.mapStyles, { name: styleName });
+		map.mapTypes.set('sow-styled', style);
+		map.setMapTypeId('sow-styled');
+	}
 	if (consent) consent.hidden = true;
 	if (fallback) fallback.hidden = true;
 	host.dispatchEvent(new CustomEvent('sowb:map', { bubbles: true, detail: { map, signal } }));

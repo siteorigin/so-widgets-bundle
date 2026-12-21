@@ -84,8 +84,8 @@ final class Map {
 			);
 		}
 		$styles                   = $data['styles'];
-		$options['styledMapName'] = self::plain( $styles['styled_map_name'] );
-		if ( $styles['style_method'] === 'raw' || $styles['raw_json_map_styles'] ) {
+		$options['styledMapName'] = Values::text( $styles['styled_map_name'] );
+		if ( in_array( $styles['style_method'], array( 'raw', 'raw_json' ), true ) ) {
 			$options['mapStyles'] = Values::data( $styles['raw_json_map_styles'] );
 		} elseif ( $styles['style_method'] !== 'normal' ) {
 			foreach ( $styles['custom_map_styles'] as $style ) {
@@ -100,8 +100,17 @@ final class Map {
 				);
 			}
 		}
-		$options['mapStyles'] = Values::data( apply_filters( 'siteorigin_widgets_google_maps_widget_styles', $options['mapStyles'] ?? array(), $data ) );
-		$consent              = '';
+		$filtered                 = apply_filters(
+			'siteorigin_widgets_google_maps_widget_styles',
+			array(
+				'styles'   => $options['mapStyles'] ?? array(),
+				'map_name' => $options['styledMapName'],
+			),
+			$data
+		);
+		$options['mapStyles']     = array_values( Values::data( $filtered['styles'] ?? array() ) );
+		$options['styledMapName'] = self::plain( $filtered['map_name'] ?? '' );
+		$consent                  = '';
 		if ( $options['apiKey'] !== '' && ! empty( $config['map_consent'] ) ) {
 			$design  = $config['map_consent_design']['button'];
 			$consent = Html::wrap(

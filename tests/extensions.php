@@ -535,19 +535,42 @@ try {
 	}
 }
 
-$map_filter = static function ( $styles, $instance ) {
-	$styles[] = array(
+$map_settings = static function ( $fields ) {
+	$fields['sample_consent'] = array(
+		'type'    => 'text',
+		'default' => 'Visitor consent',
+	);
+	return $fields;
+};
+$map_filter   = static function ( $styles, $instance ) use ( $check ) {
+	$check( $styles['map_name'] === 'Trail' && $styles['styles'][0]['featureType'] === 'water', 'The map filter receives its raw rules together with the map name.' );
+	$styles['map_name'] = 'Garden footpaths';
+	$styles['styles'][] = array(
 		'featureType' => 'road',
 		'stylers'     => array( array( 'color' => '#346789' ) ),
 	);
 	return $styles;
 };
 add_filter( 'siteorigin_widgets_google_maps_widget_styles', $map_filter, 10, 2 );
+add_filter( 'siteorigin_widgets_settings_form_sow-google-map', $map_settings );
 try {
-	$map_html = Catalog::widget( 'google-map' )->html( array( 'map_center' => '1, 2' ) );
+	$map_widget = Catalog::widget( 'google-map' );
+	$check( $map_widget->get_global_settings( 'sample_consent' ) === 'Visitor consent', 'Map consent options can be supplied at the widget settings level.' );
+	$map_html = $map_widget->html(
+		array(
+			'map_center' => '1, 2',
+			'styles'     => array(
+				'style_method'        => 'raw_json',
+				'styled_map_name'     => 'Trail',
+				'raw_json_map_styles' => '[{"featureType":"water"}]',
+			),
+		)
+	);
+	$contains( $map_html, 'Garden footpaths', 'Filtered map names are passed to the frontend.' );
 	$contains( $map_html, '#346789', 'A map style supplied by an add-on is passed to the map canvas.' );
 } finally {
 	remove_filter( 'siteorigin_widgets_google_maps_widget_styles', $map_filter );
+	remove_filter( 'siteorigin_widgets_settings_form_sow-google-map', $map_settings );
 }
 
 $search = new WP_REST_Request( 'GET', '/sowb/v2/links' );

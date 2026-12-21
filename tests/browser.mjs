@@ -360,18 +360,34 @@ async function run() {
 		class MapStub {
 			constructor(node, settings) {
 				this.settings = settings;
+				this.mapTypes = new Map();
+			}
+			setMapTypeId(id) {
+				this.style = this.mapTypes.get(id);
 			}
 			setZoom(zoom) {
 				this.settings.zoom = zoom;
 			}
 		}
-		window.google = { maps: { Map: MapStub } };
+		window.google = {
+			maps: {
+				Map: MapStub,
+				StyledMapType: class {
+					constructor(rules, options) {
+						this.name = options.name;
+						this.rules = rules;
+					}
+				},
+			},
+		};
 		const map = document.createElement('div');
 		map.className = 'sow-google-map-canvas';
 		map.style.height = '120px';
 		map.dataset.options = JSON.stringify({
 			address: '1, 2',
 			apiKey: 'local',
+			styledMapName: 'Greenways',
+			mapStyles: [{ featureType: 'road' }],
 			markerAtCenter: false,
 			markerPositions: [],
 			zoom: 6,
@@ -381,7 +397,12 @@ async function run() {
 		document.addEventListener(
 			'sowb:map',
 			(event) => {
-				if (event.detail.map instanceof MapStub && !event.detail.signal.aborted)
+				if (
+					event.detail.map instanceof MapStub &&
+					event.detail.map.style.name === 'Greenways' &&
+					event.detail.map.style.rules[0].featureType === 'road' &&
+					!event.detail.signal.aborted
+				)
 					event.target.dataset.sowbTest = 'ready';
 			},
 			{ once: true },
