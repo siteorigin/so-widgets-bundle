@@ -116,6 +116,47 @@ try {
 		}
 	}
 	$expect( wp_style_is( 'sowb-front-classic-panels' ) && wp_style_is( 'sowb-front-panels' ), 'Classic disclosures load the original spacing and accessible behavior together.' );
+	$carousel     = Catalog::widget( 'anything-carousel' );
+	$slides       = array(
+		'items'      => array(
+			array(
+				'title'        => 'Beach',
+				'content_text' => 'Follow the river.',
+			),
+			array(
+				'title'        => 'Jetty',
+				'content_text' => 'Look for birds.',
+			),
+		),
+		'design'     => array( 'item' => array( 'margin' => '0 0 0 0' ) ),
+		'responsive' => array(
+			'tablet' => array(
+				'portrait' => array(
+					'breakpoint' => 780,
+					'navigation' => false,
+				),
+			),
+		),
+	);
+	$direct_cards = $carousel->html( $slides );
+	$block_cards  = $carousel->html( $slides, $native );
+	$expect( strpos( $direct_cards, '--sow-item-margin:0 0 0 0' ) !== false && strpos( $direct_cards, '--sow-item-left:0px' ) !== false, 'Direct carousels keep four explicit zero margins.' );
+	$expect( strpos( $block_cards, '--sow-item-margin:0 12px 64px 12px' ) !== false && strpos( $block_cards, 'sow-carousel-inherit' ) !== false, 'Early native carousels inherit title presentation and default spacing.' );
+	$expect( strpos( $direct_cards, 'sow-carousel-previous' ) !== false && strpos( $block_cards, 'sow-carousel-previous' ) === false, 'Incomplete native and direct rows distinguish saved navigation defaults.' );
+	$expect( strpos( $direct_cards, 'data-sow-navigation="480,1025,1366"' ) !== false && strpos( $direct_cards, '&quot;breakpoint&quot;:780' ) !== false, 'Classic keeps control visibility separate from the saved movement threshold.' );
+	$expect( wp_style_is( 'sowb-front-classic-anything' ) && ! wp_style_is( 'sowb-front-classic-carousel' ), 'Anything Carousel loads only its own Classic stylesheet.' );
+	$custom = static function ( $vars ) {
+		$vars['breakpoint_mobile'] = '355px';
+		return $vars;
+	};
+	add_filter( 'siteorigin_widgets_less_variables_sow-anything-carousel', $custom );
+	try {
+		$expect( false !== strpos( $carousel->html( $slides ), 'data-sow-navigation="355,1025,1366"' ), 'An extension can still change the mobile control threshold.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_less_variables_sow-anything-carousel', $custom );
+	}
+	$card_copy = $carousel->html( $slides, $native, true );
+	$expect( false === strpos( $card_copy, 'sow-slide-controls' ) && false !== strpos( $card_copy, 'Follow the river.' ) && false !== strpos( $card_copy, 'Look for birds.' ), 'Deactivated carousels show both stops without navigation controls.' );
 	$direct = $widget->html( $instance );
 	$expect( strpos( $direct, 'data-theme="flat"' ) !== false && strpos( $direct, '--sow-align:center' ) !== false && strpos( $direct, 'ow-button-hover' ) !== false, 'The original widget API expanded missing Button settings before rendering.' );
 	$headline = Catalog::widget( 'headline' );
@@ -225,6 +266,9 @@ try {
 	add_filter( 'siteorigin_css_mode', $choice, 999 );
 	try {
 		$expect( ! $legacy( Context::preview( $render ) ), 'An isolated preview can show modern styles.' );
+		$modern_cards = $carousel->html( $slides, $native );
+		$expect( strpos( $modern_cards, 'data-sow-navigation' ) === false && strpos( $modern_cards, 'sow-carousel-previous' ) !== false, 'Modern uses the widget thresholds for both movement and controls.' );
+		$expect( $card_copy === $carousel->html( $slides, $native, true ), 'Switching modes leaves a saved carousel copy unchanged.' );
 	} finally {
 		remove_filter( 'siteorigin_css_mode', $choice, 999 );
 	}

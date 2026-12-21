@@ -307,6 +307,94 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$add(
+		'anything-carousel',
+		'sequence',
+		array(
+			'items'             => array_map(
+				static function ( $number ) {
+					return array(
+						'title'        => 'Beach ' . $number,
+						'content_text' => '<p>Short trail ' . $number . '</p>' . ( $number === 3 ? '<p>A longer route with an extra turn</p>' : '' ),
+					);
+				},
+				range( 1, 5 )
+			),
+			'carousel_settings' => array(
+				'autoplay'        => 'off',
+				'arrows'          => true,
+				'dots'            => true,
+				'loop'            => true,
+				'adaptive_height' => true,
+				'animation_speed' => 0,
+			),
+			'design'            => array(
+				'item_title' => array(
+					'tag'           => 'h5',
+					'size'          => '19px',
+					'bottom_margin' => '11px',
+				),
+				'item'       => array(
+					'size'   => '23px',
+					'margin' => '12px 7px 22px 15px',
+					'color'  => '#753325',
+				),
+				'navigation' => array(
+					'arrow_margin'    => '22px',
+					'arrow_color'     => '#434e21',
+					'arrows_location' => 'left_right',
+				),
+			),
+			'responsive'        => array(
+				'desktop' => array(
+					'slides_to_show'   => 2,
+					'slides_to_scroll' => 1,
+				),
+				'tablet'  => array(
+					'landscape' => array(
+						'breakpoint'       => 1080,
+						'slides_to_show'   => 3,
+						'slides_to_scroll' => 1,
+					),
+					'portrait'  => array(
+						'breakpoint'       => 780,
+						'slides_to_show'   => 1,
+						'slides_to_scroll' => 1,
+					),
+				),
+			),
+		)
+	);
+	$strip = array(
+		'posts'             => 'posts_per_page=4&orderby=post__in&post__in=' . implode( ',', $articles ),
+		'image_size'        => 'sow-carousel-default',
+		'carousel_settings' => array(
+			'autoplay'        => 'off',
+			'arrows'          => true,
+			'loop'            => false,
+			'animation_speed' => 0,
+		),
+		'design'            => array(
+			'item_title' => array( 'tag' => 'h3' ),
+			'navigation' => array( 'navigation_background' => '#173543' ),
+		),
+		'responsive'        => array(
+			'desktop' => array( 'slides_to_scroll' => 1 ),
+			'tablet'  => array(
+				'landscape' => array( 'breakpoint' => 1080 ),
+				'portrait'  => array(
+					'breakpoint' => 780,
+					'navigation' => false,
+				),
+			),
+			'mobile'  => array(
+				'breakpoint' => 480,
+				'navigation' => true,
+			),
+		),
+	);
+	$add( 'post-carousel', 'route', array( 'title' => 'Around the coast' ) + $strip );
+	$add( 'post-carousel', 'untitled-route', $strip );
 	$index = array(
 		'template' => 'standard',
 		'posts'    => 'posts_per_page=1&orderby=post__in&post__in=' . implode( ',', $articles ),

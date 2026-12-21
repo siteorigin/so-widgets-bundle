@@ -5,6 +5,75 @@ defined( 'ABSPATH' ) || exit;
 
 /** Project the different public style names for Post and Anything Carousel. */
 final class CarouselStyle {
+	/** Early blocks omitted unchecked settings. Ordinary widget forms filled them on output. */
+	public static function classic( string $slug, array $data, bool $block ): array {
+		if ( 'post-carousel' === $slug && 'base' !== \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ) ) {
+			return $data;
+		}
+		if ( $block ) {
+			$data['carousel_settings']  = Values::data( $data['carousel_settings'] ?? array() ) + array(
+				'arrows' => false,
+				'loop'   => false,
+				'dots'   => false,
+			);
+			$data['_sow_inherit_title'] = empty( $data['design']['item_title']['tag'] );
+		}
+		if ( 'anything-carousel' === $slug ) {
+			$view  = Values::data( $data['design'] ?? array() );
+			$title = Values::data( $view['item_title'] ?? array() );
+			$item  = Values::data( $view['item'] ?? array() );
+			// Gutenberg treated a margin of four bare zeroes as an empty
+			// measurement. The ordinary form kept those as a deliberate zero.
+			$margin = Css::length( $item['margin'] ?? '', 4 );
+			if ( ! $margin || ( $block && '0 0 0 0' === $margin ) ) {
+				$item['margin'] = '0 12px 64px 12px';
+			}
+			if ( ! empty( $data['_sow_inherit_title'] ) ) {
+				$title['bottom_margin'] = '';
+			}
+			// In Classic, normal item text inherits the surrounding size.
+			// Keep the original option available to style filters and Modern.
+			$data['_sow_item_size'] = $item['size'] ?? '';
+			$view['item_title']     = $title;
+			$view['item']           = $item;
+			$data['design']         = $view;
+		}
+		return $data;
+	}
+
+	/** Physical margins are subtracted from each slide's assigned width. */
+	public static function sides( string $margin ): array {
+		$parts    = explode( ' ', $margin ?: '0 12px 64px' );
+		$right    = $parts[1] ?? $parts[0];
+		$left     = $parts[3] ?? $right;
+		$quantity = static function ( $value ) {
+			return in_array( $value, array( 'auto', 'normal', 'initial', 'inherit', 'unset', '0' ), true ) ? '0px' : $value;
+		};
+		return array(
+			'--sow-item-left'  => $quantity( $left ),
+			'--sow-item-right' => $quantity( $right ),
+		);
+	}
+
+	/**
+	 * The former navigation stylesheet used site settings. A carousel's own
+	 * breakpoints described movement and slide counts in the player instead.
+	 * Keep the order identical to the mobile, portrait and landscape ranges.
+	 */
+	public static function limits( $defaults, array $overrides = array() ): array {
+		$result = array();
+		foreach ( array(
+			'mobile'           => 480,
+			'tablet_portrait'  => 1025,
+			'tablet_landscape' => 1366,
+		) as $device => $fallback ) {
+			$screen            = _wp_array_get( (array) $defaults, explode( '_', $device ), array() );
+			$value             = $overrides[ 'breakpoint_' . $device ] ?? $screen['breakpoint'] ?? $fallback;
+			$result[ $device ] = (int) Values::number( preg_replace( '/px$/iD', '', Values::text( $value ) ), 1, 10000, $fallback );
+		}
+		return $result;
+	}
+
 	public static function paths( string $slug ): array {
 		$common = array(
 			'item_title_tag'       => 'design.item_title.tag',

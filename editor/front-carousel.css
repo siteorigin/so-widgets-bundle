@@ -7,7 +7,9 @@
 	flex-basis: calc(100% / var(--sow-visible, 1));
 	padding: var(--sow-item-margin, 0 8px);
 }
-.sow-carousel-item > .sow-carousel-item-title {
+:where(.sow-carousel-container:not(.sow-carousel-inherit))
+	.sow-carousel-item
+	> .sow-carousel-item-title {
 	margin: 0 0 0.75em;
 }
 .sow-carousel-container.sow-post-carousel-base > .sow-carousel-wrapper > .sow-carousel-items {
@@ -17,14 +19,19 @@
 	flex-basis: min(100%, var(--sow-thumbnail-width, 244.8px));
 	padding: 0;
 }
-.sow-post-carousel-base .sow-carousel-item > .sow-carousel-item-title {
+.sow-post-carousel-base:where(:not(.sow-carousel-inherit))
+	.sow-carousel-item
+	> .sow-carousel-item-title {
 	text-align: center;
 	margin: 10px 0 0;
 }
 .sow-post-carousel-base .sow-carousel-thumbnail > a:is(:hover, :focus-visible) > img {
 	transform: scale(var(--sow-thumbnail-zoom-x, 1), var(--sow-thumbnail-zoom-y, 1));
 }
-.sow-carousel-item > .sow-carousel-content > *:first-child {
+:where(.sow-carousel-container:not([data-sow-classic='anything']))
+	.sow-carousel-item
+	> .sow-carousel-content
+	> *:first-child {
 	margin-top: 0;
 }
 .sow-carousel-container[data-ready] > .sow-slide-controls {
@@ -73,7 +80,7 @@
 .sow-carousel-container[data-location='left_right'] .sow-carousel-navigation-next {
 	inset-inline-end: var(--sow-arrow-margin, 0px);
 }
-.sow-carousel-container[data-location='left_right']:has(
+.sow-carousel-container[data-location='left_right']:where(:not([data-sow-classic='anything'])):has(
 		> .sow-slide-controls:not([hidden]) > .sow-carousel-navigation:not([hidden])
 	)
 	> .sow-carousel-wrapper {

@@ -165,8 +165,9 @@ final class Slides {
 	}
 
 	public static function items( array $data, array $args, bool $portable, $widget = null ): string {
-		$view = $data['design'];
-		$list = array();
+		$view          = $data['design'];
+		$list          = array();
+		$content_style = Context::legacy() && ! $portable ? array() : Css::type( $view['item'] );
 		foreach ( $data['items'] as $item ) {
 			$title = $item['title'] ? Html::tag(
 				Html::heading( $view['item_title']['tag'] ),
@@ -188,7 +189,7 @@ final class Slides {
 				$body = Html::rich( $item['content_text'] ?? '', false, ! $portable );
 				$body = apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $body, $item, $data );
 			}
-			$list[] = $title . Html::wrap( 'sow-carousel-content', $body, Css::type( $view['item'] ) );
+			$list[] = $title . Html::wrap( 'sow-carousel-content', $body, $content_style );
 		}
 		return self::carousel( $data, $args, $list, $portable );
 	}
@@ -222,11 +223,16 @@ final class Slides {
 		}
 		$design     = $data['design'];
 		$navigation = $design['navigation'];
-		$desktop    = $data['responsive']['desktop'];
-		$autoplay   = Values::yes( $controls['autoplay'] ) || $controls['autoplay'] === 'continuous';
-		$title      = $data['title'] ? Html::wrap( 'sow-carousel-title has-title', Html::title( $data['title'], $args ) ) : '';
-		$contents   = '';
-		$styles     = array(
+		if ( 'anything-carousel' === $slug ) {
+			// Templates can leave colors from Post Carousel on a converted instance.
+			unset( $navigation['navigation_color'], $navigation['navigation_color_hover'], $navigation['navigation_background'], $navigation['navigation_hover_background'] );
+		}
+		$desktop  = $data['responsive']['desktop'];
+		$autoplay = Values::yes( $controls['autoplay'] ) || $controls['autoplay'] === 'continuous';
+		$label    = $data['title'] ? Html::title( $data['title'], $args ) : '';
+		$title    = $label ? Html::wrap( 'sow-carousel-title has-title', $label ) : '';
+		$contents = '';
+		$styles   = array(
 			'--sow-visible'        => (int) Values::number( $desktop['slides_to_show'] ?? '', 1, 20, isset( $data['items'] ) ? 1 : 4 ),
 			'--sow-nav'            => Css::color( $navigation['navigation_color'] ?? $navigation['arrow_color'] ?? '' ),
 			'--sow-nav-hover'      => Css::color( $navigation['navigation_color_hover'] ?? $navigation['arrow_color_hover'] ?? '' ),
@@ -249,20 +255,40 @@ final class Slides {
 			$styles['--sow-thumbnail-color']   = Css::color( $design['thumbnail']['thumbnail_overlay_hover_color'] ?? '' );
 			$styles['--sow-thumbnail-opacity'] = Values::number( $design['thumbnail']['thumbnail_overlay_hover_opacity'] ?? '', 0, 1, 0.5 );
 		}
+		$classic_items = ! $portable && Context::legacy() && 'anything-carousel' === $slug;
+		if ( $classic_items ) {
+			if ( ! $title ) {
+				$title = Html::wrap( 'sow-carousel-title', '' );
+			}
+			$styles += CarouselStyle::sides( $styles['--sow-item-margin'] );
+		}
 		if ( $custom !== '' ) {
 			$contents = $custom;
 		} else {
+			$item_style = $classic_items ? Css::type( $design['item'] ) : array();
+			if ( $classic_items && ( $design['item']['size'] ?? '' ) === ( $data['_sow_item_size'] ?? '' ) ) {
+				unset( $item_style['font-size'] );
+			}
 			foreach ( $items as $item ) {
-				$contents .= Html::wrap( 'sow-carousel-item', $item );
+				$contents .= Html::wrap( 'sow-carousel-item', $item, $item_style );
 			}
 		}
 		if ( $portable ) {
 			return $title . $contents;
 		}
-		$track = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
-		$more  = Values::text( $args['sow_more'] ?? '' );
-		$count = $more ? max( 2, count( $items ) ) : count( $items );
-		$nav   = self::nav( $count, $controls['arrows'] && $controls['autoplay'] !== 'continuous', ! empty( $controls['dots'] ), $autoplay, true );
+		$classic_post = Context::legacy() && 'post-carousel' === $slug && 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data );
+		$track        = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
+		$more         = Values::text( $args['sow_more'] ?? '' );
+		$count        = $more || $classic_post || $classic_items ? max( 2, count( $items ) ) : count( $items );
+		$arrows       = $controls['arrows'] && $controls['autoplay'] !== 'continuous';
+		$nav          = self::nav( $count, $arrows, ! empty( $controls['dots'] ), $autoplay, true );
+		if ( $classic_post ) {
+			$heading    = $label ? 'sow-carousel-title has-title' : 'sow-carousel-title';
+			$nav_styles = array_intersect_key( $styles, array_flip( array( '--sow-nav', '--sow-nav-hover', '--sow-nav-bg', '--sow-nav-hover-bg' ) ) );
+			$nav_class  = $arrows || $autoplay ? 'sow-carousel-navigation' : 'sow-carousel-navigation sow-carousel-navigation-hidden';
+			$title      = Html::wrap( $heading, $label . Html::wrap( $nav_class, $nav, $nav_styles ) );
+			$nav        = '';
+		}
 		if ( $more ) {
 			$nav .= Html::tag(
 				'button',
@@ -287,7 +313,21 @@ final class Slides {
 		if ( $slug === 'post-carousel' ) {
 			$classes[] = 'sow-post-carousel-' . \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data );
 		}
-		return $title . Html::wrap( implode( ' ', $classes ), $track . $nav, $styles, $options );
+		if ( $classic_items && $arrows ) {
+			$classes[] = 'sow-carousel-arrows';
+		}
+		if ( $classic_post || $classic_items ) {
+			$options['data-sow-classic']    = $classic_post ? 'post' : 'anything';
+			$options['data-sow-navigation'] = implode( ',', CarouselStyle::limits( $defaults, (array) ( $data['_sow_navigation_limits'] ?? array() ) ) );
+			if ( ! empty( $data['_sow_inherit_title'] ) ) {
+				$classes[] = 'sow-carousel-inherit';
+			}
+		}
+		$section = Html::wrap( implode( ' ', $classes ), $track . $nav, $styles, $options );
+		if ( $classic_post ) {
+			return Html::wrap( 'sow-post-carousel-wrapper sow-post-carousel-theme-base', $title . $section );
+		}
+		return $title . $section;
 	}
 
 	public static function hero( array $entry, bool $portable ): string {

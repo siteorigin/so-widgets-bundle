@@ -200,6 +200,14 @@ Classic uses the grid’s desktop alignment for each button. A saved button’s 
 
 Classic preserves the historical 100px minimum column width. Three columns with 20px gaps need at least 340px, so they can extend beyond a narrow phone column. Reduce the mobile column count or switch to Modern. Modern allows tracks to shrink, honors per-button alignment at each breakpoint and treats both zero formats as no gap.
 
+### Post and Anything Carousel
+
+Classic Post Carousel keeps arrows beside the title, reserves space for a missing thumbnail and uses the saved crop. Earlier Gutenberg blocks could omit the arrow option entirely. Classic identifies those unconfigured blocks separately from a direct widget with the default controls enabled. Post and Anything Carousel have separate Classic stylesheets so a page with one type can skip the other's rules.
+
+Classic Anything Carousel retains the original theme text size, heading size, card margins and 34px side arrows. Modern uses the stored body size. Both styles keep live nodes while looping, including form fields and media. For overlapping pages the Classic strip places the first cards at the end to complete the last page. An adaptive strip measures only the visible cards. The landscape tablet count in Classic depends on the orientation as well as the width. A change of orientation is applied immediately. In 1.77.1 a first paint or resize at some landscape widths could keep the previous count until another resize.
+
+Two local Vantage installations compared 1.77.1 and Classic, each with both standalone blocks and direct widgets. For Post Carousel, 14 configurations across 14 widths yielded 22,736 position and size measurements within one pixel and 42,224 matching text and thumbnail style values. For Anything Carousel, 20 configurations at 1370px, 900px, 779px and 390px yielded 9,080 position and size measurements within one pixel. All 24,180 card, content, container and title style values matched across those widths plus 1120px. At 1120px the older first paint kept the desktop count on two custom records before landscape sizing took effect. Navigation glyphs use native buttons and CSS shapes. The comparisons cover the visible dimensions and colors of the controls separately from their underlying icon font or margin technique.
+
 ### Alternate and Offset Blog templates
 
 Classic mode keeps Alternate’s content padding in addition to its share of the row, centers a small thumbnail vertically and lets an article with no image use the complete row. Offset preserves the labeled author, category, tag and comment links. Its avatar requests the higher resolution while displaying at 70px. A 22% sidebar switches to a stacked layout at the Blog breakpoint. The browser fixture covers both layouts with a thumbnail and a text-only article.

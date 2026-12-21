@@ -176,8 +176,8 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 		return $form;
 	}
 
-	private function devices( $responsive ) {
-		$resolved = Slides::responsive( (array) $responsive, $this->get_global_settings( 'responsive' ) );
+	private function devices( $responsive, $defaults = null ) {
+		$resolved = Slides::responsive( (array) $responsive, $defaults ?? $this->get_global_settings( 'responsive' ) );
 		return array(
 			'desktop'          => $resolved['desktop'] ?? array(),
 			'tablet_landscape' => $resolved['tablet']['landscape'] ?? array(),
@@ -203,10 +203,13 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	}
 
 	public function responsive_less_variables( $less_vars, $instance ) {
+		$classic                        = Context::legacy() && ( 'anything-carousel' === $this->carousel_type() || 'base' === SiteOrigin_Widget_PostCarousel_Widget::get_theme( $instance ) );
+		$defaults                       = $this->get_global_settings( 'responsive' );
+		$limits                         = $classic ? CarouselStyle::limits( $defaults ) : array();
 		$less_vars['navigation_arrows'] = ! empty( $instance['carousel_settings']['arrows'] );
-		foreach ( $this->devices( $instance['responsive'] ?? array() ) as $device => $values ) {
+		foreach ( $this->devices( $instance['responsive'] ?? array(), $defaults ) as $device => $values ) {
 			if ( isset( $values['breakpoint'] ) ) {
-				$less_vars[ 'breakpoint_' . $device ] = Css::length( $values['breakpoint'] );
+				$less_vars[ 'breakpoint_' . $device ] = Css::length( $limits[ $device ] ?? $values['breakpoint'] );
 			}
 			$less_vars[ 'navigation_' . $device ]      = $values['navigation'] ?? true;
 			$less_vars[ 'navigation_dots_' . $device ] = $values['navigation_dots'] ?? true;

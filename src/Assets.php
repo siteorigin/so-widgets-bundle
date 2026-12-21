@@ -45,6 +45,8 @@ final class Assets {
 		'slider'           => array( 'hero', 'slider', 'layout-slider' ),
 		'classic-slider'   => array( 'classic-hero', 'classic-layout-slider', 'classic-slider' ),
 		'carousel'         => array( 'post-carousel', 'anything-carousel' ),
+		'classic-carousel' => array( 'classic-post-carousel' ),
+		'classic-anything' => array( 'classic-anything-carousel' ),
 		'contact'          => array( 'contact' ),
 	);
 

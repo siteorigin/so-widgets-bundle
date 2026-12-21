@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 final class Classic {
 	public static function design( string $slug, array $data, array $source = array(), bool $block = false ): array {
 		switch ( $slug ) {
+			case 'post-carousel':
+			case 'anything-carousel':
+				return CarouselStyle::classic( $slug, $data, $block );
 			case 'hero':
 				if ( $block ) {
 					foreach ( Values::data( $data['frames'] ?? array() ) as $index => $frame ) {

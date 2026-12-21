@@ -37,6 +37,8 @@ export function geometry(
 	available: number,
 	defaults: { visible: number; step: number },
 	fixed?: ReturnType<typeof thumbnailWindow>,
+	navigation?: number[],
+	landscape = true,
 ) {
 	const { desktop, tablet, mobile } = settings;
 	// The previous carousel changed item counts below a breakpoint. Its
@@ -51,9 +53,23 @@ export function geometry(
 			const edge = bounded(screen?.breakpoint, 1, 10000, fallback);
 			return screen && (inclusive ? width <= edge : width < edge);
 		});
-	const selected = range(false);
+	// Only landscape tablets used the landscape count. A tall editor
+	// canvas can be just as wide while still using desktop dimensions.
+	const band = range(false);
+	const selected = !landscape && band && band[0] === tablet?.landscape ? undefined : band;
 	const current = selected?.[0] ?? desktop;
 	const controls = range(true)?.[0] ?? desktop;
+	// Classic navigation came from inclusive stylesheet ranges. At a shared
+	// edge either range could suppress a control, independently of movement.
+	const enabled = (key: 'navigation' | 'navigation_dots') => {
+		if (navigation?.length !== 3) return controls?.[key] !== false;
+		return [mobile, tablet?.portrait, tablet?.landscape, desktop].every(
+			(device, n) =>
+				device?.[key] !== false ||
+				width < (navigation[n - 1] ?? 0) ||
+				width > (navigation[n] ?? Infinity),
+		);
+	};
 	const fallback = Math.min(defaults.visible, selected?.[2] ?? defaults.visible);
 	const visible = Math.min(
 		Math.max(1, available),
@@ -63,9 +79,16 @@ export function geometry(
 		visible,
 		step: Math.min(visible, bounded(current?.slides_to_scroll, 1, 24, defaults.step)),
 		last: Math.max(available - visible, 0),
-		arrows: controls?.navigation !== false,
-		dots: controls?.navigation_dots !== false,
+		arrows: enabled('navigation'),
+		dots: enabled('navigation_dots'),
 	};
+}
+
+/** In a looping strip a smaller step can wrap the last view back to item one. */
+export function finalStop(total: number, visible: number, step: number, loop: boolean) {
+	const last = Math.max(0, total - visible);
+	if (!loop || !last || step < 1 || step >= visible) return last;
+	return Math.floor((total - 1) / step) * step;
 }
 
 /** Partial final pages have a separate stop even when the previous page overlaps. */
@@ -108,7 +131,15 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	if (!track) return;
 	const items = Array.from(track.children).filter((item): item is HTMLElement => isHTML(item));
 	if (!items.length) return;
-	const controls = host.querySelector<HTMLElement>(':scope > .sow-slide-controls');
+	const classicPost =
+		host.dataset.sowClassic === 'post' &&
+		host.parentElement?.classList.contains('sow-post-carousel-theme-base');
+	const region = (classicPost && host.parentElement) || host;
+	const controls = region.querySelector<HTMLElement>(
+		classicPost
+			? ':scope > .sow-carousel-title > .sow-carousel-navigation > .sow-slide-controls'
+			: ':scope > .sow-slide-controls',
+	);
 	const more = host.querySelector<HTMLButtonElement>(':scope > .sow-carousel-more');
 	const source = carouselSource(host.dataset.sowMore, location.href);
 	let hasMore = Boolean(source && more),
@@ -120,6 +151,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	const dots = Array.from(controls?.querySelectorAll<HTMLButtonElement>('[data-goto]') || []);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const settings = host.dataset;
+	const navigation = settings.sowNavigation?.split(',').map(Number);
+	const classicItems = settings.sowClassic === 'anything';
 	const media = slideMedia(host, signal);
 	const mobile = matchMedia('(max-width: ' + (settings.breakpoint || '780px') + ')');
 	let reported = 0;
@@ -149,12 +182,14 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	const direction = rtl ? -1 : 1;
 	const fixedCrop = host.classList.contains('sow-post-carousel-base');
 	let fixed: ReturnType<typeof thumbnailWindow> = null;
-	const distance = () => fixed?.stride ?? (track.clientWidth / options.visible || 1);
+	let slot = 0;
+	let trailing = 0;
+	const distance = () => fixed?.stride ?? (slot || track.clientWidth / options.visible || 1);
 
 	function update() {
 		if (!track) return;
 		items.forEach((item, n) => {
-			const active = n >= index && n < index + options.visible;
+			const active = (n >= index && n < index + options.visible) || n < trailing;
 			const edge =
 				fixed?.partial &&
 				(index === options.last ? n === index - 1 : n === index + options.visible);
@@ -169,13 +204,34 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			);
 		});
 		if (dynamicHeight) {
+			// The visible cards in Classic shared their tallest natural height.
+			// Measure without the previous height so a shorter page can shrink.
+			if (classicItems) track.style.alignItems = 'flex-start';
 			const height = Math.max(
-				...items.slice(index, index + options.visible).map((item) => item.offsetHeight),
+				...items
+					.slice(index, index + options.visible)
+					.concat(items.slice(0, trailing))
+					.map((item) => {
+						if (!classicItems) return item.offsetHeight;
+						const style = getComputedStyle(item);
+						return (
+							item.getBoundingClientRect().height +
+							parseFloat(style.marginTop) +
+							parseFloat(style.marginBottom)
+						);
+					}),
 			);
 			if (height > 0) track.style.height = height + 'px';
+			if (classicItems && options.visible > 1) track.style.alignItems = 'stretch';
 		}
-		if (previous) previous.disabled = !loop && index === 0;
-		if (next) next.disabled = loading || (!hasMore && !loop && index === options.last);
+		if (previous) previous.disabled = !options.last || (!loop && index === 0);
+		if (next)
+			next.disabled =
+				loading || (!hasMore && (!options.last || (!loop && index === options.last)));
+		if (settings.sowClassic) {
+			if (previous) previous.classList.toggle('sow-carousel-disabled', previous.disabled);
+			if (next) next.classList.toggle('sow-carousel-disabled', next.disabled);
+		}
 		if (more) {
 			more.hidden = !hasMore || (options.last > 0 && options.arrows && Boolean(next));
 			more.disabled = loading;
@@ -218,9 +274,21 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		if (!track) return;
 		stopAnimation();
 		index = Math.max(0, Math.min(options.last, target));
+		// Complete a circular view with the original elements. Cloning them
+		// duplicates field IDs, media state and nested widget handlers.
+		const wrap = classicItems && loop ? Math.max(0, index + options.visible - items.length) : 0;
+		if (trailing !== wrap) {
+			for (let i = 0; i < Math.max(trailing, wrap); i++) {
+				items[i].classList.toggle('sow-carousel-trailing', i < wrap);
+			}
+			trailing = wrap;
+		}
 		const left =
 			direction *
-			Math.min(distance() * index, Math.max(0, track.scrollWidth - track.clientWidth));
+			Math.min(
+				distance() * (index - trailing),
+				Math.max(0, track.scrollWidth - track.clientWidth),
+			);
 		const start = track.scrollLeft;
 		if (immediate || reduced.matches || !speed || Math.abs(left - start) < 1) {
 			track.scrollLeft = left;
@@ -308,18 +376,54 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		) {
 			defaults.visible = Math.min(24, Math.max(1, Math.floor(host.clientWidth / thumbnail)));
 		}
-		options = geometry(responsive, innerWidth, items.length, defaults, fixed);
+		const landscape = (!classicItems && !classicPost) || innerWidth > innerHeight;
+		options = geometry(
+			responsive,
+			innerWidth,
+			items.length,
+			defaults,
+			fixed,
+			navigation,
+			landscape,
+		);
 		if (settings.kind) {
 			settings.small = mobile.matches ? '1' : '0';
 			settings.alwaysShow =
 				(mobile.matches ? settings.mobileNav : settings.desktopNav) || '0';
 		}
-		host.style.setProperty('--sow-visible', String(options.visible));
+		let slots = options.visible;
+		if (classicItems) {
+			options.last = finalStop(items.length, options.visible, options.step, loop);
+			// Standard rows keep their assigned width when there are too few
+			// items to fill the available slots. Only actual items can receive focus.
+			if (!options.last) {
+				slots = geometry(
+					responsive,
+					innerWidth,
+					24,
+					defaults,
+					undefined,
+					navigation,
+					landscape,
+				).visible;
+			}
+			slot = Math.ceil(track.getBoundingClientRect().width / slots);
+			host.style.setProperty('--sow-item-width', slot + 'px');
+			track.style.justifyContent = slots > items.length ? 'center' : '';
+		}
+		host.style.setProperty('--sow-visible', String(slots));
 		if (controls) {
-			controls.hidden = options.last === 0;
+			// Classic keeps the title row aligned even when all items fit.
+			controls.hidden = !options.last && (!settings.sowClassic || hasMore || !previous);
 			if (previous) previous.hidden = !options.arrows;
 			if (next) next.hidden = !options.arrows;
+			if (classicPost) {
+				const space = (previous && !previous.hidden ? 40 : 0) + (pause ? 20 : 0);
+				region.style.setProperty('--sow-nav-reserve', (controls.hidden ? 0 : space) + 'px');
+				region.dataset.controls = '1';
+			}
 			const list = controls.querySelector<HTMLOListElement>('.sow-carousel-dots');
+			if (list && classicItems) list.hidden = !options.last || !options.dots;
 			if (list && list.dataset.label) {
 				while (dots.length <= options.last) {
 					const item = document.createElement('li');
@@ -440,8 +544,12 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 				const current =
 					fixed && atEnd
 						? options.last
-						: Math.min(options.last, Math.round(offset / distance()));
+						: Math.min(options.last, trailing + Math.round(offset / distance()));
 				if (index !== current) {
+					if (trailing) {
+						go(current, true);
+						return;
+					}
 					index = current;
 					update();
 					schedule();
@@ -451,7 +559,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		{ passive: true, signal },
 	);
 	track.addEventListener('pointerdown', stopAnimation, { passive: true, signal });
-	host.addEventListener(
+	region.addEventListener(
 		'focusin',
 		(event) => {
 			if (
@@ -467,7 +575,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		{ signal },
 	);
 	if (settings.pauseOnHover === '1') {
-		host.addEventListener(
+		region.addEventListener(
 			'mouseenter',
 			() => {
 				hover = true;
@@ -475,7 +583,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			},
 			{ signal },
 		);
-		host.addEventListener(
+		region.addEventListener(
 			'mouseleave',
 			() => {
 				hover = false;
@@ -505,9 +613,16 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	monitor.observe(host);
 	const observer = new ResizeObserver(() => resize());
 	observer.observe(host);
+	if (classicPost) observer.observe(track);
 	if (dynamicHeight) {
 		track.style.alignItems = 'flex-start';
-		items.forEach((item) => observer.observe(item));
+		items.forEach((item) => {
+			observer.observe(item);
+			if (classicItems) {
+				// A stretched item itself does not resize as its content loads.
+				for (const child of item.children) observer.observe(child);
+			}
+		});
 	}
 	reduced.addEventListener(
 		'change',
@@ -530,6 +645,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	signal.addEventListener('abort', () => {
 		observer.disconnect();
 		monitor.disconnect();
+		if (trailing) items.forEach((item) => item.classList.remove('sow-carousel-trailing'));
 		clearTimeout(timer);
 		stopAnimation();
 		cancelAnimationFrame(scrollFrame);

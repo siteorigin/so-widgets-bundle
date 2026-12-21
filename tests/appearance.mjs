@@ -937,7 +937,73 @@ async function compareSlides(preview, classic) {
 	}
 }
 
-async function compareCarousel(preview) {
+async function comparePostCarousel(preview, classic) {
+	await preview.setViewportSize({ width: 1470, height: 860 });
+	const card = preview.locator('#appearance-route');
+	const host = card.locator('.sow-carousel-container');
+	const step = card.locator('.sow-carousel-next');
+	const back = card.locator('.sow-carousel-previous');
+	const strip = card.locator('.sow-carousel-items');
+	const untitled = preview.locator('#appearance-untitled-route .sow-carousel-container');
+	const reserved = () =>
+		untitled.evaluate(
+			(el) => el.clientWidth - el.querySelector('.sow-carousel-wrapper').clientWidth,
+		);
+	await step.waitFor();
+	await card.evaluate((el) => {
+		el.style.maxWidth = '610px';
+	});
+	await preview.waitForFunction(() => {
+		const el = document.querySelector('#appearance-route .sow-carousel-container');
+		return getComputedStyle(el).getPropertyValue('--sow-visible').trim() === '2';
+	});
+	assert.equal(await back.isDisabled(), true);
+	assert.equal(
+		await step.evaluate((el) => getComputedStyle(el).backgroundColor),
+		'rgb(23, 53, 67)',
+	);
+	const arrow = await step.boundingBox();
+	const bounds = await strip.boundingBox();
+	const title = await card.locator('.sow-carousel-title').boundingBox();
+	assert.equal(arrow.width, classic ? 18 : 36);
+	if (classic) {
+		assert(arrow.y + arrow.height <= bounds.y + 1);
+		assert(Math.abs(arrow.y + arrow.height / 2 - title.y - title.height / 2) <= 4);
+		const thumbnails = await card
+			.locator('.sow-carousel-thumbnail')
+			.evaluateAll((els) => els.map((el) => [el.childElementCount, el.offsetHeight]));
+		assert.deepEqual(thumbnails.slice(0, 2), [
+			[1, 164],
+			[0, 164],
+		]);
+		const details = await host
+			.locator('.sow-carousel-item-title a')
+			.first()
+			.evaluate((el) => {
+				const css = getComputedStyle(el);
+				return [css.fontSize, css.color, css.textDecorationLine];
+			});
+		assert.deepEqual(details, ['15px', 'rgb(71, 71, 71)', 'none']);
+	} else {
+		assert(arrow.y >= bounds.y + bounds.height - 1);
+	}
+	assert.equal(await reserved(), classic ? 40 : 0);
+	await step.click();
+	await card.locator('.sow-carousel-item:first-child.sow-current').waitFor({ state: 'hidden' });
+	assert.equal(await back.isEnabled(), true);
+	await back.click();
+	await card.locator('.sow-carousel-item:first-child.sow-current').waitFor();
+	// The old stylesheet used the site-wide portrait limit of 1025px.
+	// The instance's own 780px starts controlling navigation in Modern.
+	for (const width of [1025, 900, 780, 480, 479]) {
+		await preview.setViewportSize({ width, height: 860 });
+		const visible = classic ? width < 480 : width > 780 || width <= 480;
+		await step.waitFor({ state: visible ? 'visible' : 'hidden' });
+		assert.equal(await reserved(), classic && visible ? 40 : 0);
+	}
+}
+
+async function compareCarousel(preview, classic) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
 	assert.equal(await host.locator('.sow-slide-controls').textContent(), '');
 	const dots = host.locator('.sow-carousel-dots button:visible');
@@ -959,6 +1025,75 @@ async function compareCarousel(preview) {
 	await host.locator('[data-action=prev]').click();
 	assert.equal(await selected(), '2');
 	assert.equal(await dots.nth(1).getAttribute('aria-label'), 'Show slide 3');
+
+	const sequence = preview.locator('#appearance-sequence .sow-carousel-container');
+	const track = sequence.locator('.sow-carousel-items');
+	const positions = sequence.locator('.sow-carousel-dots button:visible');
+	const arrow = sequence.locator('.sow-carousel-previous');
+	const pair = sequence.locator('.sow-carousel-item.sow-current');
+	await sequence.scrollIntoViewIfNeeded();
+	assert.equal(await positions.count(), classic ? 5 : 4);
+	assert.equal((await arrow.boundingBox()).width, classic ? 34 : 36);
+	const dimensions = await sequence.evaluate((el) => {
+		const strip = el.querySelector('.sow-carousel-items');
+		const card = strip.querySelector('.sow-carousel-item');
+		const header = card.querySelector('.sow-carousel-item-title');
+		return {
+			reserve: Math.round(
+				el.getBoundingClientRect().width - strip.getBoundingClientRect().width,
+			),
+			gap:
+				Math.ceil(strip.getBoundingClientRect().width / 2) -
+				card.getBoundingClientRect().width,
+			size: getComputedStyle(card.querySelector('.sow-carousel-content')).fontSize,
+			inherited: getComputedStyle(strip).fontSize,
+			color: getComputedStyle(card.querySelector('.sow-carousel-content')).color,
+			heading: getComputedStyle(header).fontSize,
+			margin: getComputedStyle(header).marginBottom,
+		};
+	});
+	assert.equal(dimensions.reserve, classic ? 112 : 124);
+	assert.equal(dimensions.size, classic ? dimensions.inherited : '23px');
+	assert.equal(dimensions.color, 'rgb(117, 51, 37)');
+	assert.equal(dimensions.heading, '19px');
+	assert.equal(dimensions.margin, '11px');
+	if (!classic) return;
+	assert.equal(dimensions.gap, 22);
+	const short = (await track.boundingBox()).height;
+	await positions.nth(1).click();
+	const heights = await pair.evaluateAll((els) => els.map((el) => el.offsetHeight));
+	assert.equal(heights.length, 2);
+	assert.equal(heights[0], heights[1]);
+	assert((await track.boundingBox()).height > short);
+	await positions.last().click();
+	assert.equal(await sequence.locator('.sow-carousel-item').count(), 5);
+	const shown = () =>
+		pair.evaluateAll((els) =>
+			els
+				.sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
+				.map((el) => el.querySelector('h5').textContent),
+		);
+	assert.deepEqual(await shown(), ['Beach 5', 'Beach 1']);
+	assert(Math.abs((await track.boundingBox()).height - short) < 1);
+	await sequence.locator('.sow-carousel-next').click();
+	assert.deepEqual(await shown(), ['Beach 1', 'Beach 2']);
+	await arrow.click();
+	assert.deepEqual(await shown(), ['Beach 5', 'Beach 1']);
+	// At the same width, orientation determines whether the old landscape
+	// setting is used. Controls and the original item nodes must survive.
+	for (const [height, visible] of [
+		[670, 3],
+		[1100, 2],
+	]) {
+		await preview.setViewportSize({ width: 900, height });
+		await preview.waitForFunction(
+			(n) => document.querySelectorAll('#appearance-sequence .sow-current').length === n,
+			visible,
+		);
+		assert.equal(await positions.count(), 5);
+		assert.equal(await sequence.locator('.sow-carousel-item').count(), 5);
+	}
+	await preview.setViewportSize({ width: 1470, height: 860 });
 }
 
 async function compareMasonry(preview, classic) {
@@ -1049,7 +1184,8 @@ export async function compareAppearance(preview, url, mode) {
 		await compareImages(preview, mode === 'legacy');
 		await compareMasonry(preview, mode === 'legacy');
 		await compareCall(preview, mode === 'legacy');
-		await compareCarousel(preview);
+		await comparePostCarousel(preview, mode === 'legacy');
+		await compareCarousel(preview, mode === 'legacy');
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
 		await compareWaterfall(preview, mode === 'legacy');

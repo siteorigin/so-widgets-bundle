@@ -1,0 +1,111 @@
+/* The base theme has a dedicated title bar. Without a heading it overlays
+ * the first thumbnail row, with a matching horizontal inset. */
+.sowb-legacy > .sow-post-carousel-theme-base > .sow-carousel-title {
+	position: relative;
+}
+.sowb-legacy > .sow-post-carousel-theme-base > .sow-carousel-title.has-title {
+	display: flex;
+	align-items: center;
+}
+.sowb-legacy
+	> .sow-post-carousel-theme-base
+	> .sow-carousel-title
+	> :not(.sow-carousel-navigation) {
+	padding-inline-end: 15px;
+}
+.sow-post-carousel-theme-base > .sow-carousel-title > .sow-carousel-navigation {
+	margin-inline-start: auto;
+	flex-shrink: 0;
+}
+.sow-post-carousel-theme-base > .sow-carousel-title.has-title > .sow-carousel-navigation {
+	transform: translateY(-3px);
+}
+.sow-post-carousel-theme-base > .sow-carousel-title:not(.has-title) > .sow-carousel-navigation {
+	position: absolute;
+	inset-inline-end: 0;
+	inset-block-start: 0;
+	z-index: 3;
+}
+.sow-post-carousel-theme-base[data-controls]
+	> .sow-carousel-title
+	.sow-slide-controls:not([hidden]) {
+	display: flex;
+	gap: 0;
+}
+.sow-post-carousel-theme-base > .sow-carousel-title .sow-slide-controls > button {
+	width: 18px;
+	height: 18px;
+	margin: 3px 0 0 2px;
+	box-shadow: none;
+	text-shadow: none;
+	font-size: 8px;
+	line-height: 18px;
+	border-radius: 2px;
+	background: var(--sow-nav-bg, #333);
+	color: var(--sow-nav, #fff);
+}
+.sow-post-carousel-theme-base > .sow-carousel-title .sow-slide-controls > button:disabled {
+	opacity: 0.6;
+}
+.sow-post-carousel-theme-base
+	> .sow-carousel-title
+	.sow-slide-controls
+	> button:enabled:is(:hover, :focus-visible) {
+	background: var(--sow-nav-hover-bg, #444);
+	color: var(--sow-nav-hover, var(--sow-nav, #fff));
+}
+.sow-post-carousel-theme-base[data-controls]
+	> .sow-carousel-title:not(.has-title)
+	+ .sow-post-carousel-base
+	> .sow-carousel-wrapper {
+	margin-inline-end: var(--sow-nav-reserve, 0px);
+}
+.sow-post-carousel-base[data-sow-classic] .sow-carousel-thumbnail {
+	aspect-ratio: var(--sow-thumbnail-ratio, 272 / 182);
+	line-height: 0;
+}
+.sow-post-carousel-base[data-sow-classic]:not(.sow-carousel-inherit)
+	.sow-carousel-item
+	> .sow-carousel-item-title {
+	font-size: 15px;
+}
+.sow-post-carousel-base[data-sow-classic]:not(.sow-carousel-inherit)
+	.sow-carousel-item
+	> .sow-carousel-item-title
+	a {
+	color: #474747;
+	text-decoration: none;
+}
+.sow-post-carousel-theme-base
+	> .sow-carousel-title
+	.sow-slide-controls
+	.sow-carousel-navigation
+	> span::before {
+	content: '';
+	display: block;
+	box-sizing: border-box;
+	width: 7px;
+	height: 7px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: translateX(-1px) rotate(-45deg);
+}
+.sow-post-carousel-theme-base
+	> .sow-carousel-title
+	.sow-slide-controls
+	.sow-carousel-previous
+	> span::before,
+.sow-post-carousel-theme-base:dir(rtl)
+	> .sow-carousel-title
+	.sow-slide-controls
+	.sow-carousel-next
+	> span::before {
+	transform: translateX(1px) rotate(135deg);
+}
+.sow-post-carousel-theme-base:dir(rtl)
+	> .sow-carousel-title
+	.sow-slide-controls
+	.sow-carousel-previous
+	> span::before {
+	transform: translateX(-1px) rotate(-45deg);
+}

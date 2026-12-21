@@ -142,6 +142,9 @@ final class StyleVariables {
 				$changed = ContactStyle::changes( $changed );
 			} elseif ( 'post-carousel' === $slug || 'anything-carousel' === $slug ) {
 				$changed = CarouselStyle::changes( $changed );
+				if ( Context::legacy() ) {
+					$view['_sow_navigation_limits'] = array_intersect_key( $changed, array_flip( array( 'breakpoint_mobile', 'breakpoint_tablet_portrait', 'breakpoint_tablet_landscape' ) ) );
+				}
 			}
 			if ( isset( $changed['responsive_breakpoint'] ) ) {
 				$view['_sow_breakpoint'] = Css::length( $changed['responsive_breakpoint'] );

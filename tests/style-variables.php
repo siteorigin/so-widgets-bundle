@@ -851,8 +851,8 @@ $carousel_vars     = array(
 	'navigation_arrows'               => false,
 	'navigation_desktop'              => false,
 	'navigation_dots_tablet_portrait' => false,
-	'breakpoint_tablet_portrait'      => '690px',
-	'breakpoint_mobile'               => '413px',
+	'breakpoint_tablet_portrait'      => SiteOrigin\Widgets\Context::legacy() ? '1025px' : '690px',
+	'breakpoint_mobile'               => SiteOrigin\Widgets\Context::legacy() ? '480px' : '413px',
 	'navigation_mobile'               => true,
 );
 $assert_values(

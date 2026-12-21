@@ -134,11 +134,16 @@ final class Posts {
 	}
 
 	public static function slide( array $data, $post ): string {
-		$url   = get_permalink( $post );
-		$name  = get_the_title( $post );
-		$new   = $data['link_target'] === 'new';
-		$style = $data['design']['item_title'];
-		$src   = get_the_post_thumbnail( $post, $data['image_size'] ?: 'medium' );
+		$url     = get_permalink( $post );
+		$name    = get_the_title( $post );
+		$new     = $data['link_target'] === 'new';
+		$style   = $data['design']['item_title'];
+		$heading = Css::type( $style );
+		if ( Context::legacy() && 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ) ) {
+			// In the base theme the title color belongs to the link alone.
+			unset( $heading['color'] );
+		}
+		$src = get_the_post_thumbnail( $post, $data['image_size'] ?: 'medium' );
 		if ( ! $src ) {
 			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', $data['image_size'] ?: 'medium', array( 'alt' => $name ) );
 		}
@@ -148,7 +153,7 @@ final class Posts {
 			Html::heading( $style['tag'] ),
 			array(
 				'class' => 'sow-carousel-item-title',
-				'style' => Css::type( $style ),
+				'style' => $heading,
 			),
 			Html::link( $url, esc_html( $name ), $new, array( 'style' => array( 'color' => Css::color( $style['color'] ?? '' ) ) ) )
 		);

@@ -611,7 +611,7 @@ try {
 	$expect( $fired === $stops, 'Author extension positions execute in order.' );
 	$expect( strpos( $author, 'class="sow-author-box-inline-title"><span>Contributor note</span>' ) !== false, 'An inline action stays in the title wrapper, beside the author name.' );
 	$expect( substr_count( $author, 'Contributor note' ) === count( $stops ), 'Echoed author content stays inside the widget.' );
-	$sample      = wp_insert_post(
+	$sample     = wp_insert_post(
 		array(
 			'post_title'   => 'A walk through the wetlands',
 			'post_content' => 'Kingfishers visit every spring.',
@@ -620,6 +620,36 @@ try {
 			'post_type'    => 'post',
 		)
 	);
+	$strip_mode = static function () {
+		return 'legacy';
+	};
+	add_filter( 'siteorigin_css_mode', $strip_mode, 999 );
+	try {
+		$strip        = $widget( 'post-carousel' );
+		$card         = array(
+			'title'                      => 'Wetland walks',
+			'posts'                      => array( 'post__in' => array( $sample ) ),
+			'default_thumbnail'          => 0,
+			'default_thumbnail_fallback' => '',
+		);
+		$native_strip = array( 'sow_block' => true );
+		$direct_strip = $strip->html( $card );
+		$contains( $direct_strip, 'sow-carousel-previous', 'A direct Post Carousel inherits enabled navigation.' );
+		$contains( $direct_strip, 'sow-post-carousel-wrapper sow-post-carousel-theme-base', 'The original base theme wrapper remains available.' );
+		foreach ( array( null, array(), array( 'arrows' => false ), array( 'arrows' => true ) ) as $controls ) {
+			$entry = $card;
+			if ( null !== $controls ) {
+				$entry['carousel_settings'] = $controls;
+			}
+			$markup  = $strip->html( $entry, $native_strip );
+			$enabled = ! empty( $controls['arrows'] );
+			$expect( $enabled === ( false !== strpos( $markup, 'sow-carousel-previous' ) ), 'Native Post Carousel arrows require an enabled saved setting.' );
+			$expect( $enabled === ( false === strpos( $markup, 'sow-carousel-navigation-hidden' ) ), 'The base title bar still identifies hidden navigation.' );
+			$contains( $markup, 'A walk through the wetlands', 'The post title is independent of the navigation choice.' );
+		}
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $strip_mode, 999 );
+	}
 	$recent_data = array(
 		'title'           => 'Birdwatching',
 		'recent_settings' => array(

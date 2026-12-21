@@ -455,27 +455,27 @@ msgstr ""
 msgid "Sections"
 msgstr ""
 
-#: src/Contact.php:50
+#: src/Contact.php:67
 msgid "Open the contact form"
 msgstr ""
 
-#: src/Contact.php:54
+#: src/Contact.php:71
 msgid "The contact form is currently unavailable."
 msgstr ""
 
-#: src/Contact.php:160
+#: src/Contact.php:182
 msgid "Contact"
 msgstr ""
 
-#: src/Contact.php:408
+#: src/Contact.php:430
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:429
+#: src/Contact.php:451
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:457
+#: src/Contact.php:479
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
@@ -523,15 +523,15 @@ msgstr ""
 msgid "Please complete the CAPTCHA before sending."
 msgstr ""
 
-#: src/ContactWidget.php:156
+#: src/ContactWidget.php:159
 msgid "A valid email is required"
 msgstr ""
 
-#: src/ContactWidget.php:158
+#: src/ContactWidget.php:161
 msgid "The email address is invalid"
 msgstr ""
 
-#: src/ContactWidget.php:161
+#: src/ContactWidget.php:164
 msgid "Missing subject"
 msgstr ""
 
@@ -864,15 +864,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:200
+#: src/Legacy.php:219
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:205
+#: src/Legacy.php:224
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:210
+#: src/Legacy.php:229
 msgid "Message"
 msgstr ""
 
@@ -893,7 +893,7 @@ msgid "View map"
 msgstr ""
 
 #: src/Media.php:389
-#: src/Slides.php:355
+#: src/Slides.php:395
 msgid "Watch video"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:221
+#: src/Posts.php:226
 msgid "View all posts"
 msgstr ""
 
@@ -4120,24 +4120,24 @@ msgstr ""
 msgid "carousel"
 msgstr ""
 
-#: src/Slides.php:274
+#: src/Slides.php:300
 msgid "Load more posts"
 msgstr ""
 
-#: src/Slides.php:277
+#: src/Slides.php:303
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:532
-#: src/Slides.php:536
+#: src/Slides.php:572
+#: src/Slides.php:576
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:571
+#: src/Slides.php:611
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:662
+#: src/Slides.php:702
 msgid "Slides"
 msgstr ""
 
@@ -4145,7 +4145,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:556
+#: src/Widget.php:559
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
