@@ -864,15 +864,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:188
+#: src/Legacy.php:200
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:193
+#: src/Legacy.php:205
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:198
+#: src/Legacy.php:210
 msgid "Message"
 msgstr ""
 
@@ -4137,7 +4137,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:645
+#: src/Slides.php:662
 msgid "Slides"
 msgstr ""
 
