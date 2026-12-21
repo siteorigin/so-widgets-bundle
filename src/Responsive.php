@@ -63,6 +63,9 @@ final class Responsive {
 					Css::queue( '@media' . $wide );
 				}
 				return ' sow-size-custom ' . $name;
+			case 'image':
+				$rules = $selector . '.sow-image-fixed{--sow-fixed-height:auto}';
+				break;
 			case 'headline':
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;

@@ -4,6 +4,8 @@
  * and a Media Library administrator. Delete every file through core.
  */
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\ImageSize;
+use SiteOrigin\Widgets\Responsive;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
@@ -67,6 +69,57 @@ try {
 	$expect( ! is_wp_error( $attachment ) && $attachment, 'The WordPress Media Library should accept a local PNG.' );
 	$metadata = wp_get_attachment_metadata( $attachment );
 	$path     = get_attached_file( $attachment );
+	$photo    = Catalog::widget( 'image' );
+	$fields   = $photo->form_options();
+	$expect( $fields['size']['custom_size_enforce'] && $fields['size_external']['custom_size'] && empty( $fields['size_external']['custom_size_enforce'] ), 'Only the Media Library control offers enforced dimensions.' );
+	$expect( ! empty( Catalog::widget( 'image-grid' )->form_options()['display']['fields']['attachment_size']['custom_size'] ), 'Image Grid exposes custom dimensions.' );
+	$expect( ! empty( Catalog::widget( 'blog' )->form_options()['settings']['fields']['featured_image_size']['custom_size'] ), 'Blog exposes a custom featured image size.' );
+	$custom = array(
+		'featured_image_size'        => 'custom_size',
+		'featured_image_size_width'  => '145',
+		'featured_image_size_height' => 87,
+	);
+	$expect( ImageSize::requested( $custom, 'featured_image_size' ) === array( 145, 87 ), 'Both Blog dimensions reach WordPress as integers.' );
+	$theme = static function () {
+		return 'legacy';
+	};
+	$size  = static function ( $data ) {
+		$data['responsive_breakpoint'] = '36em';
+		return $data;
+	};
+	add_filter( 'siteorigin_css_mode', $theme, 999 );
+	add_filter( 'siteorigin_widgets_less_variables_sow-image', $size, 999 );
+	try {
+		$preserved = array(
+			'image' => $attachment,
+			'size'  => array( 640, 420 ),
+		);
+		$classic   = $photo->html( $preserved );
+		$thumbnail = wp_get_attachment_image_src( $attachment, 'thumbnail' );
+		$expect( $thumbnail && strpos( $classic, wp_basename( $thumbnail[0] ) ) !== false, 'An imported pair originally displayed a thumbnail until edited.' );
+		$expect( $photo->update_without_saving( $preserved )['size'] === $preserved['size'], 'An untouched pair is never rewritten.' );
+		$sample  = array(
+			'image'        => $attachment,
+			'size'         => 'custom_size',
+			'size_width'   => 220,
+			'size_enforce' => true,
+		);
+		$partial = $photo->html( $sample );
+		$tag     = new WP_HTML_Tag_Processor( $partial );
+		$expect( $tag->next_tag( 'IMG' ) && $tag->get_attribute( 'width' ) === '220', 'A custom width is applied.' );
+		$expected = round( 220 * $metadata['height'] / $metadata['width'] );
+		$expect( (int) $tag->get_attribute( 'height' ) === (int) $expected && strpos( $partial, 'sow-image-fixed' ) === false, 'The other axis follows the intrinsic dimensions.' );
+		list( $enforced, $css ) = Responsive::preview(
+			static function () use ( $sample, $photo ) {
+				return $photo->html( $sample + array( 'size_height' => 95 ) );
+			}
+		);
+		$expect( strpos( $enforced, 'sow-image-breakpoint-36em' ) !== false && strpos( $enforced, 'var(--sow-fixed-height,95px)' ) !== false, 'A completed pair can enforce the desktop height.' );
+		$expect( strpos( $css, '@media(max-width:36em)' ) !== false && strpos( $css, '@container sowb-preview (max-width:36em)' ) !== false, 'The rendered page and canvas use the same custom breakpoint.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_less_variables_sow-image', $size, 999 );
+		remove_filter( 'siteorigin_css_mode', $theme, 999 );
+	}
 	foreach ( $known as $name => $spec ) {
 		list( $slug, $width, $height ) = $spec;
 		if ( empty( $active[ $slug ] ) ) {

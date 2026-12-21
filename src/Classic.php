@@ -15,6 +15,23 @@ final class Classic {
 				// A new Editor uses the configured insertion default. An older
 				// instance with no flag displayed its original text verbatim.
 				return $data + array( 'autop' => false );
+			case 'image-grid':
+				$display = Values::data( $data['display'] ?? array() );
+				if ( empty( $display['title_position'] ) ) {
+					$display['title_display'] = false;
+				}
+				if ( ( $display['attachment_size'] ?? '' ) === 'custom_size' ) {
+					// 1.x selected the source by width and height, then fitted the
+					// grid to the two axes in the opposite order.
+					$display['max_width']  = $display['attachment_size_height'] ?? '';
+					$display['max_height'] = $display['attachment_size_width'] ?? '';
+				}
+				$data['display'] = $display + array(
+					'alignment_vertical' => 'baseline',
+					'title_font_size'    => '',
+					'title_padding'      => '',
+				);
+				break;
 			case 'headline':
 				foreach ( array( 'headline', 'sub_headline' ) as $part ) {
 					$item = Values::data( $data[ $part ] ?? array() );

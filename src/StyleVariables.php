@@ -137,6 +137,9 @@ final class StyleVariables {
 			}
 		}
 		if ( $slug === 'image' ) {
+			if ( isset( $changed['responsive_breakpoint'] ) ) {
+				$view['_sow_breakpoint'] = Responsive::size( $changed['responsive_breakpoint'] );
+			}
 			$view['_sow_dimensions'] = array();
 			$paths                  += array(
 				'image_shape_size'     => 'image_shape.size',

@@ -57,12 +57,18 @@ final class Html {
 		return Values::choices( $tag, array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ), $fallback );
 	}
 
-	public static function title( $text, array $args = array() ): string {
+	public static function title( $text, array $args = array(), string $destination = '', bool $new_window = false ): string {
 		if ( ! is_scalar( $text ) || trim( (string) $text ) === '' ) {
 			return '';
 		}
 		$title = apply_filters( 'widget_title', $text, $args['instance'] ?? array(), $args['id_base'] ?? '' );
-		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . wp_kses_post( $title ) . ( $args['after_title'] ?? '</h3>' );
+		// Themes may escape the visible label in widget_title. Generate any
+		// requested destination afterwards, and leave linked titles intact.
+		$title = wp_kses_post( $title );
+		if ( $destination !== '' && ! preg_match( '/<a\b/i', $title ) ) {
+			$title = self::link( $destination, $title, $new_window );
+		}
+		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . $title . ( $args['after_title'] ?? '</h3>' );
 	}
 
 	public static function rich( $content, $autop = false, $dynamic = true ): string {
@@ -102,6 +108,9 @@ final class Html {
 	public static function image( $id, $fallback, $size = 'full', array $attrs = array() ): string {
 		if ( is_array( $size ) ) {
 			$size = Values::imageSize( $size );
+			if ( ! $size[0] || ! $size[1] ) {
+				$size = ImageSize::proportional( $id, $size );
+			}
 			foreach ( array( 'width', 'height' ) as $index => $key ) {
 				if ( $size[ $index ] > 0 ) {
 					$attrs[ $key ] = $size[ $index ];

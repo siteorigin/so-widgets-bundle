@@ -14,11 +14,14 @@
     },
     "size": {
       "type": "image-size",
-      "label": "Image size"
+      "label": "Image size",
+      "custom_size": true,
+      "custom_size_enforce": true
     },
     "size_external": {
       "type": "image-size",
-      "label": "External image size"
+      "label": "External image size",
+      "custom_size": true
     },
     "align": {
       "type": "select",

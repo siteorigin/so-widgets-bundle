@@ -36,6 +36,7 @@
         "attachment_size": {
           "type": "image-size",
           "label": "Image size",
+          "custom_size": true,
           "default": "full",
           "state_emitter": {
             "callback": "select",

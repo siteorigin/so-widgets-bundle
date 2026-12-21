@@ -147,6 +147,52 @@ async function compareText(preview, classic) {
 	assert.equal((await metrics()).align, 'right');
 }
 
+async function compareImages(preview, classic) {
+	const photo = preview.locator('#appearance-photo');
+	const link = photo.locator('.widget-title a');
+	assert.equal(await link.innerText(), 'The coast at sunset');
+	assert.equal(await link.getAttribute('href'), '/photographs/');
+	assert.equal(await link.getAttribute('target'), '_blank');
+	assert((await link.getAttribute('rel')).includes('noopener'));
+	const dimensions = async (selector) => {
+		const image = preview.locator('#appearance-' + selector + ' img').first();
+		await image.scrollIntoViewIfNeeded();
+		return image.evaluate(async (node) => {
+			await node.decode();
+			const rect = node.getBoundingClientRect();
+			return [Math.round(rect.width), Math.round(rect.height)];
+		});
+	};
+	assert.deepEqual(await dimensions('photo'), [64, 48]);
+	assert.deepEqual(await dimensions('width-only'), [34, 34]);
+	assert.deepEqual(await dimensions('grid'), classic ? [48, 48] : [24, 24]);
+	if (classic) {
+		const pair = preview.locator('#appearance-legacy-pair img');
+		await pair.scrollIntoViewIfNeeded();
+		assert.equal(await pair.evaluate((node) => node.width === node.naturalWidth), true);
+		assert.deepEqual(await dimensions('capped'), [36, 36]);
+		const card = preview.locator('#appearance-grid .sow-image-grid-image');
+		assert.equal(await card.evaluate((node) => node.getBoundingClientRect().width), 72);
+		assert.equal(
+			await card
+				.locator('.image-title')
+				.evaluate((node) => node.getBoundingClientRect().height),
+			28,
+		);
+		assert.equal(
+			await card.locator('a').evaluate((node) => node.getBoundingClientRect().height),
+			48,
+		);
+		assert.equal(await card.locator('a').getAttribute('href'), '/walk/');
+	}
+	await preview.setViewportSize({ width: 781, height: 860 });
+	assert.deepEqual(await dimensions('photo'), [64, 48]);
+	await preview.setViewportSize({ width: 780, height: 860 });
+	assert.deepEqual(await dimensions('photo'), classic ? [64, 64] : [64, 48]);
+	await preview.setViewportSize({ width: 390, height: 860 });
+	assert.deepEqual(await dimensions('photo'), classic ? [64, 64] : [64, 48]);
+}
+
 export async function compareAppearance(preview, url, mode) {
 	const initial = preview.viewportSize();
 	try {
@@ -155,6 +201,8 @@ export async function compareAppearance(preview, url, mode) {
 		await compareButtons(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareText(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
+		await compareImages(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

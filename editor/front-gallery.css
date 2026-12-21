@@ -15,6 +15,9 @@
 .sow-image-grid-image a,
 .sow-masonry-grid-item a {
 	display: block;
+}
+:where(.sow-image-grid-wrapper:not(.sow-image-grid-classic)) .sow-image-grid-image a,
+.sow-masonry-grid-item a {
 	color: inherit;
 }
 .sow-masonry-grid {
@@ -64,4 +67,24 @@
 	.sow-masonry-grid:not([data-size]) {
 		--columns: var(--sow-mobile-cols, 1);
 	}
+}
+.sow-image-grid-classic {
+	line-height: 0;
+	text-align: center;
+}
+.sow-image-grid-classic .sow-image-grid-image {
+	box-sizing: content-box;
+	min-width: 0;
+	max-width: var(--sow-max-width, none);
+}
+.sow-image-grid-classic .sow-image-grid-image img {
+	display: inline;
+	max-width: 100%;
+}
+.sow-image-grid-classic .image-title {
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.sow-image-grid-fit .sow-image-grid-image img {
+	width: auto;
 }

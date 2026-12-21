@@ -818,24 +818,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:357
+#: src/Media.php:393
 #: src/Slides.php:355
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:381
+#: src/Media.php:417
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:400
+#: src/Media.php:436
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:415
+#: src/Media.php:451
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:429
+#: src/Media.php:465
 msgid "Play animation"
 msgstr ""
 

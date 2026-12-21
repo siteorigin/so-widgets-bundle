@@ -104,5 +104,61 @@ return ( static function ( int $media ) {
 		) + $headline
 	);
 	$add( 'headline', 'hidden', array( 'divider' => array( 'style' => 'none' ) ) + $headline );
+	$attachment = array(
+		'image' => $media,
+		'alt'   => 'The route marker',
+		'bound' => true,
+	);
+	$add( 'image', 'legacy-pair', array( 'size' => array( 640, 420 ) ) + $attachment );
+	$add(
+		'image',
+		'photo',
+		array(
+			'size'           => 'custom_size',
+			'size_width'     => 64,
+			'size_height'    => 48,
+			'size_enforce'   => true,
+			'align'          => 'right',
+			'url'            => '/photographs/',
+			'title'          => 'The coast at sunset',
+			'title_position' => 'below',
+			'link_title'     => true,
+			'new_window'     => true,
+		) + $attachment
+	);
+	$add(
+		'image',
+		'width-only',
+		array(
+			'size'         => 'custom_size',
+			'size_width'   => 34,
+			'size_height'  => '',
+			'size_enforce' => true,
+		) + $attachment
+	);
+	$grid = array(
+		'images'  => array(
+			array(
+				'title' => 'Walk',
+				'url'   => '/walk/',
+			) + $attachment,
+		),
+		'display' => array(
+			'attachment_size' => 'full',
+			'max_width'       => 48,
+			'padding'         => '4px 8px 12px 16px',
+			'title_display'   => true,
+			'title_position'  => 'below',
+			'title_font_size' => '16px',
+			'title_padding'   => '3px 0 5px 0',
+		),
+	);
+	$add( 'image-grid', 'grid', $grid );
+	$grid['display'] = array(
+		'attachment_size' => 'full',
+		'max_height'      => 36,
+		'padding'         => '6px',
+	);
+	$add( 'image-grid', 'capped', $grid );
 	return $page;
 } )( $media );

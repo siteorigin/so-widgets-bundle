@@ -462,7 +462,29 @@ function Control(ctx: Single) {
 														e.target.value === ''
 															? ''
 															: e.target.valueAsNumber;
-													change(next);
+													// Old imported Image arrays displayed a thumbnail.
+													// An actual edit opts this one size into explicit dimensions.
+													if (slug === 'image' && name === 'size') {
+														let updated = set(
+															root,
+															path,
+															'custom_size',
+														);
+														updated = set(
+															updated,
+															child('size_width'),
+															next[0],
+														);
+														commit(
+															set(
+																updated,
+																child('size_height'),
+																next[1],
+															),
+														);
+													} else {
+														change(next);
+													}
 												}}
 											/>
 										</label>

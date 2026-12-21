@@ -404,7 +404,8 @@
         },
         "featured_image_size": {
           "type": "image-size",
-          "label": "Featured Image Size"
+          "label": "Featured Image Size",
+          "custom_size": true
         },
         "tag": {
           "type": "select",

@@ -41,8 +41,11 @@ final class BlogEntry {
 	private function image( bool $overlay = false ): string {
 		$crop    = 'sow-blog-' . $this->layout;
 		$default = has_image_size( $crop ) ? $crop : 'full';
-		$size    = $this->options['featured_image_size'] ?? '';
-		return BlogParts::media( $this->options, $this->post, $overlay, $size ?: $default, $this->design );
+		$size    = ImageSize::requested( $this->options, 'featured_image_size', $default );
+		if ( is_array( $size ) && ( ! $size[0] || ! $size[1] ) ) {
+			$size = ImageSize::proportional( get_post_thumbnail_id( $this->post ), $size, true );
+		}
+		return BlogParts::media( $this->options, $this->post, $overlay, $size, $this->design );
 	}
 
 	private function body( array $settings, array $wrapper, int $space, $additional = null ): string {

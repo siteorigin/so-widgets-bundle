@@ -794,11 +794,48 @@ async function preferences() {
 		wp('eval-file', file, 'restore', session);
 	}
 }
+async function editImageDimensions() {
+	const post = fixtures.posts.appearance;
+	await load(post, fixtures.appearance_count);
+	assert.deepEqual((await value('image')).size, [640, 420]);
+	await expand('image');
+	const image = field(side, 'size');
+	assert.equal(await image.getByLabel('Width').inputValue(), '640');
+	await image.getByLabel('Width').fill('75');
+	assert.equal(await image.getByLabel('Height').inputValue(), '420');
+	await image.getByLabel('Height').fill('40');
+	await close();
+	assert.equal((await value('image')).size, 'custom_size');
+	await expand('image-grid');
+	const display = await openGroup(side, /^Settings$/);
+	const size = field(display, 'attachment_size');
+	await size.locator('select').selectOption('custom_size');
+	await size.getByLabel('Width').fill('58');
+	await size.getByLabel('Height').fill('52');
+	assert.equal(await field(display, 'max_width').count(), 0);
+	await close();
+	await save();
+	await load(post, fixtures.appearance_count);
+	const saved = await value('image');
+	assert.equal(saved.size, 'custom_size');
+	assert.deepEqual([Number(saved.size_width), Number(saved.size_height)], [75, 40]);
+	const grid = (await value('image-grid')).display;
+	assert.equal(grid.attachment_size, 'custom_size');
+	assert.deepEqual(
+		[Number(grid.attachment_size_width), Number(grid.attachment_size_height)],
+		[58, 52],
+	);
+	console.log(
+		'Reopened imported custom dimensions and changed the Image and Image Grid controls independently.',
+	);
+}
+
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
+	await editImageDimensions();
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
 	assert.equal(initial.portable, 0);

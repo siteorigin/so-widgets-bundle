@@ -42,3 +42,21 @@
 	-webkit-mask-position: var(--sow-mask-position, center);
 	mask-position: var(--sow-mask-position, center);
 }
+.sow-image-classic {
+	display: flex;
+	align-items: flex-start;
+}
+.sow-image-classic.sow-image-bound > a {
+	min-width: 0;
+}
+.sow-image-classic.sow-image-full > a {
+	width: 100%;
+}
+.sow-image-classic .so-widget-image {
+	display: block;
+}
+@media (max-width: 780px) {
+	.sow-image-fixed:not(.sow-size-custom) {
+		--sow-fixed-height: auto;
+	}
+}

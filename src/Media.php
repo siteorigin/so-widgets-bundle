@@ -51,26 +51,32 @@ final class Media {
 	}
 
 	public static function image( array $data, array $args ): string {
-		$style      = array(
+		$style         = array(
 			'width'     => $data['full_width'] ? '100%' : '',
 			'max-width' => $data['bound'] ? '100%' : '',
 		);
-		$size       = $data['size'] ?: 'full';
-		$prefix     = ! is_numeric( $data['image'] ) && ( $data['size_external'] === 'custom_size' || is_array( $data['size_external'] ) ) ? 'size_external' : 'size';
-		$dimensions = array();
-		if ( is_array( $data[ $prefix ] ) ) {
-			$size = Values::imageSize( $data[ $prefix ] );
-		} elseif ( $data[ $prefix ] === 'custom_size' ) {
-			foreach ( array( 'width', 'height' ) as $axis ) {
-				$dimension = Values::number( $data[ $prefix . '_' . $axis ] ?? 0, 0, 65535, 0 );
-				if ( $dimension > 0 ) {
-					$dimensions[ $axis ] = (int) $dimension;
-				}
+		$classic       = Context::legacy();
+		$external      = ! is_numeric( $data['image'] ) || absint( $data['image'] ) === 0;
+		$external_size = $data['size_external'] === 'custom_size' || is_array( $data['size_external'] );
+		$prefix        = $external && $external_size ? 'size_external' : 'size';
+		$size          = ImageSize::requested( $data, $prefix );
+		// The released Image control used a named size or custom_size.
+		// Old imports containing an array selected WordPress's thumbnail.
+		// Keep the original value available to extensions and the editor.
+		if ( $classic && ! $external && is_array( $data['size'] ) ) {
+			$size = 'thumbnail';
+		}
+		$enforce = false;
+		if ( is_array( $size ) ) {
+			$enforce = ! $external && $size[0] && $size[1] && Values::yes( $data[ $prefix . '_enforce' ] ?? false );
+			if ( $enforce ) {
+				$style['width']  = $size[0] . 'px';
+				$style['height'] = $classic ? 'var(--sow-fixed-height,' . $size[1] . 'px)' : $size[1] . 'px';
 			}
-			$size = count( $dimensions ) === 2 ? array_values( $dimensions ) : 'full';
-			if ( count( $dimensions ) === 2 && Values::yes( $data[ $prefix . '_enforce' ] ?? false ) ) {
-				$style['width']  = $dimensions['width'] . 'px';
-				$style['height'] = $dimensions['height'] . 'px';
+			if ( ! $external && ( ! $enforce || $classic ) ) {
+				// Keep the natural ratio available when enforcement ends at the
+				// mobile breakpoint. The desktop CSS controls the fixed box.
+				$size = ImageSize::proportional( $data['image'], $size );
 			}
 		}
 		foreach ( array( 'width', 'height', 'max-width' ) as $property ) {
@@ -85,7 +91,10 @@ final class Media {
 			$style['--sow-mask-position'] = Css::align( $shape['alignment'] );
 			$style['--sow-mask-repeat']   = Css::keyword( $shape['repeat'], array( 'repeat', 'repeat-x', 'repeat-y', 'no-repeat', 'space' ) );
 		}
-		$classes        = $data['_sow_image_classes'] ?? array( 'so-widget-image' );
+		$classes = $data['_sow_image_classes'] ?? array( 'so-widget-image' );
+		if ( $classic && ! $data['bound'] ) {
+			$classes[] = 'sow-unbound';
+		}
 		$classes        = implode( ' ', array_map( 'sanitize_html_class', array_filter( $classes, 'is_string' ) ) );
 		$attrs          = ( $data['_sow_image_attributes'] ?? array() ) + array(
 			'class' => $classes,
@@ -93,23 +102,41 @@ final class Media {
 			'title' => $data['title'],
 		);
 		$attrs['style'] = trim( Css::style( $style ) . ';' . Values::text( $attrs['style'] ?? '' ), ';' );
-		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $dimensions + $attrs );
+		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $attrs );
 		$link           = $data['_sow_image_link'] ?? array( 'rel' => $data['rel'] );
 		$image          = Html::link( $data['url'], $picture, $data['new_window'], $link );
-		$image          = Html::wrap(
-			'sow-image-container',
+		$alignment      = Css::align( $data['align'] );
+		$layout         = array( 'text-align' => $alignment );
+		$container      = 'sow-image-container';
+		if ( $classic ) {
+			$container .= $data['bound'] ? ' sow-image-classic sow-image-bound' : ' sow-image-classic';
+			if ( $enforce ) {
+				$container .= ' sow-image-fixed' . Responsive::classes( 'image', $data );
+			}
+			$positions                 = array(
+				'left'   => 'flex-start',
+				'right'  => 'flex-end',
+				'center' => 'center',
+				'start'  => 'start',
+				'end'    => 'end',
+			);
+			$layout['justify-content'] = $positions[ $alignment ] ?? '';
+			if ( $data['full_width'] ) {
+				$container .= ' sow-image-full';
+			}
+		}
+		$image = Html::wrap(
+			$container,
 			$image,
-			array( 'text-align' => Css::align( $data['align'] ) ),
+			$layout,
 			array(
 				'data-shape' => $mask ? sanitize_key( $shape['shape'] ) : '',
 			)
 		);
-		$title          = esc_html( $data['title'] );
-		if ( $data['link_title'] && $title !== '' ) {
-			$title = Html::link( $data['url'], $title, $data['new_window'] );
-		}
+		$title = esc_html( $data['title'] );
 		if ( $title !== '' && in_array( $data['title_position'], array( 'above', 'below' ), true ) ) {
-			$caption = Html::title( $title, $args );
+			$destination = $data['link_title'] ? Values::text( $data['url'] ) : '';
+			$caption     = Html::title( $title, $args, $destination, (bool) $data['new_window'] );
 			if ( $data['title_align'] !== 'default' ) {
 				$caption = Html::wrap( 'sow-image-title', $caption, array( 'text-align' => Css::align( $data['title_align'] ) ) );
 			}
@@ -127,27 +154,29 @@ final class Media {
 	}
 
 	public static function grid( array $data ): string {
-		$view     = $data['display'];
-		$align    = array( 'flex-start', 'center', 'flex-end', 'start', 'end' );
-		$styles   = array(
-			'align-items'      => Css::keyword( $view['alignment_vertical'], $align, 'end' ),
+		$view      = $data['display'];
+		$align     = array( 'flex-start', 'center', 'flex-end', 'start', 'end' );
+		$styles    = array(
+			'align-items'      => Css::keyword( $view['alignment_vertical'], array_merge( $align, array( 'baseline' ) ), 'end' ),
 			'justify-content'  => Css::keyword( $view['alignment_horizontal'], $align, 'center' ),
 			'--sow-padding'    => Css::length( $view['padding'], 4 ),
 			'--sow-max-width'  => Css::length( $view['max_width'] ),
 			'--sow-max-height' => Css::length( $view['max_height'] ),
 		);
-		$caption  = Css::font( $view['title_font'] ) + array(
+		$caption   = Css::font( $view['title_font'] ) + array(
 			'font-size'  => Css::length( $view['title_font_size'] ),
 			'text-align' => Css::align( $view['title_alignment'] ),
 			'color'      => Css::color( $view['title_color'] ),
 			'padding'    => Css::length( $view['title_padding'], 4 ),
 		);
-		$contents = '';
+		$contents  = '';
+		$requested = ImageSize::requested( $view, 'attachment_size' );
 		foreach ( $data['images'] as $item ) {
+			$size      = is_array( $requested ) ? ImageSize::proportional( $item['image'], $requested, true ) : $requested;
 			$picture   = Html::image(
 				$item['image'],
 				$item['image_fallback'] ?? '',
-				$view['attachment_size'],
+				$size,
 				array(
 					'class' => 'sow-image-grid-image_html',
 					'alt'   => $item['alt'],
@@ -165,7 +194,14 @@ final class Media {
 				)
 			);
 		}
-		return Html::wrap( 'sow-image-grid-wrapper', $contents, $styles );
+		$classes = 'sow-image-grid-wrapper';
+		if ( Context::legacy() ) {
+			$classes .= ' sow-image-grid-classic';
+			if ( ! is_array( $requested ) && $styles['--sow-max-height'] !== '' ) {
+				$classes .= ' sow-image-grid-fit';
+			}
+		}
+		return Html::wrap( $classes, $contents, $styles );
 	}
 
 	public static function masonry( array $data, array $args ): string {

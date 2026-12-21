@@ -1,4 +1,4 @@
-[class*='so-widget-sow-'] :where(img, video, iframe) {
+[class*='so-widget-sow-'] :where(img:not(.sow-unbound), video, iframe) {
 	max-width: 100%;
 }
 [class*='so-widget-sow-'] :where(img, video) {
