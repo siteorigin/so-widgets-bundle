@@ -251,7 +251,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	/** Render without mutating the source widget, its saved data or the current query. */
 	public function html( $instance, $args = array(), $portable = false ) {
 		static $depth = 0;
-		if ( $depth >= 16 ) {
+		if ( $depth >= 16 || $portable && SiteOrigin\Widgets\Audience::restricted( $instance ) ) {
 			return '';
 		}
 		++$depth;

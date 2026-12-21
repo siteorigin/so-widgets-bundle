@@ -1044,6 +1044,89 @@ async function run() {
 	assert.equal(source(), beforePreparation);
 	await load(conversion, 2);
 	console.log('Previewed, prepared and restored a mixed document in the rollback dashboard.');
+	const audience = fixtures.posts.audience;
+	await load(audience, 1);
+	const audienceFixtures = await page.evaluate((buttonClass) => {
+		const { createBlock, getBlockType } = wp.blocks;
+		const editor = wp.data.select('core/block-editor');
+		const original = editor.getBlocks()[0];
+		const named = getBlockType('sowb/' + buttonClass.toLowerCase().replaceAll('_', '-'));
+		if (!named || !getBlockType('core/group')?.attributes?.siteoriginPremium) return null;
+		const button = (text, siteoriginPremium) =>
+			createBlock(named.name, {
+				widgetClass: buttonClass,
+				widgetData: { text, url: '/routes' },
+				siteoriginPremium,
+			});
+		const group = createBlock(
+			'core/group',
+			{ siteoriginPremium: { disable_logged_in: true } },
+			[
+				button('Group-only trail'),
+				createBlock('core/paragraph', { content: 'Regular sibling' }),
+			],
+		);
+		const dispatch = wp.data.dispatch('core/block-editor');
+		dispatch.updateBlockAttributes(original.clientId, {
+			widgetData: { ...original.attributes.widgetData, text: 'Restricted trail' },
+		});
+		dispatch.insertBlocks([
+			button('Late trail', { toggle_scheduling_toggle_date_from: '2030-04-06' }),
+			group,
+			button('Available trail', { disable_tablet: true }),
+		]);
+		return original.attributes.siteoriginPremium;
+	}, fixtures.classes.button);
+	assert.deepEqual(audienceFixtures, { disable_logged_out: true });
+	await save();
+	await load(audience, 3);
+	const restoredAudience = await page.evaluate(() =>
+		wp.data
+			.select('core/block-editor')
+			.getBlocks()
+			.map((item) => item.attributes.siteoriginPremium),
+	);
+	assert.deepEqual(restoredAudience, [
+		{ disable_logged_out: true },
+		{ toggle_scheduling_toggle_date_from: '2030-04-06' },
+		{ disable_logged_in: true },
+		{ disable_tablet: true },
+	]);
+	await select('button');
+	const convertWidget = page.getByRole('button', { name: 'Convert widget', exact: true });
+	assert.equal(
+		await convertWidget.count(),
+		0,
+		'A conditional widget cannot be flattened into public blocks.',
+	);
+	await page.evaluate(() => {
+		const deviceOnly = wp.data.select('core/block-editor').getBlocks().at(-1);
+		wp.data.dispatch('core/block-editor').selectBlock(deviceOnly.clientId);
+	});
+	await convertWidget.click();
+	await page.getByRole('button', { name: 'Convert to WordPress blocks' }).click();
+	await save();
+	await load(audience, 2);
+	assert.deepEqual(
+		await page.evaluate(() => {
+			const last = wp.data.select('core/block-editor').getBlocks().at(-1);
+			return [last.name, last.attributes.siteoriginPremium];
+		}),
+		['core/group', { disable_tablet: true }],
+	);
+	const visibleCopy = async (visitor) => {
+		await visitor.goto(audience.url);
+		const copy = await visitor.locator('body').innerText();
+		assert.doesNotMatch(copy, /Restricted trail|Late trail|Group-only trail/);
+		assert.match(copy, /Regular sibling/);
+		assert.match(copy, /Available trail/);
+	};
+	const withoutPremium = await context.newPage();
+	await visibleCopy(withoutPremium);
+	await withoutPremium.close();
+	console.log(
+		'Retained Premium rules on legacy and named blocks and a parent Group, rendering only the unrestricted widget and its sibling.',
+	);
 	if (process.env.SOWB_TEST_TOGGLE === '1') {
 		await page.goto('about:blank');
 		let inactive = false;
@@ -1063,6 +1146,7 @@ async function run() {
 					body: Buffer.from(clip),
 				}),
 			);
+			await visibleCopy(visitor);
 			await visitor.goto(upgrade.url);
 			const fallback = visitor
 				.locator('video.sow-video-widget[controls][src$="sowb-test-frame.webm"]')

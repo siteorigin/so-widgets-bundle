@@ -88,3 +88,11 @@ done
 ```
 
 These checks exercise five saved image names, physical dimensions, the public image helpers and rendering in the Image widget. Post Carousel registers its crop at init. Blog and Recent Posts register theirs at wp_loaded so themes can filter the Blog sizes. A theme or form that lists every crop should refresh that list after wp_loaded.
+## Audience rules and portable copies
+
+Both the standalone and shared legacy blocks retain the `siteoriginPremium` attribute. A conditional Group carries its rules down to nested widgets. When a schedule, sign-in rule, role selection, document visibility rule or visibility shortcode applies, saving omits the public HTML copy. Conditional widgets can still be edited. A missing visibility provider suppresses the affected widget on the front end. Device settings remain presentation controls. A conversion to native blocks wraps the output in a Group to preserve those settings.
+
+The checks apply to generated widget content, editor conversion and the bundle's search and sitemap contributions. WordPress still stores the original editable data in its document and revisions. Use WordPress permissions for private material. An independently generated page cache, a copy exported by another plugin or a previously published document can retain older markup. Re-save older documents on staging and verify their public output before deactivating plugins.
+
+A provider changing document metadata can regenerate the static bodies using `SiteOrigin\Widgets\Blocks::rewrite( $source, $source, $author_id, $restricted )`. Set the post context before invoking this function. A true final argument suppresses every widget body in that document. A false argument still respects individual widget and ancestor rules. This method returns a string. The caller owns persistence and revision handling.
+With Yoast SEO, Rank Math, All in One SEO and SEOPress, the provider suite checks a current public image, a legacy self-closing image block and a second image in a conditional Group. All four provider paths include the public image once and omit the conditional image.

@@ -21,7 +21,8 @@ type Fragment = { signature: string; html: string };
 const snapshots = new Map<string, Fragment>();
 let announced = 0;
 let provider: Yoast | undefined;
-const signature = (name: string, data: unknown) => JSON.stringify([name, record(data)]);
+const signature = (name: string, data: unknown, audiences: Instance[]) =>
+	JSON.stringify([name, record(data), audiences]);
 
 function notify() {
 	clearTimeout(announced);
@@ -32,8 +33,14 @@ function notify() {
 	}, 180);
 }
 
-export function updateAnalysis(id: string, widgetClass: string, data: Instance, html: string) {
-	const value = { signature: signature(widgetClass, data), html };
+export function updateAnalysis(
+	id: string,
+	widgetClass: string,
+	data: Instance,
+	html: string,
+	audiences: Instance[] = [],
+) {
+	const value = { signature: signature(widgetClass, data, audiences), html };
 	const before = snapshots.get(id);
 	if (before?.signature === value.signature && before.html === value.html) return;
 	snapshots.set(id, value);
@@ -44,8 +51,13 @@ export function removeAnalysis(id: string) {
 	if (snapshots.delete(id)) notify();
 }
 
-type Widget = { name: string; start: number; attrs: Instance };
-type Lookup = (name: string, data: Instance, attributes: Instance) => string | undefined;
+type Widget = { name: string; start: number; attrs: Instance; audiences: Instance[] };
+type Lookup = (
+	name: string,
+	data: Instance,
+	attributes: Instance,
+	audiences: Instance[],
+) => string | undefined;
 
 /**
  * Only replace complete leaf blocks. Keep unknown classes, unrelated comments,
@@ -54,13 +66,14 @@ type Lookup = (name: string, data: Instance, attributes: Instance) => string | u
 export function visitorContent(content: string, lookup: Lookup): string {
 	if (typeof content !== 'string' || !content.includes('wp:sowb/')) return content;
 	const tokens = /<!--\s*(\/?)wp:([\w-]+(?:\/[\w-]+)?)\b([\s\S]*?)-->/g;
+	const ancestors: (Instance | undefined)[] = [];
 	let pending: Widget | undefined;
 	let result = '';
 	let start = 0;
 	function resolve(block: Widget, end: number) {
 		const data = block.attrs.widgetData;
 		if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-		const fragment = lookup(block.name, record(data), block.attrs);
+		const fragment = lookup(block.name, record(data), block.attrs, block.audiences);
 		if (fragment === undefined) return;
 		result += content.slice(start, block.start) + fragment;
 		start = end;
@@ -71,16 +84,26 @@ export function visitorContent(content: string, lookup: Lookup): string {
 		const end = index + match[0].length;
 		if (closing && pending?.name === name) resolve(pending, end);
 		pending = undefined;
-		if (closing || !name.startsWith('sowb/')) continue;
-		const tail = body.trim();
-		const selfClosing = tail.endsWith('/');
-		let attrs: Instance;
-		try {
-			attrs = record(JSON.parse(selfClosing ? tail.slice(0, -1) : tail));
-		} catch {
+		if (closing) {
+			ancestors.pop();
 			continue;
 		}
-		const block = { name, start: index, attrs };
+		const tail = body.trim();
+		const selfClosing = tail.endsWith('/');
+		let attrs: Instance = {};
+		try {
+			if (tail.includes('{'))
+				attrs = record(JSON.parse(selfClosing ? tail.slice(0, -1) : tail));
+		} catch {
+			if (!selfClosing) ancestors.push(undefined);
+			continue;
+		}
+		const rule = attrs.siteoriginPremium ? record(attrs.siteoriginPremium) : undefined;
+		if (!selfClosing) ancestors.push(rule);
+		if (!name.startsWith('sowb/')) continue;
+		const audiences = ancestors.filter((item): item is Instance => !!item);
+		if (selfClosing && rule) audiences.push(rule);
+		const block = { name, start: index, attrs, audiences };
 		if (selfClosing) resolve(block, end);
 		else pending = block;
 	}
@@ -93,10 +116,10 @@ export function analysis(content: string) {
 	const definitions = window.sowbConfig.widgets;
 	const types = new Map(Object.entries(definitions).map(([name, w]) => [w.blockName, name]));
 	const views = new Map(Array.from(snapshots.values(), (pair) => [pair.signature, pair.html]));
-	return visitorContent(content, (name, data, attrs) => {
+	return visitorContent(content, (name, data, attrs, audiences) => {
 		const type = name === 'sowb/widget-block' ? scalar(attrs.widgetClass) : types.get(name);
 		if (!type || !Object.hasOwn(definitions, type)) return;
-		const key = signature(type, { ...definitions[type].defaults, ...data });
+		const key = signature(type, { ...definitions[type].defaults, ...data }, audiences);
 		return views.get(key);
 	});
 }

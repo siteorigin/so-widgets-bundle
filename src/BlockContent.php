@@ -13,6 +13,8 @@ final class BlockContent {
 		$parser->offset   = 0;
 		$parser->document = $content;
 		$pending          = null;
+		$parents          = array();
+		$conditional      = false;
 		for ( ;; ) {
 			list( $kind, $name, $attrs, $start, $length ) = $parser->next_token();
 			if ( $kind === 'no-more-tokens' || ! $length || $start < $parser->offset ) {
@@ -26,14 +28,24 @@ final class BlockContent {
 				yield $pending;
 			}
 			$pending = null;
-			if ( $kind === 'block-closer' || strpos( $name, 'sowb/' ) !== 0 || ! is_array( $attrs ) ) {
+			if ( $kind === 'block-closer' ) {
+				if ( $parents ) {
+					$conditional = array_pop( $parents );
+				}
+				continue;
+			}
+			if ( $kind === 'block-opener' ) {
+				$parents[]   = $conditional;
+				$conditional = $conditional || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+			}
+			if ( strpos( $name, 'sowb/' ) !== 0 || ! is_array( $attrs ) ) {
 				continue;
 			}
 			$class = Blocks::resolve( $name, $attrs );
 			if ( ! $class || ! isset( $attrs['widgetData'] ) || ! is_array( $attrs['widgetData'] ) ) {
 				continue;
 			}
-			$widget = compact( 'name', 'class', 'attrs', 'start', 'length' );
+			$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
 			if ( $kind === 'void-block' ) {
 				yield $widget;
 			} elseif ( $kind === 'block-opener' ) {
@@ -61,7 +73,7 @@ final class BlockContent {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
-	public static function save( string $content, string $previous, int $author ): string {
+	public static function save( string $content, string $previous, int $author, bool $restricted_document = false ): string {
 		$refs     = self::references( $previous );
 		$seen     = array();
 		$out      = '';
@@ -90,8 +102,9 @@ final class BlockContent {
 					$instance['_sow_form_timestamp'] = $input['_sow_form_timestamp'];
 				}
 			}
-			$wrapper  = Blocks::wrapper( $attrs );
-			$portable = $widget->html( $instance, $wrapper + array( 'sow_author' => $author ), true );
+			$wrapper    = Blocks::wrapper( $attrs );
+			$restricted = $restricted_document || $token['conditional'] || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+			$portable   = $restricted ? '' : $widget->html( $instance, $wrapper + array( 'sow_author' => $author ), true );
 			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );
 			$attrs['widgetClass'] = $class;
 			$attrs['widgetData']  = (object) $instance;

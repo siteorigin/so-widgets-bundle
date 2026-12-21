@@ -146,6 +146,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'widgets_init', array( $this, 'publishing' ), 20 );
 		add_action( 'wp_ajax_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_action( 'wp_ajax_nopriv_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
+		add_filter( 'register_block_type_args', array( Blocks::class, 'declareAudience' ) );
 		add_action( 'init', array( Blocks::class, 'register' ), 12 );
 		add_action( 'init', 'siteorigin_widget_shortcode_register', 15 );
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );

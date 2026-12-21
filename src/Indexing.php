@@ -28,17 +28,20 @@ final class Indexing {
 		if ( self::$running || ! is_string( $source ) || strpos( $source, 'wp:sowb/' ) === false ) {
 			return $source;
 		}
-		$page = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
-		if ( $page && $page->post_password !== '' ) {
-			return $source;
-		}
+		$page          = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
+		$restricted    = ( $page && $page->post_password !== '' ) || Audience::document( $page ? (int) $page->ID : 0 );
 		self::$running = true;
 		try {
 			return Context::preview(
-				static function () use ( $source, $page ) {
+				static function () use ( $source, $page, $restricted ) {
 					$result   = '';
 					$position = 0;
 					foreach ( BlockContent::tokens( $source ) as $token ) {
+						if ( $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] ) ) {
+							$result  .= substr( $source, $position, $token['start'] - $position );
+							$position = $token['start'] + $token['length'];
+							continue;
+						}
 						if ( ! Catalog::slug( $token['class'] ) ) {
 							continue;
 						}
@@ -86,7 +89,7 @@ final class Indexing {
 
 	public static function images( $images, $page ) {
 		if ( ! is_array( $images ) || ! $page instanceof \WP_Post || $page->post_password !== '' ||
-			! is_post_publicly_viewable( $page ) || strpos( $page->post_content, 'wp:sowb/' ) === false ) {
+			! is_post_publicly_viewable( $page ) || Audience::document( (int) $page->ID ) || strpos( $page->post_content, 'wp:sowb/' ) === false ) {
 			return $images;
 		}
 		$seen = array();
@@ -98,7 +101,7 @@ final class Indexing {
 		}
 		// Inspect only the widget fragments. Other plugins own their own images.
 		foreach ( BlockContent::tokens( $page->post_content ) as $token ) {
-			if ( ! Catalog::slug( $token['class'] ) ) {
+			if ( $token['conditional'] || Audience::restricted( $token['attrs'] ) || ! Catalog::slug( $token['class'] ) ) {
 				continue;
 			}
 			$source = substr( $page->post_content, $token['start'], $token['length'] );

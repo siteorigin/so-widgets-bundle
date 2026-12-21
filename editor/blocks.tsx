@@ -12,6 +12,7 @@ interface Attributes {
 	widgetMarkup?: string;
 	widgetIcons?: unknown[];
 	sowVersion?: number;
+	siteoriginPremium?: Instance;
 	fallback?: string;
 	className?: string;
 	anchor?: string;
@@ -35,9 +36,33 @@ function clean(name: string, value: Instance): Attributes {
 		fallback: '',
 	};
 }
-function usePreview(name: string, data: Instance, postId: number, clientId: string) {
+type BlockStore = {
+	getBlockParents: (clientId: string) => string[];
+	getBlockAttributes: (clientId: string) => Attributes | undefined;
+};
+function usePreview(
+	name: string,
+	data: Instance,
+	postId: number,
+	clientId: string,
+	settings?: Instance,
+) {
+	const ancestry = wp.data.useSelect(
+		(select: (name: string) => BlockStore) => {
+			const editor = select('core/block-editor');
+			const rules = editor
+				.getBlockParents(clientId)
+				.map((id) => editor.getBlockAttributes(id)?.siteoriginPremium)
+				.filter(Boolean);
+			return JSON.stringify(rules);
+		},
+		[clientId],
+	);
+	const audiences = JSON.parse(ancestry);
+	if (settings) audiences.push(settings);
 	useEffect(() => () => removeAnalysis(clientId), [clientId]);
 	const [preview, setPreview] = useState<Preview>();
+	const last = useRef('');
 	const [busy, setBusy] = useState(true);
 	const [error, setError] = useState(false);
 	const [retry, setRetry] = useState(0);
@@ -45,6 +70,7 @@ function usePreview(name: string, data: Instance, postId: number, clientId: stri
 		widgetClass: name,
 		widgetData: data,
 		...(postId > 0 ? { postId } : {}),
+		...(audiences.length ? { audiences } : {}),
 	});
 	useEffect(() => {
 		if (!name) return;
@@ -60,8 +86,9 @@ function usePreview(name: string, data: Instance, postId: number, clientId: stri
 			})
 				.then((result) => {
 					if (!controller.signal.aborted) {
+						last.current = payload;
 						setPreview(result);
-						updateAnalysis(clientId, name, data, result.fallback);
+						updateAnalysis(clientId, name, data, result.fallback, audiences);
 					}
 				})
 				.catch(() => {
@@ -76,7 +103,12 @@ function usePreview(name: string, data: Instance, postId: number, clientId: stri
 			controller.abort();
 		};
 	}, [payload, retry, name]);
-	return { preview, busy, error, refresh: () => setRetry(retry + 1) };
+	return {
+		preview,
+		busy: busy || (!error && last.current !== payload),
+		error,
+		refresh: () => setRetry(retry + 1),
+	};
 }
 
 function Screen({
@@ -291,6 +323,7 @@ function Editor({
 		value,
 		Number(context?.postId),
 		clientId,
+		attributes.siteoriginPremium,
 	);
 	const [expanded, setExpanded] = useState(false);
 	const open = () => setExpanded(true);
@@ -309,16 +342,25 @@ function Editor({
 				</p>
 			</div>
 		);
+	// Multiple native blocks need one parent to hold the original audience
+	// settings. Do not offer a conversion the editor cannot round-trip.
+	const premium = record(attributes.siteoriginPremium);
+	const hasSettings = Object.keys(premium).length > 0;
+	const canConvert =
+		!hasSettings || !!wp.blocks.getBlockType('core/group')?.attributes?.siteoriginPremium;
 	const convert = () => {
 		const html = state.preview?.fallback;
-		if (!html || state.busy || state.error) return;
+		if (!html || state.busy || state.error || !canConvert) return;
 		const converted = wp.blocks.rawHandler({ HTML: html });
 		const blocks =
 			converted.length &&
 			!converted.some((block: { name: string }) => block.name === 'core/missing')
 				? converted
 				: [wp.blocks.createBlock('core/html', { content: html }, [], [html])];
-		wp.data.dispatch('core/block-editor').replaceBlocks([clientId], blocks);
+		const result = hasSettings
+			? [wp.blocks.createBlock('core/group', { siteoriginPremium: premium }, blocks)]
+			: blocks;
+		wp.data.dispatch('core/block-editor').replaceBlocks([clientId], result);
 	};
 	const inline =
 		definition.slug === 'editor' &&
@@ -342,6 +384,7 @@ function Editor({
 					change={change}
 					expand={open}
 					portable={
+						canConvert &&
 						!!state.preview?.fallback &&
 						!state.busy &&
 						!state.error &&
@@ -383,7 +426,13 @@ function transforms(widgetClass: string, definition: Widget) {
 		type: 'block',
 		blocks: [source],
 		transform: (attrs: Instance) =>
-			wp.blocks.createBlock(definition.blockName, clean(widgetClass, translate(attrs))),
+			wp.blocks.createBlock(definition.blockName, {
+				...clean(widgetClass, translate(attrs)),
+				...(attrs.siteoriginPremium ? { siteoriginPremium: attrs.siteoriginPremium } : {}),
+				...(attrs.anchor ? { anchor: attrs.anchor } : {}),
+				...(attrs.className ? { className: attrs.className } : {}),
+				...(['wide', 'full'].includes(String(attrs.align)) ? { align: attrs.align } : {}),
+			}),
 	});
 	switch (definition.slug) {
 		case 'editor':
@@ -441,6 +490,7 @@ export function registerBlocks() {
 		widgetData: { type: 'object' },
 		widgetMarkup: { type: 'string' },
 		widgetIcons: { type: 'array' },
+		siteoriginPremium: { type: 'object' },
 		widgetNotFound: { type: 'boolean' },
 		anchor: { type: 'string' },
 		className: { type: 'string' },

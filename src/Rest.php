@@ -39,6 +39,11 @@ final class Rest {
 						'type'     => 'string',
 						'required' => true,
 					),
+					'audiences'   => array(
+						'type'    => 'array',
+						'items'   => array( 'type' => 'object' ),
+						'default' => array(),
+					),
 					'widgetData'  => array(
 						'type'     => 'object',
 						'required' => true,
@@ -92,11 +97,12 @@ final class Rest {
 		}
 		return Context::preview(
 			static function () use ( $widget, $request ) {
-				$data = $widget->update_without_saving( (array) $request['widgetData'] );
+				$data       = $widget->update_without_saving( (array) $request['widgetData'] );
+				$restricted = Audience::document( (int) $request['postId'] ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
 				return rest_ensure_response(
 					array(
 						'html'     => self::safePreview( $widget->html( $data ) ),
-						'fallback' => $widget->html( $data, array(), true ),
+						'fallback' => $restricted ? '' : $widget->html( $data, array(), true ),
 					)
 				);
 			},

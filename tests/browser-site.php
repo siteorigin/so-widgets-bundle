@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
 if ( $action === 'bakery' ) {
@@ -327,7 +327,7 @@ foreach ( $blank as $slug => $item ) {
 	) . "\n";
 }
 // Identical instances expose shared-style pagination regressions.
-$archive             = array(
+$archive              = array(
 	'widgetClass' => $classes['blog'],
 	'widgetData'  => array(
 		'template' => 'standard',
@@ -340,8 +340,20 @@ $archive             = array(
 		),
 	),
 );
-$contents['archive'] = str_repeat( get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $archive, '' ) . "\n\n", 2 );
-$posts               = array();
+$contents['archive']  = str_repeat( get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $archive, '' ) . "\n\n", 2 );
+$contents['audience'] = get_comment_delimited_block_content(
+	Blocks::LEGACY,
+	array(
+		'widgetClass'       => $classes['button'],
+		'widgetData'        => array(
+			'text' => 'Initial route',
+			'url'  => '/routes',
+		),
+		'siteoriginPremium' => array( 'disable_logged_out' => true ),
+	),
+	''
+);
+$posts                = array();
 foreach ( $contents as $mode => $content ) {
 	$page = array(
 		'post_type'    => 'page',

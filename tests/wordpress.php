@@ -119,6 +119,175 @@ try {
 	$suffix = "\n</div><!-- /wp:group -->\n";
 	$nested = Blocks::rewrite( $prefix . $legacy . $suffix );
 	$expect( strpos( $nested, $prefix ) === 0 && substr( $nested, -strlen( $suffix ) ) === $suffix, 'Non-widget block bytes stay intact.' );
+	// A visitor's audience can differ from the editor saving the post.
+	$audiences = array(
+		array( 'disable_widget' => '1' ),
+		array( 'disable_logged_in' => 'yes' ),
+		array( 'disable_logged_out' => true ),
+		array(
+			'toggle_user_role'       => true,
+			'toggle_user_role_roles' => array( 'subscriber' ),
+		),
+		array(
+			'toggle_user_role' => array(
+				'enabled' => true,
+				'roles'   => array( 'editor' ),
+			),
+		),
+		array(
+			'toggle_scheduling'                  => true,
+			'toggle_scheduling_toggle_date_from' => '2021-02-04',
+		),
+		array(
+			'toggle_scheduling' => array(
+				'state'          => 'on',
+				'toggle_date_to' => '2026-02-04',
+			),
+		),
+		array( 'toggle_date_to' => '2024-07-10' ),
+	);
+	$everybody = array(
+		array( 'disable_mobile' => true ),
+		array(
+			'disable_logged_out' => 'false',
+			'disable_row'        => 'off',
+			'disable_logged_in'  => 'no',
+		),
+		array(
+			'toggle_scheduling' => array(
+				'enabled'        => false,
+				'toggle_date_to' => '2026-02-04',
+			),
+		),
+		array(
+			'toggle_scheduling'                => false,
+			'toggle_scheduling_toggle_date_to' => '2026-02-04',
+		),
+		array(
+			'toggle_user_role' => array(
+				'state' => false,
+				'roles' => array( 'editor' ),
+			),
+		),
+		array(
+			'toggle_user_role' => true,
+			'toggle_display'   => 'show',
+		),
+		array( 'toggle_time_from' => '08:30' ),
+	);
+	foreach ( array( $audiences, $everybody ) as $group => $settings_list ) {
+		foreach ( $settings_list as $settings ) {
+			$attributes = array(
+				'widgetClass'       => get_class( $button ),
+				'widgetData'        => $sample,
+				'siteoriginPremium' => $settings,
+				'widgetMarkup'      => 'Cached content',
+			);
+			$raw        = get_comment_delimited_block_content( Catalog::block( get_class( $button ) ), $attributes, '<p>Previous fallback</p>' );
+			$changed    = Blocks::rewrite( $raw );
+			$parsed     = parse_blocks( $changed )[0];
+			$expect( $parsed['attrs']['siteoriginPremium'] === $settings && $parsed['attrs']['widgetMarkup'] === '', 'Keep Premium settings and clear cached output on save.' );
+			$expect( ( $parsed['innerHTML'] !== '' ) === ( $group === 1 ), 'Only unrestricted widgets can have a static copy. ' . wp_json_encode( $settings ) );
+			$analysis = SiteOrigin\Widgets\Indexing::content( $raw );
+			$expect( ( strpos( $analysis, 'Explore the coast' ) !== false ) === ( $group === 1 ) && strpos( $analysis, 'Previous fallback' ) === false, 'Analysis excludes audience-specific widget text, including stale cached markup.' );
+			if ( ! has_filter( 'siteorigin_premium_block_visible' ) ) {
+				$expect( ( strpos( do_blocks( $changed ), 'Explore the coast' ) !== false ) === ( $group === 1 ), 'Standalone widget rendering respects the audience.' );
+			}
+		}
+	}
+	$group_open = '<!-- wp:group {"siteoriginPremium":{"disable_logged_out":true}} --><div class="wp-block-group">';
+	$paragraph  = '<!-- wp:paragraph --><p>Public sibling</p><!-- /wp:paragraph -->';
+	$grouped    = Blocks::rewrite( $group_open . $prefix . $legacy . $suffix . $paragraph . $suffix . $legacy );
+	$analysis   = SiteOrigin\Widgets\Indexing::content( $grouped );
+	$expect( substr_count( $analysis, 'Explore the coast' ) === 1 && strpos( $analysis, 'Public sibling' ) !== false, 'Search indexing respects the enclosing Group without affecting siblings.' );
+	$tree = parse_blocks( $grouped );
+	$expect( $tree[0]['innerBlocks'][0]['innerBlocks'][0]['innerHTML'] === '', 'A grandparent Group controls the portable copy.' );
+	$expect( end( $tree )['innerHTML'] !== '', 'Restrictions end with the closing delimiter.' );
+	if ( ! has_filter( 'siteorigin_premium_block_visible' ) ) {
+		$live = do_blocks( $grouped );
+		$expect( substr_count( $live, 'Explore the coast' ) === 1 && strpos( $live, 'Public sibling' ) !== false, 'Only the nested widget is hidden when the visibility provider is unavailable.' );
+	}
+	$layout = array( 'widgets' => array( array( 'panels_info' => array( 'style' => array( 'disable_widget' => true ) ) ) ) );
+	foreach ( array( $layout, wp_json_encode( $layout ) ) as $nested_layout ) {
+		$expect( $button->html( $sample + array( 'items' => array( array( 'content_layout' => $nested_layout ) ) ), array(), true ) === '', 'A nested restricted layout cannot be flattened into the post.' );
+	}
+	$conditional_text = array( 'text' => '[toggle_visibility]A visitor-specific route[/toggle_visibility]' );
+	$expect( Catalog::widget( 'editor' )->html( $conditional_text, array(), true ) === '', 'Conditional shortcodes cannot become public portable text.' );
+	$target  = $create( 'Document visibility' );
+	$changes = array(
+		array(
+			array(
+				'target' => 'page',
+				'status' => 'scheduled',
+			),
+			true,
+		),
+		array(
+			array(
+				'target'                 => 'content',
+				'status'                 => 'show',
+				'toggle_user_roles_data' => array( 'roles' => array( 'subscriber' ) ),
+			),
+			true,
+		),
+		array(
+			array(
+				'target'   => 'page',
+				'action'   => 'show',
+				'advanced' => array( 'scheduling' => array( 'toggle_date_from' => '2030-04-08' ) ),
+			),
+			true,
+		),
+		array(
+			array(
+				'target' => 'content',
+				'action' => 'disable_logged_out',
+			),
+			true,
+		),
+		array(
+			array(
+				'target' => 'none',
+				'action' => 'disabled',
+			),
+			false,
+		),
+		array(
+			array(
+				'target' => 'content',
+				'action' => 'show',
+			),
+			false,
+		),
+	);
+	foreach ( $changes as $change ) {
+		list( $rules, $restricted ) = $change;
+		update_post_meta( $target, 'siteorigin_premium_meta', array( 'toggle_visibility' => $rules ) );
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $target,
+					'post_content' => $legacy,
+				)
+			)
+		);
+		$body = get_post_field( 'post_content', $target, 'raw' );
+		$expect( SiteOrigin\Widgets\Audience::document( $target ) === $restricted, 'The stored document audience is independent of who is editing.' );
+		$expect( ( parse_blocks( $body )[0]['innerHTML'] === '' ) === $restricted, 'A new save respects existing document metadata.' );
+		$other = Blocks::rewrite( $body, $body, $user, ! $restricted );
+		$expect( ( parse_blocks( $other )[0]['innerHTML'] !== '' ) === $restricted, 'A metadata-only change can refresh the portable copy.' );
+	}
+	$request = new WP_REST_Request( 'POST', '/sowb/v2/preview' );
+	$request->set_body_params(
+		array(
+			'postId'      => $target,
+			'widgetData'  => $sample,
+			'widgetClass' => get_class( $button ),
+			'audiences'   => array( array( 'disable_logged_in' => true ) ),
+		)
+	);
+	$limited = rest_do_request( $request )->get_data();
+	$expect( ! empty( $limited['html'] ) && $limited['fallback'] === '', 'The inspector can edit restricted content without offering conversion into static blocks.' );
 	$old    = $sample + array( 'optional_extension' => array( 'heading' => 'A saved add-on' ) );
 	$change = array( 'text' => 'Book this route' ) + $old;
 	$expect( isset( $button->update( $change, $old )['optional_extension'] ), 'A disabled extension retains unchanged settings.' );

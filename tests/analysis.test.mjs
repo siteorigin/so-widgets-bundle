@@ -46,3 +46,25 @@ test('analysis handles escaped punctuation, whitespace and empty previews', () =
 		'AB',
 	);
 });
+test('identical widget text remains scoped to the enclosing visibility rules', () => {
+	const enclosing = '<!-- wp:group {"siteoriginPremium":{"disable_logged_in":true}} --><div>';
+	const close = '</div><!-- /wp:group -->';
+	const own = voidBlock.replace(
+		'{"widgetClass"',
+		'{"siteoriginPremium":{"disable_widget":true},"widgetClass"',
+	);
+	const visited = [];
+	const output = visitorContent(
+		enclosing + body + own + close + body,
+		(name, data, attrs, audiences) => {
+			visited.push(audiences);
+			return audiences.length ? '' : convert(name, data, attrs);
+		},
+	);
+	assert.deepEqual(visited, [
+		[{ disable_logged_in: true }],
+		[{ disable_logged_in: true }, { disable_widget: true }],
+		[],
+	]);
+	assert.equal(output, enclosing + close + '<p>River</p>');
+});

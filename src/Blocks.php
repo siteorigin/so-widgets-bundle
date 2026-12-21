@@ -7,6 +7,14 @@ final class Blocks {
 	const LEGACY        = 'sowb/widget-block';
 	private static $map = array();
 
+	/** An ancestor Group can carry access rules for one of our widgets. */
+	public static function declareAudience( $args ) {
+		if ( ! isset( $args['attributes']['siteoriginPremium'] ) ) {
+			$args['attributes']['siteoriginPremium'] = array( 'type' => 'object' );
+		}
+		return $args;
+	}
+
 	public static function register() {
 		$active = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
 		foreach ( Catalog::enrolled() as $class => $id ) {
@@ -20,6 +28,7 @@ final class Blocks {
 			self::define( $name, $widget->name, ! $slug || ! empty( $active[ $slug ] ) );
 		}
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
+		add_filter( 'render_block_data', array( Audience::class, 'inherit' ), 10, 3 );
 		add_filter( 'block_categories_all', array( self::class, 'categories' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 2 );
 		add_filter( 'pre_update_option_widget_block', array( self::class, 'saveArea' ), 18, 2 );
@@ -44,17 +53,18 @@ final class Blocks {
 					'align'           => array( 'full', 'wide' ),
 				),
 				'attributes'      => array(
-					'widgetClass'     => array( 'type' => 'string' ),
-					'widgetData'      => array( 'type' => 'object' ),
-					'widgetMarkup'    => array( 'type' => 'string' ),
-					'widgetNotFound'  => array( 'type' => 'boolean' ),
-					'widgetIcons'     => array( 'type' => 'array' ),
-					'anchor'          => array( 'type' => 'string' ),
-					'className'       => array( 'type' => 'string' ),
-					'align'           => array( 'type' => 'string' ),
-					'sowVersion'      => array( 'type' => 'number' ),
-					'sowFallbackHash' => array( 'type' => 'string' ),
-					'fallback'        => array(
+					'widgetClass'       => array( 'type' => 'string' ),
+					'widgetData'        => array( 'type' => 'object' ),
+					'widgetMarkup'      => array( 'type' => 'string' ),
+					'widgetNotFound'    => array( 'type' => 'boolean' ),
+					'widgetIcons'       => array( 'type' => 'array' ),
+					'anchor'            => array( 'type' => 'string' ),
+					'className'         => array( 'type' => 'string' ),
+					'align'             => array( 'type' => 'string' ),
+					'siteoriginPremium' => array( 'type' => 'object' ),
+					'sowVersion'        => array( 'type' => 'number' ),
+					'sowFallbackHash'   => array( 'type' => 'string' ),
+					'fallback'          => array(
 						'type'   => 'string',
 						'source' => 'html',
 					),
@@ -99,6 +109,9 @@ final class Blocks {
 	}
 
 	public static function render( $attrs, $content, $block ) {
+		if ( ! has_filter( 'siteorigin_premium_block_visible' ) && ( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) || Audience::document( (int) ( $block->context['postId'] ?? get_the_ID() ) ) ) ) {
+			return '';
+		}
 		$class  = self::resolve( $block->name, $attrs );
 		$widget = $class ? Catalog::widget( $class ) : null;
 		if ( ! $widget ) {
@@ -139,7 +152,7 @@ final class Blocks {
 			$GLOBALS['post'] = $stored;
 		}
 		try {
-			$post['post_content'] = wp_slash( self::rewrite( wp_unslash( $post['post_content'] ), $previous, $author ) );
+			$post['post_content'] = wp_slash( self::rewrite( wp_unslash( $post['post_content'] ), $previous, $author, Audience::document( $id ) ) );
 		} finally {
 			$GLOBALS['post'] = $active;
 		}
@@ -158,10 +171,10 @@ final class Blocks {
 		return $instances;
 	}
 
-	public static function rewrite( string $content, string $previous = '', int $author = 0 ): string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false ): string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
-		return BlockContent::save( $content, $previous, $author );
+		return BlockContent::save( $content, $previous, $author, $restricted );
 	}
 }
