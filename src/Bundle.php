@@ -301,8 +301,8 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	/** Existing layouts must not silently change the site's widget preferences. */
-	public function load_missing_widget( $widget, $class ) {
-		return $widget ?: Catalog::widget( $class );
+	public function load_missing_widget( $the_widget, $class ) {
+		return $the_widget ?: Catalog::widget( $class );
 	}
 
 	public function load_missing_widgets( $data ) {
@@ -331,8 +331,8 @@ class SiteOrigin_Widgets_Bundle {
 		return $links;
 	}
 
-	public function clear_widget_cache( $upgrader = null, $options = array() ) {
-		if ( ! in_array( $options['type'] ?? '', array( 'translation', 'core' ), true ) ) {
+	public function clear_widget_cache( $upgrader = null, $hook_extra = array() ) {
+		if ( ! in_array( $hook_extra['type'] ?? '', array( 'translation', 'core' ), true ) ) {
 			self::clear_file_cache( true );
 		}
 	}

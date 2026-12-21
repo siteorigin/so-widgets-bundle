@@ -1495,4 +1495,37 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_wrapper_data_sow-button', $flags );
 }
+
+// Signatures were observed via public reflection on a fully enabled 1.77.1 WordPress installation.
+// PHP 8 consumers can pass named arguments. Do not silently rename, reorder, or require an optional value.
+$contracts = json_decode( file_get_contents( __DIR__ . '/fixtures/public-api.json' ), true );
+$check( count( $contracts['classes'] ) === 96 && count( $contracts['functions'] ) === 58, 'Complete legacy interface inventory.' );
+$verify_signature = static function ( $spec, $class = null ) use ( $check ) {
+	if ( ! preg_match( '/^(static )?(\w+)\((.*)\)$/D', $spec, $parts ) ) {
+		throw new RuntimeException( 'Unknown contract ' . $spec );
+	}
+	$name     = $parts[2];
+	$expected = $parts[3] !== '' ? explode( ',', $parts[3] ) : array();
+	$call     = $class ? new ReflectionMethod( $class, $name ) : new ReflectionFunction( $name );
+	$match    = ! $class || ( $call->isPublic() && $call->isStatic() === (bool) $parts[1] );
+	$params   = $call->getParameters();
+	foreach ( $expected as $position => $parameter ) {
+		$current = $params[ $position ] ?? null;
+		if ( ! $current || $current->getName() !== ltrim( $parameter, '?&' ) ||
+			$current->isPassedByReference() !== ( strpos( $parameter, '&' ) !== false ) ||
+			( $parameter[0] === '?' && ! $current->isOptional() ) ) {
+			$match = false;
+		}
+	}
+	$check( $match && $call->getNumberOfRequiredParameters() <= count( $expected ), 'Public signature ' . ( $class ? $class . '::' : '' ) . $spec );
+};
+foreach ( $contracts['classes'] as $legacy_class => $signatures ) {
+	$check( class_exists( $legacy_class ), 'Public class ' . $legacy_class );
+	foreach ( $signatures as $signature ) {
+		$verify_signature( $signature, $legacy_class );
+	}
+}
+foreach ( $contracts['functions'] as $signature ) {
+	$verify_signature( $signature );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

@@ -1,0 +1,828 @@
+{
+	"classes": {
+		"SiteOrigin_Video": [
+			"autoplay_callback(match)",
+			"can_oembed(url)",
+			"get_video_oembed(src,?autoplay,?related_videos,?loop,?js_api)",
+			"js_api_callback(match)",
+			"loop_callback(match)"
+		],
+		"SiteOrigin_Widget": [
+			"__construct(id,name,?widget_options,?control_options,?form_options,?base_folder)",
+			"add_defaults(form,?instance,?level)",
+			"static clear_file_cache(?force_delete)",
+			"display_siteorigin_premium_teaser()",
+			"display_teaser_message()",
+			"dynamic_preset_state_handler(state_name,preset_data,fields)",
+			"enqueue_admin_scripts()",
+			"enqueue_field_scripts(fields)",
+			"enqueue_frontend_scripts(instance)",
+			"enqueue_registered_scripts(instance)",
+			"enqueue_registered_styles(instance)",
+			"enqueue_scripts(?form_type)",
+			"footer_admin_templates()",
+			"form(instance,?form_type)",
+			"form_options(?parent)",
+			"generate_and_enqueue_instance_styles(instance)",
+			"get_form(form_type)",
+			"get_global_settings(?key)",
+			"get_instance_css(instance)",
+			"get_javascript_variables()",
+			"get_less_variables(instance)",
+			"get_stored_instance(hash)",
+			"get_style_hash(instance)",
+			"get_style_name(instance)",
+			"get_template_dir(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"has_form(?form_type)",
+			"initialize()",
+			"is_preview(?instance)",
+			"modify_child_widget_form(child_widget_form,child_widget)",
+			"modify_form(form)",
+			"modify_instance(instance)",
+			"modify_stored_instance(instance)",
+			"parse_markdown(markdown)",
+			"premium_teaser(message,?featured_addon)",
+			"static premium_url(?featured_addon)",
+			"register_frontend_scripts(scripts)",
+			"register_frontend_styles(styles)",
+			"save_global_settings(values)",
+			"scripts_loading_message()",
+			"show_preview_button()",
+			"so_get_field_id(field_name,?container,?is_template)",
+			"so_get_field_name(field_name,?container)",
+			"sub_widget(class,args,instance,?return)",
+			"update(new_instance,old_instance,?form_type)",
+			"update_without_saving(instance)",
+			"widget(args,instance)"
+		],
+		"SiteOrigin_Widget_Accordion_Widget": [
+			"__construct()",
+			"enqueue_widget_scripts()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"render_panel_content(panel,instance)"
+		],
+		"SiteOrigin_Widget_Anything_Carousel_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_style_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"override_carousel_settings()",
+			"render_item_content(item,instance)"
+		],
+		"SiteOrigin_Widget_Author_Box_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()"
+		],
+		"SiteOrigin_Widget_Base_Carousel": [
+			"carousel_settings_form_fields()",
+			"carousel_settings_template_variables(settings,?encode)",
+			"design_settings_form_fields(?settings)",
+			"get_settings_form()",
+			"initialize()",
+			"override_carousel_settings()",
+			"register_assets()",
+			"render_navigation(nav)",
+			"render_template(settings,args,instance)",
+			"responsive_form_fields(?context)",
+			"responsive_less_variables(less_vars,instance)",
+			"responsive_template_variables(responsive,?encode)"
+		],
+		"SiteOrigin_Widget_Base_Slider": [
+			"add_less_variables(less_variables,instance,widget)",
+			"add_unmute_less(less,vars,instance,widget)",
+			"control_form_fields()",
+			"get_frame_background(i,frame)",
+			"get_settings_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"register_cycle_swipe()",
+			"render_frame(i,frame,controls)",
+			"render_frame_contents(i,frame)",
+			"render_template(controls,frames,?layout)",
+			"render_template_part(part,controls,frames,?layout)",
+			"slider_settings(controls)",
+			"video_code(videos,?classes,?controls)",
+			"video_form_fields()",
+			"widget_form(form_options)"
+		],
+		"SiteOrigin_Widget_Blog_Widget": [
+			"__construct()",
+			"alter_excerpt_length(?length)",
+			"alter_excerpt_more_indicator(indicator)",
+			"alter_read_more_link(link)",
+			"static content_wrapper(settings,?styles)",
+			"static generate_excerpt(settings)",
+			"static generate_post_title(settings)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"static get_query_terms(instance,query,?post_id)",
+			"get_settings_form()",
+			"get_style_name(instance)",
+			"static get_template(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"static get_terms_for_taxonomy(taxonomy,?post_id,?error_check)",
+			"get_widget_form()",
+			"initialize()",
+			"localize_scrollto(instance,widget)",
+			"modify_instance(instance)",
+			"static output_content(settings,?space_above)",
+			"override_read_more(settings,?setup)",
+			"paginate_links(settings,posts,instance)",
+			"portfolio_filter_posts(query,instance)",
+			"static portfolio_get_terms(instance,?post_id)",
+			"static post_featured_image(settings,?categories,?size)",
+			"static post_meta(settings)",
+			"register_image_sizes()",
+			"register_template_assets()",
+			"total_pages(posts)"
+		],
+		"SiteOrigin_Widget_Button_Grid_Widget": [
+			"__construct()",
+			"filter_buttons_widget_form(form_fields)",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"override_button_less_variables(vars,instance,widget)",
+			"override_button_variables(vars)",
+			"remove_hooks()"
+		],
+		"SiteOrigin_Widget_Button_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_style_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Base": [
+			"__construct(options)",
+			"static add_custom_attrs(type,?options)",
+			"render()"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Checkboxes": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Email": [
+			"__construct(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Name": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Number": [
+			"__construct(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Radio": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Select": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Subject": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Tel": [
+			"__construct(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_Text": [
+			"__construct(options)",
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_ContactForm_Field_TextArea": [
+			"render_field(options)"
+		],
+		"SiteOrigin_Widget_Cta_Widget": [
+			"__construct()",
+			"add_google_font_fields(fields,instance,widget)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_child_widget_form(child_widget_form,child_widget)",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_Editor_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_settings_form()",
+			"get_style_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()"
+		],
+		"SiteOrigin_Widget_Features_Widget": [
+			"__construct()",
+			"calculate_feature_width(instance)",
+			"get_feature_flex_direction(position,?more_text_bottom_align)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_Field_Autocomplete": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Base": [
+			"__construct(base_name,element_id,element_name,field_options,?for_widget,?parent_container)",
+			"__get(name)",
+			"enqueue_scripts()",
+			"get_javascript_variables()",
+			"get_related_instance_keys()",
+			"recursive_sanitize(value)",
+			"render(value,?instance)",
+			"sanitize(value,?instance,?old_value)",
+			"sanitize_instance(instance)"
+		],
+		"SiteOrigin_Widget_Field_Builder": [],
+		"SiteOrigin_Widget_Field_Checkbox": [],
+		"SiteOrigin_Widget_Field_Checkboxes": [],
+		"SiteOrigin_Widget_Field_Class_Loader": [
+			"__construct()",
+			"add_class_paths(class_paths,?group)",
+			"add_class_prefixes(class_prefixes,?group)",
+			"extend()",
+			"load_field_class(field_classname)",
+			"static single()"
+		],
+		"SiteOrigin_Widget_Field_Code": [
+			"enqueue_scripts()",
+			"sanitize(value,?instance,?old_value)"
+		],
+		"SiteOrigin_Widget_Field_Color": [],
+		"SiteOrigin_Widget_Field_Container_Base": [
+			"sanitize(value,?instance,?old_value)"
+		],
+		"SiteOrigin_Widget_Field_Date_Range": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Error": [],
+		"SiteOrigin_Widget_Field_Factory": [
+			"create_field(field_name,field_options,for_widget,?for_repeater,?is_template)",
+			"static single()"
+		],
+		"SiteOrigin_Widget_Field_Font": [],
+		"SiteOrigin_Widget_Field_Html": [],
+		"SiteOrigin_Widget_Field_Icon": [
+			"enqueue_scripts()",
+			"static get_icon_families()",
+			"static get_icon_families_styles(widget_icon_families)",
+			"static get_value_parts(value,?icon_families_styles)"
+		],
+		"SiteOrigin_Widget_Field_Image_Radio": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Image_Shape": [
+			"enqueue_scripts()",
+			"sanitize(value,?instance,?old_value)"
+		],
+		"SiteOrigin_Widget_Field_Image_Size": [
+			"enqueue_scripts()",
+			"get_custom_size_setting_prefix(base_name)",
+			"get_related_instance_keys()"
+		],
+		"SiteOrigin_Widget_Field_Link": [],
+		"SiteOrigin_Widget_Field_Location": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Measurement": [
+			"enqueue_scripts()",
+			"get_unit_field_name(base_name)"
+		],
+		"SiteOrigin_Widget_Field_Media": [
+			"enqueue_scripts()",
+			"get_fallback_field_name(base_name)",
+			"get_related_instance_keys()",
+			"image_search_dialog()",
+			"sanitize_instance(instance)"
+		],
+		"SiteOrigin_Widget_Field_Multi_Measurement": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Multiple_Media": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Number": [],
+		"SiteOrigin_Widget_Field_Order": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Posts": [
+			"__construct(base_name,element_id,element_name,field_options,for_widget,?parent_container)",
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Presets": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Radio": [],
+		"SiteOrigin_Widget_Field_Repeater": [
+			"sanitize_field_input(value,instance)"
+		],
+		"SiteOrigin_Widget_Field_Section": [],
+		"SiteOrigin_Widget_Field_Select": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Slider": [],
+		"SiteOrigin_Widget_Field_Tabs": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Text": [],
+		"SiteOrigin_Widget_Field_Text_Input_Base": [],
+		"SiteOrigin_Widget_Field_Textarea": [],
+		"SiteOrigin_Widget_Field_TinyMCE": [
+			"__call(name,arguments)",
+			"add_wc_shortcodes_plugin(plugins)",
+			"add_wpc_shortcodes_plugin(plugins)",
+			"enqueue_scripts()",
+			"get_related_instance_keys()",
+			"get_selected_editor(instance)",
+			"get_selected_editor_field_name(base_name)",
+			"mce_buttons_filter(buttons,editor_id)",
+			"quicktags_settings(settings,editor_id)",
+			"register_wc_shortcodes_button(buttons)",
+			"register_wpc_shortcodes_button(buttons)",
+			"sanitize_instance(instance)"
+		],
+		"SiteOrigin_Widget_Field_Toggle": [
+			"enqueue_scripts()"
+		],
+		"SiteOrigin_Widget_Field_Widget": [
+			"__construct(base_name,element_id,element_name,field_options,for_widget,?parent_container)"
+		],
+		"SiteOrigin_Widget_GoogleMap_Widget": [
+			"__construct()",
+			"add_location_field_path(class_paths)",
+			"enqueue_widget_scripts(instance)",
+			"static get_api_key(instance)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_map_type(instance)",
+			"get_settings_form()",
+			"get_style_name(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"modify_instance(instance)",
+			"static script_map_data(map_data)"
+		],
+		"SiteOrigin_Widget_Headline_Widget": [
+			"__construct()",
+			"enqueue_widget_scripts(instance)",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"wrapper_class_filter(classes,instance)",
+			"wrapper_data_filter(data,instance)"
+		],
+		"SiteOrigin_Widget_Hero_Widget": [
+			"__construct()",
+			"add_default_measurement_unit(val)",
+			"enqueue_widget_scripts(instance)",
+			"filter_button_widget_form(form_fields)",
+			"get_form_teaser()",
+			"get_frame_background(i,frame)",
+			"get_less_variables(instance)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"process_content(content,frame)",
+			"render_frame_contents(i,frame)",
+			"wrapper_class_filter(classes,instance)",
+			"wrapper_data_filter(data,instance)"
+		],
+		"SiteOrigin_Widget_Icon_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()"
+		],
+		"SiteOrigin_Widget_Image_Widget": [
+			"__construct()",
+			"generate_anchor_open(url,link_attributes)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_style_hash(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()"
+		],
+		"SiteOrigin_Widget_LayoutSlider_Widget": [
+			"__construct()",
+			"add_default_measurement_unit(val)",
+			"add_shortcode(atts)",
+			"form(instance,?form_type)",
+			"get_form_teaser()",
+			"get_frame_background(i,frame)",
+			"get_less_variables(instance)",
+			"get_widget_form()",
+			"process_content(content,frame)",
+			"register_shortcode_script()",
+			"render_frame_contents(i,frame)"
+		],
+		"SiteOrigin_Widget_Lottie_Player_Widget": [
+			"__construct()",
+			"add_json_mime(types)",
+			"get_form_teaser()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()"
+		],
+		"SiteOrigin_Widget_Meta_Box_Manager": [
+			"__construct()",
+			"add_meta_boxes(post_type)",
+			"append_to_form(widget_id,fields,?post_types)",
+			"get_widget_post_meta(post_id,widget_id,meta_key)",
+			"initialize()",
+			"render_widgets_meta_box(post)",
+			"save_widget_post_meta(post_id)",
+			"static single()"
+		],
+		"SiteOrigin_Widget_PostCarousel_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_style_name(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"static get_theme(instance)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"override_carousel_settings()",
+			"prevent_potential_shifts()",
+			"register_theme_assets()"
+		],
+		"SiteOrigin_Widget_PriceTable_Widget": [
+			"__construct()",
+			"column_image(column)",
+			"get_column_classes(column,i,columns)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_style_name(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_Recent_Posts_Widget": [
+			"__construct()",
+			"static content(settings)",
+			"exclude_from_widgets_block_cache(exclude,widget_class)",
+			"static featured_image(settings)",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)",
+			"static post_date(settings)",
+			"static post_title(settings)",
+			"static read_more(settings)",
+			"register_image_size()"
+		],
+		"SiteOrigin_Widget_Simple_Masonry_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_Slider_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_frame_background(i,frame)",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"modify_instance(instance)",
+			"render_frame_contents(i,frame)"
+		],
+		"SiteOrigin_Widget_SocialMediaButtons_Widget": [
+			"__construct()",
+			"enqueue_admin_scripts()",
+			"get_form_teaser()",
+			"get_javascript_variables()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_style_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"less_generate_calls_to(instance,args)",
+			"modify_form(form)",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widget_Tabs_Widget": [
+			"__construct()",
+			"enqueue_widget_scripts()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"render_panel_content(panel,instance)"
+		],
+		"SiteOrigin_Widget_Taxonomy_Widget": [
+			"__construct()",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()"
+		],
+		"SiteOrigin_Widget_Video_Widget": [
+			"__construct()",
+			"enqueue_frontend_scripts(instance)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_template_name(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widgets_Abilities": [
+			"__construct()",
+			"can_read_widgets()",
+			"get_active_widgets()",
+			"register_abilities()",
+			"register_ability_category()",
+			"static single()",
+			"widget_describe(input)",
+			"widget_list(?input)"
+		],
+		"SiteOrigin_Widgets_Block_Abilities": [
+			"__construct()",
+			"register_abilities()",
+			"static single()",
+			"widget_get(input)",
+			"widget_get_permission(input)",
+			"widget_update(input)",
+			"widget_update_permission(input)"
+		],
+		"SiteOrigin_Widgets_Bundle": [
+			"__construct()",
+			"activate_widget(widget_id,?include)",
+			"admin_activate_widget()",
+			"admin_ajax_get_javascript_variables()",
+			"admin_ajax_manage_handler()",
+			"admin_ajax_settings_form()",
+			"admin_ajax_settings_save()",
+			"admin_enqueue_scripts(prefix)",
+			"admin_menu_init()",
+			"admin_page()",
+			"admin_register_scripts()",
+			"check_for_new_widgets()",
+			"static clear_file_cache(?force_delete,?css_expire)",
+			"clear_widget_cache(?upgrader,?hook_extra)",
+			"deactivate_widget(widget_id)",
+			"enqueue_active_widgets_scripts()",
+			"enqueue_registered_widgets_scripts(?front_end,?admin)",
+			"get_active_widgets(?filter)",
+			"get_widget_folders()",
+			"get_widgets_list()",
+			"handle_update(old_version,new_version)",
+			"include_widget(widget_id)",
+			"include_widgets_css_in_autoptimize(excluded,content)",
+			"is_block_editor()",
+			"load_missing_widget(the_widget,class)",
+			"load_missing_widgets(data)",
+			"load_widget_plugins()",
+			"plugin_action_links(links)",
+			"plugin_version_check()",
+			"register_general_scripts()",
+			"set_plugin_textdomain()",
+			"static single()",
+			"widget_uasort(widget_a,widget_b)"
+		],
+		"SiteOrigin_Widgets_Bundle_AI_Exposure": [
+			"__construct()",
+			"get_qualifying_widget_blocks(post)",
+			"post_has_unscanned_refs(post)",
+			"read_widgets(post_id)",
+			"register_routes()",
+			"rest_get_widgets(request)",
+			"rest_get_widgets_permission(request)",
+			"static single()",
+			"validate_post_id(value)"
+		],
+		"SiteOrigin_Widgets_Bundle_Actions": [
+			"static search_posts()"
+		],
+		"SiteOrigin_Widgets_Bundle_Compatibility": [
+			"__construct()",
+			"add_sanitize_version_signal(version)",
+			"clear_all_cache()",
+			"clear_page_cache(name)",
+			"find_sowb_block(block)",
+			"get_active_builder()",
+			"init()",
+			"is_builder_active(builder)",
+			"static single()",
+			"woocommerce_shop_page_content(content)"
+		],
+		"SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data": [
+			"static assert_patch_keys(patch,?depth)",
+			"static get_path(data,path,&found)",
+			"static leaf_paths(patch,?prefix)",
+			"static merge(stored,patch)",
+			"static neutralize_shortcodes(text)",
+			"static normalize(value,?depth)",
+			"static paths_overlap(path,paths)"
+		],
+		"SiteOrigin_Widgets_Bundle_Widget_Block": [
+			"__construct()",
+			"add_rest_validation_for_registered_post_type(post_type,post_type_object)",
+			"add_widget_id(id,instance,widget)",
+			"block_migration_consent()",
+			"clear_panels_data_for_widget_blocks(post,request,creating)",
+			"disable_panels_content_for_widget_blocks(enabled)",
+			"enqueue_widget_block_editor_assets()",
+			"static floor_string(text)",
+			"get_editor_preview(block)",
+			"static get_widget_icon(widget_file)",
+			"get_widget_preview(block,?just_html)",
+			"static icon_font_style_uri(handle,families)",
+			"legacy_render_widget_block(block_content,block,instance)",
+			"load_editor_scripts()",
+			"register_widget_block()",
+			"render_widget_block(block_content,block,instance)",
+			"resolve_widget_class(attrs,block_name)",
+			"sanitize_block(block)",
+			"sanitize_block_leniently(block)",
+			"sanitize_blocks(block,?lenient)",
+			"sanitize_widget_block_untrusted(attrs,patch)",
+			"server_side_validation(prepared_post,request)",
+			"setup_block_category(categories)",
+			"setup_rest_validation()",
+			"static single()"
+		],
+		"SiteOrigin_Widgets_ContactForm_Widget": [
+			"__construct()",
+			"contact_form_action(instance)",
+			"design_setting(instance,section,setting,?default)",
+			"encode_brackets(html)",
+			"enqueue_admin_scripts()",
+			"enqueue_widget_scripts()",
+			"format_email_body(body,subject)",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_settings_form()",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"static is_recaptcha_enabled(settings,?use_v3)",
+			"modify_instance(instance)",
+			"name_from_label(label,?post_vars)",
+			"render_form_field(field,errors,label_position,instance,indicate_required_fields,?i)",
+			"render_form_fields(fields,result,instance)",
+			"render_form_label(field_id,label,position,?indicate_as_required)",
+			"static sanitize_header(value)",
+			"sanitize_multiple_emails(value)",
+			"send_mail(email_fields,instance)",
+			"static single()",
+			"spam_check(post_vars,email_fields,instance)",
+			"validate_mail(email_fields)"
+		],
+		"SiteOrigin_Widgets_ImageGrid_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"modify_instance(instance)"
+		],
+		"SiteOrigin_Widgets_Resource": [
+			"add_widget_id(id,instance,widget)",
+			"can_user_migrate_widgets()",
+			"get_widget_form(request)",
+			"get_widget_preview(request)",
+			"permissions_check(request)",
+			"register_routes()",
+			"validate_widget_class(param,request,key)",
+			"validate_widget_data(param,request,key)"
+		],
+		"SiteOrigin_Widgets_Rest_Routes": [
+			"__construct()",
+			"register_rest_routes()",
+			"static single()"
+		],
+		"SiteOrigin_Widgets_Testimonials_Widget": [
+			"__construct()",
+			"get_form_teaser()",
+			"get_less_variables(instance)",
+			"get_template_variables(instance,args)",
+			"get_widget_form()",
+			"initialize()",
+			"testimonial_user_image(image_id,design,?image_fallback)",
+			"testimonial_wrapper_class(design)"
+		],
+		"SiteOrigin_Widgets_Widget_Describer": [
+			"get_schema(widget)",
+			"static single()",
+			"translate_field(field,?depth)",
+			"translate_form(form_options,?depth)"
+		],
+		"SiteOrigin_Widgets_Widget_Manager": [
+			"__construct()",
+			"get_class_from_path(path)",
+			"get_id_from_path(path)",
+			"get_plugin_dir_path(id)",
+			"get_plugin_dir_url(id)",
+			"get_plugin_path(id)",
+			"get_registered_widgets()",
+			"get_widget_filename(id)",
+			"static get_widget_instance(class_or_hash)",
+			"register(id,path,?class)",
+			"static single()",
+			"widgets_init()"
+		]
+	},
+	"functions": [
+		"contactform_fields_class_paths(class_paths)",
+		"siteorigin_loading_optimization_attributes(attr,widget,instance,class)",
+		"siteorigin_sanitize_attribute_key(attr)",
+		"siteorigin_sanitize_json(value,?max_depth)",
+		"siteorigin_verify_request_permissions(?permission,?nonce,?nonce_action)",
+		"siteorigin_widget_action_search_posts()",
+		"siteorigin_widget_action_search_terms()",
+		"siteorigin_widget_add_bundle_groups(widgets)",
+		"siteorigin_widget_add_inline_css(css)",
+		"siteorigin_widget_get_font(font_value)",
+		"siteorigin_widget_get_icon(icon_value,?icon_styles,?title)",
+		"siteorigin_widget_get_icon_list()",
+		"siteorigin_widget_get_plugin_dir_path(id)",
+		"siteorigin_widget_get_plugin_dir_url(id)",
+		"siteorigin_widget_get_plugin_path(id)",
+		"siteorigin_widget_get_posts_count_action()",
+		"siteorigin_widget_get_taxonomy_capability(type)",
+		"siteorigin_widget_image_import()",
+		"siteorigin_widget_onclick(?onclick,?recursive)",
+		"siteorigin_widget_post_selector_all_post_types()",
+		"siteorigin_widget_post_selector_count_posts(query)",
+		"siteorigin_widget_post_selector_process_query(query,?exclude_current)",
+		"siteorigin_widget_post_selector_sanitize_relations(clauses,type,?depth)",
+		"siteorigin_widget_preview_widget_action()",
+		"siteorigin_widget_print_styles()",
+		"siteorigin_widget_register(id,path,?class)",
+		"siteorigin_widget_remote_image_search()",
+		"siteorigin_widget_shortcode(attr,?content)",
+		"siteorigin_widget_shortcode_escape_widget_data(data)",
+		"siteorigin_widget_shortcode_panels_cache_shortcode(shortcode,widget)",
+		"siteorigin_widget_shortcode_register()",
+		"siteorigin_widget_user_can_edit_post_type(post_type)",
+		"siteorigin_widget_valid_tag(tag,?fallback,?valid_tags)",
+		"siteorigin_widgets_array_insert(&array,position,insert)",
+		"siteorigin_widgets_can_render_builder_field()",
+		"siteorigin_widgets_dismiss_widget_action()",
+		"siteorigin_widgets_font_families()",
+		"siteorigin_widgets_fonts_google_webfonts()",
+		"siteorigin_widgets_get_attachment_image(attachment,size,fallback,?atts)",
+		"siteorigin_widgets_get_attachment_image_src(attachment,size,?fallback,?fallback_size)",
+		"siteorigin_widgets_get_image_size(size)",
+		"siteorigin_widgets_get_image_sizes()",
+		"siteorigin_widgets_get_measurements_list()",
+		"siteorigin_widgets_icon_families_filter(families)",
+		"siteorigin_widgets_is_google_webfont(font_value)",
+		"siteorigin_widgets_links_get_title()",
+		"siteorigin_widgets_load_meta_box_manager()",
+		"siteorigin_widgets_match_to_upper(matches)",
+		"siteorigin_widgets_strip_escape_sequences(value,?html)",
+		"siteorigin_widgets_underscores_to_camel_case(array)",
+		"siteorigin_widgets_url(?path)",
+		"sow_carousel_get_next_posts_page()",
+		"sow_carousel_handle_post_limit(posts,?paged)",
+		"sow_carousel_register_image_sizes()",
+		"sow_esc_attr(text,?quote_style,?charset,?double_encode)",
+		"sow_esc_url(url)",
+		"sow_esc_url_raw(url)",
+		"sow_get_allowed_esc_url_protocols()"
+	]
+}
