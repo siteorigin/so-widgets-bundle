@@ -273,6 +273,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			if ( $this->slug === 'blog' ) {
 				$data = SiteOrigin\Widgets\BlogPaging::identify( $data, (array) $args, $this, $fields, (bool) $portable );
 			}
+			if ( 'blog' === $this->slug || 'recent-posts' === $this->slug ) {
+				$data = Legacy::displayDate( $this->slug, $data, $fields );
+			}
 			$data = $this->filters( 'instance', $data );
 			if ( $this->slug && Context::legacy() ) {
 				$data = SiteOrigin\Widgets\Classic::design( $this->slug, $data, (array) $instance, ! empty( $args['sow_block'] ) );

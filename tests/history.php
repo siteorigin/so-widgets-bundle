@@ -996,6 +996,29 @@ try {
 		$restored = SiteOrigin\Widgets\Legacy::upgrade( 'recent-posts', array( 'recent_settings' => $defaults['settings'] ) );
 		$expect( $restored['recent_settings']['date_output_format'] === $site_date, 'Recent Posts retains the intentional site date selection.' );
 	}
+	// An older Blog provider checks the retired key before the active one.
+	// Repeat that ordering regardless of which optional plugin is installed.
+	$prefer_alias = static function ( $values ) {
+		if ( isset( $values['settings']['date_format'] ) ) {
+			$values['settings']['date_output_format'] = $values['settings']['date_format'];
+		}
+		return $values;
+	};
+	add_filter( 'siteorigin_widgets_instance_sow-blog', $prefer_alias, -99 );
+	try {
+		$defaults['settings']['date_output_format'] = 'd/m/Y';
+		$entry                                      = $widget( 'blog' )->html( $defaults );
+		$contains( $entry, '>' . get_the_date( 'd/m/Y', $sample ) . '</time>', 'A custom date also wins over the retired field before legacy add-ons run.' );
+		$expect( 'Y' === $defaults['settings']['date_format'], 'Resolving a display conflict keeps the caller’s data intact.' );
+		unset( $defaults['settings']['date_output_format'] );
+		$entry = $widget( 'blog' )->html( $defaults );
+		$contains( $entry, '>' . get_the_date( 'Y', $sample ) . '</time>', 'A date saved with only the former name still reaches the earlier provider.' );
+		$defaults['settings']['date_output_format'] = 'default';
+		$extension                                  = array( 'settings' => array( 'fields' => array( 'date_format' => array( 'type' => 'text' ) ) ) );
+		$expect( $defaults === SiteOrigin\Widgets\Legacy::displayDate( 'blog', $defaults, $extension ), 'A separately declared extension control is retained.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_instance_sow-blog', $prefer_alias, -99 );
+	}
 	$instance['settings']['trim_manual_excerpt'] = false;
 	$instance['settings']['date_output_format']  = array();
 	$blog                                        = $widget( 'blog' )->html( $instance );

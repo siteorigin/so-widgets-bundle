@@ -35,6 +35,21 @@ final class Legacy {
 		return $clean;
 	}
 
+	/**
+	 * Legacy Premium reads the old name first on the instance filter. An
+	 * explicit new setting has precedence, even after a reset to the site
+	 * format. Hide a conflicting alias only for this render of that widget.
+	 */
+	public static function displayDate( string $slug, array $data, array $fields ): array {
+		$key = 'blog' === $slug ? 'settings' : 'recent_settings';
+		if ( isset( $data[ $key ]['date_format'], $data[ $key ]['date_output_format'] )
+			&& ! isset( $fields[ $key ]['fields']['date_format'] )
+			&& $data[ $key ]['date_format'] !== $data[ $key ]['date_output_format'] ) {
+			unset( $data[ $key ]['date_format'] );
+		}
+		return $data;
+	}
+
 	public static function upgrade( string $slug, array $data, bool $nested = false ): array {
 		switch ( $slug ) {
 			case 'button':
