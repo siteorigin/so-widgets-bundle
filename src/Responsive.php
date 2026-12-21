@@ -47,6 +47,9 @@ final class Responsive {
 		$name     = 'sow-' . $kind . '-breakpoint-' . str_replace( '.', '-', $size );
 		$selector = '.' . $name;
 		switch ( $kind ) {
+			case 'contact':
+				$rules = $selector . '.sow-contact-form .sow-form-field{flex-direction:column}';
+				break;
 			case 'headline':
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;

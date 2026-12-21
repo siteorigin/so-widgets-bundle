@@ -449,4 +449,136 @@ list( $fallback, $empty ) = SiteOrigin\Widgets\Responsive::preview(
 	}
 );
 $expect( $empty === '' && strpos( $fallback, 'sow-reviews-812px' ) === false, 'Portable copies leave the preview media queue empty.' );
+
+$assert_values(
+	'contact',
+	array(),
+	array(
+		'container_background'       => '#f2f2f2',
+		'label_font_family'          => 'default',
+		'label_position'             => 'default',
+		'field_margin'               => '0px 0px 15px 0px',
+		'field_border'               => '1px #c0c0c0 solid',
+		'field_border_radius'        => '0px',
+		'description_font_style'     => 'italic',
+		'error_text'                 => '#ec666a',
+		'submit_border_radius'       => '3px',
+		'submit_background_gradient' => '10%',
+		'submit_inset_highlight'     => '50%',
+		'outline_color'              => 'default',
+		'success_font_family'        => '',
+		'success_font_style'         => '',
+		'success_font_weight'        => '',
+	)
+);
+$contact_design = array(
+	'container' => array( 'text_color' => '#124367' ),
+	'labels'    => array(
+		'position' => 'left',
+		'font'     => 'Lato:700italic',
+	),
+	'fields'    => array(
+		'font'            => 'Work Sans:300',
+		'height'          => 24,
+		'height_textarea' => 123,
+		'border_radius'   => 6,
+		'border_width'    => '2px',
+		'border_color'    => 'rgba(32, 43, 99, 0.4)',
+		'border_style'    => 'dashed',
+	),
+	'submit'    => array(
+		'background_gradient' => 0,
+		'inset_highlight'     => 0,
+		'border_width'        => 0,
+	),
+	'success'   => array( 'font' => 'Lato:italic' ),
+);
+$assert_values(
+	'contact',
+	array( 'design' => $contact_design ),
+	array(
+		'container_text_color'       => '#124367',
+		'label_position'             => 'left',
+		'label_font_family'          => 'Lato',
+		'label_font_weight'          => '700',
+		'label_font_style'           => 'italic',
+		'field_font_family'          => 'Work Sans',
+		'field_font_weight'          => '300',
+		'field_font_style'           => '',
+		'field_height'               => 24,
+		'field_height_textarea'      => 123,
+		'field_border_radius'        => '6px',
+		'field_border'               => '2px rgba(32, 43, 99, 0.4) dashed',
+		'submit_background_gradient' => '0%',
+		'submit_inset_highlight'     => '0%',
+		'submit_border_width'        => 0,
+		'success_font_family'        => 'Lato',
+		'success_font_style'         => 'italic',
+	)
+);
+$contact = Catalog::widget( 'contact' );
+foreach ( array( 'border_width', 'border_color', 'border_style' ) as $part ) {
+	$design                    = $contact_design;
+	$design['fields'][ $part ] = '';
+	$variables                 = $values( 'contact', array( 'design' => $design ) );
+	$expect( ! isset( $variables['field_border'] ), 'The field shorthand requires a complete border including ' . $part );
+}
+$malformed = $contact->get_less_variables(
+	array(
+		'design' => array(
+			'submit' => 'default',
+			'labels' => array( 'font' => array() ),
+		),
+	)
+);
+$expect( $malformed['label_font_family'] === '' && $malformed['submit_background_gradient'] === '0%', 'Incomplete design sections and font values yield no declarations.' );
+$override(
+	'contact',
+	array(
+		'container_text_color'          => '#123456',
+		'label_position'                => 'right',
+		'label_font_family'             => 'Work Sans',
+		'label_font_weight'             => '700',
+		'label_font_style'              => 'italic',
+		'field_margin'                  => '6px 7px 8px 9px',
+		'field_border'                  => '4px rgba(32, 43, 99, 0.4) dotted',
+		'field_font_color'              => '#471234',
+		'description_font_size'         => '1.2em',
+		'submit_background_color'       => '#116699',
+		'submit_background_color_hover' => '#28aa7b',
+		'submit_inset_highlight'        => '60%',
+		'submit_background_gradient'    => '12%',
+		'outline_width'                 => '3px',
+	),
+	array(
+		'color:#123456',
+		'sow-labels-right',
+		'font-family:Work Sans',
+		'font-weight:700',
+		'font-style:italic',
+		'margin:6px 7px 8px 9px',
+		'border-width:4px',
+		'border-style:dotted',
+		'border-color:rgba(32, 43, 99, 0.4)',
+		'color:#471234',
+		'font-size:1.2em',
+		'--sow-submit-shade:linear-gradient(#178bd0,#0b4162)',
+		'--sow-submit-hover-shade:linear-gradient(#3ed29c,#1c7857)',
+		'--sow-submit-inset:0.6',
+		'--sow-focus-width:3px',
+	),
+	array(
+		'fields' => array(
+			array(
+				'type'        => 'text',
+				'label'       => 'Trip',
+				'description' => 'Coastal route.',
+			),
+		),
+	)
+);
+$expect( SiteOrigin\Widgets\ContactStyle::gradient( '#eee', 10 ) === 'linear-gradient(#ffffff,#d5d5d5)', 'Short hex colors preserve the original grayscale midpoint.' );
+$expect( SiteOrigin\Widgets\ContactStyle::gradient( '#11669940', 12 ) === 'linear-gradient(#178bd040,#0b416240)', 'Alpha remains constant while adjusting lightness.' );
+$expect( SiteOrigin\Widgets\ContactStyle::gradient( '#123456', 0 ) === '', 'Flat colors do not emit a gradient.' );
+$expect( SiteOrigin\Widgets\ContactStyle::gradient( '#fff', 100 ) === 'linear-gradient(#ffffff,#000000)', 'White and black endpoints have no chroma.' );
 WP_CLI::success( $checks . ' public style values and filter checks.' );

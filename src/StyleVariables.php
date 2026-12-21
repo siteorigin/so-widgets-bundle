@@ -64,6 +64,9 @@ final class StyleVariables {
 	);
 
 	public static function values( $widget, string $slug, array $data ): array {
+		if ( $slug === 'contact' ) {
+			return ContactStyle::values( $data );
+		}
 		if ( ! isset( self::MAP[ $slug ] ) ) {
 			return TypeStyle::values( $widget, $slug, $data );
 		}
@@ -107,7 +110,7 @@ final class StyleVariables {
 
 	public static function apply( $widget, string $slug, array $source, array $view ): array {
 		$hook  = 'siteorigin_widgets_less_variables_' . $widget->id_base;
-		$paths = self::MAP[ $slug ] ?? TypeStyle::paths( $slug );
+		$paths = $slug === 'contact' ? ContactStyle::paths() : ( self::MAP[ $slug ] ?? TypeStyle::paths( $slug ) );
 		if ( ! $paths || ! has_filter( $hook ) ) {
 			return $view;
 		}
@@ -124,6 +127,9 @@ final class StyleVariables {
 		}
 		if ( ! isset( self::MAP[ $slug ] ) ) {
 			$changed = TypeStyle::changes( $slug, $paths, $original, $changed );
+			if ( $slug === 'contact' ) {
+				$changed = ContactStyle::changes( $changed );
+			}
 			if ( isset( $changed['responsive_breakpoint'] ) ) {
 				$view['_sow_breakpoint'] = Css::length( $changed['responsive_breakpoint'] );
 			}

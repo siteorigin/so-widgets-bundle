@@ -363,6 +363,74 @@ async function fontSettings(form, original) {
 		page.off('request', observe);
 	}
 }
+async function contactOptions(front) {
+	await front.goto(fixtures.posts['contact-options'].url);
+	const forms = front.locator('form.sow-contact-form');
+	assert.equal(await forms.count(), 3);
+	const first = forms.first();
+	const submit = first.locator('.sow-submit');
+	const rendered = (node) =>
+		node.evaluate((target) => {
+			const style = getComputedStyle(target);
+			return [style.backgroundImage, style.boxShadow, style.color, style.borderColor];
+		});
+	await front.mouse.move(1, 1);
+	const [shade, highlight] = await rendered(submit);
+	assert.equal(shade, 'linear-gradient(rgb(23, 139, 208), rgb(11, 65, 98))');
+	assert.match(highlight, /rgba\(255, 255, 255, 0\.6\).*inset/);
+	await submit.hover();
+	const [hover, , color, edge] = await rendered(submit);
+	assert.equal(hover, 'linear-gradient(rgb(62, 210, 156), rgb(28, 120, 87))');
+	assert.equal(color, 'rgb(255, 255, 255)');
+	assert.equal(edge, 'rgb(33, 50, 67)');
+	const flat = forms.nth(1).locator('.sow-submit');
+	assert.deepEqual((await rendered(flat)).slice(0, 2), ['none', 'none']);
+	const themed = forms.nth(2).locator('.sow-submit');
+	assert.equal(await themed.evaluate((node) => node.style.length), 0);
+	await front.addStyleTag({
+		content: '.sow-contact-form .sow-submit:hover{color:#114433;border-color:#009933}',
+	});
+	await themed.hover();
+	assert.deepEqual((await rendered(themed)).slice(2), ['rgb(17, 68, 51)', 'rgb(0, 153, 51)']);
+	for (const [width, direction] of [
+		[780, 'column'],
+		[781, 'row'],
+	]) {
+		await front.setViewportSize({ width, height: 840 });
+		assert.equal(
+			await first
+				.locator('.sow-form-field')
+				.first()
+				.evaluate((node) => getComputedStyle(node).flexDirection),
+			direction,
+		);
+	}
+	const checkboxes = first.locator('.sow-choice > input');
+	const link = first.locator('.sow-choice > label a');
+	assert.equal(await link.getAttribute('href'), '/terms/');
+	assert.equal(await link.getAttribute('target'), '_blank');
+	assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+	assert.match(
+		await checkboxes.first().inputValue(),
+		/<a href="\/terms\/" target="_blank">conditions<\/a>/,
+	);
+	await first.locator('.sow-choice > label strong').click();
+	await first.getByText('Acacia & Pine', { exact: true }).click();
+	assert.equal(await first.locator('input:checked').count(), 2);
+	// Leave the second required group empty. Do not deliver any mail.
+	await submit.click();
+	const summary = first.locator('.sow-form-errors');
+	await summary.waitFor();
+	assert.match(await summary.textContent(), /Choose transport/);
+	assert.doesNotMatch(await summary.textContent(), /available options/);
+	assert.equal(await forms.locator('.sow-form-errors').count(), 1);
+	assert.equal(await first.locator('input:checked').count(), 2);
+	assert.equal(await link.textContent(), 'conditions');
+	await front.setViewportSize({ width: 1480, height: 1020 });
+	console.log(
+		'Verified linked consent, validation, contact styles, theme hover and the 780px boundary.',
+	);
+}
 async function typography() {
 	wp('eval-file', file, 'responsive', session);
 	const post = fixtures.posts.typography;
@@ -959,6 +1027,7 @@ async function run() {
 	console.log(
 		'Submitted two Arabic labels and checked preserved answers, validation focus and the form breakpoint.',
 	);
+	await contactOptions(front);
 	const archiveUrl = new URL(fixtures.posts.archive.url);
 	archiveUrl.searchParams.set('trail-language', 'fr');
 	await front.goto(archiveUrl.toString());

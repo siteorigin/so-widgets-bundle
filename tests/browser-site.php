@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts', 'typography', 'contact-options' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -456,6 +456,61 @@ for ( $i = 1; $i <= 10; ++$i ) {
 		);
 		$contents['static'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 	}
+}
+$button_styles = array(
+	array(
+		'background_color'       => '#116699',
+		'background_color_hover' => '#28aa7b',
+		'border_color_hover'     => '#213243',
+		'text_color_hover'       => '#ffffff',
+		'background_gradient'    => 12,
+		'inset_highlight'        => 60,
+	),
+	array(
+		'background_gradient' => 0,
+		'inset_highlight'     => 0,
+	),
+	array( 'styled' => false ),
+);
+foreach ( $button_styles as $index => $appearance ) {
+	$attrs                        = array(
+		'widgetClass' => $classes['contact'],
+		'widgetData'  => array(
+			'title'    => 'Booking ' . $index,
+			'settings' => array(
+				'to'          => 'bookings@example.test',
+				'submit_text' => 'Request booking ' . $index,
+			),
+			'design'   => array(
+				'labels' => array(
+					'position' => 'left',
+					'width'    => '25%',
+				),
+				'submit' => $appearance,
+			),
+			'fields'   => array(
+				array(
+					'type'     => 'checkboxes',
+					'label'    => 'Agreement',
+					'options'  => array(
+						array( 'value' => 'I accept the <a href="/terms/" target="_blank">conditions</a> <strong>today</strong>.' ),
+						array( 'value' => 'Acacia & Pine' ),
+					),
+					'required' => array( 'required' => true ),
+				),
+				array(
+					'type'     => 'checkboxes',
+					'label'    => 'Transport',
+					'options'  => array( array( 'value' => 'Ferry' ) ),
+					'required' => array(
+						'required'        => true,
+						'missing_message' => 'Choose transport',
+					),
+				),
+			),
+		),
+	);
+	$contents['contact-options'] .= get_comment_delimited_block_content( Catalog::block( $classes['contact'] ), $attrs, '' ) . "\n";
 }
 // Page Builder 2 stored blank controls explicitly for several widget families.
 $blank = array(

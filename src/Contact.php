@@ -73,7 +73,7 @@ final class Contact {
 			return $title . Html::wrap(
 				'sow-contact-form-success sow-contact-submitted',
 				wp_kses_post( $message ),
-				Css::type( $design['success'] ) + self::box( $design['success'] ) + array( 'scroll-margin-top' => $offset ),
+				Css::type( $design['success'] ) + self::box( $design['success'], true ) + array( 'scroll-margin-top' => $offset ),
 				array(
 					'id'          => $id,
 					'role'        => 'status',
@@ -115,18 +115,26 @@ final class Contact {
 			$body .= self::spamControls( $data['spam'] );
 			$body .= Html::action( 'siteorigin_widgets_contact_before_submit', $data, $result );
 		}
-		$submit = $design['submit'];
+		$submit  = $design['submit'];
+		$styled  = Values::yes( $submit['styled'] );
+		$wrapper = 'sow-submit-wrapper';
+		if ( $styled ) {
+			$wrapper .= ' sow-submit-styled';
+			if ( ContactStyle::percent( $submit['inset_highlight'] ) ) {
+				$wrapper .= ' sow-submit-highlight';
+			}
+		}
 		$button = Html::tag(
 			'button',
 			array(
 				'type'     => 'submit',
 				'class'    => 'sow-submit',
 				'disabled' => $preview,
-				'style'    => $submit['styled'] ? self::button( $submit ) : array(),
+				'style'    => $styled ? self::button( $submit ) : array(),
 			) + ( $data['_sow_submit'] ?? array() ),
 			esc_html( $settings['submit_text'] )
 		);
-		$body  .= Html::wrap( 'sow-submit-wrapper', $button, array( 'text-align' => Css::align( $submit['align'] ) ) );
+		$body  .= Html::wrap( $wrapper, $button, array( 'text-align' => Css::align( $submit['align'] ) ) );
 		if ( ! $preview ) {
 			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $result );
 		}
@@ -137,17 +145,12 @@ final class Contact {
 			'--sow-focus-style' => self::border( $design['focus']['style'] ),
 		);
 		$label      = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
-		$breakpoint = Css::length( $global['responsive_breakpoint'] ?? '' ) ?: '780px';
-		if ( $breakpoint !== '780px' && in_array( $label, array( 'left', 'right' ), true ) ) {
-			$direction = $label === 'right' ? 'row-reverse' : 'row';
-			$selector  = '#' . $id . ' .sow-form-field';
-			Css::queue( $selector . '{flex-direction:column}@media(min-width:' . $breakpoint . '){' . $selector . '{flex-direction:' . $direction . '}}' );
-		}
+		$responsive = in_array( $label, array( 'left', 'right' ), true ) ? Responsive::classes( 'contact', $data ) : '';
 		return $title . Html::tag(
 			$preview ? 'div' : 'form',
 			array(
 				'id'          => $id,
-				'class'       => 'sow-contact-form sow-labels-' . $label . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
+				'class'       => 'sow-contact-form sow-labels-' . $label . $responsive . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
 				'method'      => $preview ? '' : 'post',
 				'data-scroll' => $scroll,
 				'aria-label'  => $data['title'] ?: __( 'Contact', 'so-widgets-bundle' ),
@@ -229,8 +232,8 @@ final class Contact {
 				'has_description'  => $field['description'] !== '',
 				'sow_invalid'      => $invalid,
 				'sow_has_value'    => ! empty( $result['submitted'] ) || $prefill,
-				'sow_style'        => self::box( $options ) + Css::type( $options ) + array(
-					'border-radius' => Css::length( $options['border_radius'] ),
+				'sow_style'        => self::box( $options, true ) + Css::type( $options ) + array(
+					'border-radius' => TypeStyle::pixels( $options['border_radius'], '0px' ),
 					'height'        => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
 					'max-width'     => Css::length( $options['max_width'] ),
 				),
@@ -463,14 +466,19 @@ final class Contact {
 		return Values::choices( $style, array( 'none', 'solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'inset', 'outset', 'hidden' ) );
 	}
 
-	private static function box( array $settings ): array {
-		return array(
+	private static function box( array $settings, bool $complete_border = false ): array {
+		$rules = array(
 			'padding'          => Css::length( $settings['padding'] ?? '', 4 ),
 			'background-color' => Css::color( $settings['background'] ?? $settings['background_color'] ?? '' ),
 			'border-style'     => self::border( $settings['border_style'] ?? '' ),
 			'border-width'     => Css::length( $settings['border_width'] ?? '' ),
 			'border-color'     => Css::color( $settings['border_color'] ?? '' ),
 		);
+		// Do not introduce a default browser border for an incomplete field or success box.
+		if ( $complete_border && ( ! $rules['border-color'] || ! $rules['border-style'] || $rules['border-width'] === '' ) ) {
+			unset( $rules['border-color'], $rules['border-style'], $rules['border-width'] );
+		}
+		return $rules;
 	}
 
 	private static function errorStyle( array $settings ): array {
@@ -481,15 +489,20 @@ final class Contact {
 	}
 
 	private static function button( array $settings ): array {
+		$depth     = $settings['background_gradient'];
+		$highlight = ContactStyle::percent( $settings['inset_highlight'] );
 		return self::box( $settings ) + array(
-			'color'              => Css::color( $settings['text_color'] ),
-			'width'              => Css::length( $settings['width'] ),
-			'font-size'          => Css::length( $settings['font_size'] ),
-			'font-weight'        => Values::choices( $settings['weight'], array( 'normal', '500', 'bold' ) ),
-			'border-radius'      => Css::length( $settings['border_radius'] ),
-			'--sow-hover-border' => Css::color( $settings['border_color_hover'] ?: $settings['border_color'] ),
-			'--sow-hover-bg'     => Css::color( $settings['background_color_hover'] ?: $settings['background_color'] ),
-			'--sow-hover-text'   => Css::color( $settings['text_color_hover'] ?: $settings['text_color'] ),
+			'--sow-submit-shade'       => ContactStyle::gradient( $settings['background_color'], $depth ),
+			'--sow-submit-hover-shade' => ContactStyle::gradient( $settings['background_color_hover'], $depth ),
+			'--sow-submit-inset'       => $highlight ? $highlight / 100 : '',
+			'color'                    => Css::color( $settings['text_color'] ),
+			'width'                    => Css::length( $settings['width'] ),
+			'font-size'                => Css::length( $settings['font_size'] ),
+			'font-weight'              => Values::choices( $settings['weight'], array( 'normal', '500', 'bold' ) ),
+			'border-radius'            => Css::length( $settings['border_radius'] ),
+			'--sow-hover-border'       => Css::color( $settings['border_color_hover'] ?: $settings['border_color'] ),
+			'--sow-hover-bg'           => Css::color( $settings['background_color_hover'] ?: $settings['background_color'] ),
+			'--sow-hover-text'         => Css::color( $settings['text_color_hover'] ?: $settings['text_color'] ),
 		);
 	}
 }

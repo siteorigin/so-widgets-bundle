@@ -242,15 +242,15 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/BlogPaging.php:172
+#: src/BlogPaging.php:173
 msgid "Previous page"
 msgstr ""
 
-#: src/BlogPaging.php:173
+#: src/BlogPaging.php:174
 msgid "Next page"
 msgstr ""
 
-#: src/BlogPaging.php:209
+#: src/BlogPaging.php:210
 #: src/SchemaText.php:883
 msgid "Pagination"
 msgstr ""
@@ -263,17 +263,17 @@ msgstr ""
 msgid "Sticky"
 msgstr ""
 
-#: src/BlogTerms.php:21
+#: src/BlogTerms.php:22
 msgid "Invalid taxonomy."
 msgstr ""
 
-#: src/BlogTerms.php:167
+#: src/BlogTerms.php:168
 #: src/SchemaText.php:39
 #: assets/editor.js:5
 msgid "All"
 msgstr ""
 
-#: src/BlogTerms.php:190
+#: src/BlogTerms.php:191
 msgid "Filter posts by category"
 msgstr ""
 
@@ -419,19 +419,19 @@ msgstr ""
 msgid "The contact form is currently unavailable."
 msgstr ""
 
-#: src/Contact.php:153
+#: src/Contact.php:156
 msgid "Contact"
 msgstr ""
 
-#: src/Contact.php:401
+#: src/Contact.php:404
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:422
+#: src/Contact.php:425
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:450
+#: src/Contact.php:453
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 

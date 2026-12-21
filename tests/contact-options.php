@@ -102,6 +102,19 @@ try {
 	$editable['settings']['default_subject'] .= ' next request';
 	$reply                                    = $submission( $editable, true );
 	$expect( count( $messages ) === 1 && strpos( $reply, 'sow-contact-form-success' ) !== false, 'A completed form reaches the in-process mail filter.' );
+	$expect( strpos( $reply, 'border-width' ) === false && strpos( $reply, 'border-style' ) === false, 'The success message uses no implicit border when its color is unset.' );
+	$editable['settings']['default_subject'] .= ' styled confirmation';
+	$editable['design']['success']            = array(
+		'font'             => 'Georgia',
+		'background_color' => '#e4ffeb',
+		'border_color'     => '#175943',
+		'border_style'     => 'double',
+		'border_width'     => '3px',
+	);
+	$styled                                   = $submission( $editable, true );
+	$expect( count( $messages ) === 2 && strpos( $styled, 'sow-contact-form-success' ) !== false, 'A second local confirmation can use its saved design.' );
+	$expect( strpos( $styled, 'border-color:#175943' ) !== false && strpos( $styled, 'border-style:double' ) !== false && strpos( $styled, 'border-width:3px' ) !== false, 'The configured success border uses all three controls.' );
+	$expect( strpos( $styled, 'background-color:#e4ffeb' ) !== false && strpos( $styled, 'font-family:Georgia, Times' ) !== false, 'The success message uses its own background and local font stack.' );
 	$text = html_entity_decode( wp_strip_all_tags( $messages[0]['message'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	$expect( strpos( $text, 'I accept the conditions today., Acacia & Pine' ) !== false, 'Email contains the readable answer and decoded ampersand.' );
 	$expect( strpos( $messages[0]['message'], '/terms/' ) === false, 'A presentation link is not part of the submitted answer.' );

@@ -124,6 +124,12 @@ Use a local upgrade clone with the previous Premium generation's full set of 43 
 The signature inventory in `tests/fixtures/public-api.json` comes from public reflection on WordPress with the 28 widgets of version 1.77.1 active. It covers 96 loaded classes, 587 public methods declared on those classes and 58 functions. An ampersand means pass by reference. A question mark marks an optional argument. Run `wp eval-file tests/extensions.php --user=builder` to check each class and signature, including named arguments, against the current plugin.
 
 This inventory covers the classes and functions loaded in that setup. Optional integrations load additional code in their own environments. Signature checks cover calling conventions. Separate rendering, field, editor and provider tests check behavior.
+### Contact design and linked options
+
+The contact widget exposes the original design names through `get_less_variables()` and `siteorigin_widgets_less_variables_sow-contact-form`. The renderer validates filtered values by property before using them. Labels, fields and success messages retain separate font variants. Set `design.submit.styled` to false to leave both idle and hover styling to the theme. A zero gradient or highlight disables that effect independently.
+
+Links in checkbox labels remain interactive. When validation fails, each selected answer is matched against its exact configured value. Email receives plain text for linked options. The action `siteorigin_widgets_contact_post_var_field` passes the same submitted value and field to each observer. It does not replace input.
+
 ### Legacy Blog pagination
 
 Set `SOWB_LEGACY_HTTP=1` when running `npm run test:legacy-premium` on a local upgrade clone with its own HTTP server. The test publishes a temporary index and four articles marked with a unique identifier. It requests page two as a guest through the earlier Premium AJAX endpoint in Standard, Previous/Next, Load More and Infinite modes. It checks that no data is returned for the same request after changing the index to private. It removes only its own marked documents at the end.

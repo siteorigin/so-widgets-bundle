@@ -190,14 +190,15 @@ final class TypeStyle {
 	/** Convert only filtered values back to the native presentation fields. */
 	public static function changes( string $slug, array $paths, array $original, array $changed ): array {
 		foreach ( $paths as $key => $path ) {
-			if ( substr( $key, -5 ) !== '_font' || ! ( isset( $changed[ $key ] ) || isset( $changed[ $key . '_weight' ] ) || isset( $changed[ $key . '_style' ] ) ) ) {
+			$prefix = substr( $key, -12 ) === '_font_family' ? substr( $key, 0, -7 ) : $key;
+			if ( substr( $prefix, -5 ) !== '_font' || ! ( isset( $changed[ $key ] ) || isset( $changed[ $prefix . '_weight' ] ) || isset( $changed[ $prefix . '_style' ] ) ) ) {
 				continue;
 			}
 			$values  = $changed + $original;
 			$family  = Values::text( $values[ $key ] ?? '' );
-			$weight  = Values::text( $values[ $key . '_weight' ] ?? '' );
+			$weight  = Values::text( $values[ $prefix . '_weight' ] ?? '' );
 			$variant = preg_match( '/^[1-9]00$/D', $weight ) ? $weight : '';
-			if ( ( $values[ $key . '_style' ] ?? '' ) === 'italic' ) {
+			if ( ( $values[ $prefix . '_style' ] ?? '' ) === 'italic' ) {
 				$variant .= 'italic';
 			}
 			$changed[ $key ] = $variant && strpos( $family, ':' ) === false ? $family . ':' . $variant : $family;
