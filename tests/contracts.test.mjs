@@ -4,7 +4,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const schemas = new URL('../schema/', import.meta.url);
 const manifest = readFileSync(new URL('../src/Catalog.php', import.meta.url), 'utf8');
-const entries = [...manifest.matchAll(/'([a-z-]+)'\s+=>\s+array\( '(SiteOrigin_\w+)', '(sow-[a-z-]+)'/g)];
+const entries = [
+	...manifest.matchAll(/'([a-z-]+)'\s+=>\s+array\( '(SiteOrigin_\w+)', '(sow-[a-z-]+)'/g),
+];
 
 test('public registry has one identity per shipped widget', () => {
 	const names = readdirSync(schemas).filter((n) => n.endsWith('.json'));

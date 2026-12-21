@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+	checked,
+	choices,
+	get,
+	itemName,
+	keys,
+	mediaItem,
+	merge,
+	move,
+	object,
+	rows,
+	set,
+	queryValues,
+	changeQuery,
+} from '../editor/model.ts';
+import { geometry, position } from '../editor/slider.ts';
+
+test('editing one nested widget keeps unchanged rows and old snapshots intact', () => {
+	const initial = {
+		frames: [
+			{ buttons: [{ button: { text: 'Book now', url: 'post: 5' } }] },
+			{ content: 'Next trip' },
+		],
+		extension: { enabled: true },
+	};
+	const path = ['frames', 0, 'buttons', 0, 'button', 'text'];
+	const updated = set(initial, path, 'Learn more');
+	assert.equal(get(updated, path), 'Learn more');
+	assert.equal(initial.frames[0].buttons[0].button.text, 'Book now');
+	assert.equal(updated.frames[0].buttons[0].button.url, 'post: 5');
+	assert.equal(updated.frames[1], initial.frames[1]);
+	assert.equal(updated.extension, initial.extension);
+});
+
+test('classic objects, sparse repeaters and nested insertions retain values', () => {
+	assert.deepEqual(object('{"title":"Cape"}'), { title: 'Cape' });
+	assert.deepEqual(object('{partial'), {});
+	assert.deepEqual(rows({ 0: { title: 'One' }, 4: { title: 'Two' } }), [
+		{ title: 'One' },
+		{ title: 'Two' },
+	]);
+	assert.deepEqual(mediaItem('background.image', 19, '/cape.jpg'), {
+		background: { image: 19, image_fallback: '/cape.jpg' },
+	});
+	assert.deepEqual(mediaItem('image', 21, '/two.jpg'), { image: 21, image_fallback: '/two.jpg' });
+	assert.equal(itemName({ widget: { text: '<b>Visit</b>' } }), 'Visit');
+});
+
+test('presets merge nested values and replace ordered lists', () => {
+	const before = { design: { align: 'left', padding: '1em' }, order: ['headline', 'divider'] };
+	const after = merge(before, { design: { align: 'center' }, order: ['divider', 'headline'] });
+	assert.deepEqual(after, {
+		design: { align: 'center', padding: '1em' },
+		order: ['divider', 'headline'],
+	});
+	assert.equal(before.design.align, 'left');
+	assert.deepEqual(move([1, 2, 3], 2, 0), [3, 1, 2]);
+	assert.deepEqual(move([1, 2, 3], 0, -1), [1, 2, 3]);
+});
+
+test('checkbox and selection contracts include legacy booleans and nested groups', () => {
+	for (const value of [true, 1, '1', 'yes', 'on', 'true', 'enabled'])
+		assert.equal(checked(value), true);
+	for (const value of [false, 'false', 0, '0', 'off', '']) assert.equal(checked(value), false);
+	assert.deepEqual(keys({ left: 'on', right: 'off' }), ['left']);
+	assert.deepEqual(choices({ options: { links: { a: 'A' }, b: 'B' } }), [
+		['a', 'links / A'],
+		['b', 'B'],
+	]);
+});
+
+test('query form edits keep unknown encoded settings intact', () => {
+	const value =
+		'post_type=post&tax_query=category%3Anews%2Ccity&additional=order%3DASC%26s%3DCape%2BTown';
+	const next = changeQuery(value, 'post_type', 'page');
+	assert.deepEqual(queryValues(next), {
+		post_type: 'page',
+		tax_query: 'category:news,city',
+		additional: 'order=ASC&s=Cape+Town',
+	});
+	assert.deepEqual(changeQuery({ post_type: 'page' }, 'orderby', 'title'), {
+		post_type: 'page',
+		orderby: 'title',
+	});
+	assert.equal(
+		changeQuery('{"post_type":"page"}', 'orderby', 'title'),
+		'{"post_type":"page","orderby":"title"}',
+	);
+});
+
+test('carousel breakpoints select finite, bounded item windows', () => {
+	const settings = {
+		desktop: { slides_to_show: 4 },
+		tablet: {
+			landscape: { breakpoint: 1150, slides_to_show: 3 },
+			portrait: { breakpoint: 900, slides_to_show: 2 },
+		},
+		mobile: { breakpoint: 480, slides_to_show: 1, navigation: false },
+	};
+	const options = { visible: 4, step: 2 };
+	assert.equal(geometry(settings, 1500, 8, options).visible, 4);
+	assert.equal(geometry(settings, 1120, 8, options).visible, 3);
+	assert.equal(geometry(settings, 768, 8, options).visible, 2);
+	assert.deepEqual(geometry(settings, 375, 8, options), {
+		visible: 1,
+		last: 7,
+		step: 1,
+		arrows: false,
+		dots: true,
+	});
+	assert.equal(geometry(settings, 1440, 2, options).last, 0);
+	assert.equal(geometry({}, 1110, 0, options).visible, 1);
+});
+
+test('carousels wrap only at either endpoint and partial pages stop at the last item', () => {
+	assert.equal(position(2, 1, 2, 3, true), 3);
+	assert.equal(position(3, 1, 2, 3, true), 0);
+	assert.equal(position(3, 1, 2, 3, false), 3);
+	assert.equal(position(0, -1, 2, 3, true), 3);
+	assert.equal(position(0, -1, 2, 3, false), 0);
+});
