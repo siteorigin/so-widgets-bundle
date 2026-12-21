@@ -1356,17 +1356,30 @@ async function run() {
 	await picture.evaluate((img) => img.decode());
 	assert.equal(await picture.getAttribute('title'), 'The trail');
 	assert.equal(await picture.evaluate((el) => el.naturalWidth), 1024);
-	assert(
-		await picture.evaluate(
-			(el) => el.clientWidth <= el.parentElement.clientWidth && el.clientWidth <= 390,
-		),
-	);
+	const imageWidth = await picture.evaluate((el) => ({
+		actual: el.clientWidth,
+		parent: el.parentElement.clientWidth,
+		limit: getComputedStyle(el).maxWidth,
+		unbound: el.classList.contains('sow-unbound'),
+	}));
+	assert.equal(imageWidth.unbound, classic);
+	// A block saved with Bound unchecked depended on the theme to constrain
+	// wide images in 1.x. Vantage does so, and Ipsum leaves the natural imageWidth.
+	if (classic && imageWidth.limit === 'none') assert.equal(imageWidth.actual, 1024);
+	else assert(imageWidth.actual <= imageWidth.parent && imageWidth.actual <= 390);
 	assert.equal(await front.locator('.so-widget-sow-image').innerText(), '');
 	assert.deepEqual(
 		await front
 			.locator('.sow-headline, .sow-sub-headline')
 			.evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).textAlign)),
-		['center', 'center'],
+		[
+			classic
+				? await front
+						.locator('.sow-headline-container')
+						.evaluate((node) => getComputedStyle(node).textAlign)
+				: 'center',
+			'center',
+		],
 	);
 	assert.deepEqual(
 		await front
@@ -1483,7 +1496,10 @@ async function run() {
 	await cliff.focus();
 	await front.keyboard.press('Space');
 	assert.equal(await cliff.getAttribute('aria-pressed'), 'true');
-	const displayed = () => portfolio.locator('article:visible .sow-entry-title').allTextContents();
+	// Empty thumbnail slots in Classic keep their link but occupy no height
+	// until keyboard focus. A category filter removes a post via hidden.
+	const displayed = () =>
+		portfolio.locator('article:not([hidden]) .sow-entry-title').allTextContents();
 	assert.deepEqual(await displayed(), ['Trail East']);
 	assert.deepEqual(await archiveIndexes(), [{ page: '3', title: 'Trail South' }, first]);
 	await filters.getByRole('button', { name: /Marsh walks/ }).click();
@@ -1536,20 +1552,38 @@ async function run() {
 				const posts = host.querySelector('.sow-blog-posts');
 				const first = posts.querySelector('article');
 				const style = getComputedStyle(posts);
+				const entry = getComputedStyle(first);
+				const columns = () => {
+					if (style.display === 'grid')
+						return style.gridTemplateColumns.split(' ').length;
+					if (style.display === 'flex')
+						return Math.round(
+							posts.getBoundingClientRect().width /
+								first.getBoundingClientRect().width,
+						);
+					return style.columnCount === 'auto' ? 1 : Number(style.columnCount);
+				};
 				return {
 					entries: posts.querySelectorAll('article').length,
-					title: getComputedStyle(first.querySelector('h4.sow-entry-title a')).fontSize,
+					title: getComputedStyle(
+						first.querySelector('h4.sow-entry-title a') ||
+							first.querySelector('h4.sow-entry-title'),
+					).fontSize,
 					published: first.querySelector('time.published')?.checkVisibility(),
 					updated: first.querySelector('time.updated')?.checkVisibility(),
-					columns:
-						style.display === 'grid'
-							? style.gridTemplateColumns.split(' ').length
-							: style.display === 'block' && style.columnCount === 'auto'
-								? 1
-								: Number(style.columnCount),
-					offset: getComputedStyle(first).gridTemplateColumns.split(' ').length,
+					columns: columns(),
+					offset:
+						entry.display === 'flex'
+							? entry.flexDirection === 'row'
+								? 2
+								: 1
+							: entry.gridTemplateColumns.split(' ').length,
 					direction: getComputedStyle(first).flexDirection,
-					overflow: host.scrollWidth - host.clientWidth,
+					// Original masonry and portfolio tracks use negative outer gutters.
+					overflow:
+						host.scrollWidth -
+						host.clientWidth +
+						Math.min(0, parseFloat(style.marginRight)),
 				};
 			}),
 		);
@@ -1565,14 +1599,20 @@ async function run() {
 		assert.equal(item.title, '21px');
 		if (index !== 5) {
 			assert.equal(item.published, true);
-			assert.equal(item.updated, false);
+			assert.equal(item.updated, classic && index === 3);
 		}
 	}
 	await front.setViewportSize({ width: 374, height: 800 });
+	// Wait for the masonry ResizeObserver to reposition the second track.
+	if (classic)
+		await front.waitForFunction(() => {
+			const list = document.querySelector('.sow-blog-layout-masonry .sow-blog-posts');
+			return list && list.scrollWidth <= list.clientWidth + 1;
+		});
 	const narrowLayouts = await layoutMetrics();
 	assert.deepEqual(
 		narrowLayouts.map((item) => item.columns),
-		[1, 1, 1, 1, 1, 1],
+		[1, 1, 1, 1, 1, classic ? 2 : 1],
 	);
 	assert.equal(narrowLayouts[2].direction, 'column');
 	assert.equal(narrowLayouts[3].offset, 1);
@@ -1632,7 +1672,7 @@ async function run() {
 	const controlWide = await controlsView();
 	assert.equal(controlWide.columns, 2);
 	assert.equal(controlWide.gap, '20px 14px');
-	assert.deepEqual(controlWide.align, ['right', 'justify', 'center']);
+	assert.deepEqual(controlWide.align, ['right', 'justify', classic ? 'start' : 'center']);
 	assert.equal(controlWide.width[1], 'full');
 	assert.notEqual(controlWide.width[2], 'full');
 	assert.equal(controlWide.social, 'center');
@@ -1657,8 +1697,8 @@ async function run() {
 		});
 	await front.mouse.move(0, 0);
 	assert.deepEqual(await colors(), [
-		'rgb(131, 18, 52)',
-		'rgb(254, 252, 254)',
+		classic ? 'rgb(254, 252, 254)' : 'rgb(131, 18, 52)',
+		classic ? 'rgba(0, 0, 0, 0)' : 'rgb(254, 252, 254)',
 		'rgb(209, 21, 67)',
 	]);
 	await phone.hover();

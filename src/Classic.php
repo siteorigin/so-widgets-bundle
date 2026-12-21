@@ -173,6 +173,13 @@ final class Classic {
 					);
 				}
 				break;
+			case 'image':
+				if ( $block ) {
+					// A native block with no saved checkbox displayed the same
+					// way as an unchecked one. Direct calls used the form default.
+					$data += array( 'bound' => false );
+				}
+				break;
 			case 'image-grid':
 				$display = Values::data( $data['display'] ?? array() );
 				if ( $block && empty( $display['title_position'] ) ) {
@@ -192,7 +199,9 @@ final class Classic {
 					$item = Values::data( $data[ $part ] ?? array() );
 					if ( $block && $part === 'headline' && empty( $item['tag'] ) ) {
 						// Untagged headlines inherited the theme's H2 style.
-						$item += array( 'align' => 'inherit' );
+						if ( empty( $item['align'] ) ) {
+							$item['align'] = 'inherit';
+						}
 					} elseif ( ( $item['line_height'] ?? '' ) === '' ) {
 						$item['line_height'] = '1.4em';
 					} elseif ( ! $block && is_numeric( $item['line_height'] ) && (float) $item['line_height'] <= 5 ) {

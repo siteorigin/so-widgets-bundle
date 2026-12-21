@@ -59,6 +59,16 @@ try {
 	CssMode::discover();
 	$expect( get_option( CssMode::MARKER ) && get_option( CssMode::OPTION, null ) === null, 'Replacing the files preserves a release site without choosing a mode for its owner.' );
 	$expect( siteorigin_widgets_css_mode() === 'legacy' && $legacy( $render() ), 'Previously installed sites preserve their original presentation.' );
+	$image = Catalog::widget( 'image' );
+	$photo = array( 'image_fallback' => home_url( '/harbour.jpg' ) );
+	$expect( strpos( $image->html( $photo ), 'sow-image-bound' ) !== false, 'A sparse direct image uses the checked form default.' );
+	$expect( strpos( $image->html( $photo, $native ), 'sow-unbound' ) !== false, 'A sparse legacy block leaves the maximum width to the theme.' );
+	foreach ( array( '', false, 0 ) as $unchecked ) {
+		$unbound = $photo + array( 'bound' => $unchecked );
+		$expect( strpos( $image->html( $unbound, $native ), 'sow-unbound' ) !== false, 'Explicitly unchecked native blocks retain their original width behavior.' );
+		$expect( strpos( $image->html( $unbound ), 'sow-unbound' ) !== false, 'Unchecked direct images also keep the original behavior.' );
+	}
+	$expect( strpos( $image->html( $photo + array( 'bound' => true ), $native ), 'sow-image-bound' ) !== false, 'An explicit checked block constrains linked or unlinked images.' );
 	$rows          = array(
 		array(
 			'title'        => 'First',

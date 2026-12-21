@@ -213,6 +213,8 @@ foreach ( $paths as $index => $path ) {
 $items['sow-recent-posts']['recent_query']                       = 'post__in=' . $article_ids[0] . '&posts_per_page=1';
 $items['sow-recent-posts']['recent_settings']                    = array(
 	'new_window'     => true,
+	'post_title'     => true,
+	'featured_image' => true,
 	'post_content'   => 'excerpt',
 	'read_more'      => true,
 	'read_more_text' => 'See the trail',
@@ -842,6 +844,11 @@ $controls             = array(
 			'theme'        => 'wire',
 			'align'        => 'center',
 			'mobile_align' => 'right',
+			'hover'        => true,
+			'padding'      => '1',
+			'icon_size'    => '1.3',
+			'margin'       => '0.1',
+			'rounding'     => '0.25',
 		),
 		'networks' => array(
 			array(
