@@ -1,5 +1,6 @@
 /** Build twice with fixed timestamps and verify every file before publishing locally. */
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, renameSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
 import { zipSync, unzipSync } from 'fflate';
 import assert from 'node:assert/strict';
@@ -15,7 +16,16 @@ assert(header.includes("define( 'SOW_BUNDLE_VERSION', '" + version + "' );"));
 assert(info.includes('Stable tag: ' + version + '\n'));
 assert(readFileSync('changelog.txt', 'utf8').includes('= ' + version + ' '));
 
-const files = [entry, 'readme.txt', 'changelog.txt', 'license.txt', 'wpml-config.xml'];
+execFileSync('php', ['tools/scoped-markdown.php'], { stdio: 'inherit' });
+const files = [
+	entry,
+	'runtime/parsedown/Parsedown.php',
+	'runtime/parsedown/LICENSE.txt',
+	'readme.txt',
+	'changelog.txt',
+	'license.txt',
+	'wpml-config.xml',
+];
 const allowed = {
 	assets: /\.(?:js|css|svg|woff2?|txt|json)$/,
 	src: /\.php$/,

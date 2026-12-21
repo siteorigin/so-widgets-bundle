@@ -441,6 +441,17 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		return add_query_arg( 'featured_addon', sanitize_key( $featured_addon ), 'https://siteorigin.com/premium/' );
 	}
 
+	public function parse_markdown( $markdown ) {
+		$source = Values::text( $markdown );
+		$path   = SOW_BUNDLE_DIR . 'runtime/parsedown/Parsedown.php';
+		if ( PHP_VERSION_ID < 70100 || ! function_exists( 'mb_strlen' ) || ! is_file( $path ) ) {
+			return wpautop( esc_html( $source ) );
+		}
+		require_once $path;
+		$parser = new SiteOrigin\Widgets\Vendor\Parsedown();
+		return wp_kses_post( $parser->setSafeMode( true )->text( $source ) );
+	}
+
 	public function display_siteorigin_premium_teaser() {
 		return ! defined( 'SITEORIGIN_PREMIUM_VERSION' ) && apply_filters( 'siteorigin_premium_upgrade_teaser', true );
 	}
