@@ -3,6 +3,7 @@ use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Contact;
 use SiteOrigin\Widgets\ContactSubmission;
+use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -26,6 +27,34 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 
 	public function enqueue_widget_scripts() {
 		Assets::frontend( 'contact' );
+	}
+
+	public function get_template_variables( $instance, $args ) {
+		$data      = $this->form_data( $instance );
+		$captcha   = $data['spam']['recaptcha'];
+		$variables = array(
+			'onclick'           => '',
+			'result'            => false,
+			'recaptcha'         => self::is_recaptcha_enabled( $captcha ),
+			'submit_attributes' => array( 'data-js-key' => wp_unique_id( 'sow-submit-' ) ),
+			'honeypot'          => $data['spam']['honeypot'],
+		);
+		if ( ! empty( $data['settings']['submit_id'] ) ) {
+			$variables['submit_attributes']['id'] = sanitize_html_class( $data['settings']['submit_id'] );
+		}
+		if ( $variables['recaptcha'] && ! self::is_recaptcha_enabled( $captcha, true ) ) {
+			$variables['recaptcha_v2'] = array(
+				'sitekey' => $captcha['site_key'],
+				'theme'   => $captcha['theme'],
+				'type'    => $captcha['type'],
+				'size'    => $captcha['size'],
+			);
+		}
+		// A passive rendering (e.g. saving fallback HTML) cannot submit mail.
+		if ( ( $_SERVER['REQUEST_METHOD'] ?? '' ) === 'POST' && empty( $args['sow_portable'] ) && ! Context::amp() && ! Context::isPreview() ) {
+			$variables['result'] = $this->contact_form_action( $data );
+		}
+		return $variables;
 	}
 
 	public function sanitize_multiple_emails( $value ) {

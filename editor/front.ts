@@ -29,7 +29,8 @@ const setups: Record<string, Setup> = {
 	'form.sow-contact-form': contact,
 	'.sow-contact-submitted': (host) => {
 		const target = host.querySelector<HTMLElement>('.sow-form-errors') || host;
-		target.focus({ preventScroll: host.dataset.scroll === '0' });
+		target.focus({ preventScroll: true });
+		if (host.dataset.scroll !== '0') target.scrollIntoView({ block: 'start' });
 	},
 };
 const selector = Object.keys(setups).join(',');

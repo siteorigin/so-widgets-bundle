@@ -147,6 +147,29 @@ foreach ( Catalog::all() as $slug => $definition ) {
 }
 // Page Builder 2 stored blank controls explicitly for several widget families.
 $blank = array(
+	'contact'   => array(
+		'title'  => 'Ask about the bay',
+		'design' => array( 'labels' => array( 'position' => 'left' ) ),
+		'fields' => array(
+			array(
+				'type'  => 'text',
+				'label' => 'متى',
+			),
+			array(
+				'type'  => 'text',
+				'label' => 'متى',
+			),
+			array(
+				'type'     => 'checkboxes',
+				'label'    => 'Which trail?',
+				'options'  => array( array( 'value' => 'Coast' ) ),
+				'required' => array(
+					'required'        => true,
+					'missing_message' => 'Select a trail',
+				),
+			),
+		),
+	),
 	'headline'  => array(
 		'headline'     => array(
 			'text'         => 'Harbour walk',

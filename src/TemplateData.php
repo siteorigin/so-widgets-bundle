@@ -117,6 +117,15 @@ final class TemplateData {
 			$data['button_icon']['icon_selected'] = $vars['icon'] ?? $data['button_icon']['icon_selected'];
 			$data['button_icon']['icon_color']    = $vars['icon_color'] ?? $data['button_icon']['icon_color'];
 		}
+		if ( $slug === 'contact' ) {
+			// Only the public submit label attributes can reach the button.
+			$data['_sow_submit'] = array();
+			foreach ( (array) ( $vars['submit_attributes'] ?? array() ) as $name => $value ) {
+				if ( is_string( $name ) && preg_match( '/^(?:id|title|aria-[a-z0-9_-]+|data-[a-z0-9_-]+)$/D', $name ) ) {
+					$data['_sow_submit'][ $name ] = Values::text( $value );
+				}
+			}
+		}
 		if ( $slug === 'tabs' ) {
 			$data['initial_tab_position'] = (int) ( $vars['initial_tab_index'] ?? 0 ) + 1;
 		}

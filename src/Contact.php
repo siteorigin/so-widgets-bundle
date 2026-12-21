@@ -65,16 +65,20 @@ final class Contact {
 		) : ContactSubmission::read( $hash, $data, $fields );
 		$settings = $data['settings'];
 		$design   = $data['design'];
+		$global   = Catalog::widget( 'contact' )->get_global_settings();
+		$scroll   = empty( $global['scrollto'] ) ? '0' : '1';
+		$offset   = Css::length( apply_filters( 'siteorigin_widgets_contact_scrollto_offset', 0 ) );
 		if ( $result['success'] ) {
 			$message = apply_filters( 'siteorigin_widgets_contact_success_message', $settings['success_message'], $data );
 			return $title . Html::wrap(
 				'sow-contact-form-success sow-contact-submitted',
 				wp_kses_post( $message ),
-				Css::type( $design['success'] ) + self::box( $design['success'] ),
+				Css::type( $design['success'] ) + self::box( $design['success'] ) + array( 'scroll-margin-top' => $offset ),
 				array(
-					'id'       => $id,
-					'role'     => 'status',
-					'tabindex' => '-1',
+					'id'          => $id,
+					'role'        => 'status',
+					'data-scroll' => $scroll,
+					'tabindex'    => '-1',
 				)
 			);
 		}
@@ -96,7 +100,7 @@ final class Contact {
 			$body .= Html::wrap(
 				'sow-form-errors',
 				'<ul>' . $summary . '</ul>',
-				self::errorStyle( $design['errors'] ),
+				self::errorStyle( $design['errors'] ) + array( 'scroll-margin-top' => $offset ),
 				array(
 					'role'     => 'alert',
 					'tabindex' => '-1',
@@ -118,30 +122,36 @@ final class Contact {
 				'type'     => 'submit',
 				'class'    => 'sow-submit',
 				'disabled' => $preview,
-				'id'       => sanitize_html_class( $settings['submit_id'] ),
 				'style'    => $submit['styled'] ? self::button( $submit ) : array(),
-			),
+			) + ( $data['_sow_submit'] ?? array() ),
 			esc_html( $settings['submit_text'] )
 		);
 		$body  .= Html::wrap( 'sow-submit-wrapper', $button, array( 'text-align' => Css::align( $submit['align'] ) ) );
 		if ( ! $preview ) {
 			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $result );
 		}
-		$style = self::box( $design['container'] ) + array(
+		$style      = self::box( $design['container'] ) + array(
 			'color'             => Css::color( $design['container']['text_color'] ),
 			'--sow-focus-width' => Css::length( $design['focus']['width'] ),
 			'--sow-focus-color' => Css::color( $design['focus']['color'] ),
 			'--sow-focus-style' => self::border( $design['focus']['style'] ),
 		);
-		$label = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
+		$label      = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
+		$breakpoint = Css::length( $global['responsive_breakpoint'] ?? '' ) ?: '780px';
+		if ( $breakpoint !== '780px' && in_array( $label, array( 'left', 'right' ), true ) ) {
+			$direction = $label === 'right' ? 'row-reverse' : 'row';
+			$selector  = '#' . $id . ' .sow-form-field';
+			Css::queue( $selector . '{flex-direction:column}@media(min-width:' . $breakpoint . '){' . $selector . '{flex-direction:' . $direction . '}}' );
+		}
 		return $title . Html::tag(
 			$preview ? 'div' : 'form',
 			array(
-				'id'         => $id,
-				'class'      => 'sow-contact-form sow-labels-' . $label . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
-				'method'     => $preview ? '' : 'post',
-				'aria-label' => $data['title'] ?: __( 'Contact', 'so-widgets-bundle' ),
-				'style'      => $style,
+				'id'          => $id,
+				'class'       => 'sow-contact-form sow-labels-' . $label . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
+				'method'      => $preview ? '' : 'post',
+				'data-scroll' => $scroll,
+				'aria-label'  => $data['title'] ?: __( 'Contact', 'so-widgets-bundle' ),
+				'style'       => $style,
 			),
 			$body
 		);

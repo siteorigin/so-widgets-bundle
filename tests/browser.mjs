@@ -595,6 +595,33 @@ async function run() {
 	console.log(
 		'Checked wide images, caption visibility and blank heading and accordion settings.',
 	);
+	const form = front.locator('form.sow-contact-form');
+	const alignment = () =>
+		form
+			.locator('.sow-form-field')
+			.first()
+			.evaluate((node) => getComputedStyle(node).flexDirection);
+	assert.equal(await alignment(), 'row');
+	await front.setViewportSize({ width: 730, height: 820 });
+	assert.equal(await alignment(), 'column');
+	const questions = form.getByLabel('متى', { exact: true });
+	await questions.nth(0).fill('السبت [09]  صباحا');
+	await questions.nth(1).fill('الأحد');
+	// Deliberately omit the required checkbox group. No mail is delivered.
+	await form.locator('.sow-submit').click();
+	const summary = form.locator('.sow-form-errors');
+	await summary.waitFor();
+	await front.waitForFunction(() =>
+		document.activeElement?.classList.contains('sow-form-errors'),
+	);
+	assert.match(await summary.textContent(), /Select a trail/);
+	assert.equal(await questions.nth(0).inputValue(), 'السبت [09]  صباحا');
+	assert.equal(await questions.nth(1).inputValue(), 'الأحد');
+	assert.equal(await form.locator('input[type="checkbox"]').getAttribute('aria-invalid'), 'true');
+	await front.setViewportSize({ width: 1480, height: 1020 });
+	console.log(
+		'Submitted two Arabic labels and checked preserved answers, validation focus and the form breakpoint.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

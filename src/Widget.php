@@ -257,19 +257,20 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		++$depth;
 		Context::enter( $this );
 		try {
-			$fields           = $this->form_options();
-			$data             = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
-			$data             = $this->add_defaults( $fields, $data );
-			$args             = (array) $args + array(
+			$fields               = $this->form_options();
+			$data                 = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
+			$data                 = $this->add_defaults( $fields, $data );
+			$args                 = (array) $args + array(
 				'before_widget' => '',
 				'after_widget'  => '',
 				'before_title'  => '<h3 class="widget-title">',
 				'after_title'   => '</h3>',
 			);
-			$args['instance'] = $data;
-			$args['id_base']  = $this->id_base;
-			$context          = $this->get_template_variables( $data, $args );
-			$context          = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			$args['instance']     = $data;
+			$args['sow_portable'] = (bool) $portable;
+			$args['id_base']      = $this->id_base;
+			$context              = $this->get_template_variables( $data, $args );
+			$context              = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
 			if ( ! $portable ) {
 				$this->enqueue_frontend_scripts( $data );
 			}

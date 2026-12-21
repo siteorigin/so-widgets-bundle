@@ -1054,4 +1054,48 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields );
 }
+
+// 9164f8b2, fa749205 and dc830ed1. Site-wide preferences also govern
+// templates embedded in pages that never opened the global settings screen.
+$option               = 'pre_option_so_widget_settings[' . get_class( $contact ) . ']';
+$preferences          = static function () {
+	return array(
+		'responsive_breakpoint' => '46em',
+		'scrollto'              => false,
+	);
+};
+$submit_customization = static function ( $variables ) {
+	$variables['submit_attributes']['aria-label'] = 'Send this question';
+	return $variables;
+};
+add_filter( $option, $preferences );
+add_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $submit_customization );
+try {
+	$input = array(
+		'settings' => array( 'submit_id' => 'send-by-sea' ),
+		'design'   => array( 'labels' => array( 'position' => 'right' ) ),
+		'spam'     => array(
+			'recaptcha' => array(
+				'use_captcha' => 'v2',
+				'site_key'    => 'example-site',
+				'secret_key'  => 'fixture-only',
+			),
+		),
+	);
+	$vars  = $contact->get_template_variables( $input, array() );
+	$check( $vars['recaptcha'] && $vars['recaptcha_v2']['sitekey'] === 'example-site' && $vars['result'] === false, 'Public contact template settings distinguish the site key and submission result.' );
+	$check( strpos( wp_json_encode( $vars ), 'fixture-only' ) === false, 'The verification key remains internal.' );
+	$markup = $contact->html( $input );
+	$contains( $markup, 'data-scroll="0"', 'Global scroll suppression reaches the widget.' );
+	$contains( $markup, 'id="send-by-sea"', 'The configured button ID is rendered.' );
+	$contains( $markup, 'aria-label="Send this question"', 'Templates can customize submit attributes.' );
+	ob_start();
+	SiteOrigin\Widgets\Css::flush();
+	$styles = ob_get_clean();
+	$contains( $styles, '@media(min-width:46em)', 'The form breakpoint respects a site-specific relative length.' );
+	$contains( $styles, 'flex-direction:row-reverse', 'The selected label position determines the wide layout.' );
+} finally {
+	remove_filter( $option, $preferences );
+	remove_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $submit_customization );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
