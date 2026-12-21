@@ -16,6 +16,25 @@ final class Classic {
 				// instance with no flag displayed its original text verbatim.
 				return $data + array( 'autop' => false );
 			case 'blog':
+				if ( 'grid' === ( $data['template'] ?? '' ) && ! isset( $data['settings']['content'] ) ) {
+					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array(
+						'columns'        => 1,
+						'featured_image' => false,
+						'date'           => false,
+						'author'         => false,
+						'categories'     => false,
+						'comment_count'  => false,
+						'content'        => 'excerpt',
+					);
+					foreach ( array(
+						'post'    => 'background border',
+						'title'   => 'font_size color color_hover',
+						'meta'    => 'font_size color color_hover',
+						'content' => 'font_size color link_color link_color_hover',
+					) as $area => $fields ) {
+						$data['design'][ $area ] = Values::data( $data['design'][ $area ] ?? array() ) + array_fill_keys( explode( ' ', $fields ), '' );
+					}
+				}
 				// Older, sparse standard navigation inherited theme typography and
 				// link colors. Width and height were set only after the first edit.
 				if ( ( $data['settings']['pagination'] ?? 'standard' ) === 'standard' ) {

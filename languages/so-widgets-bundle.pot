@@ -265,8 +265,16 @@ msgstr ""
 msgid "Read more"
 msgstr ""
 
-#: src/BlogParts.php:172
+#: src/BlogParts.php:196
 msgid "Sticky"
+msgstr ""
+
+#: src/BlogParts.php:223
+msgid "Leave a comment"
+msgstr ""
+
+#: src/BlogParts.php:223
+msgid "One Comment"
 msgstr ""
 
 #: src/BlogTerms.php:22
@@ -843,7 +851,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:211
+#: src/Posts.php:215
 msgid "View all posts"
 msgstr ""
 

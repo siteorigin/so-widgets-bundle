@@ -34,10 +34,26 @@ final class BlogParts {
 		$length = self::length( $settings['excerpt_length'] ?? 55 );
 		$body   = Posts::excerpt( $post, $length, self::indicator( $length ), ! empty( $settings['trim_manual_excerpt'] ) );
 		$body   = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $settings ) );
-		if ( ! empty( $settings['read_more'] ) || apply_filters( 'siteorigin_widgets_blog_always_add_read_more', false ) ) {
-			$body .= self::more( $settings, $post, true );
+		if ( ! empty( $settings['read_more'] ) ) {
+			// Manual excerpts intentionally replace a longer article. A generated
+			// excerpt on an older site omitted the link if the article fit.
+			$always = apply_filters( 'siteorigin_widgets_blog_always_add_read_more', ! Context::legacy() );
+			if ( $always || '' !== $post->post_excerpt || self::reachesLimit( $body, $length ) ) {
+				$body .= self::more( $settings, $post, true );
+			}
 		}
 		return $body === '' ? '' : wpautop( $body );
+	}
+
+	private static function reachesLimit( string $body, int $length ): bool {
+		if ( $length < 1 ) {
+			return true;
+		}
+		$text = trim( wp_strip_all_tags( html_entity_decode( $body, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+		if ( strpos( wp_get_word_count_type(), 'characters' ) === 0 ) {
+			return wp_trim_words( $text, $length - 1, '' ) !== $text;
+		}
+		return count( (array) preg_split( '/[^\pL\pN]+/u', $text, $length ) ) >= $length;
 	}
 
 	private static function full( array $settings, \WP_Post $post ): string {
@@ -57,6 +73,9 @@ final class BlogParts {
 			$content = has_blocks( $source ) ? do_blocks( $source ) : wpautop( $source );
 		}
 		$body = Context::isPreview() ? wp_kses_post( $content ) : do_shortcode( $content );
+		// Attach article-level extensions before a visibility provider decides
+		// whether the complete body can be shown.
+		$body = Values::text( apply_filters( 'siteorigin_widgets_blog_full_post_content', $body, $post, $settings ) );
 		// A visibility provider can replace this article without a second
 		// pass through the main page's the_content hook.
 		$original = $body;
@@ -114,12 +133,17 @@ final class BlogParts {
 	}
 
 	public static function title( array $settings, \WP_Post $post, array $style = array() ): string {
-		$tag = Values::choices( $settings['tag'] ?? '', array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), 'h2' );
+		$tag  = Values::choices( $settings['tag'] ?? '', array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), 'h2' );
+		$type = Css::type( $style );
+		if ( Context::legacy() && ( $settings['template'] ?? '' ) === 'grid' ) {
+			$type['--sow-entry-title-color'] = $type['color'];
+			unset( $type['color'] );
+		}
 		return Html::tag(
 			$tag,
 			array(
 				'class' => 'sow-entry-title',
-				'style' => Css::type( $style ),
+				'style' => $type,
 			),
 			Html::link( get_permalink( $post ), esc_html( get_the_title( $post ) ), false, array( 'rel' => 'bookmark' ) )
 		);
@@ -177,7 +201,15 @@ final class BlogParts {
 		$links = array();
 		if ( ! empty( $settings['author'] ) && $post->post_author ) {
 			$name            = get_the_author_meta( 'display_name', $post->post_author );
-			$links['author'] = Html::link( get_author_posts_url( $post->post_author ), esc_html( $name ), false, array( 'rel' => 'author' ) );
+			$links['author'] = Html::link(
+				get_author_posts_url( $post->post_author ),
+				esc_html( $name ),
+				false,
+				array(
+					'rel'   => 'author',
+					'class' => 'url fn n',
+				)
+			);
 		}
 		if ( ! empty( $settings['categories'] ) ) {
 			$links['categories'] = self::categories( $settings, $post );
@@ -186,14 +218,21 @@ final class BlogParts {
 			$list          = get_the_tag_list( '', ', ', '', $post->ID );
 			$links['tags'] = is_string( $list ) ? $list : '';
 		}
-		if ( ! empty( $settings['comment_count'] ) && get_comments_number( $post ) ) {
-			$links['comments'] = Html::link( get_comments_link( $post ), esc_html( get_comments_number_text( false, false, false, $post ) ) );
+		if ( ! empty( $settings['comment_count'] ) && comments_open( $post ) && ! post_password_required( $post ) ) {
+			$url               = get_comments_number( $post ) ? get_comments_link( $post ) : apply_filters( 'respond_link', get_permalink( $post ) . '#respond', $post->ID );
+			$label             = get_comments_number_text( __( 'Leave a comment', 'so-widgets-bundle' ), __( 'One Comment', 'so-widgets-bundle' ), false, $post );
+			$links['comments'] = Html::link( $url, esc_html( $label ) );
 		}
 		foreach ( array_filter( $links ) as $name => $link ) {
 			if ( ( $settings['template'] ?? '' ) === 'offset' ) {
 				$link = Html::tag( 'span', array( 'class' => 'sow-meta-text' ), $link );
 			}
-			$items[] = Html::tag( 'span', array( 'class' => 'sow-entry-' . $name ), $link );
+			$class = 'sow-entry-' . $name;
+			if ( $name === 'author' ) {
+				$class .= ' sow-entry-author-link byline';
+				$link   = Html::tag( 'span', array( 'class' => 'sow-author author vcard' ), $link );
+			}
+			$items[] = Html::tag( 'span', array( 'class' => $class ), $link );
 		}
 		return Values::text( apply_filters( 'siteorigin_widgets_blog_post_meta', implode( ' ', $items ), $settings ) );
 	}

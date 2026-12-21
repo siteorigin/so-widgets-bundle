@@ -314,6 +314,60 @@ async function comparePageLinks(preview, classic) {
 	]);
 }
 
+async function compareGrid(preview, classic) {
+	const section = preview.locator('#appearance-stories .sow-blog-layout-grid');
+	const list = section.locator('.sow-blog-posts');
+	const items = list.locator('article');
+	await preview.setViewportSize({ width: 1370, height: 850 });
+	await list.scrollIntoViewIfNeeded();
+	await list
+		.locator('img')
+		.first()
+		.evaluate((image) => image.decode());
+	const row = async () =>
+		list.evaluate((node) => {
+			const rect = (element) => element.getBoundingClientRect();
+			const first = node.firstElementChild;
+			const second = first.nextElementSibling;
+			const thumb = first.querySelector('.sow-entry-thumbnail img');
+			const title = first.querySelector('h4.sow-entry-title');
+			const copy = first.querySelector('.sow-blog-content-wrapper');
+			return {
+				width: rect(node).width,
+				gap: rect(second).left - rect(first).right,
+				sameRow: Math.abs(rect(first).top - rect(second).top) < 1,
+				oneColumn: Math.abs(rect(node).width - rect(first).width) < 1,
+				padding: getComputedStyle(copy).padding,
+				heading: [getComputedStyle(title).fontSize, getComputedStyle(title).marginBottom],
+				img: rect(thumb).width,
+				fits: rect(thumb).width <= rect(first).width + 1,
+				margin: getComputedStyle(first).marginBottom,
+			};
+		});
+	assert.equal(await items.count(), 3);
+	const wide = await row();
+	assert(wide.sameRow && wide.fits);
+	if (classic) {
+		assert(Math.abs(wide.gap - wide.width * 0.015) < 1);
+		assert.deepEqual(wide.heading, ['16px', '5px']);
+		assert.equal(wide.margin, '30px');
+		assert.equal(wide.padding, '25px 30px 33px');
+		assert(wide.img <= 150);
+		await list.evaluate((node) => (node.style.width = '172px'));
+		const constrained = await list.evaluate((node) => [
+			node.clientWidth,
+			node.scrollWidth,
+			getComputedStyle(node).overflowX,
+		]);
+		assert(constrained[1] > constrained[0]);
+		assert.equal(constrained[2], 'auto');
+		await list.evaluate((node) => node.style.removeProperty('width'));
+	}
+	await preview.setViewportSize({ width: 780, height: 850 });
+	const single = await row();
+	assert(single.oneColumn && !single.sameRow && single.fits);
+}
+
 async function compareCarousel(preview) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
 	const dots = host.locator('.sow-carousel-dots button:visible');
@@ -350,6 +404,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareCall(preview, mode === 'legacy');
 		await compareCarousel(preview);
 		await comparePageLinks(preview, mode === 'legacy');
+		await compareGrid(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

@@ -1425,7 +1425,9 @@ async function run() {
 					columns:
 						style.display === 'grid'
 							? style.gridTemplateColumns.split(' ').length
-							: Number(style.columnCount),
+							: style.display === 'block' && style.columnCount === 'auto'
+								? 1
+								: Number(style.columnCount),
 					offset: getComputedStyle(first).gridTemplateColumns.split(' ').length,
 					direction: getComputedStyle(first).flexDirection,
 					overflow: host.scrollWidth - host.clientWidth,

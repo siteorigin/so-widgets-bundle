@@ -249,5 +249,26 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$add(
+		'blog',
+		'stories',
+		array(
+			'template' => 'grid',
+			'posts'    => 'posts_per_page=3&orderby=post__in&post__in=' . implode( ',', $articles ),
+			'settings' => array(
+				'columns'             => 3,
+				'tag'                 => 'h4',
+				'date'                => false,
+				'author'              => false,
+				'categories'          => false,
+				'comment_count'       => false,
+				'content'             => 'excerpt',
+				'featured_image_size' => 'thumbnail',
+			),
+			'design'   => array(
+				'title' => array( 'font_size' => '16px' ),
+			),
+		)
+	);
 	return $page;
 } )( $media, $article_ids );

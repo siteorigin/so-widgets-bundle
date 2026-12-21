@@ -24,6 +24,9 @@ final class BlogEntry {
 		$slugs     = wp_list_pluck( $this->terms, 'slug' );
 		$classes[] = 'sow-blog-entry';
 		$color     = $this->design['post'] ?? array();
+		if ( Context::legacy() && Css::color( $color['border'] ?? '' ) ) {
+			$classes[] = 'sow-blog-bordered';
+		}
 		return Html::tag(
 			'article',
 			array(
@@ -49,12 +52,18 @@ final class BlogEntry {
 	}
 
 	private function body( array $settings, array $wrapper, int $space, $additional = null ): string {
-		$title  = BlogParts::title( $settings, $this->post, $this->design['title'] ?? array() );
-		$meta   = $additional ?? BlogParts::meta( $settings, $this->post );
+		$title      = BlogParts::title( $settings, $this->post, $this->design['title'] ?? array() );
+		$meta       = $additional ?? BlogParts::meta( $settings, $this->post );
+		$meta_style = Css::type( $this->design['meta'] ?? array() );
+		$grid       = $this->layout === 'grid' && Context::legacy();
+		if ( $grid ) {
+			$meta_style['--sow-entry-meta-color'] = $meta_style['color'];
+			unset( $meta_style['color'] );
+		}
 		$header = Html::tag(
 			'header',
 			array( 'class' => 'sow-entry-header' ),
-			$title . ( $meta ? Html::wrap( 'sow-entry-meta', $meta, Css::type( $this->design['meta'] ?? array() ) ) : '' )
+			$title . ( $meta || $grid ? Html::wrap( 'sow-entry-meta', $meta, $meta_style ) : '' )
 		);
 		$body   = BlogParts::content( $this->options, $this->post, $space, $this->design['content'] ?? array() );
 		$html   = BlogParts::wrapper( $settings, $wrapper ) . $header . $body . '</div>';
@@ -66,6 +75,10 @@ final class BlogEntry {
 		$settings = $this->options;
 		if ( $media && $overlay ) {
 			$settings['categories'] = false;
+		}
+		if ( Context::legacy() && in_array( $this->layout, array( 'grid', 'masonry' ), true ) ) {
+			$padding = '25px 30px 33px';
+			$space   = 20;
 		}
 		$wrapper = $padding !== '' ? array( 'padding' => Css::length( $padding, 4 ) ) : array();
 		if ( $this->layout === 'standard' && Context::legacy() ) {

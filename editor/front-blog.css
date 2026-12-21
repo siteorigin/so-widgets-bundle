@@ -194,6 +194,8 @@
 @media (max-width: 780px) {
 	.sow-blog:not(.sow-blog-custom) {
 		--sow-blog-count: 1;
+		--sow-blog-flow: block;
+		--sow-blog-overflow: visible;
 		--sow-blog-direction: column;
 		--sow-blog-offset: 1fr;
 	}

@@ -605,6 +605,21 @@ try {
 	$blog                                        = $widget( 'blog' )->html( $instance );
 	$contains( $blog, 'Our bird guide', 'The full manual excerpt is used when trimming is off.' );
 	$contains( $blog, '>' . get_the_date( '', $sample ) . '</time>', 'Invalid format types use the site date format.' );
+	$append = static function ( $article, $post, $fields ) use ( $sample, $expect ) {
+		$expect( $post->ID === $sample && $fields['content'] === 'full', 'Full article additions receive the rendered post and display settings.' );
+		return $article . '<aside>More from the author</aside>';
+	};
+	add_filter( 'siteorigin_widgets_blog_full_post_content', $append, 10, 3 );
+	try {
+		$complete                        = $instance;
+		$complete['settings']['content'] = 'full';
+		$combined                        = $widget( 'blog' )->html( $complete );
+		$contains( $combined, 'More from the author', 'Full posts allow appended items before visibility checks.' );
+		$expect( false === strpos( $combined, 'Read the guide' ), 'Adding a related section alone does not trigger an excerpt link.' );
+		$expect( false === strpos( $widget( 'blog' )->html( $instance ), 'More from the author' ), 'Excerpts omit full-post additions.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_full_post_content', $append );
+	}
 	$received   = array();
 	$visibility = static function ( $body, $item, $options ) use ( &$received ) {
 		$received[] = array( $item->ID, $options['content'], trim( wp_strip_all_tags( $body ) ) );
@@ -809,6 +824,54 @@ try {
 	$expect( $observed === array( array( $ids[0], $ids[0] ), array( $ids[1], $ids[1] ) ), 'Blog add-ons see the post being rendered.' );
 	$contains( $blog, 'Original article 0', 'Blog full content is rendered.' );
 	$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The outer post returns after the Blog finishes.' );
+	$automatic = get_post( $ids[0] );
+	$summary   = array(
+		'read_more'      => true,
+		'excerpt_length' => 55,
+	);
+	add_filter( 'siteorigin_widgets_blog_always_add_read_more', '__return_false' );
+	try {
+		$expect( strpos( SiteOrigin\Widgets\BlogParts::excerpt( $summary, $automatic ), 'sow-more-link' ) === false, 'A short automatic excerpt can skip the link.' );
+		$contains( SiteOrigin\Widgets\BlogParts::excerpt( array( 'excerpt_length' => 1 ) + $summary, $automatic ), 'sow-more-link', 'Truncated automatic excerpts include a link.' );
+		$contains( SiteOrigin\Widgets\BlogParts::excerpt( array( 'excerpt_length' => 0 ) + $summary, $automatic ), 'sow-more-link', 'A zero-length excerpt may still use its own link.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_always_add_read_more', '__return_false' );
+	}
+	add_filter( 'siteorigin_widgets_blog_always_add_read_more', '__return_true' );
+	try {
+		$contains( SiteOrigin\Widgets\BlogParts::excerpt( $summary, $automatic ), 'sow-more-link', 'A theme can force a link on an untrimmed excerpt.' );
+		$expect( strpos( SiteOrigin\Widgets\BlogParts::excerpt( array( 'read_more' => false ) + $summary, $automatic ), 'sow-more-link' ) === false, 'An explicit disabled button still wins.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_always_add_read_more', '__return_true' );
+	}
+	$comments    = array( 'comment_count' => true );
+	$replies     = 0;
+	$open        = true;
+	$open_status = static function () use ( &$open ) {
+		return $open;
+	};
+	$reply_count = static function () use ( &$replies ) {
+		return $replies;
+	};
+	add_filter( 'comments_open', $open_status );
+	add_filter( 'get_comments_number', $reply_count );
+	try {
+		foreach ( array(
+			0 => 'Leave a comment',
+			1 => 'One Comment',
+			3 => '3 Comments',
+		) as $replies => $label ) {
+			$open  = true;
+			$links = SiteOrigin\Widgets\BlogParts::meta( $comments, $automatic );
+			$contains( $links, $label, 'Open discussions include a localized comment count or invitation.' );
+			$contains( $links, $replies ? '#comments' : '#respond', 'Discussion links target the form only for the first comment.' );
+			$open = false;
+			$expect( strpos( SiteOrigin\Widgets\BlogParts::meta( $comments, $automatic ), 'sow-entry-comments' ) === false, 'Closed discussions omit the comment action.' );
+		}
+	} finally {
+		remove_filter( 'get_comments_number', $reply_count );
+		remove_filter( 'comments_open', $open_status );
+	}
 	// Related posts and post carousels can use a second, distinct query.
 	$outer_index = array(
 		'template' => 'standard',

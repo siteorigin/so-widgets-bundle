@@ -20,7 +20,7 @@ final class Blog {
 			return '';
 		}
 		$selector = 'sow-blog-size-' . sanitize_html_class( str_replace( '.', '-', $breakpoint ) );
-		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-direction:column;--sow-blog-offset:1fr}' );
+		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-direction:column;--sow-blog-offset:1fr;--sow-blog-flow:block;--sow-blog-overflow:visible}' );
 		return ' sow-blog-custom ' . $selector;
 	}
 
