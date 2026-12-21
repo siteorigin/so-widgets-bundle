@@ -1,5 +1,75 @@
 import assert from 'node:assert/strict';
 
+async function comparePrices(preview, classic) {
+	const root = preview.locator('#appearance-prices');
+	const custom = preview.locator('#appearance-prices-custom');
+	const col = '.ow-pt-column';
+	const action = '.ow-pt-button';
+	const style = (target, key) => target.evaluate((el, key) => getComputedStyle(el)[key], key);
+	const base = async (target) => parseFloat(await style(target, 'fontSize'));
+	const first = root.locator(col).first();
+	const second = root.locator(col).last();
+	const configured = custom.locator(col).first();
+	const offer = custom.locator(col).last();
+	const button = configured.locator('a.ow-pt-link');
+	const price = first.locator('.ow-pt-price');
+	const discount = offer.locator('ins.ow-pt-sale-price');
+	const special = offer.locator('del.ow-pt-original-price');
+	await preview.setViewportSize({ width: 1040, height: 800 });
+	await second.locator('img').evaluate((node) => node.decode());
+	assert.equal(await price.textContent(), '0');
+	assert.equal(await discount.textContent(), '$25');
+	assert.equal(await special.textContent(), '$30');
+	assert.equal(await base(discount), 23);
+	assert.equal(await base(special), 16);
+	assert.equal(await button.getAttribute('target'), '_blank');
+	assert.equal(await first.locator('.ow-pt-feature strong').textContent(), 'Plan');
+	assert.equal(
+		await first.locator('.ow-pt-feature').first().getAttribute('title'),
+		'Choose a route.',
+	);
+	const titles = configured.locator(classic ? '.ow-pt-title-text' : '.ow-pt-title');
+	const feature = configured.locator(classic ? '.sow-feature-text p' : '.ow-pt-features').first();
+	const size = await base(configured);
+	assert(Math.abs((await base(titles)) - size * 1.3) < 0.05);
+	assert(Math.abs((await base(feature)) - size * 1.1) < 0.05);
+	assert.equal(await style(feature, 'color'), 'rgb(28, 77, 123)');
+	assert.equal(await style(offer.locator('.ow-pt-title'), 'color'), 'rgb(252, 221, 167)');
+	const aligned = async () => {
+		const rect = await root
+			.locator(action)
+			.evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().y));
+		return Math.abs(rect[0] - rect[1]) < 0.1;
+	};
+	assert(await aligned(), 'Price Table aligns the actions after image load.');
+	await first
+		.locator('.sow-feature-text')
+		.first()
+		.evaluate((el) => {
+			el.textContent = 'Independent mountain walks and overnight stops. '.repeat(8);
+		});
+	assert(await aligned(), 'Row alignment follows text reflow.');
+	if (classic) {
+		const border = await style(button, 'borderTopColor');
+		assert.equal(border, 'rgb(2, 33, 21)');
+		await button.hover();
+		assert.equal(await style(button, 'borderTopColor'), 'rgb(3, 48, 30)');
+		assert.equal(await style(button, 'color'), 'rgb(254, 255, 255)');
+		assert.equal(await style(first.locator('.ow-pt-title'), 'paddingTop'), '20px');
+		assert.equal(await style(second.locator('.ow-pt-title'), 'paddingTop'), '30px');
+		assert.equal(
+			await style(first.locator('.ow-pt-image'), 'height'),
+			await style(second.locator('.ow-pt-image'), 'height'),
+		);
+	}
+	const mobile = classic ? 680 : 780;
+	await preview.setViewportSize({ width: mobile + 1, height: 800 });
+	assert(await aligned(), 'Two columns remain side by side above the saved stacking breakpoint.');
+	await preview.setViewportSize({ width: mobile, height: 800 });
+	assert(!(await aligned()), 'Price Table drops equal heights on narrow screens.');
+	if (classic) assert.equal(await style(first.locator('.ow-pt-image'), 'height'), '0px');
+}
+
 async function compareContact(preview, classic) {
 	const form = (profile) =>
 		preview.locator('#appearance-contact-' + profile + ' .sow-contact-form');
@@ -1263,6 +1333,8 @@ export async function compareAppearance(preview, url, mode) {
 	try {
 		await preview.goto(url);
 		await preview.evaluate(() => document.fonts.ready);
+		await comparePrices(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
 		await compareContact(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareButtons(preview, mode === 'legacy');

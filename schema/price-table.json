@@ -15,11 +15,13 @@
         },
         "title": {
           "type": "text",
-          "label": "Title"
+          "label": "Title",
+          "allow_html": true
         },
         "subtitle": {
           "type": "text",
-          "label": "Subtitle"
+          "label": "Subtitle",
+          "allow_html": true
         },
         "image": {
           "type": "media",
@@ -35,19 +37,23 @@
         },
         "price": {
           "type": "text",
-          "label": "Price"
+          "label": "Price",
+          "allow_html": true
         },
         "sale_price": {
           "type": "text",
-          "label": "Sale price"
+          "label": "Sale price",
+          "allow_html": true
         },
         "per": {
           "type": "text",
-          "label": "Per"
+          "label": "Per",
+          "allow_html": true
         },
         "button": {
           "type": "text",
-          "label": "Button text"
+          "label": "Button text",
+          "allow_html": true
         },
         "url": {
           "type": "link",
@@ -60,7 +66,8 @@
           "fields": {
             "text": {
               "type": "text",
-              "label": "Text"
+              "label": "Text",
+              "allow_html": true
             },
             "hover": {
               "type": "text",

@@ -384,6 +384,145 @@ try {
 		$expect( strpos( $view, 'Saved decoration' ) === false, $slug . ' ignores obsolete stored title slots' );
 		$contains( $view, 'guide-marker', $slug . ' allows a registered icon filter' );
 	}
+	// 7fe3b226 and 6845b186. Keep pricing markup through both save stages.
+	$price_widget = $widget( 'price-table' );
+	// 9e9cca0f. Only the old theme selection identifies top-level colors.
+	$early_plan = array(
+		'header_color'       => '#412345',
+		'feature_text_color' => '#123123',
+		'button_color'       => '#aac333',
+		'columns'            => array(
+			array(
+				'title'    => 'Plan',
+				'features' => array( array( 'icon' => 'fa-star' ) ),
+			),
+		),
+		'design'             => array(
+			'header' => array( 'background_color' => '#123456' ),
+			'button' => array( 'extension' => 7 ),
+		),
+	);
+	$unmarked   = $price_widget->modify_instance( $early_plan );
+	$expect( $unmarked['design'] === $early_plan['design'], 'A table without an original theme keeps the saved nested design.' );
+	$expect( $unmarked['columns'][0]['features'][0]['icon_new'] === 'fontawesome-fa-star', 'The first generation of feature icons is still accepted.' );
+	foreach ( array( 'atom', '' ) as $choice ) {
+		$converted = $price_widget->modify_instance( array( 'theme' => $choice ) + $early_plan );
+		$expect( $converted['design']['theme'] === $choice && ! isset( $converted['theme'] ), 'The original theme is moved once.' );
+		$expect( $converted['design']['header']['background_color'] === '#412345' && $converted['design']['feature']['color'] === '#123123', 'Original colors override older nested values.' );
+		$expect( $converted['design']['button']['background_color'] === '#aac333' && $converted['design']['button']['extension'] === 7, 'The early button color coexists with extension data.' );
+		$expect( $price_widget->modify_instance( $converted ) === $converted, 'Repeated migration does not change colors.' );
+	}
+	$plan         = array(
+		'title'      => '<em>Reef</em>',
+		'subtitle'   => '<b>Day pass</b>',
+		'price'      => '<i>39</i>',
+		'per'        => '<small>week</small>',
+		'sale_price' => '<strong>29</strong>',
+		'button'     => '<b>Book</b>',
+		'url'        => '/tour/',
+		'features'   => array(
+			array(
+				'text'  => '<strong>Plan</strong> [sowb_history_visit]',
+				'hover' => 'See the plan.',
+			),
+		),
+	);
+	$sample       = array(
+		'title'             => 'Tours',
+		'button_new_window' => true,
+		'columns'           => array( $plan ),
+	);
+	$draft        = $price_widget->update_without_saving( $sample );
+	$saved_prices = $price_widget->update( $draft, $draft );
+	foreach ( array( $draft, $saved_prices ) as $snapshot ) {
+		foreach ( array( 'title', 'subtitle', 'price', 'per', 'sale_price', 'button' ) as $part ) {
+			$expect( $snapshot['columns'][0][ $part ] === $plan[ $part ], "Retain the original $part value in the edit form." );
+		}
+		$expect( $snapshot['columns'][0]['features'][0]['text'] === $plan['features'][0]['text'], 'Retain the feature shortcode and markup.' );
+	}
+	$variables = $price_widget->get_template_variables( $sample, array() );
+	$expect(
+		$variables['button_attrs'] === array(
+			'class'  => 'ow-pt-link',
+			'target' => '_blank',
+			'rel'    => 'noopener noreferrer',
+		),
+		'Template filters receive the base price link attributes.'
+	);
+	$expect( ! $variables['title_has_font'] && ! $variables['any_column_has_image'], 'Missing title font and images are not configured.' );
+	$with_font                        = $sample + array( 'design' => array( 'fonts' => array( 'title' => array( 'font' => 'Georgia' ) ) ) );
+	$with_font['columns'][0]['image'] = 9;
+	$variables                        = $price_widget->get_template_variables( $with_font, array() );
+	$expect( $variables['title_has_font'] && $variables['any_column_has_image'], 'A font and an image activate the original template flags.' );
+	$times = $counter;
+	$price_widget->html( $saved_prices, array(), true );
+	$expect( $times === $counter, 'Saved price copies do not run feature shortcodes.' );
+	$table_filter = static function ( $variables ) {
+		$variables['before_title']              = '<h4 class="plan-heading">';
+		$variables['after_title']               = '</h4>';
+		$variables['button_attrs']['data-tier'] = 'discount';
+		return $variables;
+	};
+	add_filter( 'siteorigin_widgets_template_variables_sow-price-table', $table_filter );
+	try {
+		$rate_html = $price_widget->html( $saved_prices );
+	} finally {
+		remove_filter( 'siteorigin_widgets_template_variables_sow-price-table', $table_filter );
+	}
+	$expect( $times + 1 === $counter, 'Live feature shortcode runs exactly once.' );
+	foreach ( array( 'title', 'subtitle', 'price', 'per', 'sale_price' ) as $part ) {
+		$contains( $rate_html, $plan[ $part ], "Render the saved $part formatting." );
+	}
+	foreach ( array( 'ow-pt-on-sale', '<strong>Plan</strong> Available times', 'title="See the plan."', '&lt;b&gt;Book&lt;/b&gt;', '<h4 class="plan-heading">Tours</h4>', 'data-tier="discount"' ) as $item ) {
+		$contains( $rate_html, $item, 'Pricing plan presentation includes ' . $item );
+	}
+	$free_plan = array(
+		'columns'              => array(
+			array(
+				'title'      => 'Free pass',
+				'price'      => '0',
+				'sale_price' => '0',
+				'button'     => 'Plan',
+			),
+			array(
+				'title'          => 'Hike',
+				'price'          => '19',
+				'image_fallback' => 'https://example.test/plans.png',
+			),
+		),
+		'equalize_row_heights' => true,
+		'design'               => array( 'fonts' => array( 'title' => array( 'size' => '1.3em' ) ) ),
+	);
+	$classic   = static function () {
+		return 'legacy';
+	};
+	add_filter( 'siteorigin_css_mode', $classic, 99 );
+	try {
+		$plan_class    = get_class( $price_widget );
+		$pricing_block = get_comment_delimited_block_content(
+			Catalog::block( $plan_class ),
+			array(
+				'widgetClass' => $plan_class,
+				'widgetData'  => $free_plan,
+			),
+			''
+		);
+		$plans         = array(
+			$price_widget->html( $free_plan ),
+			do_blocks( $pricing_block ),
+		);
+		foreach ( $plans as $html ) {
+			$contains( $html, 'class="ow-pt-price">0</div>', 'An explicit zero price stays visible.' );
+			$expect( strpos( $html, 'ow-pt-on-sale' ) === false, 'A disabled sale does not hide a free plan.' );
+			$contains( $html, 'font-size:calc(1.3em / 1.1)', 'Relative title sizes remain relative to the column.' );
+			$expect( substr_count( $html, 'class="ow-pt-image"' ) === 2, 'Only equalized image plans reserve missing image rows.' );
+			$contains( $html, '<span class="ow-pt-link"', 'A destination-free label does not navigate away from the page.' );
+		}
+		$free_plan['equalize_row_heights'] = false;
+		$expect( substr_count( $price_widget->html( $free_plan ), 'class="ow-pt-image"' ) === 1, 'Unequal plans omit empty image rows.' );
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $classic, 99 );
+	}
 	$prices                             = $examples['sow-price-table'];
 	$prices['columns'][0]['sale_price'] = '$29';
 	$prices['design']['fonts']          = array(

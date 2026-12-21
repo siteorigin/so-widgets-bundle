@@ -5,8 +5,8 @@ use SiteOrigin\Widgets\Catalog;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 return ( static function ( int $media, array $articles ) {
-	$page    = '';
-	$add     = static function ( string $slug, string $name, array $values ) use ( &$page ) {
+	$page     = '';
+	$add      = static function ( string $slug, string $name, array $values ) use ( &$page ) {
 		$class = get_class( Catalog::widget( $slug ) );
 		$attrs = array(
 			'widgetClass' => $class,
@@ -15,6 +15,61 @@ return ( static function ( int $media, array $articles ) {
 		);
 		$page .= get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' ) . "\n\n";
 	};
+	$plan     = array(
+		'title'    => 'Bronze',
+		'subtitle' => 'Hillside access',
+		'price'    => '0',
+		'per'      => 'a month',
+		'features' => array(
+			array(
+				'text'     => '<strong>Plan</strong>',
+				'hover'    => 'Choose a route.',
+				'icon_new' => 'ionicons-plus',
+			),
+			array( 'text' => 'Day walk' ),
+		),
+		'button'   => 'Choose',
+		'url'      => '/details/',
+	);
+	$featured = array(
+		'title'      => 'Gold',
+		'price'      => '$30',
+		'sale_price' => '$25',
+		'featured'   => true,
+		'image'      => $media,
+		'image_alt'  => 'Walking in the hills',
+		'features'   => array(
+			array( 'text' => 'Guide' ),
+			array( 'text' => 'Lakeside route' ),
+			array( 'text' => 'Lunch' ),
+		),
+	) + $plan;
+	$plans    = array(
+		'columns'              => array( $plan, $featured ),
+		'button_new_window'    => true,
+		'equalize_row_heights' => true,
+	);
+	$add( 'price-table', 'prices', $plans );
+	$plans['design'] = array(
+		'header'  => array(
+			'background_color'          => '#2d3247',
+			'featured_color'            => '#fcdda7',
+			'featured_background_color' => '#553b14',
+		),
+		'feature' => array( 'color' => '#1c4d7b' ),
+		'button'  => array(
+			'background_color'          => '#078253',
+			'container_color'           => '#cddbef',
+			'featured_background_color' => '#fcda87',
+		),
+		'fonts'   => array(
+			'title'          => array( 'size' => '1.3em' ),
+			'features'       => array( 'size' => '1.1em' ),
+			'original_price' => array( 'size' => '16px' ),
+			'sale_price'     => array( 'size' => '23px' ),
+		),
+	);
+	$add( 'price-table', 'prices-custom', $plans );
 	$contact = array(
 		'settings' => array( 'to' => 'test@example.test' ),
 		'fields'   => array(

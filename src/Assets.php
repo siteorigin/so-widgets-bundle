@@ -27,6 +27,7 @@ final class Assets {
 		'classic-features' => array( 'classic-features' ),
 		'features'         => array( 'features' ),
 		'price-table'      => array( 'price-table' ),
+		'classic-prices'   => array( 'classic-price-table' ),
 		'testimonial'      => array( 'testimonial' ),
 		'panels'           => array( 'accordion', 'tabs' ),
 		'classic-panels'   => array( 'classic-accordion', 'classic-tabs' ),
@@ -168,7 +169,7 @@ final class Assets {
 		$handles = self::$styles[ $slug ] ?? array();
 		$classic = self::$styles[ 'classic-' . $slug ] ?? array();
 		if ( $classic && Context::legacy() ) {
-			$handles = array_merge( $handles, $classic );
+			$handles = 'price-table' === $slug ? $classic : array_merge( $handles, $classic );
 		}
 		foreach ( $handles as $handle ) {
 			wp_enqueue_style( $handle );

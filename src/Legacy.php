@@ -174,23 +174,35 @@ final class Legacy {
 				}
 				break;
 			case 'price-table':
-				$placement = array(
-					'header_text_color'          => 'header.color',
-					'featured_header_text_color' => 'header.featured_color',
-					'header_color'               => 'header.background_color',
-					'featured_header_color'      => 'header.featured_background_color',
-					'feature_text_color'         => 'feature.color',
-					'button_color'               => 'button.background_color',
-					'featured_button_color'      => 'button.featured_background_color',
-				);
-				foreach ( $placement as $key => $path ) {
-					list( $section, $property ) = explode( '.', $path );
-					if ( isset( $data[ $key ] ) && ! isset( $data['design'][ $section ][ $property ] ) ) {
-						$data['design'][ $section ][ $property ] = $data[ $key ];
-					}
+				if ( empty( $data['columns'] ) || ! is_array( $data['columns'] ) ) {
+					break;
 				}
-				if ( isset( $data['theme'] ) && empty( $data['design']['theme'] ) ) {
-					$data['design']['theme'] = $data['theme'];
+				// Only the original top-level theme identifies an old pricing
+				// design. Unrelated extension keys can have the same color names.
+				if ( isset( $data['theme'] ) ) {
+					$design          = (array) ( $data['design'] ?? array() );
+					$design['theme'] = $data['theme'];
+					unset( $data['theme'] );
+					$design['button']                    = (array) ( $design['button'] ?? array() );
+					$design['button']['container_color'] = '#e8e8e8';
+					$placement                           = array(
+						'header_text_color'          => 'header.color',
+						'featured_header_text_color' => 'header.featured_color',
+						'header_color'               => 'header.background_color',
+						'featured_header_color'      => 'header.featured_background_color',
+						'feature_text_color'         => 'feature.color',
+						'button_color'               => 'button.background_color',
+						'featured_button_color'      => 'button.featured_background_color',
+					);
+					foreach ( $placement as $key => $path ) {
+						if ( isset( $data[ $key ] ) ) {
+							list( $section, $property )      = explode( '.', $path );
+							$design[ $section ]              = (array) ( $design[ $section ] ?? array() );
+							$design[ $section ][ $property ] = $data[ $key ];
+							unset( $data[ $key ] );
+						}
+					}
+					$data['design'] = $design;
 				}
 				foreach ( $data['columns'] ?? array() as $i => $column ) {
 					foreach ( $column['features'] ?? array() as $j => $feature ) {

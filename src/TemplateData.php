@@ -69,9 +69,9 @@ final class TemplateData {
 					'before_title'         => $args['before_title'] ?? '',
 					'after_title'          => $args['after_title'] ?? '',
 					'equalize_row_heights' => $data['equalize_row_heights'] ?? false,
-					'any_column_has_image' => (bool) array_filter( wp_list_pluck( $data['columns'] ?? array(), 'image' ) ),
-					'title_has_font'       => ! empty( $data['design']['fonts']['title']['font'] ),
-					'button_attrs'         => array(),
+					'any_column_has_image' => (bool) array_filter( array_column( (array) ( $data['columns'] ?? array() ), 'image' ) ),
+					'title_has_font'       => ! empty( $data['design']['fonts']['title']['size'] ) || ( ! empty( $data['design']['fonts']['title']['font'] ) && 'default' !== $data['design']['fonts']['title']['font'] ),
+					'button_attrs'         => PriceStyle::attributes( ! empty( $data['button_new_window'] ) ),
 				);
 		}
 		$keys = array(
@@ -121,6 +121,12 @@ final class TemplateData {
 			}
 			$data['order'] = $vars['order'] ?? $data['order'];
 			return $data;
+		}
+		if ( $slug === 'price-table' ) {
+			$data['_sow_table'] = array_intersect_key(
+				$vars,
+				array_flip( array( 'button_attrs', 'title_has_font', 'before_title', 'after_title', 'any_column_has_image' ) )
+			);
 		}
 		if ( $slug === 'image-grid' ) {
 			// Only generated template items carry image HTML and link attributes.

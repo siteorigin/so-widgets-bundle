@@ -106,6 +106,10 @@ class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {
 }
 
 class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {
+	public function modify_instance( $instance ) {
+		return SiteOrigin\Widgets\Legacy::upgrade( 'price-table', (array) $instance );
+	}
+
 	public function get_less_variables( $instance ) {
 		return SiteOrigin\Widgets\PriceStyle::values( (array) $instance );
 	}

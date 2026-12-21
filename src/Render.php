@@ -30,7 +30,7 @@ final class Render {
 			case 'features':
 				return Collections::features( $data, $portable, $widget );
 			case 'price-table':
-				return Collections::prices( $data, $args );
+				return Collections::prices( $data, $args, $portable );
 			case 'testimonial':
 				return Collections::testimonials( $data, $args, $portable );
 			case 'accordion':

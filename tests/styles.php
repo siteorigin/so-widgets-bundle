@@ -72,6 +72,22 @@ try {
 } finally {
 	$GLOBALS['wp_styles'] = $saved;
 }
+foreach ( array(
+	'modern' => 'price-table',
+	'legacy' => 'classic-prices',
+) as $view => $sheet ) {
+	$GLOBALS['wp_styles'] = clone $saved;
+	$mode                 = static function () use ( $view ) {
+		return $view;
+	};
+	add_filter( 'siteorigin_css_mode', $mode, 99 );
+	try {
+		Assets::styles( 'price-table' );
+		$expect( array( 'sowb-front', 'sowb-front-' . $sheet ) === $selected(), 'A Price Table only loads the stylesheet for ' . $view . '.' );
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $mode, 99 );
+	}
+}
 foreach ( Catalog::all() as $slug => $entry ) {
 	$GLOBALS['wp_styles'] = clone $saved;
 	Assets::styles( $slug );
