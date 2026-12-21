@@ -1652,9 +1652,20 @@ try {
 	remove_filter( $settings_option, $theme_breakpoint );
 }
 
-foreach ( array( 'lessc.inc', 'less-functions' ) as $path ) {
+foreach ( array( 'lessc.inc', 'less-functions', 'less-value-guard' ) as $path ) {
 	require_once SOW_BUNDLE_DIR . 'base/inc/' . $path . '.php';
 }
+$guard = SiteOrigin_Widgets_Less_Value_Guard::class;
+foreach ( array( '1px 2px', '1em', '#1e4567', 'rgba(10, 20, 30, 0.3)', 'bold', 'Open Sans', 'Georgia, serif', true, false, 0, '', 'var(--blue)', 'calc(1em + 3px)' ) as $value ) {
+	$check( $guard::check_variable( $value ) === true, 'A supported style setting is a single scalar value.' );
+}
+$check( $guard::check_variable( null ) === 'not scalar', 'A missing value retains its historical diagnostic.' );
+$check( $guard::check_mixin_argument( 'font_size', '14px' ) === true, 'A named extension argument accepts a measurement.' );
+$check( $guard::check_mixin_call( '(@name:blue,@color:rgb(5, 6, 7));', array( 'name', 'color' ) ) === true, 'Commas in the color belong to the named value.' );
+$check( is_string( $guard::check_mixin_call( '(@color:blue, @name:guide);', array( 'name', 'color' ) ) ), 'A call with a different signature reports a reason.' );
+$check( $guard::check_stylesheet( '.guide { color:#216a7b; &:hover {color:#123;} }' ) === true, 'Nested local styles fit the declaration reader.' );
+$check( is_string( $guard::check_stylesheet( '.guide { color:#216a7b;' ) ), 'An incomplete stylesheet is outside the declaration language.' );
+$guard::refused( $button, 'padding', 'empty' );
 $compiler = new SiteOrigin_LessC();
 $compiler->setVariables( array( 'primary' => '#216a7b' ) );
 $style = $compiler->compile( '@primary: #333; .guide { color:@primary; .detail { top:0; } & when not (@primary = default) { &::after { content:""; background:@primary; } } }' );

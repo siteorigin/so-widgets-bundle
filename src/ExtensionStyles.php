@@ -84,8 +84,7 @@ final class ExtensionStyles {
 			return '';
 		}
 		$parser         = new self();
-		$source         = preg_replace( '~\/\*.*?\*\/|^[\t ]*//[^\r\n]*~ms', '', $source );
-		$parser->tokens = preg_split( '/([{};])/', $source, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$parser->tokens = self::split( $source );
 		foreach ( $variables as $name => $value ) {
 			if ( is_bool( $value ) ) {
 				$value = $value ? 'true' : 'false';
@@ -99,9 +98,70 @@ final class ExtensionStyles {
 		return strlen( $css ) <= self::MAX_BYTES * 4 ? $css : '';
 	}
 
-	/** Restrict substituted input to a CSS value, separate from the property. */
-	private static function valid_value( $value ): bool {
-		return strlen( $value ) <= 500 && preg_match( '/^[\pL\pN_ .,%#()+\/-]+$/uD', $value ) && ! preg_match( '/(?:url|expression|image-set|paint|attr|src)\s*\(/i', $value );
+	private static function split( string $source ): array {
+		$source = preg_replace( '~\/\*.*?\*\/|^[\t ]*//[^\r\n]*~ms', '', $source );
+		return preg_split( '/([{};])/', $source, -1, PREG_SPLIT_DELIM_CAPTURE );
+	}
+
+	/** Restrict substituted input to a single, balanced CSS value. */
+	public static function valid_value( $value ): bool {
+		if ( ! is_string( $value ) || strlen( $value ) > 500 || ! preg_match( '/^[\pL\pN_ .,%#()+\/-]+$/uD', $value ) ||
+			strpos( $value, '//' ) !== false || preg_match( '/(?:url|expression|image-set|paint|attr|src)\s*\(/i', $value ) ) {
+			return false;
+		}
+		$level = 0;
+		for ( $i = 0, $n = strlen( $value ); $i < $n; ++$i ) {
+			if ( '(' === $value[ $i ] && ++$level > self::MAX_LEVELS ) {
+				return false;
+			}
+			if ( ')' === $value[ $i ] && --$level < 0 ) {
+				return false;
+			}
+		}
+		return $level === 0;
+	}
+
+	/**
+	 * Report whether a whole source fits this reader's declaration language.
+	 * Keep this separate from compilation, which can emit the usable parts
+	 * of a third-party stylesheet without executing unsupported constructs.
+	 */
+	public static function supported( $source ): bool {
+		if ( ! is_string( $source ) || strlen( $source ) > self::MAX_BYTES ) {
+			return false;
+		}
+		$level  = 0;
+		$tokens = self::split( $source );
+		for ( $i = 0, $n = count( $tokens ); $i < $n; $i += 2 ) {
+			$entry     = trim( $tokens[ $i ] );
+			$delimiter = $tokens[ $i + 1 ] ?? '';
+			if ( '{' === $delimiter ) {
+				if ( ++$level > self::MAX_LEVELS ) {
+					return false;
+				}
+				if ( ! self::selectors( array( '' ), $entry ) &&
+					! preg_match( '/^@media\s+[a-z0-9\s():._%@-]+$/iD', $entry ) &&
+					! preg_match( '/^&\s+when\s+(?:not\s+)?\(\s*@[\w-]+\s*=\s*[\w-]+\s*\)$/D', $entry ) ) {
+					return false;
+				}
+				continue;
+			}
+			if ( '}' === $delimiter && --$level < 0 ) {
+				return false;
+			}
+			if ( '' === $entry || preg_match( '/^content\s*:\s*(?:"\s*"|\'\s*\')$/D', $entry ) ||
+				preg_match( '/^\.font\(\s*@[\w-]+(?:\s*,\s*@[\w-]+)?\s*\)$/D', $entry ) ) {
+				continue;
+			}
+			if ( ! preg_match( '/^@?[\w-]+\s*:\s*(.+)$/D', $entry, $parts ) ) {
+				return false;
+			}
+			$value = preg_replace( array( '/@[\w-]+/', '/\s*!important$/' ), array( 'value', '' ), $parts[1] );
+			if ( ! self::valid_value( $value ) ) {
+				return false;
+			}
+		}
+		return 0 === $level;
 	}
 
 	private function substitute( $statement ): string {

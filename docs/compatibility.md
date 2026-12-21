@@ -149,6 +149,8 @@ Current Premium owns its own AJAX protocol. Older Premium receives a short-lived
 
 A custom widget can supply `get_html_content` or a PHP file in its template folder. Theme and plugin code can replace the selected file using `siteorigin_widgets_template_file_{id_base}`. Built-in widgets use the PHP override only for live rendering. Their portable output uses the bundled renderer. The file selector accepts readable PHP files in registered plugin or theme directories, including paths registered by WordPress for linked plugins. The general stylesheet filter accepts local CSS and LESS files from the same locations.
 
+Extensions requiring `base/inc/less-value-guard.php` can check values, ordered named arguments and stylesheet structure with `SiteOrigin_Widgets_Less_Value_Guard`. A check returns `true` or a diagnostic string. Compare with `true` strictly. These checks describe the limited local syntax only. Continue to use the built-in reader for scoped output and avoid passing a checked string to an external evaluator.
+
 The declaration reader also accepts `get_less_content( $instance )` and the historical widget style filters. The supported subset covers local variables, ordinary declarations, scoped nested selectors and media rules. Extensions depending on arbitrary LESS functions or imports should supply compiled CSS. A widget opting in with `instance_storage` can select its stored values in `modify_stored_instance` and pass the template's `storage_hash` to a later request. An extension remains responsible for permissions, a nonce where required and checking current visibility before returning data. The handle carries no authorization.
 ### Standalone extension forms
 
