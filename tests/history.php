@@ -888,6 +888,7 @@ try {
 			wp_delete_term( $term_id, 'post_tag' );
 		}
 	}
+	require __DIR__ . '/fixtures/blog-behavior.php';
 } finally {
 	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe );
 	foreach ( $ids as $id ) {

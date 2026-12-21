@@ -2,6 +2,96 @@
 defined( 'ABSPATH' ) || exit;
 
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
+	private $content_settings = array();
+
+	public static function get_template( $instance ) {
+		return \SiteOrigin\Widgets\Blog::file( (array) $instance );
+	}
+
+	public function enqueue_frontend_scripts( $instance ) {
+		parent::enqueue_frontend_scripts( $instance );
+		if ( ! did_action( 'siteorigin_widgets_blog_template_stylesheets' ) ) {
+			$this->register_template_assets();
+		}
+	}
+
+	public static function post_meta( $settings ) {
+		$post = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) ) {
+			echo \SiteOrigin\Widgets\BlogParts::meta( (array) $settings, $post );
+		}
+	}
+
+	public static function post_featured_image( $settings, $categories = false, $size = 'full' ) {
+		$post = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) ) {
+			echo \SiteOrigin\Widgets\BlogParts::media( (array) $settings, $post, (bool) $categories, $size );
+		}
+	}
+
+	public static function generate_post_title( $settings ) {
+		$post = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) ) {
+			echo \SiteOrigin\Widgets\BlogParts::title( (array) $settings, $post );
+		}
+	}
+
+	public static function output_content( $settings, $space_above = 20 ) {
+		$post = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) ) {
+			echo \SiteOrigin\Widgets\BlogParts::content( (array) $settings, $post, $space_above );
+		}
+	}
+
+	public static function content_wrapper( $settings, $styles = array() ) {
+		echo \SiteOrigin\Widgets\BlogParts::wrapper( (array) $settings, (array) $styles );
+	}
+
+	public static function generate_excerpt( $settings ) {
+		$post = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) ) {
+			echo \SiteOrigin\Widgets\BlogParts::excerpt( (array) $settings, $post );
+		}
+	}
+
+	/** A theme may run its own excerpt loop or nest a second set of filters. */
+	public function override_read_more( $settings, $setup = true ) {
+		if ( $setup ) {
+			$this->content_settings[] = (array) $settings;
+			if ( count( $this->content_settings ) === 1 ) {
+				add_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
+				add_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
+				add_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
+			}
+		} else {
+			array_pop( $this->content_settings );
+			if ( ! $this->content_settings ) {
+				remove_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
+				remove_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
+				remove_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
+			}
+		}
+	}
+
+	public function alter_read_more_link( $link ) {
+		$settings = end( $this->content_settings );
+		$post     = get_post();
+		if ( \SiteOrigin\Widgets\Queries::visible( $post ) && apply_filters( 'siteorigin_widgets_blog_full_content_read_more', true ) ) {
+			return \SiteOrigin\Widgets\BlogParts::more( $settings ?: array(), $post, false );
+		}
+		return $link;
+	}
+
+	public function alter_excerpt_more_indicator( $indicator ) {
+		$settings = end( $this->content_settings );
+		return \SiteOrigin\Widgets\BlogParts::indicator( (int) ( $settings['excerpt_length'] ?? 55 ) );
+	}
+
+	public function alter_excerpt_length( $length = 55 ) {
+		$settings = end( $this->content_settings );
+		return \SiteOrigin\Widgets\BlogParts::length( $settings['excerpt_length'] ?? $length );
+	}
+
 	public function get_widget_form() {
 		return \SiteOrigin\Widgets\Blog::form( parent::get_widget_form() );
 	}

@@ -1,0 +1,213 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** WordPress loop helpers shared by theme templates and the built-in layouts. */
+final class BlogParts {
+	public static function more( array $settings, \WP_Post $post, bool $excerpt ): string {
+		$label   = Values::text( $settings['read_more_text'] ?? '' ) ?: __( 'Read more', 'so-widgets-bundle' );
+		$arrow   = Html::tag(
+			'span',
+			array(
+				'class'       => 'sow-more-link-arrow',
+				'aria-hidden' => 'true',
+			),
+			'&rarr;'
+		);
+		$classes = 'sow-read-more sow-more-link more-link' . ( $excerpt ? ' excerpt' : '' );
+		return Html::link( get_permalink( $post ), esc_html( $label ) . $arrow, false, array( 'class' => $classes ) );
+	}
+
+	public static function length( $length ): int {
+		return (int) Values::number( apply_filters( 'siteorigin_widgets_blog_excerpt_length', $length ), 0, 100000, 55 );
+	}
+
+	public static function indicator( int $length ): string {
+		return Values::text( apply_filters( 'siteorigin_widgets_blog_excerpt_trim', $length > 0 ? '...' : '' ) );
+	}
+
+	public static function excerpt( array $settings, \WP_Post $post ): string {
+		$length = self::length( $settings['excerpt_length'] ?? 55 );
+		$body   = Posts::excerpt( $post, $length, self::indicator( $length ), ! empty( $settings['trim_manual_excerpt'] ) );
+		$body   = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $settings ) );
+		if ( ! empty( $settings['read_more'] ) || apply_filters( 'siteorigin_widgets_blog_always_add_read_more', false ) ) {
+			$body .= self::more( $settings, $post, true );
+		}
+		return $body === '' ? '' : wpautop( $body );
+	}
+
+	private static function full( array $settings, \WP_Post $post ): string {
+		$saved = function_exists( 'siteorigin_panels_render' ) ? get_post_meta( $post->ID, 'panels_data', true ) : null;
+		$split = false;
+		if ( is_array( $saved ) && ! empty( $saved['widgets'] ) && apply_filters( 'siteorigin_panels_filter_content_enabled', true, $post ) ) {
+			$content = (string) siteorigin_panels_render( $post->ID, true, $saved );
+		} else {
+			$source = $post->post_content;
+			$parts  = get_extended( $source );
+			$split  = $parts['extended'] !== '';
+			if ( $split ) {
+				$source = $parts['main'];
+				// A core/more block opens immediately before its HTML marker.
+				$source = preg_replace( '/<!--\s+wp:more\b[^>]*-->\s*$/', '', $source );
+			}
+			$content = has_blocks( $source ) ? do_blocks( $source ) : wpautop( $source );
+		}
+		$body = Context::isPreview() ? wp_kses_post( $content ) : do_shortcode( $content );
+		// A visibility provider can replace this article without a second
+		// pass through the main page's the_content hook.
+		$original = $body;
+		$body     = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $settings ) );
+		// A replacement message can still offer the separately requested link.
+		$replacement_link = $body !== $original && ! empty( $settings['read_more'] );
+		if ( ( $split || $replacement_link ) && apply_filters( 'siteorigin_widgets_blog_full_content_read_more', true ) ) {
+			$link = self::more( $settings, $post, false );
+			$body = preg_match( '~</p>\s*$~i', $body ) ?
+				preg_replace_callback(
+					'~</p>\s*$~i',
+					static function () use ( $link ) {
+						return $link . '</p>';
+					},
+					$body
+				) : $body . $link;
+		}
+		return $body;
+	}
+
+	public static function content( array $settings, \WP_Post $post, $space = 20, array $style = array() ): string {
+		if ( ! apply_filters( 'siteorigin_widgets_blog_show_content', true, $settings, $post ) ) {
+			return '';
+		}
+		$article = ( $settings['content'] ?? '' ) === 'full' ? self::full( $settings, $post ) : self::excerpt( $settings, $post );
+		return Html::wrap(
+			'sow-entry-content',
+			$article,
+			Css::type( $style ) + array(
+				'margin-top'        => is_numeric( $space ) ? $space . 'px' : Css::length( $space ),
+				'--sow-entry-link'  => Css::color( $style['link_color'] ?? '' ),
+				'--sow-entry-hover' => Css::color( $style['link_color_hover'] ?? '' ),
+			)
+		);
+	}
+
+	public static function wrapper( array $settings, array $styles ): string {
+		$styles = apply_filters( 'siteorigin_widgets_blog_content_wrapper_styles', $styles, $settings );
+		return '<div' . Html::attrs(
+			array(
+				'class' => 'sow-blog-content-wrapper',
+				'style' => (array) $styles,
+			)
+		) . '>';
+	}
+
+	public static function title( array $settings, \WP_Post $post, array $style = array() ): string {
+		$tag = Values::choices( $settings['tag'] ?? '', array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), 'h2' );
+		return Html::tag(
+			$tag,
+			array(
+				'class' => 'sow-entry-title',
+				'style' => Css::type( $style ),
+			),
+			Html::link( get_permalink( $post ), esc_html( get_the_title( $post ) ), false, array( 'rel' => 'bookmark' ) )
+		);
+	}
+	public static function date( array $settings, \WP_Post $post ): string {
+		$format = Values::text( $settings['date_output_format'] ?? $settings['date_format'] ?? '' );
+		$format = $format === 'default' ? '' : $format;
+		$time   = Html::tag(
+			'time',
+			array(
+				'class'    => 'published',
+				'datetime' => get_the_date( 'c', $post ),
+			),
+			esc_html( get_the_date( $format, $post ) )
+		);
+		$time  .= Html::tag(
+			'time',
+			array(
+				'class'    => 'updated',
+				'datetime' => get_the_modified_date( 'c', $post ),
+			),
+			esc_html( get_the_modified_date( $format, $post ) )
+		);
+		return Html::tag(
+			'span',
+			array( 'class' => 'sow-entry-date sow-posted-on' ),
+			Html::link( get_permalink( $post ), $time, false, array( 'rel' => 'bookmark' ) )
+		);
+	}
+
+	public static function categories( array $settings, \WP_Post $post, string $taxonomy = 'category' ): string {
+		$items = BlogTerms::attached( $post, $taxonomy );
+		$items = apply_filters( 'siteorigin_widgets_blog_filter_categories_output', $items, $settings );
+		$links = array();
+		foreach ( (array) $items as $term ) {
+			if ( ! $term instanceof \WP_Term ) {
+				continue;
+			}
+			$url = get_term_link( $term );
+			if ( ! is_wp_error( $url ) ) {
+				$links[] = Html::link( $url, esc_html( $term->name ) );
+			}
+		}
+		return implode( ', ', $links );
+	}
+
+	public static function meta( array $settings, \WP_Post $post ): string {
+		$items = array();
+		if ( is_sticky( $post->ID ) ) {
+			$items[] = Html::tag( 'span', array( 'class' => 'sow-entry-sticky' ), esc_html__( 'Sticky', 'so-widgets-bundle' ) );
+		}
+		if ( ! empty( $settings['date'] ) ) {
+			$items[] = self::date( $settings, $post );
+		}
+		$links = array();
+		if ( ! empty( $settings['author'] ) && $post->post_author ) {
+			$name            = get_the_author_meta( 'display_name', $post->post_author );
+			$links['author'] = Html::link( get_author_posts_url( $post->post_author ), esc_html( $name ), false, array( 'rel' => 'author' ) );
+		}
+		if ( ! empty( $settings['categories'] ) ) {
+			$links['categories'] = self::categories( $settings, $post );
+		}
+		if ( ! empty( $settings['tags'] ) ) {
+			$list          = get_the_tag_list( '', ', ', '', $post->ID );
+			$links['tags'] = is_string( $list ) ? $list : '';
+		}
+		if ( ! empty( $settings['comment_count'] ) && get_comments_number( $post ) ) {
+			$links['comments'] = Html::link( get_comments_link( $post ), esc_html( get_comments_number_text( false, false, false, $post ) ) );
+		}
+		foreach ( array_filter( $links ) as $name => $link ) {
+			if ( ( $settings['template'] ?? '' ) === 'offset' ) {
+				$link = Html::tag( 'span', array( 'class' => 'sow-meta-text' ), $link );
+			}
+			$items[] = Html::tag( 'span', array( 'class' => 'sow-entry-' . $name ), $link );
+		}
+		return Values::text( apply_filters( 'siteorigin_widgets_blog_post_meta', implode( ' ', $items ), $settings ) );
+	}
+
+	public static function media( array $settings, \WP_Post $post, bool $categories, $size, array $design = array() ): string {
+		if ( empty( $settings['featured_image'] ) && ( $settings['template'] ?? '' ) !== 'portfolio' ) {
+			return '';
+		}
+		$photo = get_the_post_thumbnail( $post, $size );
+		if ( ! $photo ) {
+			$photo = Values::text( apply_filters( 'siteorigin_widgets_blog_featured_image_fallback', false, $settings, $post->ID ) );
+		}
+		if ( ! $photo ) {
+			return '';
+		}
+		$linked = Html::link( get_permalink( $post ), $photo, false, array( 'aria-label' => get_the_title( $post ) ) );
+		if ( $categories && ! empty( $settings['categories'] ) ) {
+			$overlay = $design['overlay_post_category'] ?? array();
+			$linked .= Html::wrap(
+				'sow-entry-categories',
+				self::categories( $settings, $post ),
+				Css::type( $overlay ) + array(
+					'--sow-category-bg'    => Css::color( $overlay['background'] ?? '' ),
+					'--sow-category-hover' => Css::color( $overlay['background_hover'] ?? '' ),
+				)
+			);
+		}
+		return Values::text( apply_filters( 'siteorigin_widgets_blog_featured_image_markup', Html::wrap( 'sow-entry-thumbnail', $linked ), $settings, $categories, $size ) );
+	}
+}

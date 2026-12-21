@@ -30,11 +30,6 @@ final class Posts {
 		}
 	}
 
-	private static function dateFormat( array $options ): string {
-		$format = Values::text( $options['date_output_format'] ?? '' );
-		return $format === 'default' ? '' : $format;
-	}
-
 	public static function listing( string $slug, array $data, array $args, bool $portable ): string {
 		$title = Html::title( $data['title'], $args );
 		if ( self::$rendering ) {
@@ -58,9 +53,14 @@ final class Posts {
 				$title  = Html::action( 'siteorigin_widgets_recent_posts_title_before', $data ) . $title;
 				$before = Html::action( 'siteorigin_widgets_recent_posts_loop_before', $data );
 			}
+			$render = null;
+			if ( $slug === 'blog' && ! $portable ) {
+				$data['template'] = Blog::layout( $data );
+				$render           = Blog::renderer( $data, $query );
+			}
 			$items = array();
 			foreach ( $query->posts as $post ) {
-				if ( ! Queries::visible( $post ) || $portable && $post->post_password !== '' ) {
+				if ( ! Queries::visible( $post, $portable ) ) {
 					continue;
 				}
 				if ( $portable ) {
@@ -70,9 +70,9 @@ final class Posts {
 				$items[] = self::withPost(
 					$query,
 					$post,
-					static function () use ( $slug, $data, $post ) {
+					static function () use ( $slug, $data, $post, $render ) {
 						if ( $slug === 'blog' ) {
-							return self::entry( $data, $post );
+							return $render( $post );
 						}
 						return $slug === 'recent-posts' ? RecentPosts::row( $data, $post ) : self::slide( $data, $post );
 					}
@@ -88,13 +88,14 @@ final class Posts {
 				$args['sow_more'] = CarouselPages::source( $data, $vars, $query );
 				return Slides::carousel( $data, $args, $items, false );
 			}
-			$layout  = Values::choices( $data['template'], array( 'grid', 'masonry', 'portfolio', 'alternate', 'offset', 'standard' ), 'standard' );
+			$layout  = $data['template'];
+			$title   = $title ? Html::wrap( 'sow-blog-title', $title ) : '';
 			$columns = in_array( $layout, array( 'standard', 'offset', 'alternate' ), true ) ? 1 : (int) Values::number( $data['settings']['columns'], 1, 12, 3 );
 			$body    = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
 			$body   .= Html::wrap( 'sow-blog-posts', implode( '', $items ), array( '--sow-cols' => $columns ) );
 			$body   .= BlogPaging::navigation( $data['settings'], $query, $data );
 			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $before . $body . $after, array(), BlogPaging::scroll( $data, Context::active() ) );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive(), $before . $body . $after, array(), BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
 			self::$rendering = false;
 		}
@@ -132,100 +133,6 @@ final class Posts {
 			Html::link( $url, esc_html( $name ), $new )
 		);
 		return apply_filters( 'siteorigin_widgets_post_carousel_item_content', $html, $post, $data );
-	}
-
-	private static function entry( array $data, $post ): string {
-		$options = $data['settings'];
-		$design  = $data['design'];
-		$url     = get_permalink( $post );
-		$media   = '';
-		if ( $options['featured_image'] ) {
-			$size  = $options['featured_image_size'] ?: 'large';
-			$photo = get_the_post_thumbnail( $post, $size ) ?: apply_filters( 'siteorigin_widgets_blog_featured_image_fallback', '', $options, $post->ID );
-			if ( $photo ) {
-				$linked = Html::link( $url, $photo, false, array( 'aria-label' => get_the_title( $post ) ) );
-				$media  = apply_filters( 'siteorigin_widgets_blog_featured_image_markup', Html::wrap( 'sow-entry-thumbnail', $linked ), $options, false, $size );
-			} elseif ( $options['featured_image_empty'] && $data['template'] === 'portfolio' ) {
-				return '';
-			}
-		}
-		$title = Html::tag(
-			Html::heading( $options['tag'] ),
-			array(
-				'class' => 'sow-entry-title',
-				'style' => Css::type( $design['title'] ),
-			),
-			Html::link( $url, esc_html( get_the_title( $post ) ) )
-		);
-		$parts = array();
-		if ( $options['date'] ) {
-			$parts[] = Html::tag(
-				'time',
-				array(
-					'class'    => 'sow-posted-on',
-					'datetime' => get_the_date( 'c', $post ),
-				),
-				esc_html( get_the_date( self::dateFormat( $options ), $post ) )
-			);
-		}
-		if ( $options['author'] ) {
-			$parts[] = Html::link( get_author_posts_url( $post->post_author ), esc_html( get_the_author_meta( 'display_name', $post->post_author ) ) );
-		}
-		if ( $options['categories'] ) {
-			$parts[] = get_the_category_list( ', ', '', $post->ID );
-		}
-		if ( $options['tags'] ) {
-			$parts[] = get_the_tag_list( '', ', ', '', $post->ID ) ?: '';
-		}
-		if ( $options['comment_count'] && get_comments_number( $post ) ) {
-			$parts[] = esc_html( get_comments_number_text( false, false, false, $post ) );
-		}
-		$meta    = implode( ' · ', array_filter( $parts, 'is_string' ) );
-		$meta    = apply_filters( 'siteorigin_widgets_blog_post_meta', $meta, $options );
-		$header  = Html::tag( 'header', array( 'class' => 'sow-entry-header' ), $title . Html::wrap( 'sow-entry-meta', $meta, Css::type( $design['meta'] ) ) );
-		$article = '';
-		if ( $data['template'] !== 'portfolio' && apply_filters( 'siteorigin_widgets_blog_show_content', true, $options, $post ) ) {
-			if ( $options['content'] === 'full' ) {
-				$saved = function_exists( 'siteorigin_panels_render' ) ? get_post_meta( $post->ID, 'panels_data', true ) : null;
-				if ( is_array( $saved ) && ! empty( $saved['widgets'] ) && apply_filters( 'siteorigin_panels_filter_content_enabled', true, $post ) ) {
-					$content = (string) siteorigin_panels_render( $post->ID, true, $saved );
-				} else {
-					$content = has_blocks( $post->post_content ) ? do_blocks( $post->post_content ) : wpautop( $post->post_content );
-				}
-				$body = Context::isPreview() ? wp_kses_post( $content ) : do_shortcode( $content );
-			} else {
-				$length = (int) apply_filters( 'siteorigin_widgets_blog_excerpt_length', $options['excerpt_length'] );
-				$suffix = apply_filters( 'siteorigin_widgets_blog_excerpt_trim', $length ? '...' : '' );
-				$body   = self::excerpt( $post, $length, Values::text( $suffix ), ! empty( $options['trim_manual_excerpt'] ) );
-			}
-			// A visibility provider can replace this article without processing
-			// the parent post or triggering an entire second content filter pass.
-			$body = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', $body, $post, $options ) );
-			if ( $options['read_more'] ) {
-				$read_more = Values::text( $options['read_more_text'] ?? '' ) ?: __( 'Read more', 'so-widgets-bundle' );
-				$body     .= ' ' . Html::link( $url, esc_html( $read_more ), false, array( 'class' => 'sow-read-more sow-more-link more-link' ) );
-			}
-			$article = Html::wrap( 'sow-entry-content', $body, Css::type( $design['content'] ) );
-		}
-		$taxonomy = Values::text( $data['template_settings']['taxonomy'] ?? '' );
-		$terms    = $taxonomy ? BlogTerms::attached( $post, $taxonomy ) : array();
-		$slugs    = wp_list_pluck( $terms, 'slug' );
-		$classes  = array( 'sow-blog-entry' );
-		if ( $data['template'] === 'portfolio' ) {
-			$classes[] = 'sow-portfolio-item';
-		}
-		return Html::tag(
-			'article',
-			array(
-				'class'          => get_post_class( array_merge( $classes, $slugs ), $post->ID ),
-				'data-sow-terms' => implode( ' ', $slugs ),
-				'style'          => array(
-					'background-color' => Css::color( $design['post']['background'] ),
-					'border-color'     => Css::color( $design['post']['border'] ),
-				),
-			),
-			$media . Html::wrap( 'sow-blog-copy', $header . $article )
-		);
 	}
 
 	public static function author( array $data, bool $portable, int $fallback_author = 0 ): string {

@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -368,6 +368,29 @@ $portfolio            = array(
 	),
 );
 $contents['archive'] .= get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $portfolio, '' );
+foreach ( array( 'standard', 'grid', 'alternate', 'offset', 'masonry', 'portfolio' ) as $layout ) {
+	$demo                 = array(
+		'widgetClass' => $classes['blog'],
+		'widgetData'  => array(
+			'template' => $layout,
+			'posts'    => 'posts_per_page=2&orderby=post__in&post__in=' . implode( ',', array_slice( $article_ids, 0, 2 ) ),
+			'settings' => array(
+				'featured_image_empty' => false,
+				'columns'              => 2,
+				'tag'                  => 'h4',
+				'author'               => false,
+			),
+			'design'   => array(
+				'title'          => array( 'font_size' => '21px' ),
+				'featured_image' => array(
+					'hover_overlay_color'  => '#faf4d9',
+					'post_title_font_size' => '21px',
+				),
+			),
+		),
+	);
+	$contents['layouts'] .= get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $demo, '' ) . "\n";
+}
 $contents['audience'] = get_comment_delimited_block_content(
 	Blocks::LEGACY,
 	array(

@@ -746,6 +746,61 @@ async function run() {
 	console.log(
 		'Verified page-specific portfolio categories, keyboard activation and independent neighboring widgets.',
 	);
+	await front.goto(fixtures.posts.layouts.url);
+	const layouts = front.locator('.sow-blog');
+	assert.equal(await layouts.count(), 6);
+	const layoutMetrics = () =>
+		layouts.evaluateAll((items) =>
+			items.map((host) => {
+				const posts = host.querySelector('.sow-blog-posts');
+				const first = posts.querySelector('article');
+				const style = getComputedStyle(posts);
+				return {
+					entries: posts.querySelectorAll('article').length,
+					title: getComputedStyle(first.querySelector('h4.sow-entry-title')).fontSize,
+					published: first.querySelector('time.published')?.checkVisibility(),
+					updated: first.querySelector('time.updated')?.checkVisibility(),
+					columns:
+						style.display === 'grid'
+							? style.gridTemplateColumns.split(' ').length
+							: Number(style.columnCount),
+					offset: getComputedStyle(first).gridTemplateColumns.split(' ').length,
+					direction: getComputedStyle(first).flexDirection,
+					overflow: host.scrollWidth - host.clientWidth,
+				};
+			}),
+		);
+	const wideLayouts = await layoutMetrics();
+	assert.deepEqual(
+		wideLayouts.map((item) => item.columns),
+		[1, 2, 1, 1, 2, 2],
+	);
+	assert.equal(wideLayouts[2].direction, 'row');
+	assert.equal(wideLayouts[3].offset, 2);
+	for (const [index, item] of wideLayouts.entries()) {
+		assert.equal(item.entries, 2);
+		assert.equal(item.title, '21px');
+		if (index !== 5) {
+			assert.equal(item.published, true);
+			assert.equal(item.updated, false);
+		}
+	}
+	await front.setViewportSize({ width: 374, height: 800 });
+	const narrowLayouts = await layoutMetrics();
+	assert.deepEqual(
+		narrowLayouts.map((item) => item.columns),
+		[1, 1, 1, 1, 1, 1],
+	);
+	assert.equal(narrowLayouts[2].direction, 'column');
+	assert.equal(narrowLayouts[3].offset, 1);
+	assert.ok(
+		narrowLayouts.every((item) => item.overflow <= 1),
+		JSON.stringify(narrowLayouts),
+	);
+	await front.setViewportSize({ width: 1480, height: 1020 });
+	console.log(
+		'Measured all six Blog layouts at desktop and phone widths with both featured and text-only posts.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

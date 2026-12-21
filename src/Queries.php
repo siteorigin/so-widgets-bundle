@@ -176,7 +176,10 @@ final class Queries {
 		return min( $total, $args['posts_limit'] ?? PHP_INT_MAX );
 	}
 
-	public static function visible( $post ): bool {
-		return $post instanceof \WP_Post && is_post_publicly_viewable( $post ) && ! post_password_required( $post );
+	public static function visible( $post, bool $portable = false ): bool {
+		if ( ! $post instanceof \WP_Post || ! is_post_publicly_viewable( $post ) || post_password_required( $post ) || ( $portable && $post->post_password !== '' ) ) {
+			return false;
+		}
+		return ( ! $portable && has_filter( 'siteorigin_premium_block_visible' ) ) || ! Audience::document( $post->ID );
 	}
 }

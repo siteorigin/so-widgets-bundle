@@ -1,0 +1,113 @@
+<?php
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+$layout_data = array(
+	'posts'    => array(
+		'post__in'       => array( $ids[0] ),
+		'posts_per_page' => 1,
+	),
+	'settings' => array(
+		'content'              => 'excerpt',
+		'featured_image_empty' => false,
+		'excerpt_length'       => 2,
+		'read_more'            => true,
+		'read_more_text'       => 'Continue here',
+		'tag'                  => 'h4',
+		'author'               => false,
+	),
+);
+$local_image = static function () {
+	return '<img src="/coast.png" alt="Coast">';
+};
+add_filter( 'siteorigin_widgets_blog_featured_image_fallback', $local_image, 15 );
+try {
+	foreach ( array( 'standard', 'grid', 'offset', 'alternate', 'portfolio', 'masonry' ) as $layout ) {
+		$layout_data['template'] = $layout;
+		$path                    = $archive->get_template( $layout_data );
+		$expect( basename( $path ) === $layout . '.php' && is_file( $path ), 'A real template exists for ' . $layout );
+		$markup = $archive->html( $layout_data );
+		$contains( $markup, 'sow-blog-layout-' . $layout, 'Layout wrapper retained for ' . $layout );
+		$contains( $markup, '<h4 class="sow-entry-title"', 'Heading level honored by ' . $layout );
+		$contains( $markup, 'alt="Coast"', 'Featured image provider honored by ' . $layout );
+		if ( $layout === 'portfolio' ) {
+			$contains( $markup, 'sow-entry-project-type', 'The portfolio overlay identifies the project type.' );
+			$expect( strpos( $markup, 'Original article' ) === false, 'Portfolio does not render the full article.' );
+		} else {
+			$contains( $markup, 'Original article...', 'Trimmed excerpt in ' . $layout );
+			$contains( $markup, 'Continue here', 'Separate action in ' . $layout );
+			$contains( $markup, 'class="updated"', 'The modified date is available in ' . $layout );
+			$contains( $markup, 'sow-blog-content-wrapper', 'Content area of ' . $layout );
+		}
+		if ( $layout === 'offset' ) {
+			$contains( $markup, 'sow-blog-entry-offset', 'Offset metadata uses its own column.' );
+			$expect( substr_count( $markup, 'sow-entry-categories' ) === 1, 'Offset categories are rendered only once.' );
+		}
+		if ( $layout === 'masonry' ) {
+			$expect( substr_count( $markup, 'sow-entry-categories' ) === 1 && strpos( $markup, 'sow-entry-categories' ) < strpos( $markup, 'sow-blog-content-wrapper' ), 'Masonry places the categories on an existing image.' );
+		}
+	}
+
+	$theme   = static function ( $path, $data ) {
+		return $data['template'] === 'bird-guide' ? __DIR__ . '/blog-theme.php' : $path;
+	};
+	$offer   = static function ( $choices ) {
+		$choices['bird-guide'] = array(
+			'label'  => 'Bird guide',
+			'values' => array( 'settings' => array( 'columns' => 2 ) ),
+		);
+		return $choices;
+	};
+	$wrapper = static function ( $styles ) {
+		return array( 'background-color' => '#f1f5fa' ) + $styles;
+	};
+	add_filter( 'siteorigin_widgets_blog_custom_template', '__return_true' );
+	add_filter( 'siteorigin_widgets_blog_templates', $offer );
+	add_filter( 'siteorigin_widgets_blog_template_file', $theme, 10, 2 );
+	add_filter( 'siteorigin_widgets_blog_content_wrapper_styles', $wrapper );
+	try {
+		$form = $archive->get_widget_form();
+		$expect( $form['template']['options']['bird-guide'] === 'Bird guide' && $form['template']['presets']['bird-guide']['settings']['columns'] === 2, 'A custom preset reaches the editor.' );
+		$layout_data['template'] = 'bird-guide';
+		$theme_markup            = $archive->html( $layout_data );
+		$contains( $theme_markup, 'class="theme-entry" data-entry="' . $ids[0] . '" data-length="2"', 'The custom template sees the current post and excerpt length.' );
+		$contains( $theme_markup, 'background-color:#f1f5fa', 'A custom content-wrapper style passes through the shared helper.' );
+		$contains( $theme_markup, 'padding:13px', 'The theme wrapper retains its inline padding.' );
+		$contains( $theme_markup, 'margin-top:9px', 'A caller can adjust the content top margin.' );
+		$contains( $theme_markup, 'Continue here', 'The custom template can call the standard theme action.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_templates', $offer );
+		remove_filter( 'siteorigin_widgets_blog_template_file', $theme );
+		remove_filter( 'siteorigin_widgets_blog_custom_template', '__return_true' );
+		remove_filter( 'siteorigin_widgets_blog_content_wrapper_styles', $wrapper );
+	}
+	$expect( ! has_filter( 'excerpt_length', array( $archive, 'alter_excerpt_length' ) ), 'Template filters do not survive rendering.' );
+	$expect( ! has_filter( 'excerpt_more', array( $archive, 'alter_excerpt_more_indicator' ) ), 'The theme excerpt suffix is restored after rendering.' );
+	$contains( $archive->html( $layout_data ), 'sow-blog-layout-standard', 'Unknown templates revert to the standard view.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $local_image, 15 );
+}
+$layout_data['template']              = 'standard';
+$layout_data['settings']['content']   = 'full';
+$layout_data['settings']['read_more'] = false;
+wp_update_post(
+	array(
+		'ID'           => $ids[0],
+		'post_content' => '<!-- wp:paragraph --><p>The old stone walls.</p><!-- /wp:paragraph --><!-- wp:more --><!--more--><!-- /wp:more --><!-- wp:paragraph --><p>The hill beyond.</p><!-- /wp:paragraph -->',
+	)
+);
+$split = $archive->html( $layout_data );
+$contains( $split, 'The old stone walls.', 'The leading block remains visible before the More separator.' );
+$contains( $split, 'Continue here', 'A full-content More marker is independent of the excerpt link setting.' );
+$expect( strpos( $split, 'The hill beyond' ) === false, 'The extended body is reserved for the post itself.' );
+$layout_data['settings']['content']        = 'excerpt';
+$layout_data['settings']['excerpt_length'] = 0;
+$empty                                     = $archive->html( $layout_data );
+$expect( strpos( $empty, 'The old stone' ) === false && strpos( $empty, '...' ) === false, 'An explicit zero-length automatic excerpt produces no text or trim marker.' );
+$restricted = array(
+	'toggle_visibility' => array(
+		'target' => 'content',
+		'action' => 'disable_logged_out',
+	),
+);
+update_post_meta( $ids[0], 'siteorigin_premium_meta', $restricted );
+$expect( strpos( $archive->html( $layout_data, array(), true ), 'Carousel history 0' ) === false, 'Audience-specific posts stay out of portable archive lists.' );

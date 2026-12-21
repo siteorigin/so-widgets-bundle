@@ -5,6 +5,66 @@ defined( 'ABSPATH' ) || exit;
 
 /** Blog query data and layout used by the public widget and theme templates. */
 final class Blog {
+	const LAYOUTS = array( 'standard', 'grid', 'alternate', 'offset', 'masonry', 'portfolio' );
+
+	public static function layout( array $data ): string {
+		$requested = sanitize_key( Values::text( $data['template'] ?? '' ) );
+		$custom    = $requested && apply_filters( 'siteorigin_widgets_blog_custom_template', false, $data );
+		return $custom || in_array( $requested, self::LAYOUTS, true ) ? $requested : 'standard';
+	}
+
+	public static function responsive(): string {
+		$widget     = Context::active();
+		$breakpoint = $widget instanceof \SiteOrigin_Widget_Blog_Widget ? Css::length( $widget->get_global_settings( 'responsive_breakpoint' ) ) : '';
+		if ( $breakpoint === '780px' || ! preg_match( '/^\d+(?:\.\d+)?(?:px|em|rem)?$/D', $breakpoint ) ) {
+			return '';
+		}
+		$selector = 'sow-blog-size-' . sanitize_html_class( str_replace( '.', '-', $breakpoint ) );
+		Css::queue( '@media(max-width:' . $breakpoint . '){.' . $selector . '{--sow-blog-count:1;--sow-blog-direction:column;--sow-blog-offset:1fr}}' );
+		return ' sow-blog-custom ' . $selector;
+	}
+
+	/** Only an explicit PHP extension may select a file outside the built-in set. */
+	public static function file( array $data ): string {
+		$layout  = Values::choices( $data['template'] ?? '', self::LAYOUTS, 'standard' );
+		$default = __DIR__ . '/templates/blog/' . $layout . '.php';
+		$custom  = apply_filters( 'siteorigin_widgets_blog_template_file', $default, $data );
+		if ( $custom === $default || ! is_string( $custom ) || strpos( $custom, "\0" ) !== false || wp_is_stream( $custom ) ||
+			pathinfo( $custom, PATHINFO_EXTENSION ) !== 'php' ) {
+			return $default;
+		}
+		$path = realpath( $custom );
+		return $path && is_file( $path ) && is_readable( $path ) && pathinfo( $path, PATHINFO_EXTENSION ) === 'php' ? $path : $default;
+	}
+
+	public static function renderer( array $instance, \WP_Query $posts ): callable {
+		$template = self::file( $instance );
+		return static function ( \WP_Post $post ) use ( $instance, $posts, $template ) {
+			return self::entry( $template, $instance, $posts, $post );
+		};
+	}
+
+	private static function entry( string $template, array $instance, \WP_Query $posts, \WP_Post $post ): string {
+		$settings          = $instance['settings'];
+		$template_settings = $instance['template_settings'] ?? array();
+		$query             = $posts->query;
+		$widget            = Context::active();
+		$custom            = dirname( $template ) !== __DIR__ . '/templates/blog' && $widget instanceof \SiteOrigin_Widget_Blog_Widget;
+		if ( $custom ) {
+			$widget->override_read_more( $settings );
+		}
+		ob_start();
+		try {
+			include $template;
+			return ob_get_contents();
+		} finally {
+			ob_end_clean();
+			if ( $custom ) {
+				$widget->override_read_more( $settings, false );
+			}
+		}
+	}
+
 	public static function form( array $fields ): array {
 		$choices = array();
 		$control = $fields['template'];
