@@ -28,6 +28,8 @@ final class Blocks {
 			self::define( $name, $widget->name, ! $slug || ! empty( $active[ $slug ] ) );
 		}
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
+		add_filter( 'the_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
+		add_filter( 'widget_block_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
 		add_filter( 'render_block_data', array( Audience::class, 'inherit' ), 10, 3 );
 		add_filter( 'block_categories_all', array( self::class, 'categories' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 3 );
@@ -196,6 +198,11 @@ final class Blocks {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
-		return BlockContent::save( $content, $previous, $author, $restricted );
+		return MediaBatch::copy(
+			$restricted ? array() : MediaBatch::document( $content ),
+			static function () use ( $content, $previous, $author, $restricted ) {
+				return BlockContent::save( $content, $previous, $author, $restricted );
+			}
+		);
 	}
 }

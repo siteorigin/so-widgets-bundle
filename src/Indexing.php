@@ -45,37 +45,46 @@ final class Indexing {
 		try {
 			return Context::preview(
 				static function () use ( $source, $page, $restricted ) {
-					$source   = IndexPatterns::view( $source, $restricted )->body;
-					$result   = '';
-					$position = 0;
-					foreach ( BlockContent::tokens( $source ) as $token ) {
-						if ( $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] ) ) {
-							$result  .= substr( $source, $position, $token['start'] - $position );
-							$position = $token['start'] + $token['length'];
-							continue;
+					$source = IndexPatterns::view( $source, $restricted )->body;
+					return MediaBatch::copy(
+						$restricted ? array() : MediaBatch::document( $source ),
+						static function () use ( $source, $page, $restricted ) {
+							return self::publicText( $source, $page, $restricted );
 						}
-						if ( ! Catalog::slug( $token['class'] ) ) {
-							continue;
-						}
-						$widget = Catalog::widget( $token['class'] );
-						if ( ! $widget ) {
-							continue;
-						}
-						$args = Blocks::wrapper( $token['attrs'] );
-						if ( $page ) {
-							$args['sow_author'] = (int) $page->post_author;
-						}
-						$result  .= substr( $source, $position, $token['start'] - $position );
-						$result  .= $widget->html( $token['attrs']['widgetData'], $args, true );
-						$position = $token['start'] + $token['length'];
-					}
-					return $result . substr( $source, $position );
+					);
 				},
 				$page ? (int) $page->ID : 0
 			);
 		} finally {
 			self::$running = false;
 		}
+	}
+
+	private static function publicText( string $source, $page, bool $restricted ): string {
+		$result   = '';
+		$position = 0;
+		foreach ( BlockContent::tokens( $source ) as $token ) {
+			if ( $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] ) ) {
+				$result  .= substr( $source, $position, $token['start'] - $position );
+				$position = $token['start'] + $token['length'];
+				continue;
+			}
+			if ( ! Catalog::slug( $token['class'] ) ) {
+				continue;
+			}
+			$widget = Catalog::widget( $token['class'] );
+			if ( ! $widget ) {
+				continue;
+			}
+			$args = Blocks::wrapper( $token['attrs'] );
+			if ( $page ) {
+				$args['sow_author'] = (int) $page->post_author;
+			}
+			$result  .= substr( $source, $position, $token['start'] - $position );
+			$result  .= $widget->html( $token['attrs']['widgetData'], $args, true );
+			$position = $token['start'] + $token['length'];
+		}
+		return $result . substr( $source, $position );
 	}
 
 	/** Leave every unrelated byte, including media from an adjacent Layout. */
@@ -150,50 +159,59 @@ final class Indexing {
 			return Context::preview(
 				static function () use ( $page, $restricted, $reconcile ) {
 					$view = IndexPatterns::view( $page->post_content, $restricted, $reconcile );
-					// Static siblings are in the referenced wp_block, outside the
-					// page a provider scanned. Add them just once with its widgets.
-					$visible  = $restricted ? array() : self::sources( $view->siblings );
-					$withheld = array();
-					foreach ( $view->tokens() as $token ) {
-						$hidden = $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] );
-						if ( ( $hidden && ! $reconcile ) || ! Catalog::slug( $token['class'] ) ) {
-							continue;
+					return MediaBatch::copy(
+						$restricted ? array() : MediaBatch::document( $view->body ),
+						static function () use ( $view, $page, $restricted, $reconcile ) {
+							return self::mediaRows( $view, $page, $restricted, $reconcile );
 						}
-						$widget = Catalog::widget( $token['class'] );
-						if ( ! $widget ) {
-							continue;
-						}
-						$args               = Blocks::wrapper( $token['attrs'] );
-						$args['sow_author'] = (int) $page->post_author;
-						if ( $reconcile ) {
-							list( $html, $skipped ) = PortableMedia::capture(
-								static function () use ( $widget, $token, $args ) {
-									return $widget->html( $token['attrs']['widgetData'], $args, true );
-								}
-							);
-							foreach ( $skipped as $url ) {
-								$url = self::url( $url );
-								if ( $url ) {
-									$withheld[ $url ] = true;
-								}
-							}
-						} else {
-							$html = $widget->html( $token['attrs']['widgetData'], $args, true );
-						}
-						if ( $hidden ) {
-							$withheld += self::sources( $html );
-						} else {
-							$visible += self::sources( $html );
-						}
-					}
-					$native = $reconcile ? self::sources( self::withoutWidgets( $view->body ) ) : array();
-					return array( $visible, $withheld, $native );
+					);
 				},
 				(int) $page->ID
 			);
 		} finally {
 			self::$running = false;
 		}
+	}
+
+	private static function mediaRows( IndexPatterns $view, \WP_Post $page, bool $restricted, bool $reconcile ): array {
+		// Static siblings are in the referenced wp_block, outside the
+		// page a provider scanned. Add them just once with its widgets.
+		$visible  = $restricted ? array() : self::sources( $view->siblings );
+		$withheld = array();
+		foreach ( $view->tokens() as $token ) {
+			$hidden = $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] );
+			if ( ( $hidden && ! $reconcile ) || ! Catalog::slug( $token['class'] ) ) {
+				continue;
+			}
+			$widget = Catalog::widget( $token['class'] );
+			if ( ! $widget ) {
+				continue;
+			}
+			$args               = Blocks::wrapper( $token['attrs'] );
+			$args['sow_author'] = (int) $page->post_author;
+			if ( $reconcile ) {
+				list( $html, $skipped ) = PortableMedia::capture(
+					static function () use ( $widget, $token, $args ) {
+						return $widget->html( $token['attrs']['widgetData'], $args, true );
+					}
+				);
+				foreach ( $skipped as $url ) {
+					$url = self::url( $url );
+					if ( $url ) {
+						$withheld[ $url ] = true;
+					}
+				}
+			} else {
+				$html = $widget->html( $token['attrs']['widgetData'], $args, true );
+			}
+			if ( $hidden ) {
+				$withheld += self::sources( $html );
+			} else {
+				$visible += self::sources( $html );
+			}
+		}
+		$native = $reconcile ? self::sources( self::withoutWidgets( $view->body ) ) : array();
+		return array( $visible, $withheld, $native );
 	}
 
 	/** Use the provider's image filters after checking the source document. */

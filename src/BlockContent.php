@@ -74,8 +74,8 @@ final class BlockContent {
 		}
 	}
 
-	public static function tokens( string $content ): \Generator {
-		yield from self::leaves( $content, false );
+	public static function tokens( string $content, bool $skip_opaque = false ): \Generator {
+		yield from self::leaves( $content, false, $skip_opaque );
 	}
 
 	/** Keep unrelated siblings byte-for-byte intact during search analysis. */
@@ -83,12 +83,24 @@ final class BlockContent {
 		yield from self::leaves( $content, true );
 	}
 
-	private static function leaves( string $content, bool $references ): \Generator {
+	private static function leaves( string $content, bool $references, bool $skip_opaque = false ): \Generator {
+		$skipping    = 0;
 		$pending     = null;
 		$parents     = array();
 		$conditional = false;
 		foreach ( self::delimiters( $content ) as $token ) {
 			list( $kind, $name, $attrs, $start, $length, $wrapped ) = $token;
+			if ( $skip_opaque && ( $skipping || ( 'block-opener' === $kind && (
+				0 === strpos( $name, 'siteorigin-panels/' ) || in_array( $name, array( 'core/code', 'core/preformatted', 'core/html' ), true )
+			) ) ) ) {
+				$pending = null;
+				if ( 'block-opener' === $kind ) {
+					++$skipping;
+				} elseif ( 'block-closer' === $kind ) {
+					--$skipping;
+				}
+				continue;
+			}
 			if ( $pending && $kind === 'block-closer' && $name === $pending['name'] ) {
 				$pending['opening'] = $pending['length'];
 				$pending['closing'] = $length;

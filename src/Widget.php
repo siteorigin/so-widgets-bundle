@@ -7,6 +7,7 @@ use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Legacy;
+use SiteOrigin\Widgets\MediaBatch;
 use SiteOrigin\Widgets\PortableMedia;
 use SiteOrigin\Widgets\Render;
 use SiteOrigin\Widgets\Values;
@@ -277,6 +278,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 				$data = SiteOrigin\Widgets\Classic::design( $this->slug, $data, (array) $instance, ! empty( $args['sow_block'] ) );
 			}
 			$data = $this->add_defaults( $fields, $data );
+			MediaBatch::repeated( $this->slug, $data, (bool) $portable );
 			if ( $portable ) {
 				$data = PortableMedia::project( $fields, $data );
 			}

@@ -153,6 +153,15 @@ final class SavedCopies extends DocumentChange {
 			$stats['unsupported'] = 1;
 			$items                = array();
 		}
+		return MediaBatch::copy(
+			MediaBatch::tokens( $items, ! $apply ),
+			static function () use ( $items, $stats, $content, $post_id, $author, $apply ) {
+				return self::summarize( $items, $stats, $content, $post_id, $author, $apply );
+			}
+		);
+	}
+
+	private static function summarize( array $items, array $stats, string $content, int $post_id, int $author, bool $apply ): array {
 		$position = 0;
 		$out      = '';
 		foreach ( $items as $item ) {

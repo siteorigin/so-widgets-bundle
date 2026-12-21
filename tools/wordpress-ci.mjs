@@ -264,6 +264,7 @@ export async function matrix(context) {
 						'history',
 						'extensions',
 						'media',
+						'media-batch',
 					])
 						wp('eval-file', join(test, suite + '.php'));
 					rmSync(dirname(test), { force: true, recursive: true });
