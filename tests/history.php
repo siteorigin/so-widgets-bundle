@@ -1200,7 +1200,8 @@ $contains( $custom_player, 'preload="metadata"', 'Themes can select local video 
 
 // Registered providers, intercepted before requests. Reuse a raw provider
 // response across several plugin policies without keeping the fixture.
-$movie          = new SiteOrigin_Video();
+$movie = new SiteOrigin_Video();
+$expect( array_key_exists( 'src', get_object_vars( $movie ) ) && null === $movie->src, 'An unused helper exposes its historical public source.' );
 $film_id        = 'WB' . wp_generate_password( 9, false, false );
 $short_url      = 'https://youtu.be/' . $film_id . '?feature=shared&t=83';
 $watch_url      = 'https://www.youtube.com/watch?v=' . $film_id;
@@ -1286,12 +1287,14 @@ try {
 	);
 	$policy         = 'allow-presentation allow-scripts';
 	list( $iframe ) = $read_player( $movie->get_video_oembed( $short_url ) );
+	$expect( $movie->src === $watch_url, 'The public Video source exposes the normalized watch URL on cache hits.' );
 	$expect( $iframe->get_attribute( 'sandbox' ) === $policy, 'Space-separated permission strings are supported.' );
 	$policy         = false;
 	list( $iframe ) = $read_player( $movie->get_video_oembed( $short_url ) );
 	$expect( $iframe->get_attribute( 'sandbox' ) === null && count( $provider_calls ) === 1 && count( $filter_calls ) === 3, 'A plugin can opt out on the next render, with no new network request.' );
 	remove_filter( $sandbox_filter, $permissions );
 	list( $iframe, $params ) = $read_player( $movie->get_video_oembed( $vimeo_url, true, false, true, true ) );
+	$expect( $movie->src === $vimeo_url, 'The helper replaces the source when reused with another provider.' );
 	$expect( $params['dnt'] === '1' && $params['loop'] === '1' && $params['muted'] === '1' && $params['api'] === 'true' && ! isset( $params['playlist'] ), 'Vimeo preserves provider preferences and has independent loop and API controls.' );
 	$external['playback']['oembed'] = false;
 	list( $iframe )                 = $read_player( $widget( 'video' )->html( $external ) );

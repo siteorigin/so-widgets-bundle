@@ -6,6 +6,9 @@ defined( 'ABSPATH' ) || exit;
 
 /** Shared provider handling for the video widget and slideshow backgrounds. */
 class SiteOrigin_Video {
+	/** The normalized provider URL, before frame and playback parameters. */
+	public $src;
+
 	private static function service( $url ) {
 		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		$host = preg_replace( '/^(?:www|m|player|music)\./', '', $host );
@@ -147,7 +150,8 @@ class SiteOrigin_Video {
 
 	/** A host URL can be played without asking the oEmbed service for markup. */
 	public function direct( $src, $autoplay = false, $loop = false, $js_api = false ) {
-		$src = self::url( $src );
+		$src       = self::url( $src );
+		$this->src = $src;
 		if ( ! $src || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			return '';
 		}
@@ -166,7 +170,8 @@ class SiteOrigin_Video {
 
 	/** The related-videos argument is retained for existing PHP calls. */
 	public function get_video_oembed( $src, $autoplay = false, $related_videos = false, $loop = false, $js_api = false ) {
-		$src = self::url( $src );
+		$src       = self::url( $src );
+		$this->src = $src;
 		if ( ! $src || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			return '';
 		}
