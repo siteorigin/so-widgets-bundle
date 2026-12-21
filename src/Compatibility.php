@@ -1,6 +1,7 @@
 <?php
 
 use SiteOrigin\Widgets\Values;
+use SiteOrigin\Widgets\Context;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,6 +22,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
+		add_filter( 'siteorigin_widgets_slider_attr', array( $this, 'amp_slider' ) );
 		if ( apply_filters( 'siteorigin_widgets_load_cache_compatibility', true ) ) {
 			foreach ( array( 'added', 'deleted' ) as $event ) {
 				add_action( 'siteorigin_widgets_stylesheet_' . $event, array( $this, 'clear_page_cache' ) );
@@ -28,7 +30,9 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
 		}
 		if ( function_exists( 'wc_get_page_id' ) ) {
-			add_filter( 'woocommerce_format_content', array( $this, 'woocommerce_shop_page_content' ) );
+			add_filter( 'woocommerce_format_content', array( $this, 'woocommerce_shop_page_content' ), 10, 2 );
+			add_filter( 'render_block_core/query-title', array( $this, 'shop_description_block' ), 10, 2 );
+			add_filter( 'render_block_core/term-description', array( $this, 'shop_description_block' ), 10, 2 );
 		}
 	}
 
@@ -88,9 +92,45 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		}
 	}
 
-	public function woocommerce_shop_page_content( $content ) {
+	public function amp_slider( $attributes ) {
+		if ( is_array( $attributes ) && Context::amp() ) {
+			// The AMP plugin owns image loading and layout on its endpoints.
+			$attributes['loading'] = false;
+		}
+		return $attributes;
+	}
+
+	private function is_shop() {
+		// A new shop permalink may resolve as a page before rewrite rules refresh.
+		return is_post_type_archive( 'product' ) || ( function_exists( 'is_shop' ) && is_shop() );
+	}
+
+	/**
+	 * WooCommerce's catalog templates can have an empty term description or omit it.
+	 * Limit the addition to the stock template. Custom templates own their layout.
+	 */
+	public function shop_description_block( $content, $block ) {
+		$id    = $GLOBALS['_wp_current_template_id'] ?? '';
+		$title = ( $block['blockName'] ?? '' ) === 'core/query-title';
+		if ( ( $title && ( ! $content || ( $block['attrs']['type'] ?? '' ) !== 'archive' ) ) ||
+			( ! $title && trim( $content ) !== '' ) ||
+			! wp_is_block_theme() || ! $this->is_shop() ||
+			substr( $id, -strlen( '//archive-product' ) ) !== '//archive-product' ) {
+			return $content;
+		}
+		$template = get_block_template( $id, 'wp_template' );
+		if ( ! $template || $template->source !== 'plugin' || ! empty( $template->wp_id ) ||
+			( $title && has_block( 'core/term-description', $template->content ) ) || has_block( 'core/post-content', $template->content ) ||
+			strpos( $template->content, 'wp:woocommerce/product-collection' ) === false ) {
+			return $content;
+		}
+		$description = $this->woocommerce_shop_page_content( '' );
+		return $description !== '' ? $content . '<div class="page-description">' . $description . '</div>' : $content;
+	}
+
+	public function woocommerce_shop_page_content( $content, $raw = null ) {
 		static $rendering = false;
-		if ( $rendering || ! function_exists( 'wc_get_page_id' ) || ! is_post_type_archive( 'product' ) ||
+		if ( $rendering || ! function_exists( 'wc_get_page_id' ) || ! $this->is_shop() ||
 			is_search() || absint( get_query_var( 'paged' ) ) > 1 ) {
 			return $content;
 		}
@@ -99,12 +139,25 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		if ( ! $page || $page->post_status !== 'publish' || post_password_required( $page ) ) {
 			return $content;
 		}
+		// Product cards and archive details share the same formatting filter.
+		if ( $raw !== null && ( ( $raw !== $page->post_content && ! doing_action( 'woocommerce_archive_description' ) ) ||
+			! is_string( $raw ) || strpos( $raw, 'wp:sowb/' ) === false || strpos( $content, 'so-widget-sow-' ) !== false ) ) {
+			return $content;
+		}
 		foreach ( parse_blocks( $page->post_content ) as $block ) {
 			if ( $this->find_sowb_block( $block ) ) {
-				$rendering = true;
+				$rendering       = true;
+				$previous        = $GLOBALS['post'] ?? null;
+				$had_post        = array_key_exists( 'post', $GLOBALS );
+				$GLOBALS['post'] = $page;
 				try {
 					return do_blocks( $page->post_content );
 				} finally {
+					if ( $had_post ) {
+						$GLOBALS['post'] = $previous;
+					} else {
+						unset( $GLOBALS['post'] );
+					}
 					$rendering = false;
 				}
 			}

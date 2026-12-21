@@ -17,6 +17,8 @@ if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '
 	WP_CLI::error( 'Use a disposable local site and a unique test token.' );
 }
 $plugins = array(
+	'woo'       => 'woocommerce',
+	'amp'       => 'amp',
 	'beaver'    => 'beaver-builder-lite-version',
 	'elementor' => 'elementor',
 	'yoast'     => 'wordpress-seo',
@@ -49,6 +51,11 @@ $expect     = static function ( $condition, $message ) use ( &$assertions ) {
 };
 $prefix     = 'sowb-provider-' . $token;
 $key        = '_sowb_provider_fixture';
+if ( $mode === 'refresh' && $provider === 'woo' ) {
+	// Product archives register their new slug on the next WordPress request.
+	flush_rewrite_rules( false );
+	return;
+}
 if ( $mode === 'cleanup' ) {
 	$matches = get_posts(
 		array(
@@ -62,6 +69,14 @@ if ( $mode === 'cleanup' ) {
 	);
 	foreach ( $matches as $post ) {
 		if ( strpos( $post->post_name, $prefix ) === 0 && get_post_meta( $post->ID, $key, true ) === $token ) {
+			if ( $provider === 'woo' && (int) get_option( 'woocommerce_shop_page_id' ) === $post->ID ) {
+				$previous = get_post_meta( $post->ID, '_sowb_previous_shop', true );
+				if ( $previous === '' ) {
+					delete_option( 'woocommerce_shop_page_id' );
+				} else {
+					update_option( 'woocommerce_shop_page_id', absint( $previous ) );
+				}
+			}
 			wp_delete_post( $post->ID, true );
 		}
 	}
@@ -196,7 +211,118 @@ $widget_block = static function ( $slug, $data, $legacy = false ) {
 		''
 	);
 };
-$request      = static function ( $method, $id, $body = array() ) use ( $expect ) {
+if ( $provider === 'amp' || $provider === 'woo' ) {
+	$hero    = array(
+		'frames' => array(
+			array(
+				'background' => array(
+					'image_fallback' => includes_url( 'images/media/default.png' ),
+					'image_alt'      => 'The hall at dusk',
+					'color'          => '#405c49',
+				),
+				'content'    => '<h2>Open house at the garden</h2>',
+			),
+			array(
+				'background' => array( 'color' => '#243647' ),
+				'content'    => '<h2>The stone footpath</h2>',
+			),
+		),
+	);
+	$items   = array(
+		array(
+			'title'        => 'When to visit',
+			'content_text' => 'Morning light',
+		),
+		array(
+			'title'        => 'When to leave',
+			'content_text' => 'Closing at dusk',
+		),
+	);
+	$content = array(
+		$widget_block( 'hero', $hero ),
+		$widget_block(
+			'button',
+			array(
+				'url'  => home_url( '/?p=1' ),
+				'text' => 'Plan a visit',
+			),
+			true
+		),
+		$widget_block( 'accordion', array( 'panels' => $items ) ),
+		$widget_block( 'tabs', array( 'tabs' => $items ) ),
+	);
+	if ( $provider === 'amp' ) {
+		$content[] = $widget_block(
+			'contact',
+			array(
+				'title'  => 'Garden office',
+				'fields' => array(
+					array(
+						'type'  => 'text',
+						'label' => 'Your name',
+					),
+				),
+			)
+		);
+	}
+	$raw = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . implode( "\n", $content ) . '</div>' );
+	$id  = wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_name'    => $prefix . '-orchard',
+				'post_title'   => 'Orchard visitor guide',
+				'post_content' => $raw,
+				'meta_input'   => array( $key => $token ),
+			)
+		),
+		true
+	);
+	$expect( ! is_wp_error( $id ), 'The nested widget page can be created.' );
+	$stored = get_post_field( 'post_content', $id, 'raw' );
+	$expect( count( iterator_to_array( BlockContent::tokens( $stored ) ) ) === count( $content ), 'The nested widget count is retained.' );
+	$output = array(
+		'version' => $active,
+		'theme'   => get_stylesheet(),
+	);
+	if ( $provider === 'woo' ) {
+		$expect( get_option( 'woocommerce_coming_soon' ) !== 'yes', 'Use an isolated local storefront with Coming soon disabled.' );
+		update_post_meta( $id, '_sowb_previous_shop', get_option( 'woocommerce_shop_page_id', '' ) );
+		update_option( 'woocommerce_shop_page_id', $id );
+		$expect( wc_get_page_id( 'shop' ) === $id, 'WooCommerce selected the fixture shop.' );
+		$compat                      = SiteOrigin_Widgets_Bundle_Compatibility::single();
+		$original_query              = $GLOBALS['wp_query'];
+		$query                       = new WP_Query();
+		$query->is_post_type_archive = true;
+		$query->set( 'post_type', 'product' );
+		$GLOBALS['wp_query'] = $query;
+		try {
+			$prior_post = $GLOBALS['post'] ?? null;
+			$shop       = $compat->woocommerce_shop_page_content( '' );
+			$expect( substr_count( $shop, 'Plan a visit' ) === 1, 'The archive description renders nested blocks once.' );
+			$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The archive description restored the post.' );
+			$expect( wc_format_content( 'Product card' ) !== '', 'Other formatting still runs.' );
+			$expect( strpos( wc_format_content( 'Product card' ), 'Plan a visit' ) === false, 'A product card is not replaced with the shop page.' );
+			$query->set( 'paged', 2 );
+			$expect( $compat->woocommerce_shop_page_content( '' ) === '', 'Later archive pages skip the description.' );
+			$query->set( 'paged', 1 );
+			$query->is_search = true;
+			$expect( $compat->woocommerce_shop_page_content( '' ) === '', 'Search results skip the description.' );
+		} finally {
+			$GLOBALS['wp_query'] = $original_query;
+		}
+		$output['url'] = wc_get_page_permalink( 'shop' );
+	} else {
+		$output['url'] = get_permalink( $id );
+		$output['amp'] = amp_get_permalink( $id );
+		$expect( ! empty( $output['amp'] ) && $output['url'] !== $output['amp'], 'Enable AMP Reader or Transitional mode on pages.' );
+	}
+	$output['assertions'] = $assertions;
+	echo wp_json_encode( $output );
+	return;
+}
+$request = static function ( $method, $id, $body = array() ) use ( $expect ) {
 	$query = new WP_REST_Request( $method, '/wp/v2/pages/' . $id );
 	$query->set_param( 'context', 'edit' );
 	foreach ( $body as $key => $item ) {
@@ -206,7 +332,7 @@ $request      = static function ( $method, $id, $body = array() ) use ( $expect 
 	$expect( $response->get_status() === 200, 'The page route must accept a normal editor request.' );
 	return $response->get_data();
 };
-$urls         = array();
+$urls    = array();
 foreach ( $languages as $language => $copy ) {
 	$id       = $sites[ $language ];
 	$content  = array(

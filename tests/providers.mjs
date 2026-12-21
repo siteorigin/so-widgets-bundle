@@ -15,9 +15,17 @@ const password = process.env.SOWB_TEST_PASS;
 const base = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a local installation.');
 assert(
-	['yoast', 'rankmath', 'aioseo', 'seopress', 'polylang', 'beaver', 'elementor'].includes(
-		provider,
-	),
+	[
+		'yoast',
+		'rankmath',
+		'aioseo',
+		'seopress',
+		'polylang',
+		'beaver',
+		'elementor',
+		'woo',
+		'amp',
+	].includes(provider),
 	'Select SOWB_TEST_PROVIDER.',
 );
 assert(user && password, 'Supply SOWB_TEST_USER and SOWB_TEST_PASS.');
@@ -112,6 +120,68 @@ async function authenticatedPage() {
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
 	return page;
+}
+
+async function checkArchive(fixture) {
+	const page = await context.newPage();
+	page.setDefaultTimeout(15000);
+	const response = await page.goto(fixture.url);
+	assert.equal(response.status(), 200);
+	assert.equal(await page.locator('.so-widget-sow-hero').count(), 1);
+	assert.equal(await page.locator('.so-widget-sow-button a').innerText(), 'Plan a visit');
+	assert.equal(
+		await page.locator('script[src*="so-widgets-bundle/assets/editor.js"]').count(),
+		0,
+	);
+	const hero = page.locator('.so-widget-sow-hero');
+	const active = hero.locator('.sow-current h2');
+	assert.equal(await active.innerText(), 'Open house at the garden');
+	await hero.locator('[data-action=next]').click();
+	await active.filter({ hasText: 'The stone footpath' }).waitFor();
+	await page.locator('.sow-tabs [role=tab]').last().click();
+	assert.equal(
+		await page.locator('.sow-tabs [role=tabpanel]:visible').innerText(),
+		'Closing at dusk',
+	);
+	if (provider === 'woo') {
+		assert.equal(await page.locator('.page-description .so-widget-sow-hero').count(), 1);
+		console.log('Verified the shop archive on', fixture.theme);
+	} else {
+		const document = await context.request.get(fixture.amp, { maxRedirects: 0 });
+		assert.equal(document.status(), 200);
+		const markup = await document.text();
+		assert.match(markup, /<html\b[^>]*(?:\bamp\b|⚡)/i);
+		assert.doesNotMatch(markup, /data-sow-slides=|so-widgets-bundle\/assets\/front.js/);
+		const details = await page.evaluate((source) => {
+			const doc = new DOMParser().parseFromString(source, 'text/html');
+			return {
+				canonical: doc.querySelector('link[rel=canonical]')?.href,
+				contact: doc.querySelector('.so-widget-sow-contact-form a')?.href,
+				text: doc.body.textContent,
+				titles: Array.from(
+					doc.querySelectorAll('.so-widget-sow-hero h2'),
+					(item) => item.textContent,
+				),
+				nav: doc.querySelectorAll('[role=tab],.sow-slide-controls').length,
+			};
+		}, markup);
+		assert.equal(details.canonical, fixture.url);
+		// AMP may add its noamp query parameter to prevent a mobile redirect.
+		const link = new URL(details.contact);
+		assert.equal(link.origin, base.origin);
+		link.searchParams.delete('noamp');
+		assert.equal(link.href, fixture.url);
+		const form = await context.request.get(details.contact, { maxRedirects: 0 });
+		assert.equal(form.status(), 200);
+		assert.match(await form.text(), /<form[^>]+sow-contact-form/);
+		assert.deepEqual(details.titles, ['Open house at the garden', 'The stone footpath']);
+		assert.equal(details.nav, 0);
+		assert.equal(details.text.split('Closing at dusk').length, 3);
+		console.log(
+			'Verified the paired AMP document, visible slide order, panel text and contact link.',
+		);
+	}
+	await page.close();
 }
 
 async function checkBuilder(fixture) {
@@ -280,8 +350,11 @@ async function checkEditor(fixture) {
 
 try {
 	const data = JSON.parse(fixtures('seed'));
+	if (provider === 'woo') fixtures('refresh');
 	console.log(provider, data.version, data.assertions, 'WordPress assertions passed.');
-	if (provider === 'beaver' || provider === 'elementor') {
+	if (provider === 'amp' || provider === 'woo') {
+		await checkArchive(data);
+	} else if (provider === 'beaver' || provider === 'elementor') {
 		await checkBuilder(data);
 	} else {
 		for (const [language, page] of Object.entries(data.pages))
@@ -300,4 +373,5 @@ try {
 } finally {
 	await browser.close();
 	fixtures('cleanup');
+	if (provider === 'woo') fixtures('refresh');
 }

@@ -21,10 +21,10 @@ Regenerate `wpml-config.xml` with `npm run translations`. Review the diff before
 
 ### Reproducing the provider checks
 
-1. Prepare a disposable installation on localhost with a working WordPress CLI and a local administrator. Enable the bundle and one provider. The builder cases also need the Button widget. On the Polylang site, create English (`en`), French (`fr`) and Arabic (`ar`) languages.
+1. Prepare a disposable installation on localhost with a working WordPress CLI and a local administrator. Enable the bundle and one provider. The builder cases also need the Button widget. Enable Hero, Button, Accordion, Tabs and Contact Form on the WooCommerce and AMP sites. On the Polylang site, create English (`en`), French (`fr`) and Arabic (`ar`) languages.
 2. Install dependencies and a browser with `npm ci`, `npm run build` and `npx playwright install chromium`.
 3. Set `SOWB_TEST_URL`, `SOWB_TEST_USER`, `SOWB_TEST_PASS` and `SOWB_TEST_PATH` in the test environment. `SOWB_TEST_WP` optionally points to a CLI executable or local wrapper.
-4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress` `polylang`, `elementor` and `beaver`, then run `npm run test:providers`.
+4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress` `polylang`, `elementor`, `beaver`, `woo` and `amp`, then run `npm run test:providers`.
 
 The suite creates temporary published pages marked with a unique token. Builder runs edit a WordPress widget, publish the page and reopen it. SEO and language runs check repeated REST saves, preserved markup, current and legacy blocks, and public metadata. They then edit a translated or English paragraph in Chromium, save and verify the public response. The suite deletes its own marked pages when finished. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
 
@@ -35,10 +35,11 @@ The suite creates temporary published pages marked with a unique token. Builder 
 | SiteOrigin Page Builder and Premium | Companion editor embeds `SiteOriginWidgets.Fields`. Nested layouts, slider navigation, contact fields and carousel overlays have additional integration coverage in the companion projects. |
 | Block editor and Gutenberg | Native block registrations, legacy shared block, repeatable server saves, inspector edits, conversion to core blocks and readable fallback when the bundle is disabled. |
 | WordPress classic widgets and third-party widgets | Public registration, folder discovery, form callbacks, templates, field sanitization and legacy field factories. Some external widgets use their own scripts or styles and need individual checks. |
-| WooCommerce | Shop archive content recognizes nested widget blocks and respects password protection, searches and subsequent pages. Full storefront testing pending. |
+| WooCommerce 11.4.1 | Verified the [shop archive](https://developer.woocommerce.com/docs/theming/block-theme-development/shop-and-archive-page-theming/) on Ipsum and Vantage. Only the stock block template receives a missing description. The local suite temporarily selects its own shop page and restores the previous selection after testing. Use a disposable local storefront with Coming soon turned off. No checkout or transactions are exercised. |
 | Elementor 4.4.3 | Verified the WordPress Widget bridge on an existing [container document](https://developers.elementor.com/docs/data-structure/general-structure/). Tests check the [control panel](https://developers.elementor.com/docs/scripts-styles/editor-scripts/) and [preview frame](https://developers.elementor.com/docs/scripts-styles/preview-scripts/), then publish and reopen the page. |
 | Beaver Builder Lite 2.12.0.2 | Enable the [WordPress Widgets module](https://docs.wpbeaverbuilder.com/beaver-builder/layouts/modules/widgets/) on new installs before running this case. Tests open the [iframe editor](https://docs.wpbeaverbuilder.com/beaver-builder/developer/iframe-ui/), change a button, check that fields fit the sidebar, publish and reopen the page. |
 | WPBakery | Builder detection is present. Form editing and builder-specific previews need additional integration checks. |
 | Cache providers | Legacy stylesheet events bridge to LiteSpeed, Hummingbird, W3 Total Cache, WP Rocket and Breeze. No live cache service was flushed during development. |
-| AMP and Jetpack Photon | Review of responsive media and slider behavior pending. |
+| AMP 2.5.5 | Verified the regular and paired Reader URLs. On an [AMP request](https://amp-wp.org/reference/function/amp_is_request/), slides and panels appear in reading order. A link with the `noamphtml` relation opens the interactive contact form, including when AMP redirects mobile users. Hosted AMP scripts are outside this check. |
+| Jetpack Photon | The Image widget lets WordPress generate attachment sizes and source sets. Hosted CDN delivery still needs a staging account. |
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |

@@ -20,6 +20,10 @@ final class Context {
 		return self::$stack ? end( self::$stack ) : null;
 	}
 
+	public static function amp(): bool {
+		return did_action( 'wp' ) && function_exists( 'amp_is_request' ) && amp_is_request();
+	}
+
 	public static function isPreview(): bool {
 		$widget = self::active();
 		return self::$previews > 0 || ( $widget && $widget->is_preview() );

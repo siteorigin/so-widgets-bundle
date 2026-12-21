@@ -6,6 +6,10 @@ defined( 'ABSPATH' ) || exit;
 /** A widget render has an isolated context, even in nested widget trees. */
 final class Render {
 	public static function body( string $slug, array $data, array $args, bool $portable, \SiteOrigin_Widget $widget ): string {
+		// AMP removes custom scripts. Show every item and link in reading order.
+		if ( ! $portable && Context::amp() && in_array( $slug, array( 'accordion', 'tabs', 'slider', 'hero', 'layout-slider', 'anything-carousel', 'post-carousel', 'video', 'lottie-player', 'google-map' ), true ) ) {
+			$portable = true;
+		}
 		switch ( $slug ) {
 			case 'editor':
 				$title = Html::title( $data['title'], $args );

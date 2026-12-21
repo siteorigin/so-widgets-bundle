@@ -21,6 +21,12 @@ final class Contact {
 	public static function view( array $data, array $args, bool $portable ): string {
 		$title  = $data['display_title'] ? Html::title( $data['title'], $args ) : '';
 		$fields = self::named( $data['fields'] );
+		if ( ! $portable && Context::amp() && function_exists( 'amp_is_canonical' ) && ! amp_is_canonical() ) {
+			$destination = get_permalink();
+			if ( $destination ) {
+				return $title . Html::link( $destination, esc_html__( 'Open the contact form', 'so-widgets-bundle' ), false, array( 'rel' => 'noamphtml' ) );
+			}
+		}
 		if ( $portable ) {
 			$message = __( 'The contact form is currently unavailable.', 'so-widgets-bundle' );
 			return $title . Html::tag( 'p', array(), esc_html( apply_filters( 'siteorigin_widgets_contact_fallback', $message, $data ) ) );

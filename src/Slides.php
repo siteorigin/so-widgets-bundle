@@ -457,6 +457,9 @@ final class Slides {
 			$caption = Html::link( $background['url'], Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ) ), $background['new_window'], array( 'class' => 'sow-slider-link' ) );
 		}
 		if ( $portable ) {
+			if ( $background['url'] ) {
+				$caption = Html::link( $background['url'], esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ), $background['new_window'] );
+			}
 			if ( $slug === 'hero' ) {
 				$body = self::hero( $entry, true );
 			} elseif ( $slug === 'slider' ) {
