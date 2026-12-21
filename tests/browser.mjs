@@ -1260,6 +1260,24 @@ async function run() {
 	console.log('Previewed, prepared and restored a mixed document in the rollback dashboard.');
 	const audience = fixtures.posts.audience;
 	await load(audience, 1);
+	const schemas = await page.evaluate(() => {
+		const { createBlock, getBlockType, parse, serialize } = wp.blocks;
+		const keys = ['core/group', 'core/columns', 'core/column', 'core/cover', 'core/paragraph'];
+		const missing = keys.filter((key) => {
+			const type = getBlockType(key);
+			return [type, ...(type.deprecated || [])].some(
+				(schema) => !schema.attributes?.siteoriginPremium,
+			);
+		});
+		const original = createBlock(
+			'core/group',
+			{ siteoriginPremium: { disable_logged_in: true } },
+			[createBlock('core/paragraph', { content: 'Visible sibling' })],
+		);
+		const [reopened] = parse(serialize([original]));
+		return { missing, rule: reopened.attributes.siteoriginPremium, valid: reopened.isValid };
+	});
+	assert.deepEqual(schemas, { missing: [], rule: { disable_logged_in: true }, valid: true });
 	const audienceFixtures = await page.evaluate((buttonClass) => {
 		const { createBlock, getBlockType } = wp.blocks;
 		const editor = wp.data.select('core/block-editor');

@@ -164,6 +164,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'init', array( Blocks::class, 'register' ), 12 );
 		add_action( 'init', 'siteorigin_widget_shortcode_register', 15 );
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
+		add_action( 'enqueue_block_editor_assets', array( Assets::class, 'visibilitySchema' ), 0 );
 		add_action( 'enqueue_block_editor_assets', array( Assets::class, 'editor' ) );
 		add_action( 'enqueue_block_assets', array( Assets::class, 'canvas' ) );
 		add_action( 'admin_enqueue_scripts', array( Admin::class, 'assets' ), 100 );

@@ -1,0 +1,1 @@
+"use strict";(()=>{wp.hooks.addFilter("blocks.registerBlockType","siteorigin-widgets/visibility-schema",e=>e.attributes?.siteoriginPremium!==void 0?e:{...e,attributes:{...e.attributes,siteoriginPremium:{type:"object"}}});})();

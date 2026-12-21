@@ -90,6 +90,17 @@ final class Assets {
 		add_action( 'wp_print_footer_scripts', array( self::class, 'data' ), 1 );
 	}
 
+	/** Register before Gutenberg creates its current and deprecated attribute maps. */
+	public static function visibilitySchema() {
+		$blocks = wp_scripts()->registered['wp-blocks'] ?? null;
+		$handle = 'siteorigin-block-attributes-v1';
+		if ( ! $blocks || in_array( $handle, $blocks->deps, true ) ) {
+			return;
+		}
+		wp_register_script( $handle, plugins_url( 'assets/visibility-schema.js', SOW_BUNDLE_BASE_FILE ), array( 'wp-hooks' ), SOW_BUNDLE_VERSION );
+		$blocks->deps[] = $handle;
+	}
+
 	public static function editor() {
 		if ( ! wp_script_is( 'sowb-editor', 'registered' ) ) {
 			self::register();
