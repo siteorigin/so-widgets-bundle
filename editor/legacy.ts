@@ -4,6 +4,12 @@ import type { Instance } from './model.ts';
 const sizes = ['height', 'padding', 'extra_top_padding', 'padding_sides', 'width'];
 const unit = /^(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|cqw|lh)$/i;
 
+/** Blog and Recent Posts used both a sentinel and an empty key for the site date. */
+export function dateChoice(current: string, options: readonly (readonly string[])[]) {
+	if (current !== 'default' || options.some(([key]) => key === current)) return current;
+	return options.some(([key]) => key === '') ? '' : current;
+}
+
 /** Keep the selector in sync with the saved measurement without changing the input during typing. */
 export function measurementUnit(slug: string, name: string, number: string, selector: unknown) {
 	if (!/^-?(?:\d+|\d*\.\d+)$/.test(number)) return '';

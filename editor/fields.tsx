@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { trackForm, rememberForm } from './validation.ts';
 import { conflictingMailbox } from './form-data.ts';
-import { measurementUnit, slideFields } from './legacy.ts';
+import { dateChoice, measurementUnit, slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
 	checked,
@@ -237,21 +237,39 @@ function Control(ctx: Single) {
 	const multi = field.multiple || type === 'multi-select';
 	const label = field.label || humanize(name);
 	const options = choices(field);
+	const siteDate = name === 'date_output_format' && type === 'select' && !multi;
 	const value =
 		get(root, path) ??
+		(siteDate ? get(root, [...path.slice(0, -1), 'date_format']) : undefined) ??
 		field.default ??
 		(type === 'select' && !multi ? options[0]?.[0] : '') ??
 		'';
 	const parent = path.slice(0, -1);
 	const child = (key: string) => [...parent, key];
-	const change = (value: unknown) => commit(set(root, path, value));
+	const change = (next: unknown) => {
+		if (
+			siteDate &&
+			value !== next &&
+			(slug === 'blog' || slug === 'recent-posts') &&
+			!Object.hasOwn(ctx.schema, 'date_format')
+		) {
+			const group = { ...record(get(root, parent)) };
+			if (group.date_format !== next) delete group.date_format;
+			return commit(set(root, parent, { ...group, date_output_format: next }));
+		}
+		return commit(set(root, path, next));
+	};
 	const props = { value, change, field, id, label };
 	const placeholder = field.placeholder || '';
 	const dimensions =
 		(type === 'image-size' || type === 'image_size') && Array.isArray(value)
 			? value
 			: undefined;
-	const text = dimensions ? 'custom_size' : scalar(value);
+	const text = dimensions
+		? 'custom_size'
+		: siteDate
+			? dateChoice(scalar(value), options)
+			: scalar(value);
 	const raw = object(value);
 	const control = () => {
 		switch (type) {
@@ -374,10 +392,12 @@ function Control(ctx: Single) {
 					(slug === 'image' || field.custom_size || text === 'custom_size');
 				const choices = options.length
 					? options
-					: (type === 'image_shape' ? shapes : window.sowbConfig.images).map((key) => [
-							key,
-							humanize(key),
-						]);
+					: (type === 'image_shape'
+							? shapes
+							: type === 'image-size' || type === 'image_size'
+								? window.sowbConfig.images
+								: []
+						).map((key) => [key, humanize(key)]);
 				if (custom && !choices.some(([key]) => key === 'custom_size'))
 					choices.push([
 						'custom_size',
@@ -963,7 +983,11 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 		);
 	const initial = !schema && widget ? widget.defaults : {};
 	const saved = slideFields(schema ? '' : widget?.slug || '', { ...initial, ...record(value) });
-	const root = Object.keys(record(value)).some((key) => Object.hasOwn(fields, key))
+	const root = Object.keys(record(value)).some(
+		(key) =>
+			Object.hasOwn(fields, key) ||
+			(key === 'date_format' && Object.hasOwn(fields, 'date_output_format')),
+	)
 		? saved
 		: newDefaults(fields, saved);
 	const visible = createVisibility(widget?.slug || '', fields, root);

@@ -166,6 +166,65 @@ async function login() {
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
 }
+async function extensionDateField() {
+	const result = await page.evaluate(async () => {
+		const el = document.createElement('div');
+		document.body.append(el);
+		const root = wp.element.createRoot(el);
+		const changes = [];
+		const input = {
+			date_output_format: 'default',
+			date_format: 'Y-m-d',
+			vendor: { untouched: true },
+		};
+		const render = async (value) => {
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					schema: {
+						date_output_format: {
+							type: 'select',
+							label: 'Display date',
+							options: { '': 'Site date', 'Y-m-d': 'Year first' },
+							default: 'default',
+						},
+						other: { type: 'select', label: 'External choices', options: {} },
+					},
+					value,
+					onChange: (next) => changes.push(next),
+				}),
+			);
+			await new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			);
+			return el.querySelector('[data-field=date_output_format] select');
+		};
+		try {
+			const sentinel = await render(input);
+			const first = [
+				sentinel.value,
+				sentinel.selectedOptions[0]?.text,
+				sentinel.options.length,
+			];
+			const other = [...el.querySelectorAll('[data-field=other] option')].map((o) => o.value);
+			const alias = await render({ date_format: 'Y-m-d' });
+			const previous = alias.value;
+			await render({ ...input, date_output_format: 'Y-m-d' });
+			const date = el.querySelector('[data-field=date_output_format] select');
+			date.value = '';
+			date.dispatchEvent(new Event('change', { bubbles: true }));
+			return { first, other, previous, changes };
+		} finally {
+			root.unmount();
+			el.remove();
+		}
+	});
+	assert.deepEqual(result.first, ['', 'Site date', 2]);
+	assert.deepEqual(result.other, ['']);
+	assert.equal(result.previous, 'Y-m-d');
+	assert.deepEqual(result.changes, [
+		{ date_output_format: '', date_format: 'Y-m-d', vendor: { untouched: true } },
+	]);
+}
 async function load(post, expected) {
 	await page.goto('/wp-admin/post.php?post=' + post.id + '&action=edit');
 	await page.waitForFunction(
@@ -846,6 +905,7 @@ async function run() {
 	await editImageDimensions();
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
+	await extensionDateField();
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
 	await bakeryParameter();

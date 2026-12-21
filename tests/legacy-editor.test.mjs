@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { measurementUnit, slideFields } from '../editor/legacy.ts';
+import { dateChoice, measurementUnit, slideFields } from '../editor/legacy.ts';
+
+test('The site date sentinel is a display alias only when its exact choice is missing', () => {
+	const choices = Object.freeze([
+		['', 'Use the site date'],
+		['Y-m-d', 'Year first'],
+	]);
+	assert.equal(dateChoice('default', choices), '');
+	assert.equal(
+		dateChoice('default', [...choices, ['default', 'Keep custom default']]),
+		'default',
+	);
+	assert.equal(dateChoice('default', [['Y', 'Year']]), 'default');
+	assert.equal(dateChoice('', choices), '');
+	assert.equal(dateChoice('Y-m-d', choices), 'Y-m-d');
+	assert.equal(dateChoice('d/m/Y', choices), 'd/m/Y');
+});
 
 test('Button selectors reflect historical em values while respecting separate units and explicit lengths', () => {
 	assert.equal(measurementUnit('button', 'padding', '0.75', undefined), 'em');

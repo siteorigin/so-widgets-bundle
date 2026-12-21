@@ -148,6 +148,48 @@ try {
 	$recent = $widget( 'recent-posts' )->update_without_saving( array( 'recent_settings' => array( 'date_format' => 'custom' ) ) );
 	$expect( isset( $recent['recent_settings']['date_output_format'] ), 'The former date format setting is migrated.' );
 
+	// 8ba69f50 and c1c37c39. A downgrade must honor a newly picked site date.
+	$date_field = static function ( $fields ) {
+		$fields['settings']['fields']['date_output_format'] = array(
+			'type'    => 'select',
+			'options' => array(
+				''      => 'Default',
+				'Y-m-d' => 'Year first',
+				'd/m/Y' => 'Day first',
+			),
+			'default' => 'default',
+		);
+		return $fields;
+	};
+	add_filter( 'siteorigin_widgets_form_options_sow-blog', $date_field, 999 );
+	try {
+		foreach ( array(
+			'blog'         => 'settings',
+			'recent-posts' => 'recent_settings',
+		) as $slug => $key ) {
+			$source    = array(
+				$key => array(
+					'date_format'   => 'd/m/Y',
+					'extension_key' => 'preserved',
+				),
+			);
+			$related   = $widget( $slug );
+			$unrelated = $related->update( array( 'title' => 'Another heading' ) + $source, $source );
+			$expect( 'd/m/Y' === ( $unrelated[ $key ]['date_format'] ?? null ), $slug . ' keeps the alias when only the heading changes.' );
+			foreach ( array( 'Y-m-d', '' ) as $selection ) {
+				$change                               = $source;
+				$change[ $key ]['date_output_format'] = $selection;
+				$saved_format                         = $related->update( $change, $source );
+				$expect( $selection === $saved_format[ $key ]['date_output_format'] && ! array_key_exists( 'date_format', $saved_format[ $key ] ), $slug . ' accepts an intentional date change without retaining a conflicting alias.' );
+				$expect( 'preserved' === $saved_format[ $key ]['extension_key'], $slug . ' keeps unrelated extension data on a date edit.' );
+				$other_edit = $related->update( array( 'title' => 'Other heading' ) + $change, $change );
+				$expect( 'd/m/Y' === ( $other_edit[ $key ]['date_format'] ?? null ), $slug . ' leaves an existing conflict alone on unrelated edits.' );
+			}
+		}
+	} finally {
+		remove_filter( 'siteorigin_widgets_form_options_sow-blog', $date_field, 999 );
+	}
+
 	// 0d1e5d7f and fe5701a1. A blank comparison and a numeric zero are real values.
 	$clauses = Queries::relations(
 		array(
@@ -679,6 +721,15 @@ try {
 	$contains( $blog, 'Read the guide', 'Custom read-more text is retained.' );
 	$contains( $blog, '>' . get_the_date( 'Y', $sample ) . '</time>', 'Custom date formatting is honored.' );
 	$contains( $blog, 'Our (more)', 'Blog suffix filter applies to trimmed excerpts.' );
+	$defaults                            = $instance;
+	$defaults['settings']['date_format'] = 'Y';
+	foreach ( array( 'default', '' ) as $site_date ) {
+		$defaults['settings']['date_output_format'] = $site_date;
+		$entry                                      = $widget( 'blog' )->html( $defaults );
+		$contains( $entry, '>' . get_the_date( '', $sample ) . '</time>', 'An explicit site date wins over an earlier Blog format.' );
+		$restored = SiteOrigin\Widgets\Legacy::upgrade( 'recent-posts', array( 'recent_settings' => $defaults['settings'] ) );
+		$expect( $restored['recent_settings']['date_output_format'] === $site_date, 'Recent Posts retains the intentional site date selection.' );
+	}
 	$instance['settings']['trim_manual_excerpt'] = false;
 	$instance['settings']['date_output_format']  = array();
 	$blog                                        = $widget( 'blog' )->html( $instance );

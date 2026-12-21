@@ -16,6 +16,25 @@ final class Legacy {
 		}
 	}
 
+	/**
+	 * A previous release read date_format before the renamed field. Retire
+	 * that alias only when an explicit date edit makes the two disagree.
+	 */
+	public static function savedDate( string $slug, array $input, array $old, array $clean, array $fields ): array {
+		$key = 'blog' === $slug ? 'settings' : 'recent_settings';
+		if ( ! isset( $input[ $key ]['date_output_format'], $clean[ $key ]['date_output_format'], $clean[ $key ]['date_format'] )
+			|| isset( $fields[ $key ]['fields']['date_format'] )
+			|| ! is_string( $input[ $key ]['date_output_format'] ) ) {
+			return $clean;
+		}
+		$before   = $old[ $key ]['date_output_format'] ?? $old[ $key ]['date_format'] ?? null;
+		$selected = $clean[ $key ]['date_output_format'];
+		if ( $selected !== $before && $selected !== $clean[ $key ]['date_format'] && $input[ $key ]['date_output_format'] === $selected ) {
+			unset( $clean[ $key ]['date_format'] );
+		}
+		return $clean;
+	}
+
 	public static function upgrade( string $slug, array $data, bool $nested = false ): array {
 		switch ( $slug ) {
 			case 'button':

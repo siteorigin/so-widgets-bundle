@@ -188,8 +188,11 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
 		$clean  = Values::clean( $fields, $data, $old, 0, $this );
-		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
-		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
+		if ( 'widget' === $form_type && ( 'blog' === $this->slug || 'recent-posts' === $this->slug ) ) {
+			$clean = Legacy::savedDate( $this->slug, $new_instance, $old, $clean, $fields );
+		}
+		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
+		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
 		if ( ! is_array( $clean ) ) {
 			return $old;
 		}
