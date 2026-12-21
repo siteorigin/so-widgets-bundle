@@ -527,6 +527,7 @@ foreach ( $languages as $language => $copy ) {
 	$expect( $results->get_status() === 200 && wp_list_pluck( $results->get_data(), 'id' ) === array( $targets[ $language ] ), 'The editor route should offer the target in this document language.' );
 	if ( $provider !== 'polylang' ) {
 		require __DIR__ . '/fixtures/sitemap.php';
+		require __DIR__ . '/fixtures/pattern-editor.php';
 	}
 	$urls[ $language ] = array(
 		'id'       => $id,
@@ -534,6 +535,7 @@ foreach ( $languages as $language => $copy ) {
 		'target'   => get_permalink( $targets[ $language ] ),
 		'text'     => $copy,
 		'sitemaps' => $sitemaps ?? null,
+		'pattern'  => $pattern_editor ?? null,
 	);
 }
 echo wp_json_encode(

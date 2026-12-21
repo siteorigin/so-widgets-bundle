@@ -431,6 +431,94 @@ async function checkSitemap(fixture) {
 	);
 }
 
+async function checkPattern(id) {
+	const page = await context.newPage();
+	page.setDefaultTimeout(20000);
+	await page.goto('/wp-admin/post.php?post=' + id + '&action=edit&block-editor=1', {
+		waitUntil: 'domcontentloaded',
+	});
+	await page.waitForFunction(() => {
+		const store = window.wp?.data?.select('core/block-editor');
+		const nodes = store?.getBlocks?.() ?? [];
+		if (nodes.length !== 6 || !window.SiteOriginWidgets?.analysis) return false;
+		return [nodes[1], nodes[3]].every((node) => store.getBlocks(node.clientId)?.length === 2);
+	});
+	const actual = await page.evaluate(() => {
+		const read = () => {
+			const editor = wp.data.select('core/block-editor');
+			const raw = wp.blocks.serialize(editor.getBlocks());
+			const html = SiteOriginWidgets.analysis(raw);
+			return { html, raw, unchanged: raw === wp.blocks.serialize(editor.getBlocks()) };
+		};
+		window.readSowbPattern = read;
+		return read().unchanged;
+	});
+	assert(actual);
+	await page.waitForFunction(() => {
+		const { html } = window.readSowbPattern();
+		return (
+			html.includes('Download the trail guide') && html.includes('Take a break at the lake')
+		);
+	});
+	if (provider === 'yoast') {
+		await page.waitForFunction(() => window.YoastSEO?.app?.registerModification);
+		await page.evaluate(() => {
+			YoastSEO.app.registerPlugin('sowb-pattern-observer', { status: 'ready' });
+			YoastSEO.app.registerModification(
+				'content',
+				(value) => {
+					window.sowbPatternAnalysis = value;
+					return value;
+				},
+				'sowb-pattern-observer',
+				99,
+			);
+			YoastSEO.app.refresh();
+		});
+		await page.waitForFunction(() =>
+			window.sowbPatternAnalysis?.includes('Take a break at the lake'),
+		);
+	}
+	const result = await page.evaluate((provider) => {
+		const { raw, html, unchanged } = window.readSowbPattern();
+		const labels = (source) => {
+			const template = document.createElement('template');
+			template.innerHTML = source;
+			return template.content.textContent;
+		};
+		const observed =
+			provider === 'yoast'
+				? window.sowbPatternAnalysis
+				: provider === 'rankmath'
+					? wp.hooks.applyFilters('rank_math_content', raw)
+					: html;
+		return { unchanged, direct: labels(html), observed: labels(observed) };
+	}, provider);
+	assert(result.unchanged);
+	for (const text of [result.direct, result.observed]) {
+		for (const marker of [
+			'The first lookout',
+			'Bay crossing',
+			'Take a break at the lake',
+			'Clifftop path',
+			'The final lookout',
+		]) {
+			assert.equal(
+				text.split(marker).length - 1,
+				1,
+				'The provider should count ' + marker + ' once in ' + text,
+			);
+		}
+		assert.equal(
+			text.split('Download the trail guide').length - 1,
+			2,
+			'Preserve each visible occurrence of the synced widget.',
+		);
+		assert.doesNotMatch(text, /Private entrance|Original trail|Earlier language copy/);
+	}
+	await page.waitForLoadState('networkidle');
+	await page.close();
+}
 async function checkEditor(fixture) {
 	const page = await authenticatedPage();
 	await page.goto('/wp-admin/post.php?post=' + fixture.id + '&action=edit', {
@@ -559,6 +647,12 @@ try {
 		if (data.pages.en.sitemaps) await checkSitemap(data.pages.en);
 		await checkEditor(data.pages.fr || data.pages.en);
 		console.log('Verified the live editor, content analysis and published changes.');
+		if (data.pages.en.pattern) {
+			await checkPattern(data.pages.en.pattern);
+			console.log(
+				'Verified independent synced pattern overrides and two public widget occurrences.',
+			);
+		}
 	}
 	assert.deepEqual(errors, []);
 } catch (error) {

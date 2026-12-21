@@ -4,6 +4,7 @@
  */
 import { record, scalar } from './model.ts';
 import type { Instance } from './model.ts';
+import { expandPatterns } from './index-patterns.ts';
 
 type Modification = (value: string) => string;
 interface Yoast {
@@ -112,7 +113,9 @@ export function visitorContent(content: string, lookup: Lookup): string {
 
 /** Called by web editors with the serialized post, never with an entire page DOM. */
 export function analysis(content: string) {
-	if (typeof content !== 'string' || !content.includes('wp:sowb/')) return content;
+	if (typeof content !== 'string') return content;
+	content = expandPatterns(content);
+	if (!content.includes('wp:sowb/')) return content;
 	const definitions = window.sowbConfig.widgets;
 	const types = new Map(Object.entries(definitions).map(([name, w]) => [w.blockName, name]));
 	const views = new Map(Array.from(snapshots.values(), (pair) => [pair.signature, pair.html]));

@@ -1,0 +1,245 @@
+/** Read-only search projection of live Gutenberg synced pattern occurrences. */
+import { record, scalar } from './model.ts';
+import type { Instance } from './model.ts';
+
+type Node = {
+	name: string;
+	clientId: string;
+	attributes: Instance;
+	innerBlocks?: Node[];
+};
+type Position = { start: number; end: number; ref: number };
+type Reference = { node: Node; hidden: boolean };
+export interface PatternSource {
+	document: string;
+	blocks: (root?: string) => Node[];
+	published: (ref: number) => boolean;
+	supports?: (node: Node) => boolean;
+	serialize: (nodes: Node[]) => string;
+}
+
+function on(value: unknown): boolean {
+	if (Array.isArray(value)) return value.length > 0;
+	if (value && typeof value === 'object') {
+		const group = record(value);
+		return on(group.enabled ?? group.state ?? Boolean(Object.keys(group).length));
+	}
+	return !['', '0', 'false', 'off', 'no'].includes(
+		String(value ?? '')
+			.trim()
+			.toLowerCase(),
+	);
+}
+
+function conditional(input: unknown) {
+	const rules = record(input);
+	if (
+		['disable_widget', 'disable_row', 'disable_logged_in', 'disable_logged_out'].some((key) =>
+			on(rules[key]),
+		)
+	)
+		return true;
+	if (
+		on(rules.toggle_user_role) &&
+		(on(rules.toggle_user_role_roles) || on(record(rules.toggle_user_role).roles))
+	)
+		return true;
+	if (!on(rules.toggle_scheduling ?? true)) return false;
+	const dates = record(rules.toggle_scheduling);
+	return ['toggle_date_from', 'toggle_date_to'].some(
+		(key) => on(rules['toggle_scheduling_' + key]) || on(rules[key]) || on(dates[key]),
+	);
+}
+
+const bindings: Record<string, string[]> = {
+	'core/heading': ['content'],
+	'core/paragraph': ['content'],
+	'core/list-item': ['content'],
+	'core/button': ['text', 'url', 'linkTarget', 'rel'],
+	'core/image': ['url', 'alt', 'title', 'id', 'caption', 'href'],
+};
+
+/** Override just the named core fields selected by the pattern author. */
+function applyBindings(node: Node, occurrence: Instance) {
+	const properties = bindings[node.name];
+	if (!properties) return node;
+	const metadata = record(node.attributes.metadata);
+	const label = scalar(metadata.name);
+	if (!label || !Object.hasOwn(occurrence, label)) return node;
+	const supplied = record(occurrence[label]);
+	const values = record(supplied.values ?? supplied);
+	const sources = record(metadata.bindings);
+	const attributes = { ...node.attributes };
+	for (const key of properties) {
+		const binding = record(sources[key] ?? sources.__default);
+		const value = values[key];
+		if (
+			binding.source === 'core/pattern-overrides' &&
+			(typeof value === 'string' || typeof value === 'number')
+		)
+			attributes[key] = value;
+	}
+	return { ...node, attributes };
+}
+
+function positions(document: string): Position[] {
+	const spans: Position[] = [];
+	for (const match of document.matchAll(/<!--\s*wp:(?:core\/)?block\s+(\{[\s\S]*?\})\s*\/-->/g)) {
+		const ref = JSON.parse(match[1])?.ref;
+		if (!Number.isSafeInteger(ref) || ref < 1 || spans.length >= 256) return [];
+		spans.push({ start: match.index, end: match.index + match[0].length, ref });
+	}
+	return spans;
+}
+
+/**
+ * Yoast 29 can substitute the entire host post for every unresolved reference.
+ * Recognize the exact composition in place. Repeated text alone is meaningful.
+ */
+function original(content: string, source: string, spans: Position[]): string {
+	if (!source || content === source) return content;
+	let length = source.length;
+	for (const span of spans) length += source.length - (span.end - span.start);
+	if (length !== content.length) return content;
+	let from = 0;
+	let offset = 0;
+	for (const { start, end } of spans) {
+		if (!content.startsWith(source.slice(from, start), offset)) return content;
+		offset += start - from;
+		if (!content.startsWith(source, offset)) return content;
+		offset += source.length;
+		from = end;
+	}
+	return content.startsWith(source.slice(from), offset) ? source : content;
+}
+
+export function publishedPattern(value: unknown): boolean {
+	const post = record(value);
+	if (post.status !== 'publish' || post.password) return false;
+	const settings = record(record(post.meta).siteorigin_premium_meta);
+	const rule = record(settings.toggle_visibility);
+	if (!['page', 'content'].includes(scalar(rule.target))) return true;
+	if ((rule.status ?? rule.action) !== 'show') return false;
+	const advanced = record(rule.advanced);
+	const legacy = rule.action == null || rule.status != null;
+	if (on(advanced.user_roles) || (legacy && on(record(rule.toggle_user_roles_data).roles)))
+		return false;
+	const dates = [record(advanced.scheduling)];
+	if (legacy) dates.push(record(rule.toggle_scheduling_data));
+	return !dates.some((group) => on(group.toggle_date_from) || on(group.toggle_date_to));
+}
+
+function editorSource(): PatternSource | undefined {
+	if (typeof wp === 'undefined' || !wp.data?.select || !wp.blocks?.serialize) return;
+	const editor = wp.data.select('core/block-editor');
+	if (!editor?.getBlocks) return;
+	const entities = wp.data.select('core');
+	const definitions = window.sowbConfig.widgets;
+	const names = new Set(Object.values(definitions).map((widget) => widget.blockName));
+	return {
+		document:
+			wp.data.select('core/editor')?.getEditedPostContent?.() ??
+			wp.blocks.serialize(editor.getBlocks()),
+		blocks: (id) => editor.getBlocks(id),
+		supports: (node) =>
+			node.name === 'sowb/widget-block'
+				? Object.hasOwn(definitions, scalar(node.attributes.widgetClass))
+				: names.has(node.name),
+		published: (id) => {
+			const post = entities?.getEntityRecord?.('postType', 'wp_block', id, {
+				context: 'view',
+			});
+			return publishedPattern(
+				post ?? entities?.getEditedEntityRecord?.('postType', 'wp_block', id),
+			);
+		},
+		serialize: (items) => wp.blocks.serialize(items),
+	};
+}
+
+/**
+ * Controlled lists are intentionally absent from getBlocks().innerBlocks.
+ * A separate look-up by clientId gives each use its current edited content.
+ */
+export function expandPatterns(content: string, supplied?: PatternSource): string {
+	if (!/wp:(?:core\/)?block\s/.test(content)) return content;
+	try {
+		const source = supplied ?? editorSource();
+		if (!source) return content;
+		const expected = positions(source.document);
+		if (!expected.length) return content;
+		const candidate = original(content, source.document, expected);
+		const spans = candidate === source.document ? expected : positions(candidate);
+		if (
+			spans.length !== expected.length ||
+			spans.some((value, i) => value.ref !== expected[i].ref)
+		)
+			return content;
+		const roots: Reference[] = [];
+		function collect(nodes: Node[], hidden: boolean, depth: number) {
+			if (depth > 32) return;
+			for (const node of nodes) {
+				const restricted = hidden || conditional(node.attributes?.siteoriginPremium);
+				if (node.name === 'core/block') roots.push({ node, hidden: restricted });
+				else if (node.innerBlocks?.length) collect(node.innerBlocks, restricted, depth + 1);
+			}
+		}
+		collect(source.blocks(), false, 0);
+		if (
+			roots.length !== spans.length ||
+			roots.some(({ node }, i) => node.attributes.ref !== spans[i].ref)
+		)
+			return content;
+		let found = 0;
+		let visits = 0;
+		let size = 0;
+		const expand = (
+			node: Node,
+			hidden: boolean,
+			path: number[],
+			depth: number,
+			values: Instance,
+		): Node[] => {
+			const attrs = node.attributes;
+			const restricted = hidden || conditional(attrs?.siteoriginPremium);
+			if (depth > 32) return [];
+			if (node.name === 'core/block') {
+				const id = Number(attrs.ref);
+				if (!Number.isSafeInteger(id) || id < 1 || path.includes(id) || ++visits > 256)
+					return [];
+				const overrides = record(attrs.content ?? attrs.overrides);
+				const denied = restricted || !source.published(id);
+				const children = source.blocks(node.clientId);
+				return children.flatMap((child) =>
+					expand(child, denied, [...path, id], depth + 1, overrides),
+				);
+			}
+			if (node.name.startsWith('sowb/') && (!source.supports || source.supports(node)))
+				found++;
+			if (node.innerBlocks?.length) {
+				const innerBlocks = node.innerBlocks.flatMap((child) =>
+					expand(child, restricted, path, depth + 1, values),
+				);
+				return restricted ? [] : [{ ...node, innerBlocks }];
+			}
+			return restricted ? [] : [applyBindings(node, values)];
+		};
+		let offset = 0;
+		let output = '';
+		for (const [i, span] of spans.entries()) {
+			const { node, hidden } = roots[i];
+			const count = found;
+			const expanded = expand(node, hidden, [], 0, {});
+			if (found === count) continue;
+			const body = source.serialize(expanded);
+			size += body.length;
+			if (size > 16 * 1024 * 1024) return content;
+			output += candidate.slice(offset, span.start) + body;
+			offset = span.end;
+		}
+		return found ? output + candidate.slice(offset) : content;
+	} catch {
+		// A malformed marker or unavailable store must not interrupt analysis.
+		return content;
+	}
+}

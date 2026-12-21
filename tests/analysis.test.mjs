@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { expandPatterns, publishedPattern } from '../editor/index-patterns.ts';
 import assert from 'node:assert/strict';
 import { analysis, updateAnalysis, removeAnalysis, visitorContent } from '../editor/analysis.ts';
 
@@ -90,4 +91,140 @@ test('pending analysis never offers a stale fallback or unpublished attributes',
 		if (saved === undefined) delete globalThis.window;
 		else globalThis.window = saved;
 	}
+});
+function shared() {
+	const reference = (clientId, content) => ({
+		name: 'core/block',
+		clientId,
+		attributes: { ref: 9, content },
+	});
+	const row = {
+		name: 'core/paragraph',
+		clientId: 'marker',
+		attributes: {
+			content: 'River district',
+			metadata: {
+				name: 'Region',
+				bindings: { content: { source: 'core/pattern-overrides' } },
+			},
+		},
+	};
+	const control = {
+		name: 'sowb/example',
+		clientId: 'widget',
+		attributes: { widgetData: { text: 'See trails' } },
+	};
+	const marker = '<!-- wp:block {"ref":9} /-->';
+	const modified =
+		'<!-- wp:block {"ref":9,"content":{"Region":{"content":"Ocean overlook"}}} /-->';
+	const roots = [
+		reference('first', { Region: { content: 'Ocean overlook' } }),
+		{
+			name: 'core/group',
+			clientId: 'group',
+			attributes: { siteoriginPremium: { disable_logged_out: true } },
+			innerBlocks: [reference('hidden')],
+		},
+		reference('last'),
+	];
+	const document = 'A' + modified + 'B' + marker + 'C' + marker + 'D';
+	const children = [row, control];
+	const source = {
+		document,
+		published: () => true,
+		blocks: (id) => (id ? children : roots),
+		serialize: (nodes) =>
+			nodes
+				.map(({ attributes }) => attributes.content ?? attributes.widgetData.text)
+				.join(':'),
+	};
+	return { marker, modified, roots, children, source, reference };
+}
+test('a synced pattern inherits visibility and each host occurrence has independent core overrides', () => {
+	const { roots, children, source } = shared();
+	const immutable = JSON.stringify([roots, children]);
+	assert.equal(
+		expandPatterns(source.document, source),
+		'AOcean overlook:See trailsBCRiver district:See trailsD',
+	);
+	assert.equal(
+		expandPatterns('prefix' + source.document + 'suffix', source),
+		'prefixAOcean overlook:See trailsBCRiver district:See trailsDsuffix',
+	);
+	assert.equal(JSON.stringify([roots, children]), immutable);
+	assert.equal(expandPatterns(source.document, { ...source, published: () => false }), 'ABCD');
+});
+test('only the exact Yoast substitution of the whole post qualifies for de-duplication', () => {
+	const { source, marker, modified } = shared();
+	const sourceText = source.document;
+	const inflated = 'A' + sourceText + 'B' + sourceText + 'C' + sourceText + 'D';
+	assert.equal(expandPatterns(inflated, source), expandPatterns(sourceText, source));
+	const modifiedSibling = inflated.replace('B' + sourceText, 'other' + sourceText);
+	assert.equal(expandPatterns(modifiedSibling, source), modifiedSibling);
+	for (const unchanged of [
+		marker,
+		modified,
+		sourceText + sourceText,
+		sourceText.replaceAll('"ref":9', '"ref":5'),
+	]) {
+		assert.equal(expandPatterns(unchanged, source), unchanged);
+	}
+});
+test('cycles, unavailable editor stores and unrelated references cannot expand the post', () => {
+	const { children, roots, source, reference } = shared();
+	children.push(reference('loop'));
+	assert.equal(
+		expandPatterns(source.document, source),
+		'AOcean overlook:See trailsBCRiver district:See trailsD',
+	);
+	const group = roots[1].attributes;
+	for (const rule of [
+		{ toggle_scheduling_toggle_date_to: '2028-02-02' },
+		{ toggle_user_role: { enabled: true, roles: ['subscriber'] } },
+		{ disable_row: '1' },
+	]) {
+		group.siteoriginPremium = rule;
+		assert.equal(expandPatterns(source.document, source).includes('BC'), true);
+	}
+	group.siteoriginPremium = {
+		disable_desktop: true,
+		toggle_scheduling: false,
+		toggle_date_to: '2029-01-01',
+	};
+	assert.equal(expandPatterns(source.document, source).split('See trails').length, 4);
+	children.splice(1);
+	assert.equal(expandPatterns(source.document, source), source.document);
+	assert.equal(expandPatterns(source.document), source.document);
+});
+test('index a synced pattern only when its edited record is visibly published', () => {
+	const wrap = (toggle_visibility) => ({
+		status: 'publish',
+		meta: { siteorigin_premium_meta: { toggle_visibility } },
+	});
+	assert(publishedPattern({ status: 'publish' }));
+	assert(publishedPattern(wrap({ target: 'content', action: 'show' })));
+	assert(
+		publishedPattern(
+			wrap({
+				target: 'content',
+				action: 'show',
+				toggle_user_roles_data: { roles: ['unused'] },
+			}),
+		),
+	);
+	for (const post of [
+		undefined,
+		{},
+		{ status: 'draft' },
+		{ status: 'private' },
+		{ status: 'publish', password: 'fixture' },
+		wrap({ target: 'page', status: 'disabled' }),
+		wrap({ target: 'content', action: 'show', advanced: { user_roles: ['editor'] } }),
+		wrap({
+			target: 'content',
+			status: 'show',
+			toggle_scheduling_data: { toggle_date_to: '2029-01-01' },
+		}),
+	])
+		assert.equal(publishedPattern(post), false);
 });
