@@ -106,6 +106,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		visible: bounded(getComputedStyle(host).getPropertyValue('--sow-visible'), 1, 24, 1),
 		step: bounded(settings.step, 1, 24, 1),
 	};
+	const thumbnail = parseFloat(getComputedStyle(host).getPropertyValue('--sow-thumbnail-width'));
 	const rtl = getComputedStyle(host).direction === 'rtl';
 	const loop = settings.loop === '1';
 	const continuous = settings.continuous === '1';
@@ -266,6 +267,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	}
 	more?.addEventListener('click', () => void loadMore(), { signal });
 	function resize() {
+		if (Number.isFinite(thumbnail) && thumbnail > 0 && !responsive.desktop?.slides_to_show)
+			defaults.visible = Math.min(24, Math.max(1, Math.floor(host.clientWidth / thumbnail)));
 		options = geometry(responsive, innerWidth, items.length, defaults);
 		if (settings.kind) {
 			settings.small = mobile.matches ? '1' : '0';
@@ -277,6 +280,22 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			controls.hidden = options.last === 0;
 			if (previous) previous.hidden = !options.arrows;
 			if (next) next.hidden = !options.arrows;
+			const list = controls.querySelector<HTMLOListElement>('.sow-carousel-dots');
+			if (list && list.dataset.label) {
+				while (dots.length <= options.last) {
+					const item = document.createElement('li');
+					const dot = document.createElement('button');
+					dot.type = 'button';
+					dot.dataset.goto = String(dots.length);
+					dot.setAttribute(
+						'aria-label',
+						list.dataset.label.replace(/%(?:1\$)?d/, String(dots.length + 1)),
+					);
+					dots.push(dot);
+					item.append(dot);
+					list.append(item);
+				}
+			}
 			dots.forEach((dot, n) => {
 				const item = dot.parentElement;
 				if (item) item.hidden = !options.dots || n > options.last;

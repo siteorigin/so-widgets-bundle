@@ -431,4 +431,107 @@ $partial_image = SiteOrigin\Widgets\Html::image( '', '/coast.jpg', array( 31, ''
 $contains( $partial_image, 'width="31"', 'A single custom image dimension is applied.' );
 $check( strpos( $partial_image, 'height=' ) === false, 'An empty image height is omitted.' );
 $check( siteorigin_widgets_get_image_size( array( 31, '' ) )['height'] === 0, 'Optional dimensions can be looked up.' );
+
+$gallery    = Catalog::widget( 'anything-carousel' );
+$post_strip = Catalog::widget( 'post-carousel' );
+$check( $gallery instanceof SiteOrigin_Widget_Base_Carousel && $post_strip instanceof SiteOrigin_Widget_Base_Carousel, 'Both carousel classes can be extended using the shared API.' );
+$check( isset( $gallery->responsive_form_fields( 'settings' )['fields']['desktop']['fields']['slides_to_show']['default'] ), 'The global carousel form provides a default number of items.' );
+$flat = $gallery->responsive_template_variables( array( 'desktop' => array( 'slides_to_show' => 5 ) ), false );
+$check( $flat['desktop_slides_to_show'] === 5 && $flat['mobile_slides_to_show'] === 1, 'An instance may override just one breakpoint.' );
+$carousel_controls = $gallery->carousel_settings_template_variables(
+	array(
+		'timeout'         => 0,
+		'animation_speed' => 0,
+	),
+	false
+);
+$check( $carousel_controls['autoplaySpeed'] === 0 && $carousel_controls['animation_speed'] === 0, 'Both zero duration settings reach carousel add-ons.' );
+$responsive_callback = static function ( $breakpoints ) {
+	$breakpoints['mobile'] = 554;
+	return $breakpoints;
+};
+add_filter( 'siteorigin_widgets_post_carousel_breakpoints', $responsive_callback );
+try {
+	$flat = $post_strip->responsive_template_variables( array(), false );
+	$check( $flat['mobile_breakpoint'] === 554, 'Post Carousel uses the filtered breakpoint.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_post_carousel_breakpoints', $responsive_callback );
+}
+$gallery_filter = static function ( $vars ) {
+	$vars['settings']['container_classes'][] = 'trail-highlights';
+	$vars['settings']['item_title_tag']      = 'h5';
+	return $vars;
+};
+add_filter( 'siteorigin_widgets_template_variables_sow-anything-carousel', $gallery_filter );
+try {
+	$gallery_markup = $gallery->html(
+		array(
+			'items' => array(
+				array(
+					'title'        => 'Ocean',
+					'content_text' => 'Walking along the bay.',
+				),
+			),
+		)
+	);
+	$contains( $gallery_markup, 'sow-carousel-container trail-highlights', 'Carousel template classes are preserved.' );
+	$contains( $gallery_markup, '<h5 class="sow-carousel-item-title"', 'An add-on can change the item title level.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_template_variables_sow-anything-carousel', $gallery_filter );
+}
+$thumbnail   = static function ( $image, $post, $instance ) {
+	return $image . '<span>' . esc_html( $instance['design']['theme'] . ' ' . get_the_title( $post ) ) . '</span>';
+};
+$detail      = static function ( $markup, $post ) {
+	return $markup . '<small>' . esc_html( get_the_title( $post ) . ' details' ) . '</small>';
+};
+$controls    = static function ( $settings ) {
+	$settings['dots']            = true;
+	$settings['animation_speed'] = 677;
+	return $settings;
+};
+$article_ids = array();
+add_filter( 'siteorigin_widgets_post_carousel_thumbnail', $thumbnail, 10, 3 );
+add_filter( 'siteorigin_widgets_post_carousel_item_content', $detail, 10, 2 );
+add_filter( 'siteorigin_widgets_post_carousel_settings_frontend', $controls );
+try {
+	foreach ( array( 'Trail map', 'Shore bird' ) as $title ) {
+		$article_ids[] = wp_insert_post(
+			array(
+				'post_title'  => $title,
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+			)
+		);
+	}
+	$instance = array(
+		'design'     => array( 'theme' => 'overlay' ),
+		'image_size' => 'full',
+		'posts'      => 'posts_per_page=2&post__in=' . implode( ',', $article_ids ),
+	);
+	$template = $post_strip->get_template_variables( $instance, array() );
+	$check( $template['settings']['posts'] instanceof WP_Query, 'Post Carousel exposes a WordPress query to add-ons.' );
+	$check( $template['settings']['height'] === 'min-height: 182px', 'The full-size option reserves default thumbnail space.' );
+	$html = $post_strip->html( $instance );
+	$contains( $html, 'overlay Trail map', 'The thumbnail hook receives post and design settings.' );
+	$contains( $html, 'Shore bird details', 'The post carousel item callback receives the corresponding post.' );
+	$contains( $html, 'sow-carousel-dots', 'The carousel settings filter can add dots.' );
+	$contains( $html, 'data-speed="677"', 'Changes to animation timing reach the browser.' );
+	remove_filter( 'siteorigin_widgets_post_carousel_settings_frontend', $controls );
+	$instance['carousel_settings'] = array(
+		'autoplay'        => 'continuous',
+		'animation_speed' => 0,
+	);
+	$html                          = $post_strip->html( $instance );
+	$contains( $html, 'data-animation="linear"', 'Continuous scrolling has linear timing.' );
+	$contains( $html, 'data-speed="8000"', 'Continuous scrolling receives a nonzero duration.' );
+	$check( strpos( $html, 'sow-carousel-navigation-next' ) === false, 'Continuous mode does not show navigation arrows.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_post_carousel_thumbnail', $thumbnail );
+	remove_filter( 'siteorigin_widgets_post_carousel_item_content', $detail );
+	remove_filter( 'siteorigin_widgets_post_carousel_settings_frontend', $controls );
+	foreach ( $article_ids as $article_id ) {
+		wp_delete_post( $article_id, true );
+	}
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

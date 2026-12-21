@@ -50,7 +50,7 @@ final class Render {
 			case 'slider':
 				return Slides::slider( $slug, $data, $portable, $widget );
 			case 'anything-carousel':
-				return Slides::items( $data, $args, $portable );
+				return Slides::items( $data, $args, $portable, $widget );
 			case 'post-carousel':
 			case 'blog':
 			case 'recent-posts':

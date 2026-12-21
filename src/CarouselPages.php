@@ -47,7 +47,7 @@ final class CarouselPages {
 			return '';
 		}
 		$widget            = Catalog::widget( 'post-carousel' );
-		$instance          = array_intersect_key( $data, array_flip( array( 'design', 'default_thumbnail', 'default_thumbnail_fallback', 'image_size', 'link_target' ) ) );
+		$instance          = array_intersect_key( $data, array_flip( array( 'design', 'responsive', 'carousel_settings', 'default_thumbnail', 'default_thumbnail_fallback', 'image_size', 'link_target' ) ) );
 		$instance['posts'] = $args;
 		$instance          = $widget->modify_stored_instance( $instance );
 		$key               = wp_hash( wp_json_encode( $instance ) );

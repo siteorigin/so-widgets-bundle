@@ -42,14 +42,16 @@ final class Posts {
 		}
 		self::$rendering = true;
 		try {
-			$vars = Queries::args( $data['recent_query'] ?? $data['posts'] );
+			$prepared = $data['_sow_carousel_query'] ?? null;
+			unset( $data['_sow_carousel_query'] );
+			$vars = $prepared instanceof \WP_Query ? $prepared->query : Queries::args( $data['recent_query'] ?? $data['posts'] );
 			if ( $slug === 'blog' ) {
 				$vars['paged'] = max( 1, absint( get_query_var( 'paged' ) ), absint( get_query_var( 'page' ) ) );
 				$vars          = apply_filters( 'siteorigin_widgets_blog_query', $vars, $data );
 			} else {
 				$vars['no_found_rows'] = true;
 			}
-			$query  = $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars );
+			$query  = $slug === 'post-carousel' ? ( $prepared instanceof \WP_Query ? $prepared : CarouselPages::query( $vars ) ) : new \WP_Query( $vars );
 			$before = $slug === 'blog' && ! $portable ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
 			$items  = array();
 			foreach ( $query->posts as $post ) {
@@ -200,10 +202,11 @@ final class Posts {
 		$style = $data['design']['item_title'];
 		$src   = get_the_post_thumbnail( $post, $data['image_size'] ?: 'medium' );
 		if ( ! $src ) {
-			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', 'medium', array( 'alt' => $name ) );
+			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', $data['image_size'] ?: 'medium', array( 'alt' => $name ) );
 		}
+		$src   = apply_filters( 'siteorigin_widgets_post_carousel_thumbnail', $src, $post, $data );
 		$media = $src ? Html::link( $url, $src, $new, array( 'aria-label' => $name ) ) : '';
-		return Html::wrap( 'sow-carousel-thumbnail', $media ) . Html::tag(
+		$html  = Html::wrap( 'sow-carousel-thumbnail', $media ) . Html::tag(
 			Html::heading( $style['tag'] ),
 			array(
 				'class' => 'sow-carousel-item-title',
@@ -211,6 +214,7 @@ final class Posts {
 			),
 			Html::link( $url, esc_html( $name ), $new )
 		);
+		return apply_filters( 'siteorigin_widgets_post_carousel_item_content', $html, $post, $data );
 	}
 
 	private static function entry( array $data, $post ): string {

@@ -1,0 +1,309 @@
+<?php
+use SiteOrigin\Widgets\Assets;
+use SiteOrigin\Widgets\CarouselPages;
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Css;
+use SiteOrigin\Widgets\Html;
+use SiteOrigin\Widgets\Posts;
+use SiteOrigin\Widgets\Queries;
+use SiteOrigin\Widgets\Slides;
+use SiteOrigin\Widgets\TemplateData;
+use SiteOrigin\Widgets\Values;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Carousel extension API. Editors keep nested responsive settings. Add-ons
+ * that consume the previous flat JSON format receive a projection of them.
+ */
+abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget {
+	public function initialize() {
+		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
+	}
+
+	public function register_assets() {
+		do_action( 'siteorigin_widgets_carousel_register_assets', $this );
+	}
+
+	public function override_carousel_settings() {
+		return array();
+	}
+
+	private function definition( $settings = false ) {
+		return Catalog::schema( $this->slug ?: 'anything-carousel', $settings ? 'settings' : 'fields' );
+	}
+
+	public function responsive_form_fields( $context = 'widget' ) {
+		$settings  = 'widget' !== $context;
+		$group     = $this->definition( $settings )['responsive'];
+		$overrides = $this->override_carousel_settings();
+		foreach ( array(
+			'breakpoints'      => 'breakpoint',
+			'slides_to_scroll' => 'slides_to_scroll',
+			'slides_to_show'   => 'slides_to_show',
+			'navigation'       => 'navigation',
+		) as $source => $target ) {
+			foreach ( $overrides[ $source ] ?? array() as $key => $value ) {
+				if ( in_array( $key, array( 'tablet_landscape', 'tablet_portrait' ), true ) ) {
+					$container = &$group['fields']['tablet']['fields'][ substr( $key, 7 ) ]['fields'];
+				} elseif ( in_array( $key, array( 'desktop', 'mobile' ), true ) ) {
+					$container = &$group['fields'][ $key ]['fields'];
+				} else {
+					continue;
+				}
+				if ( isset( $container[ $target ] ) ) {
+					$container[ $target ][ $settings || $target === 'navigation' ? 'default' : 'placeholder' ] = $value;
+				}
+				unset( $container );
+			}
+		}
+		return $group;
+	}
+
+	public function carousel_settings_form_fields() {
+		return $this->definition()['carousel_settings'];
+	}
+
+	public function design_settings_form_fields( $settings = array() ) {
+		$group           = $this->definition()['design'];
+		$group['fields'] = array_replace( $group['fields'], (array) $settings );
+		return $group;
+	}
+
+	public function get_settings_form() {
+		return array( 'responsive' => $this->responsive_form_fields( 'settings' ) );
+	}
+
+	public function get_widget_form() {
+		$form               = parent::get_widget_form();
+		$form['responsive'] = $this->responsive_form_fields();
+		return $form;
+	}
+
+	private function devices( $responsive ) {
+		$resolved = Slides::responsive( (array) $responsive, $this->get_global_settings( 'responsive' ) );
+		return array(
+			'desktop'          => $resolved['desktop'] ?? array(),
+			'tablet_landscape' => $resolved['tablet']['landscape'] ?? array(),
+			'tablet_portrait'  => $resolved['tablet']['portrait'] ?? array(),
+			'mobile'           => $resolved['mobile'] ?? array(),
+		);
+	}
+
+	public function responsive_template_variables( $responsive, $encode = true ) {
+		$flat    = array();
+		$visible = array();
+		foreach ( $this->devices( $responsive ) as $device => $values ) {
+			if ( isset( $values['breakpoint'] ) ) {
+				$flat[ $device . '_breakpoint' ] = (int) Values::number( $values['breakpoint'], 1, 10000, 780 );
+			}
+			$flat[ $device . '_slides_to_scroll' ] = (int) Values::number( $values['slides_to_scroll'] ?? '', 1, 24, 1 );
+			if ( isset( $values['slides_to_show'] ) && $values['slides_to_show'] !== '' ) {
+				$visible[ $device . '_slides_to_show' ] = (int) Values::number( $values['slides_to_show'], 1, 24, 1 );
+			}
+		}
+		$flat += $visible;
+		return $encode ? wp_json_encode( $flat ) : $flat;
+	}
+
+	public function responsive_less_variables( $less_vars, $instance ) {
+		$less_vars['navigation_arrows'] = ! empty( $instance['carousel_settings']['arrows'] );
+		foreach ( $this->devices( $instance['responsive'] ?? array() ) as $device => $values ) {
+			if ( isset( $values['breakpoint'] ) ) {
+				$less_vars[ 'breakpoint_' . $device ] = Css::length( $values['breakpoint'] );
+			}
+			$less_vars[ 'navigation_' . $device ]      = $values['navigation'] ?? true;
+			$less_vars[ 'navigation_dots_' . $device ] = $values['navigation_dots'] ?? true;
+		}
+		return $less_vars;
+	}
+
+	public function carousel_settings_template_variables( $settings, $encode = true ) {
+		$values = array(
+			'loop'            => Values::yes( $settings['loop'] ?? true ),
+			'dots'            => Values::yes( $settings['dots'] ?? true ),
+			'animation'       => $settings['animation'] ?? 'ease',
+			'animation_speed' => (int) Values::number( $settings['animation_speed'] ?? '', 0, 60000, 400 ),
+			'autoplay'        => $settings['autoplay'] ?? 'off',
+			'pauseOnHover'    => $settings['autoplay_pause_hover'] ?? false,
+			'autoplaySpeed'   => (int) Values::number( $settings['timeout'] ?? '', 0, 3600000, 8000 ),
+			'item_overflow'   => false,
+		);
+		return $encode ? wp_json_encode( $values ) : $values;
+	}
+
+	public function get_less_variables( $instance ) {
+		$design = $instance['design'] ?? array();
+		$title  = $design['item_title'] ?? array();
+		$vars   = array(
+			'item_title_tag'       => Html::heading( $title['tag'] ?? '' ),
+			'item_title_font_size' => Css::length( $title['size'] ?? '' ),
+			'item_title_font'      => $title['font'] ?? '',
+			'item_title_color'     => Css::color( $title['color'] ?? '' ),
+			'bottom_margin'        => Css::length( $title['bottom_margin'] ?? '' ),
+		);
+		foreach ( $design['item'] ?? array() as $key => $value ) {
+			$vars[ 'item_' . $key ] = $value;
+		}
+		foreach ( $design['navigation'] ?? array() as $key => $value ) {
+			$vars[ strpos( $key, 'navigation_' ) === 0 ? $key : 'navigation_' . $key ] = $value;
+		}
+		return $this->responsive_less_variables( $vars, $instance );
+	}
+
+	public function render_template( $settings, $args, $instance ) {
+		$slug = $this->slug ?: 'anything-carousel';
+		$data = $this->add_defaults( Catalog::schema( $slug ), $instance );
+		$data = TemplateData::apply( $slug, $data, array( 'settings' => $settings ) );
+		echo $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, false ) : Slides::items( $data, (array) $args, false );
+	}
+
+	public function render_navigation( $nav ) {
+		$options = (array) $nav;
+		echo Slides::nav( max( 2, min( 100, (int) ( $options['item_count'] ?? 2 ) ) ), $options['arrows'] ?? true, $options['dots'] ?? false, false, true );
+	}
+}
+
+class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Widget_Base_Carousel {
+	public function render_item_content( $item, $instance ) {
+		$content = Html::rich( $item['content_text'] ?? '' );
+		echo apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $content, $item, $instance );
+	}
+
+	public function get_template_variables( $instance, $args ) {
+		$instance                    = $this->add_defaults( $this->form_options(), $instance );
+		$options                     = $instance['carousel_settings'];
+		$controls                    = $this->carousel_settings_template_variables( $options, false );
+		$controls['adaptive_height'] = ! empty( $options['adaptive_height'] );
+		$controls['appendDots']      = false;
+		$settings                    = array(
+			'title'             => $instance['title'],
+			'items'             => $instance['items'],
+			'item_template'     => '',
+			'item_title_tag'    => Html::heading( $instance['design']['item_title']['tag'], 'h4' ),
+			'navigation'        => $instance['design']['navigation']['arrows_location'] === 'bottom_right' ? 'bottom_right' : 'side',
+			'navigation_arrows' => $options['arrows'],
+			'navigation_dots'   => $options['dots'],
+			'container_classes' => array(),
+			'attributes'        => array(
+				'widget'            => 'anything',
+				'item_count'        => count( $instance['items'] ),
+				'carousel_settings' => wp_json_encode( $controls ),
+				'responsive'        => $this->responsive_template_variables( $instance['responsive'] ),
+			),
+		);
+		return array( 'settings' => $settings );
+	}
+}
+class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carousel {
+	public function initialize() {
+		parent::initialize();
+		add_action( 'wp_enqueue_scripts', array( $this, 'register_theme_assets' ) );
+	}
+
+	public static function get_theme( $instance ) {
+		return sanitize_key( Values::text( $instance['design']['theme'] ?? $instance['theme'] ?? '' ) ) ?: 'base';
+	}
+
+	public function get_style_name( $instance ) {
+		return self::get_theme( $instance );
+	}
+
+	public function register_theme_assets() {
+		wp_register_style( 'sow-post-carousel-base', false, array( 'sowb-front' ), SOW_BUNDLE_VERSION );
+		do_action( 'siteorigin_widgets_post_carousel_theme_assets' );
+	}
+
+	/** Ratio styles are included in the main stylesheet, with dimensions scoped per instance. */
+	public function prevent_potential_shifts() {
+		wp_enqueue_style( 'sowb-front' );
+	}
+
+	public function override_carousel_settings() {
+		$breakpoints = array(
+			'tablet_landscape' => 1366,
+			'tablet_portrait'  => 1025,
+			'mobile'           => 480,
+		);
+		$defaults    = array(
+			'breakpoints'           => apply_filters( 'siteorigin_widgets_post_carousel_breakpoints', $breakpoints ),
+			'slides_to_scroll'      => array(
+				'desktop'          => 1,
+				'tablet_landscape' => 2,
+				'tablet_portrait'  => 2,
+				'mobile'           => 1,
+			),
+			'navigation'            => array(
+				'desktop'          => true,
+				'tablet_landscape' => true,
+				'tablet_portrait'  => true,
+				'mobile'           => false,
+			),
+			'slides_to_show'        => array(),
+			'navigation_dots_label' => '',
+		);
+		return (array) apply_filters( 'siteorigin_widgets_post_carousel_settings_form', $defaults );
+	}
+
+	public static function dimensions( $size ) {
+		$dimensions = siteorigin_widgets_get_image_size( $size );
+		if ( empty( $dimensions['width'] ) || empty( $dimensions['height'] ) ) {
+			return array( 272, 182 );
+		}
+		return array( (int) $dimensions['width'], (int) $dimensions['height'] );
+	}
+
+	public function get_less_variables( $instance ) {
+		list( $width, $height ) = self::dimensions( $instance['image_size'] ?? '' );
+		$vars                   = array(
+			'thumbnail_width'        => $width * 0.9 . 'px',
+			'thumbnail_height'       => $height * 0.9 . 'px',
+			'thumbnail_hover_width'  => $width . 'px',
+			'thumbnail_hover_height' => $height . 'px',
+		);
+		return $vars + ( $instance['design']['thumbnail'] ?? array() ) + parent::get_less_variables( $instance );
+	}
+
+	public function get_template_variables( $instance, $args ) {
+		$instance                               = $this->add_defaults( $this->form_options(), $instance );
+		$options                                = $instance['carousel_settings'];
+		$controls                               = $this->carousel_settings_template_variables( $options, false );
+		$controls['dots']                       = ! empty( $options['dots'] );
+		$controls['item_overflow']              = true;
+		$controls['autoplay_continuous_scroll'] = $controls['autoplay'] === 'continuous';
+		if ( $controls['autoplay_continuous_scroll'] ) {
+			$controls['animation'] = 'linear';
+			if ( ! $controls['animation_speed'] || $controls['animation_speed'] === 400 ) {
+				$controls['animation_speed'] = 8000;
+			}
+		}
+		$controls         = (array) apply_filters( 'siteorigin_widgets_post_carousel_settings_frontend', $controls, $instance );
+		$query            = CarouselPages::query( Queries::args( $instance['posts'] ) );
+		list( , $height ) = self::dimensions( $instance['image_size'] );
+		$settings         = array(
+			'args'              => (array) $args,
+			'title'             => $instance['title'],
+			'theme'             => self::get_theme( $instance ),
+			'posts'             => $query,
+			'default_thumbnail' => $instance['default_thumbnail'] ?: false,
+			'image_size'        => $instance['image_size'],
+			'link_target'       => $instance['link_target'] ?: 'same',
+			'item_template'     => '',
+			'navigation'        => 'title',
+			'navigation_arrows' => $options['arrows'] && empty( $controls['autoplay_continuous_scroll'] ),
+			'navigation_dots'   => ! empty( $controls['dots'] ),
+			'height'            => 'min-height: ' . $height . 'px',
+			'item_title_tag'    => Html::heading( $instance['design']['item_title']['tag'] ),
+			'attributes'        => array(
+				'widget'            => 'post',
+				'page'              => 1,
+				'fetching'          => 'false',
+				'item_count'        => $query->post_count,
+				'carousel_settings' => wp_json_encode( $controls ),
+				'responsive'        => $this->responsive_template_variables( $instance['responsive'] ),
+				'variable_width'    => 'true',
+			),
+		);
+		return array( 'settings' => $settings );
+	}
+}

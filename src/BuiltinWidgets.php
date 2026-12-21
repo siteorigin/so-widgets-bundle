@@ -55,9 +55,9 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 }
 
 require_once __DIR__ . '/SliderWidget.php';
+require_once __DIR__ . '/CarouselWidget.php';
 
 class SiteOrigin_Widget_Accordion_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Author_Box_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {}
@@ -92,7 +92,6 @@ class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 }
 class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Simple_Masonry_Widget extends SiteOrigin_Bundled_Widget {}

@@ -74,9 +74,6 @@ final class TemplateData {
 					'title_has_font'       => ! empty( $data['design']['fonts']['title']['font'] ),
 					'button_attrs'         => array(),
 				);
-			case 'post-carousel':
-			case 'anything-carousel':
-				return array( 'settings' => $data['carousel_settings'] ?? array() );
 		}
 		$keys = array(
 			'editor'               => array( 'text' ),
@@ -130,7 +127,7 @@ final class TemplateData {
 			$data['fonts']['title_options']['tag'] = $vars['tag'] ?? 'h5';
 		}
 		if ( in_array( $slug, array( 'post-carousel', 'anything-carousel' ), true ) && isset( $vars['settings'] ) ) {
-			$data['carousel_settings'] = $vars['settings'];
+			$data = Slides::configured( $data, (array) $vars['settings'] );
 		}
 		foreach ( $vars as $key => $value ) {
 			if ( array_key_exists( $key, $data ) && is_array( $data[ $key ] ) === is_array( $value ) ) {

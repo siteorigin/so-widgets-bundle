@@ -54,7 +54,15 @@ final class Slides {
 					)
 				);
 			}
-			$items .= Html::tag( 'ol', array( 'class' => $carousel ? 'sow-carousel-dots' : 'sow-slider-pagination' ), $list );
+			$items .= Html::tag(
+				'ol',
+				array(
+					'class'      => $carousel ? 'sow-carousel-dots' : 'sow-slider-pagination',
+					/* translators: %d is the one-based slide number. */
+					'data-label' => __( 'Show slide %d', 'so-widgets-bundle' ),
+				),
+				$list
+			);
 		}
 		if ( $auto ) {
 			$items .= Html::tag(
@@ -85,26 +93,97 @@ final class Slides {
 		);
 	}
 
-	public static function items( array $data, array $args, bool $portable ): string {
+	/** Apply values returned by the public template-variable filter without reading a template path. */
+	public static function configured( array $data, array $settings ): array {
+		if ( ! isset( $settings['attributes'] ) ) {
+			$data['carousel_settings'] = $settings + $data['carousel_settings'];
+			return $data;
+		}
+		foreach ( array( 'title', 'items', 'link_target', 'default_thumbnail', 'image_size' ) as $name ) {
+			if ( isset( $settings[ $name ] ) ) {
+				$data[ $name ] = $settings[ $name ];
+			}
+		}
+		if ( isset( $settings['posts'] ) && $settings['posts'] instanceof \WP_Query ) {
+			$data['_sow_carousel_query'] = $settings['posts'];
+		}
+		if ( isset( $settings['item_title_tag'] ) ) {
+			$data['design']['item_title']['tag'] = Html::heading( $settings['item_title_tag'] );
+		}
+		if ( isset( $settings['theme'] ) ) {
+			$data['design']['theme'] = sanitize_key( Values::text( $settings['theme'] ) );
+		}
+		if ( isset( $settings['container_classes'] ) ) {
+			$data['_sow_classes'] = array_map( 'sanitize_html_class', array_filter( (array) $settings['container_classes'], 'is_string' ) );
+		}
+		$controls = Values::data( $settings['attributes']['carousel_settings'] ?? array() );
+		$map      = array(
+			'loop'            => 'loop',
+			'animation'       => 'animation',
+			'animation_speed' => 'animation_speed',
+			'autoplay'        => 'autoplay',
+			'pauseOnHover'    => 'autoplay_pause_hover',
+			'autoplaySpeed'   => 'timeout',
+			'adaptive_height' => 'adaptive_height',
+			'dots'            => 'dots',
+		);
+		foreach ( $map as $key => $name ) {
+			if ( isset( $controls[ $key ] ) ) {
+				$data['carousel_settings'][ $name ] = $controls[ $key ];
+			}
+		}
+		foreach ( array( 'arrows', 'dots' ) as $key ) {
+			if ( isset( $settings[ 'navigation_' . $key ] ) ) {
+				$data['carousel_settings'][ $key ] = Values::yes( $settings[ 'navigation_' . $key ] );
+			}
+		}
+		$responsive = Values::data( $settings['attributes']['responsive'] ?? array() );
+		foreach ( array( 'desktop', 'tablet_landscape', 'tablet_portrait', 'mobile' ) as $screen ) {
+			foreach ( array( 'slides_to_show', 'slides_to_scroll', 'breakpoint' ) as $key ) {
+				$value = $responsive[ $screen . '_' . $key ] ?? null;
+				if ( ! is_numeric( $value ) ) {
+					continue;
+				}
+				if ( strpos( $screen, 'tablet_' ) === 0 ) {
+					$data['responsive']['tablet'][ substr( $screen, 7 ) ][ $key ] = $value;
+				} else {
+					$data['responsive'][ $screen ][ $key ] = $value;
+				}
+			}
+		}
+		return $data;
+	}
+
+	public static function items( array $data, array $args, bool $portable, $widget = null ): string {
 		$view = $data['design'];
 		$list = array();
 		foreach ( $data['items'] as $item ) {
-			$title  = $item['title'] ? Html::tag(
+			$title = $item['title'] ? Html::tag(
 				Html::heading( $view['item_title']['tag'] ),
 				array(
 					'class' => 'sow-carousel-item-title',
-					'style' => Css::type( $view['item_title'] ),
+					'style' => array( 'margin-block-end' => Css::length( $view['item_title']['bottom_margin'] ?? '' ) ) + Css::type( $view['item_title'] ),
 				),
 				esc_html( $item['title'] )
 			) : '';
-			$body   = Html::rich( $item['content_text'], false, ! $portable );
-			$body   = apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $body, $item, $data );
+			if ( ! $portable && $widget instanceof \SiteOrigin_Widget_Anything_Carousel_Widget ) {
+				ob_start();
+				try {
+					$widget->render_item_content( $item, $data );
+					$body = ob_get_contents();
+				} finally {
+					ob_end_clean();
+				}
+			} else {
+				$body = Html::rich( $item['content_text'] ?? '', false, ! $portable );
+				$body = apply_filters( 'siteorigin_widgets_anything_carousel_render_item_content', $body, $item, $data );
+			}
 			$list[] = $title . Html::wrap( 'sow-carousel-content', $body, Css::type( $view['item'] ) );
 		}
 		return self::carousel( $data, $args, $list, $portable );
 	}
 
-	private static function responsive( array $specific, $defaults ): array {
+	public static function responsive( array $specific, $defaults ): array {
 		foreach ( (array) $defaults as $key => $value ) {
 			if ( is_array( $value ) ) {
 				$specific[ $key ] = self::responsive( Values::data( $specific[ $key ] ?? array() ), $value );
@@ -121,7 +200,7 @@ final class Slides {
 		$defaults           = Catalog::widget( $slug )->get_global_settings( 'responsive' );
 		$data['responsive'] = self::responsive( $data['responsive'], $defaults );
 		if ( $controls['autoplay'] === 'continuous' && empty( $controls['animation_speed'] ) ) {
-			$controls['animation_speed'] = 5000;
+			$controls['animation_speed'] = 8000;
 		}
 		$design     = $data['design'];
 		$navigation = $design['navigation'];
@@ -130,15 +209,24 @@ final class Slides {
 		$title      = $data['title'] ? Html::wrap( 'sow-carousel-title has-title', Html::title( $data['title'], $args ) ) : '';
 		$contents   = '';
 		$styles     = array(
-			'--sow-visible'      => (int) Values::number( $desktop['slides_to_show'] ?? '', 1, 20, isset( $data['items'] ) ? 1 : 4 ),
-			'--sow-nav'          => Css::color( $navigation['navigation_color'] ?? $navigation['arrow_color'] ?? '' ),
-			'--sow-nav-hover'    => Css::color( $navigation['navigation_color_hover'] ?? $navigation['arrow_color_hover'] ?? '' ),
-			'--sow-nav-bg'       => Css::color( $navigation['navigation_background'] ?? '' ),
-			'--sow-nav-hover-bg' => Css::color( $navigation['navigation_hover_background'] ?? '' ),
-			'--sow-dot'          => Css::color( $navigation['dots_color'] ?? '' ),
-			'--sow-active-dot'   => Css::color( $navigation['dots_color_hover'] ?? '' ),
-			'--sow-item-margin'  => Css::length( $design['item']['margin'] ?? '', 4 ),
+			'--sow-visible'        => (int) Values::number( $desktop['slides_to_show'] ?? '', 1, 20, isset( $data['items'] ) ? 1 : 4 ),
+			'--sow-nav'            => Css::color( $navigation['navigation_color'] ?? $navigation['arrow_color'] ?? '' ),
+			'--sow-nav-hover'      => Css::color( $navigation['navigation_color_hover'] ?? $navigation['arrow_color_hover'] ?? '' ),
+			'--sow-nav-bg'         => Css::color( $navigation['navigation_background'] ?? '' ),
+			'--sow-nav-hover-bg'   => Css::color( $navigation['navigation_hover_background'] ?? '' ),
+			'--sow-dot'            => Css::color( $navigation['dots_color'] ?? '' ),
+			'--sow-active-dot'     => Css::color( $navigation['dots_color_hover'] ?? '' ),
+			'--sow-arrow-margin'   => Css::length( $navigation['arrow_margin'] ?? '' ),
+			'--sow-nav-top-margin' => Css::length( $navigation['nav_top_margin'] ?? '' ),
+			'--sow-item-margin'    => Css::length( $design['item']['margin'] ?? '', 4 ),
 		);
+		if ( $slug === 'post-carousel' ) {
+			list( $width, $height )            = \SiteOrigin_Widget_PostCarousel_Widget::dimensions( $data['image_size'] );
+			$styles['--sow-thumbnail-width']   = $width . 'px';
+			$styles['--sow-thumbnail-ratio']   = $width . '/' . $height;
+			$styles['--sow-thumbnail-color']   = Css::color( $design['thumbnail']['thumbnail_overlay_hover_color'] ?? '' );
+			$styles['--sow-thumbnail-opacity'] = Values::number( $design['thumbnail']['thumbnail_overlay_hover_opacity'] ?? '', 0, 1, 0.5 );
+		}
 		foreach ( $items as $item ) {
 			$contents .= Html::wrap( 'sow-carousel-item', $item );
 		}
@@ -169,7 +257,11 @@ final class Slides {
 			'data-step'       => (int) Values::number( $desktop['slides_to_scroll'], 1, 20, 1 ),
 			'data-adaptive'   => ! empty( $controls['adaptive_height'] ) ? '1' : '0',
 		);
-		return $title . Html::wrap( 'sow-carousel-container', $track . $nav, $styles, $options );
+		$classes = array_merge( array( 'sow-carousel-container' ), array_map( 'sanitize_html_class', array_filter( (array) ( $data['_sow_classes'] ?? array() ), 'is_string' ) ) );
+		if ( $slug === 'post-carousel' ) {
+			$classes[] = 'sow-post-carousel-' . \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data );
+		}
+		return $title . Html::wrap( implode( ' ', $classes ), $track . $nav, $styles, $options );
 	}
 
 	public static function hero( array $entry, bool $portable ): string {

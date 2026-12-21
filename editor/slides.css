@@ -421,3 +421,70 @@
 	box-sizing: border-box;
 	padding-inline: var(--sow-current-inset, var(--sow-inset, 10px));
 }
+[data-sow-slides][data-ready] > .sow-slide-controls[hidden],
+[data-sow-slides] .sow-slide-controls :is(button, li)[hidden] {
+	display: none;
+}
+.sow-carousel-container[data-ready] > .sow-slide-controls {
+	margin-block-start: var(--sow-nav-top-margin, 0.5em);
+}
+.sow-carousel-container[data-ready][data-location='left_right'] > .sow-slide-controls {
+	position: static;
+	justify-content: center;
+}
+.sow-carousel-container[data-location='left_right'] > .sow-slide-controls .sow-carousel-dots {
+	margin-inline-end: 0;
+}
+.sow-carousel-container[data-location='left_right']
+	> .sow-slide-controls
+	> .sow-carousel-navigation {
+	position: absolute;
+	inset-block-start: 50%;
+	transform: translateY(-50%);
+}
+.sow-carousel-container[data-location='left_right'] .sow-carousel-navigation-prev {
+	inset-inline-start: var(--sow-arrow-margin, 0px);
+}
+.sow-carousel-container[data-location='left_right'] .sow-carousel-navigation-next {
+	inset-inline-end: var(--sow-arrow-margin, 0px);
+}
+.sow-carousel-container[data-location='left_right']:has(
+		> .sow-slide-controls:not([hidden]) > .sow-carousel-navigation:not([hidden])
+	)
+	> .sow-carousel-wrapper {
+	margin-inline: calc(var(--sow-arrow-margin, 0px) + 40px);
+}
+.sow-carousel-container[data-location='bottom_right'] .sow-carousel-navigation-prev {
+	margin-inline-end: var(--sow-arrow-margin, 0);
+}
+.sow-carousel-thumbnail:not(:empty) {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: var(--sow-thumbnail-ratio, 272 / 182);
+}
+.sow-carousel-thumbnail > a,
+.sow-carousel-thumbnail > a > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.sow-carousel-thumbnail > a::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-color: var(--sow-thumbnail-color, transparent);
+	opacity: 0;
+}
+.sow-carousel-thumbnail > a:is(:hover, :focus-visible)::after {
+	opacity: var(--sow-thumbnail-opacity, 0);
+}
+.sow-carousel-thumbnail > a:focus-visible {
+	outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.sow-carousel-thumbnail > a::after {
+		transition: opacity 0.18s;
+	}
+}

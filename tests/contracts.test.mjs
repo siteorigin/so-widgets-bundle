@@ -22,7 +22,9 @@ test('public registry has one identity per shipped widget', () => {
 	for (const [, slug, widget] of entries) {
 		const base = ['hero', 'slider', 'layout-slider'].includes(slug)
 			? 'SiteOrigin_Widget_Base_Slider'
-			: 'SiteOrigin_Bundled_Widget';
+			: slug.endsWith('-carousel')
+				? 'SiteOrigin_Widget_Base_Carousel'
+				: 'SiteOrigin_Bundled_Widget';
 		assert.ok(classes.includes('class ' + widget + ' extends ' + base), slug);
 	}
 });
