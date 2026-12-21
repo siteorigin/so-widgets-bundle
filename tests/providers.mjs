@@ -25,6 +25,7 @@ assert(
 		'elementor',
 		'woo',
 		'amp',
+		'livemesh',
 	].includes(provider),
 	'Select SOWB_TEST_PROVIDER.',
 );
@@ -33,6 +34,8 @@ assert(user && password, 'Supply SOWB_TEST_USER and SOWB_TEST_PASS.');
 function fixtures(mode) {
 	const path = fileURLToPath(new URL('providers.php', import.meta.url));
 	const flags = ['--user=' + user];
+	if (mode === 'without' && provider === 'livemesh')
+		flags.push('--skip-plugins=livemesh-siteorigin-widgets');
 	if (process.env.SOWB_TEST_PATH) flags.push('--path=' + process.env.SOWB_TEST_PATH);
 	return execFileSync(
 		process.env.SOWB_TEST_WP || 'wp',
@@ -272,6 +275,95 @@ async function checkBuilder(fixture) {
 	console.log('Verified builder sidebar, preview, publish, saved appearance and reload.');
 }
 
+async function checkLivemesh(fixture) {
+	const live = await context.newPage();
+	live.setDefaultTimeout(12000);
+	await live.goto(fixture.url);
+	const buttons = live.locator('.so-widget-lsow-button a.lsow-button');
+	assert.equal(await buttons.count(), 2);
+	assert.equal(await buttons.first().getAttribute('href'), fixture.target);
+	assert.equal(await buttons.first().textContent(), 'Visit the herb garden');
+	const colors = () =>
+		buttons.evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).backgroundColor));
+	assert.deepEqual(await colors(), ['rgb(9, 88, 90)', 'rgb(112, 72, 21)']);
+	const spacing = () =>
+		live
+			.locator('.lsow-carousel-item')
+			.first()
+			.evaluate((el) => getComputedStyle(el).paddingLeft);
+	assert.equal(await spacing(), '18px');
+	await live.setViewportSize({ width: 760, height: 940 });
+	assert.equal(await spacing(), '11px');
+	await live.setViewportSize({ width: 420, height: 850 });
+	assert.equal(await spacing(), '6px');
+	const page = await authenticatedPage();
+	const edit = '/wp-admin/post.php?post=' + fixture.id + '&action=edit';
+	await page.goto(edit, { waitUntil: 'domcontentloaded' });
+	await page.waitForFunction(
+		() =>
+			window.SiteOriginWidgets &&
+			window.wp?.data?.select('core/block-editor')?.getBlocks()?.length === 3,
+	);
+	const welcome = page
+		.getByRole('dialog')
+		.getByRole('button', { name: /^close$/i })
+		.last();
+	if (await welcome.isVisible()) await welcome.click();
+	const status = await page.evaluate(() => {
+		const blocks = wp.data.select('core/block-editor').getBlocks();
+		const valid = blocks.every((block) => block.isValid && block.name.startsWith('sowb/lsow-'));
+		const clean = !wp.data.select('core/editor').isEditedPostDirty();
+		wp.data.dispatch('core/block-editor').selectBlock(blocks[0].clientId);
+		wp.data.dispatch('core/interface')?.enableComplementaryArea?.('core', 'edit-post/block');
+		return {
+			valid,
+			clean,
+			count: Object.keys(SiteOriginWidgets.widgets).filter((name) => name.startsWith('LSOW_'))
+				.length,
+		};
+	});
+	assert.deepEqual(status, { valid: true, clean: true, count: fixture.count });
+	await page.locator('.sowb-inspector').getByRole('button', { name: 'Open full editor' }).click();
+	const form = page.locator('.sowb-workspace-modal .sowb-side');
+	const field = (name) => form.locator('[data-field="' + name + '"]');
+	const text = 'Garden visits in bloom';
+	await field('text').locator('input').fill(text);
+	assert.equal(await field('icon').count(), 0);
+	await field('icon_type').locator('select').selectOption('icon');
+	await field('icon').waitFor();
+	assert.equal(await field('icon_image').count(), 0);
+	await field('icon_type').locator('select').selectOption('none');
+	await form
+		.locator('summary')
+		.filter({ hasText: /^Settings$/ })
+		.click();
+	await field('color').locator('select').selectOption('green');
+	assert.equal(await field('custom_color').count(), 0);
+	await field('color').locator('select').selectOption('custom');
+	const custom = field('custom_color').locator('input[type=text]');
+	assert.equal(await custom.inputValue(), '#09585a');
+	await custom.fill('#164157');
+	await page.locator('.sowb-workbar').getByRole('button', { name: 'Done' }).click();
+	await page.evaluate(async () => wp.data.dispatch('core/editor').savePost());
+	await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost());
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await page.waitForFunction(
+		(next) =>
+			window.wp?.data?.select('core/block-editor')?.getBlocks()?.[0]?.attributes?.widgetData
+				?.text === next,
+		text,
+	);
+	await live.reload();
+	assert.equal(await buttons.first().textContent(), text);
+	assert.equal(await buttons.last().textContent(), 'Meet the gardeners');
+	assert.deepEqual(await colors(), ['rgb(22, 65, 87)', 'rgb(112, 72, 21)']);
+	console.log(
+		'Verified Livemesh block editing, conditional controls, scoped colors, tablet and phone gutters.',
+	);
+	await live.close();
+	await page.close();
+}
+
 async function checkEditor(fixture) {
 	const page = await authenticatedPage();
 	await page.goto('/wp-admin/post.php?post=' + fixture.id + '&action=edit', {
@@ -352,7 +444,13 @@ try {
 	const data = JSON.parse(fixtures('seed'));
 	if (provider === 'woo') fixtures('refresh');
 	console.log(provider, data.version, data.assertions, 'WordPress assertions passed.');
-	if (provider === 'amp' || provider === 'woo') {
+	if (provider === 'livemesh') {
+		await checkLivemesh(data);
+		assert.equal(JSON.parse(fixtures('without')).assertions, 5);
+		console.log(
+			'Verified readable content and an unchanged post when Livemesh is unavailable.',
+		);
+	} else if (provider === 'amp' || provider === 'woo') {
 		await checkArchive(data);
 	} else if (provider === 'beaver' || provider === 'elementor') {
 		await checkBuilder(data);

@@ -22,6 +22,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
+		add_filter( 'siteorigin_widgets_template_variables_lsow-tabs', array( $this, 'empty_tab_collections' ) );
 		add_filter( 'siteorigin_widgets_slider_attr', array( $this, 'amp_slider' ) );
 		if ( apply_filters( 'siteorigin_widgets_load_cache_compatibility', true ) ) {
 			foreach ( array( 'added', 'deleted' ) as $event ) {
@@ -34,6 +35,14 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_filter( 'render_block_core/query-title', array( $this, 'shop_description_block' ), 10, 2 );
 			add_filter( 'render_block_core/term-description', array( $this, 'shop_description_block' ), 10, 2 );
 		}
+	}
+
+	/** The Livemesh template appends to these lists before rendering. A new, empty panel has no append step. */
+	public function empty_tab_collections( $variables ) {
+		return (array) $variables + array(
+			'tab_elements' => array(),
+			'tab_panes'    => array(),
+		);
 	}
 
 	/** Increment the suffix if the persisted widget cleaning contract changes. */

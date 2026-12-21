@@ -1,0 +1,211 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Compatibility for third-party widgets with local styles/default.less files.
+ *
+ * This reads a limited declaration language. It never resolves imports, runs
+ * expressions, writes files or substitutes saved values into selectors. The
+ * widget owns the selectors, and a unique wrapper confines rules to its body.
+ */
+final class ExtensionStyles {
+	const MAX_BYTES     = 131072;
+	const MAX_LEVELS    = 16;
+	const MAX_SELECTORS = 128;
+
+	private $properties = array();
+	private $variables  = array();
+	private $index      = 0;
+	private $tokens     = array();
+
+	public static function render( $widget, $folder, array $instance ): string {
+		$name = $widget->get_style_name( $instance );
+		if ( ! is_string( $folder ) || ! $folder || ! is_string( $name ) || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $name ) ) {
+			return '';
+		}
+		if ( wp_is_stream( $folder ) ) {
+			return '';
+		}
+		$root   = realpath( $folder );
+		$styles = realpath( trailingslashit( $folder ) . 'styles' );
+		if ( ! $root || ! $styles || strpos( $styles, $root . DIRECTORY_SEPARATOR ) !== 0 ) {
+			return '';
+		}
+		$base = $widget->id_base;
+		$file = apply_filters( 'siteorigin_widgets_less_file_' . $base, $styles . DIRECTORY_SEPARATOR . $name . '.less', $instance, $widget );
+		if ( ! is_string( $file ) || wp_is_stream( $file ) ) {
+			return '';
+		}
+		$file = realpath( $file );
+		if ( ! $file || strpos( $file, $styles . DIRECTORY_SEPARATOR ) !== 0 || ! preg_match( '/\.(?:less|css)$/D', $file ) || ! is_file( $file ) || ! is_readable( $file ) ) {
+			return '';
+		}
+		$text = file_get_contents( $file, false, null, 0, self::MAX_BYTES + 1 );
+		if ( ! $text || strlen( $text ) > self::MAX_BYTES ) {
+			return '';
+		}
+		$vars  = (array) apply_filters( 'siteorigin_widgets_less_variables_' . $base, $widget->get_less_variables( $instance ), $instance, $widget );
+		$class = get_class( $widget );
+		$text  = apply_filters( 'siteorigin_widgets_styles_vars', $text, $vars, $class, $instance );
+		$text  = apply_filters( 'siteorigin_widgets_less_vars_' . $base, $text, $vars, $instance, $widget );
+		$text  = apply_filters( 'siteorigin_widgets_styles', $text, $class, $instance );
+		$text  = apply_filters( 'siteorigin_widgets_less_' . $base, $text, $instance, $widget );
+		$scope = 'so-widget-' . $base . '-' . $name . '-' . $widget->get_style_hash( $instance );
+		return self::scope( $text, $scope, $vars );
+	}
+
+	public static function scope( $source, $scope, array $variables ): string {
+		if ( ! is_string( $source ) || strlen( $source ) > self::MAX_BYTES || ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $scope ) ) {
+			return '';
+		}
+		$parser         = new self();
+		$source         = preg_replace( '~\/\*.*?\*\/|^[\t ]*//[^\r\n]*~ms', '', $source );
+		$parser->tokens = preg_split( '/([{};])/', $source, -1, PREG_SPLIT_DELIM_CAPTURE );
+		foreach ( $variables as $name => $value ) {
+			if ( is_bool( $value ) ) {
+				$value = $value ? 'true' : 'false';
+			}
+			if ( ! is_scalar( $value ) || (string) $value === '' || ! self::valid_value( (string) $value ) ) {
+				continue;
+			}
+			$parser->properties[ ltrim( $name, '@' ) ] = (string) $value;
+		}
+		$css = $parser->group( array( '.' . $scope ), 0 );
+		return strlen( $css ) <= self::MAX_BYTES * 4 ? $css : '';
+	}
+
+	/** Restrict substituted input to a CSS value, separate from the property. */
+	private static function valid_value( $value ): bool {
+		return strlen( $value ) <= 500 && preg_match( '/^[\pL\pN_ .,%#()+\/-]+$/uD', $value ) && ! preg_match( '/(?:url|expression|image-set|paint|attr|src)\s*\(/i', $value );
+	}
+
+	private function substitute( $statement ): string {
+		$result = preg_replace_callback(
+			'/@([\w-]+)/',
+			function ( $matches ) {
+				return $this->properties[ $matches[1] ] ?? $this->variables[ $matches[1] ] ?? '@missing';
+			},
+			$statement
+		);
+		return is_string( $result ) && strpos( $result, '@' ) === false ? trim( $result ) : '';
+	}
+
+	private function declaration( $entry ): string {
+		if ( preg_match( '/^@([\w-]+)\s*:\s*(.+)$/sD', $entry, $parts ) ) {
+			$value = $this->substitute( $parts[2] );
+			if ( self::valid_value( $value ) ) {
+				$this->variables[ $parts[1] ] = $value;
+			}
+			return '';
+		}
+		if ( preg_match( '/^\.font\(\s*(@[\w-]+)(?:\s*,\s*(@[\w-]+))?\s*\)$/D', $entry, $parts ) ) {
+			$font = $this->substitute( $parts[1] );
+			if ( $font === '' || $font === 'default' ) {
+				return '';
+			}
+			$styles = Css::font( $font );
+			if ( ! $styles && strpos( $font, ',' ) !== false && preg_match( '/^[\pL\pN ,.-]+$/uD', $font ) ) {
+				$styles['font-family'] = $font;
+			}
+			$weight = isset( $parts[2] ) ? $this->substitute( $parts[2] ) : '';
+			if ( preg_match( '/^(?:[1-9]00|bold|normal)$/D', $weight ) ) {
+				$styles['font-weight'] = $weight;
+			}
+			return Css::style( $styles );
+		}
+		if ( ! preg_match( '/^([a-z][a-z0-9-]*)\s*:\s*(.+)$/siD', $entry, $parts ) ) {
+			return '';
+		}
+		$value     = $this->substitute( $parts[2] );
+		$value     = preg_replace( '/\bunit\(\s*(-?(?:\d*\.)?\d+)[a-z%]*\s*,\s*([a-z%]+)\s*\)/i', '$1$2', $value );
+		$important = substr( $value, -10 ) === '!important';
+		if ( $important ) {
+			$value = rtrim( substr( $value, 0, -10 ) );
+		}
+		if ( ! self::valid_value( $value ) || in_array( $value, array( 'true', 'false', 'default' ), true ) ) {
+			return '';
+		}
+		return Css::style( array( $parts[1] => $value . ( $important ? '!important' : '' ) ) );
+	}
+	/** Flatten nested LESS selectors and keep every emitted selector scoped. */
+	private static function selectors( $parents, $label ) {
+		if ( strlen( $label ) > 900 || ! preg_match( '/^[\w .\s#,&:>+~%()-]+$/D', $label ) ) {
+			return array();
+		}
+		$result = array();
+		foreach ( explode( ',', $label ) as $selector ) {
+			$selector = trim( $selector );
+			if ( $selector === '' || substr_count( $selector, '&' ) > 1 || strpos( $selector, '&' ) > 0 ) {
+				return array();
+			}
+			foreach ( $parents as $parent ) {
+				if ( count( $result ) >= self::MAX_SELECTORS || strlen( $parent ) > 1500 ) {
+					return array();
+				}
+				$result[] = $selector[0] === '&' ? $parent . substr( $selector, 1 ) : $parent . ' ' . $selector;
+			}
+		}
+		return $result;
+	}
+
+	private function branch( $label, $parents, $depth ) {
+		if ( preg_match( '/^@media\s*(.+)$/siD', $label, $parts ) ) {
+			$query = $this->substitute( $parts[1] );
+			$valid = strlen( $query ) <= 240 && preg_match( '/^[a-z0-9\s():._%-]+$/iD', $query );
+			$inner = $this->group( $valid ? $parents : array(), $depth );
+			return $inner ? '@media ' . $query . '{' . $inner . '}' : '';
+		}
+		if ( preg_match( '/^&\s+when\s+(?:(not)\s+)?\(\s*(@[\w-]+)\s*=\s*([\w-]+)\s*\)$/D', $label, $parts ) ) {
+			$actual  = $this->substitute( $parts[2] );
+			$include = $actual !== '' && ( ( $actual === $parts[3] ) === empty( $parts[1] ) );
+			return $this->group( $include ? $parents : array(), $depth );
+		}
+		if ( strpos( $label, ' when ' ) !== false ) {
+			return $this->group( array(), $depth );
+		}
+		return $this->group( self::selectors( $parents, $label ), $depth );
+	}
+
+	private function group( $parents, $depth ): string {
+		if ( ! $parents || $depth > self::MAX_LEVELS ) {
+			$open = 1;
+			while ( $open && isset( $this->tokens[ $this->index ] ) ) {
+				$token = $this->tokens[ $this->index++ ];
+				if ( $token === '{' ) {
+					++$open;
+				}
+				if ( $token === '}' ) {
+					--$open;
+				}
+			}
+			return '';
+		}
+		$local        = $this->variables;
+		$nested       = '';
+		$declarations = array();
+		while ( isset( $this->tokens[ $this->index ] ) ) {
+			$entry = trim( $this->tokens[ $this->index++ ] );
+			$stop  = $this->tokens[ $this->index++ ] ?? '';
+			if ( $stop === '{' ) {
+				$nested .= $this->branch( $entry, $parents, $depth + 1 );
+				if ( strlen( $nested ) > self::MAX_BYTES * 4 ) {
+					$this->index = count( $this->tokens );
+					return '';
+				}
+			} elseif ( $entry !== '' ) {
+				$value = $this->declaration( $entry );
+				if ( $value !== '' ) {
+					$declarations[] = $value;
+				}
+			}
+			if ( $stop === '}' ) {
+				break;
+			}
+		}
+		$this->variables = $local;
+		$head            = $declarations ? implode( ',', $parents ) . '{' . implode( ';', $declarations ) . '}' : '';
+		return $head . $nested;
+	}
+}

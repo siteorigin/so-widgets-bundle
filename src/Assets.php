@@ -133,7 +133,10 @@ final class Assets {
 			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) && $field['type'] !== 'posts' ) {
 				$out[ $key ]['fields'] = self::publicFields( $field['fields'], $widget, $stack, $depth + 1 );
 			}
-			if ( isset( $field['label'] ) && is_string( $field['label'] ) ) {
+			if ( $field['type'] === 'notify' && ! empty( $field['custom_label'] ) && is_string( $field['custom_label'] ) ) {
+				$out[ $key ]['type']  = 'message';
+				$out[ $key ]['label'] = wp_strip_all_tags( $field['custom_label'] );
+			} elseif ( isset( $field['label'] ) && is_string( $field['label'] ) ) {
 				$out[ $key ]['label'] = wp_strip_all_tags( get_translations_for_domain( 'so-widgets-bundle' )->translate( $field['label'] ) );
 			}
 		}

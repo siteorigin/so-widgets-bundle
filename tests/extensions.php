@@ -762,4 +762,49 @@ $check( $card['fields']['manual']['state_handler'] === $own['state_handler'] && 
 $check( $derived['design']['fields']['gap']['state_handler']['_else[layout]'] === array( 'hide' ), 'Unrelated presets hide the control.' );
 $public = SiteOrigin\Widgets\Assets::publicFields( Catalog::widget( 'google-map' )->form_options() );
 $check( $public['styles']['fields']['style_method']['state_emitter']['args'] === array( 'style_method' ), 'Companion plugins can add map styles using the original state name.' );
+
+$style  = '@color: #416a5f; @spacing: 12px; @kind: quiet;
+	.tile, .item {
+		color: @color;
+		& when (@kind = quiet) { margin: -@spacing }
+		& when not (@kind = quiet) { padding: unit(@spacing, px); }
+		&:hover { color: #0f403c; }
+		@media screen and (max-width: 720px) { .title { font-size: 16px } }
+	}';
+$scoped = SiteOrigin\Widgets\ExtensionStyles::scope(
+	$style,
+	'garden',
+	array(
+		'color'   => '#206452',
+		'spacing' => 18,
+		'kind'    => 'compact',
+	)
+);
+$contains( $scoped, '.garden .tile,.garden .item{color:#206452}', 'Each selector stays in the widget wrapper.' );
+$contains( $scoped, '.garden .tile:hover,.garden .item:hover{color:#0f403c}', 'Hover rules preserve both selectors.' );
+$contains( $scoped, 'padding:18px', 'Explicit units use numeric values from the widget.' );
+$check( strpos( $scoped, 'margin:' ) === false, 'The inactive guard leaves no declarations.' );
+$contains( $scoped, '@media screen and (max-width: 720px){.garden .tile .title,.garden .item .title{font-size:16px}}', 'Responsive descendants retain their scoped targets.' );
+$defaults = SiteOrigin\Widgets\ExtensionStyles::scope(
+	$style,
+	'garden',
+	array(
+		'color'   => array(),
+		'spacing' => null,
+	)
+);
+$contains( $defaults, 'color:#416a5f', 'A non-scalar widget setting leaves its local stylesheet default intact.' );
+$contains( $defaults, 'margin:-12px', 'Negative gutters use the matching defaults.' );
+$contains(
+	SiteOrigin\Widgets\ExtensionStyles::scope(
+		'.heading{.font(@font, @weight);}',
+		'garden',
+		array(
+			'font'   => 'Arial, Helvetica, sans-serif',
+			'weight' => 'bold',
+		)
+	),
+	'font-family:Arial, Helvetica, sans-serif;font-weight:bold',
+	'Vendor font controls may pass a complete stack.'
+);
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

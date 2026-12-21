@@ -17,6 +17,7 @@ if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '
 	WP_CLI::error( 'Use a disposable local site and a unique test token.' );
 }
 $plugins = array(
+	'livemesh'  => 'livemesh-siteorigin-widgets',
 	'woo'       => 'woocommerce',
 	'amp'       => 'amp',
 	'beaver'    => 'beaver-builder-lite-version',
@@ -51,6 +52,26 @@ $expect     = static function ( $condition, $message ) use ( &$assertions ) {
 };
 $prefix     = 'sowb-provider-' . $token;
 $key        = '_sowb_provider_fixture';
+if ( $mode === 'without' && $provider === 'livemesh' ) {
+	$matches = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'meta_key'       => $key,
+			'meta_value'     => $token,
+		)
+	);
+	$expect( count( $matches ) === 1 && ! class_exists( 'LSOW_Button_Widget' ), 'Simulate a disabled vendor using a fresh WordPress CLI request.' );
+	$raw = $matches[0]->post_content;
+	$expect( BlockContent::save( $raw, $raw, get_current_user_id() ) === $raw, 'Missing widgets retain their complete block content when saved.' );
+	$readable = wp_strip_all_tags( do_blocks( $raw ) );
+	foreach ( array( 'Garden visits in bloom', 'Meet the gardeners', 'Estuary walk' ) as $label ) {
+		$expect( substr_count( $readable, $label ) === 1, 'The inactive vendor still has a readable fallback for ' . $label );
+	}
+	echo wp_json_encode( array( 'assertions' => $assertions ) );
+	return;
+}
 if ( $mode === 'refresh' && $provider === 'woo' ) {
 	// Product archives register their new slug on the next WordPress request.
 	flush_rewrite_rules( false );
@@ -84,6 +105,106 @@ if ( $mode === 'cleanup' ) {
 }
 if ( $mode !== 'seed' ) {
 	WP_CLI::error( 'Choose seed or cleanup.' );
+}
+if ( $provider === 'livemesh' ) {
+	$vendor = array_filter(
+		Catalog::enrolled(),
+		static function ( $id ) {
+			return strpos( $id, 'lsow-' ) === 0;
+		}
+	);
+	$expect( count( $vendor ) >= 18, 'Enable auto-activate in Livemesh settings before running this test.' );
+	foreach ( $vendor as $class => $base ) {
+		$widget = Catalog::widget( $class );
+		$expect( $widget && $widget->id_base === $base, 'Each third-party class retains its own id base.' );
+		$expect( WP_Block_Type_Registry::get_instance()->is_registered( Catalog::block( $class ) ), 'Every active Livemesh widget registers a block.' );
+		$form = SiteOrigin\Widgets\Assets::publicFields( $widget->form_options(), $widget );
+		$expect( $form && isset( $form['title'] ) || isset( $form['widget_title'] ), 'The vendor editor has editable fields.' );
+		$expect( strpos( $widget->html( array() ), 'so-widget-' . $base ) !== false, 'Empty vendor instances render in their own wrapper.' );
+	}
+	$expect( Catalog::widget( 'LSOW_Tabs_Widget' ) !== Catalog::widget( 'tabs' ), 'The two tabs widgets resolve independently.' );
+	$button                               = 'LSOW_Button_Widget';
+	$carousel                             = 'LSOW_Carousel_Widget';
+	$target                               = home_url( '/?p=1' );
+	$settings                             = array(
+		'text'     => 'Visit the herb garden',
+		'href'     => $target,
+		'settings' => array(
+			'target'       => false,
+			'type'         => 'medium',
+			'color'        => 'custom',
+			'custom_color' => '#09585a',
+			'hover_color'  => '#296334',
+		),
+	);
+	$list                                 = array(
+		'elements'          => array(
+			array(
+				'name' => 'Garden',
+				'text' => '<p>From the garden</p>',
+			),
+			array(
+				'name' => 'Estuary',
+				'text' => '<p>Estuary walk</p>',
+			),
+		),
+		'carousel_settings' => array(
+			'gutter'     => 18,
+			'responsive' => array(
+				'tablet' => array(
+					'width'  => 860,
+					'gutter' => 11,
+				),
+				'mobile' => array(
+					'width'  => 490,
+					'gutter' => 6,
+				),
+			),
+		),
+	);
+	$button_2                             = $settings;
+	$button_2['text']                     = 'Meet the gardeners';
+	$button_2['settings']['custom_color'] = '#704815';
+	$content                              = '';
+	foreach ( array( array( $button, $settings ), array( $button, $button_2 ), array( $carousel, $list ) ) as $entry ) {
+		list($class, $data) = $entry;
+		$content           .= get_comment_delimited_block_content(
+			Catalog::block( $class ),
+			array(
+				'widgetClass' => $class,
+				'widgetData'  => $data,
+			),
+			''
+		) . "\n";
+	}
+	$id = wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Community garden walks',
+				'post_content' => $content,
+				'post_name'    => $prefix . '-livemesh',
+				'meta_input'   => array( $key => $token ),
+			)
+		),
+		true
+	);
+	$expect( ! is_wp_error( $id ), 'The Livemesh test document saved successfully.' );
+	$stored = get_post_field( 'post_content', $id, 'raw' );
+	$expect( count( iterator_to_array( BlockContent::tokens( $stored ) ) ) === 3, 'Vendor blocks remain addressable by the SiteOrigin editor.' );
+	$expect( strpos( $stored, 'Visit the herb garden' ) !== false, 'The saved page retains the vendor link.' );
+	echo wp_json_encode(
+		array(
+			'version'    => $active,
+			'assertions' => $assertions,
+			'id'         => $id,
+			'url'        => get_permalink( $id ),
+			'target'     => $target,
+			'count'      => count( $vendor ),
+		)
+	);
+	return;
 }
 if ( in_array( $provider, array( 'elementor', 'beaver' ), true ) ) {
 	$id = wp_insert_post(

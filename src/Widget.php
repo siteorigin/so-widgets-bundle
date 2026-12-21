@@ -379,7 +379,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function get_instance_css( $instance ) {
-		return apply_filters( 'siteorigin_widgets_instance_css', '', $instance, $this );
+		$css = '';
+		if ( ! $this->slug ) {
+			$folder = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
+			$css    = SiteOrigin\Widgets\ExtensionStyles::render( $this, $folder, (array) $instance );
+		}
+		return apply_filters( 'siteorigin_widgets_instance_css', $css, $instance, $this );
 	}
 
 	public function register_frontend_scripts( $scripts ) {
