@@ -43,6 +43,7 @@ The suite creates temporary published pages marked with a unique token. Builder 
 | Cache providers | Legacy stylesheet events bridge to LiteSpeed, Hummingbird, W3 Total Cache, WP Rocket and Breeze. No live cache service was flushed during development. |
 | AMP 2.5.5 | Verified the regular and paired Reader URLs. On an [AMP request](https://amp-wp.org/reference/function/amp_is_request/), slides and panels appear in reading order. A link with the `noamphtml` relation opens the interactive contact form, including when AMP redirects mobile users. Hosted AMP scripts are outside this check. |
 | Jetpack Photon | The Image widget lets WordPress generate attachment sizes and source sets. Hosted CDN delivery still needs a staging account. |
+| [Really Simple CAPTCHA 2.5.1](https://wordpress.org/plugins/really-simple-captcha/) | `wp eval-file tests/captcha.php --user=administrator` runs on a local site with the plugin, GD and FreeType. It checks the public image, colors, dimensions, cleanup and absence of image generation during previews. An unavailable configured provider blocks delivery and displays an explanation. |
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |
 ### Third-party styles
 

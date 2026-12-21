@@ -144,10 +144,10 @@ final class ContactSubmission {
 				set_transient( $key, $count + 1, 5 * MINUTE_IN_SECONDS );
 			}
 		}
-		if ( ! $errors && $checks['simple']['enabled'] && class_exists( 'ReallySimpleCaptcha' ) ) {
-			$captcha = new \ReallySimpleCaptcha();
+		if ( ! $errors && $checks['simple']['enabled'] ) {
+			$captcha = Contact::simpleProvider( $checks['simple'] );
 			$prefix  = Values::text( $posted['sowb_simple_id'] ?? '' );
-			if ( ! ctype_digit( $prefix ) || ! $captcha->check( $prefix, sanitize_text_field( Values::text( $posted['sowb_simple_answer'] ?? '' ) ) ) ) {
+			if ( ! $captcha || ! ctype_digit( $prefix ) || ! $captcha->check( $prefix, sanitize_text_field( Values::text( $posted['sowb_simple_answer'] ?? '' ) ) ) ) {
 				$errors['simple'] = $rejected;
 			} else {
 				$captcha->remove( $prefix );

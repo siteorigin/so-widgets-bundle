@@ -341,6 +341,58 @@ final class Contact {
 		) . '>';
 	}
 
+	/** Really Simple CAPTCHA accepts RGB triples and provides its own temporary file lifecycle. */
+	public static function simpleProvider( array $settings ) {
+		if ( empty( $settings['enabled'] ) || ! class_exists( 'ReallySimpleCaptcha' ) || ! function_exists( 'imagettftext' ) ) {
+			return null;
+		}
+		$provider = new \ReallySimpleCaptcha();
+		foreach ( array(
+			'color'      => 'fg',
+			'background' => 'bg',
+		) as $key => $property ) {
+			$hex = ltrim( sanitize_hex_color( Values::text( $settings[ $key ] ?? '' ) ) ?? '', '#' );
+			if ( strlen( $hex ) === 3 ) {
+				$hex = preg_replace( '/([a-fA-F0-9])/', '$1$1', $hex );
+			}
+			if ( strlen( $hex ) === 6 ) {
+				$provider->$property = array_map( 'hexdec', str_split( $hex, 2 ) );
+			}
+		}
+		$provider = apply_filters( 'siteorigin_widgets_contact_really_simple_captcha', $provider );
+		return $provider instanceof \ReallySimpleCaptcha ? $provider : null;
+	}
+
+	private static function simpleImage( array $settings ): string {
+		$fallback = '<p role="status">' . esc_html__( 'The image verification service is unavailable. Please try again later.', 'so-widgets-bundle' ) . '</p>';
+		$provider = self::simpleProvider( $settings );
+		if ( ! $provider ) {
+			return $fallback;
+		}
+		$prefix = (string) wp_rand( 100000000, 999999999 );
+		$image  = $provider->generate_image( $prefix, $provider->generate_random_word() );
+		if ( ! is_string( $image ) || ! $image ) {
+			return $fallback;
+		}
+		$source  = wp_normalize_path( trailingslashit( $provider->tmp_dir ) . $image );
+		$uploads = wp_get_upload_dir();
+		$roots   = array(
+			$uploads['basedir'] => $uploads['baseurl'],
+			WP_PLUGIN_DIR       => plugins_url(),
+			WP_CONTENT_DIR      => content_url(),
+		);
+		foreach ( $roots as $root => $url ) {
+			$folder = wp_normalize_path( trailingslashit( $root ) );
+			if ( strpos( $source, $folder ) === 0 ) {
+				$image_url = trailingslashit( $url ) . substr( $source, strlen( $folder ) );
+				return self::hidden( 'sowb_simple_id', $prefix ) . '<label>' . esc_html__( 'Enter the letters shown', 'so-widgets-bundle' ) .
+					'<img alt="" src="' . esc_url( $image_url ) . '"><input name="sowb_simple_answer" required autocomplete="off"></label>';
+			}
+		}
+		$provider->remove( $prefix );
+		return $fallback;
+	}
+
 	private static function spamControls( array $spam ): string {
 		$output = '';
 		if ( $spam['honeypot'] ) {
@@ -349,15 +401,8 @@ final class Contact {
 		if ( $spam['browser_check'] ) {
 			$output .= self::hidden( 'sowb_browser', '0' ) . '<noscript>' . self::hidden( 'sowb_browser', '1' ) . '</noscript>';
 		}
-		if ( $spam['simple']['enabled'] && class_exists( 'ReallySimpleCaptcha' ) ) {
-			$captcha = new \ReallySimpleCaptcha();
-			$prefix  = (string) wp_rand( 1000000, 9999999 );
-			$image   = $captcha->generate_image( $prefix, $captcha->generate_random_word() );
-			if ( is_string( $image ) && $image ) {
-				$url     = str_replace( wp_normalize_path( WP_CONTENT_DIR ), WP_CONTENT_URL, wp_normalize_path( $captcha->tmp_dir . '/' . $image ) );
-				$output .= self::hidden( 'sowb_simple_id', $prefix ) . '<label>' . esc_html__( 'Enter the letters shown', 'so-widgets-bundle' ) .
-					'<img alt="" src="' . esc_url( $url ) . '"><input name="sowb_simple_answer" required autocomplete="off"></label>';
-			}
+		if ( $spam['simple']['enabled'] ) {
+			$output .= self::simpleImage( $spam['simple'] );
 		}
 		$options = $spam['recaptcha'];
 		$version = $options['use_captcha'];

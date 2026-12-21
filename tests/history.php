@@ -390,6 +390,22 @@ try {
 		remove_action( 'siteorigin_widgets_contact_after_submit', $after_submit );
 		remove_action( 'siteorigin_widgets_contact_post_var_field', $observe, 20 );
 	}
+	add_filter( 'siteorigin_widgets_contact_really_simple_captcha', '__return_null' );
+	try {
+		$form['spam']['simple']['enabled']   = true;
+		$form['settings']['default_subject'] = 'Local office ' . wp_rand();
+		$reply                               = $submit(
+			$form,
+			array(
+				$slug . '-1' => 'الفجر',
+				$slug . '-2' => 'الظهر',
+			)
+		);
+		$contains( $reply, 'image verification service is unavailable', 'An unavailable provider offers a clear explanation.' );
+		$expect( count( $messages ) === 2, 'A missing configured verification service does not send mail.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_contact_really_simple_captcha', '__return_null' );
+	}
 } finally {
 	remove_shortcode( 'sowb_history_visit' );
 	remove_filter( 'pre_wp_mail', $local, PHP_INT_MAX );
