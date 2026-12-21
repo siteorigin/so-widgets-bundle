@@ -12,6 +12,14 @@ Existing blocks can contain the widget settings alone. Their output disappears w
 
 A review does not expand a synced pattern into its host. Review the published pattern as its own document. The scan recognizes both the original generic Widget block and the named blocks. It preserves an existing body, Page Builder markup, code examples, unknown widgets, incomplete block trees and conditional content. Password-protected pages, visibility schedules, roles and visibility shortcode ranges receive no new copies. Existing saved content can still include earlier markup. Check its audience separately.
 
+## Review changes to media access
+
+A saved copy shows the media that were public when the copy was last generated. Making an attachment or its source private later does not rewrite existing pages. Review copies after changing an attachment or parent post’s visibility, password or Premium audience. **Restricted media in saved copies** flags recognized references inside existing widget content. In the command output, `restricted_media` is a subset of `present`. Preparing missing copies leaves those existing bodies in place.
+
+When a warning appears, review the affected content in its editor and save it again with Widgets Bundle active. Visit the updated page as a guest and recheck the report before deactivation. A later restoration of an older snapshot can bring back media that are now private. Repeat the review after restoring.
+
+During generation, WordPress attachment IDs take precedence over cached media URLs. The renderer omits a restricted attachment and its fallback without changing the stored widget settings or the active widget’s behavior. An imported ID with no record may still use its fallback. The check also recognizes WordPress image classes, local upload paths and sizes listed in attachment metadata. A matching filename suffix alone is insufficient. External URLs without an attachment ID, third-party embeds and custom storage locations may need manual review. This check does not change file access permissions or delete media.
+
 ## Command line
 
 Replace the account and post number with staging values. Commands without `--apply` are read-only. A batch review returns `items` and `next_after`. Pass that cursor as `--after` for the next batch.

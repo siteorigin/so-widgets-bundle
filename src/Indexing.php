@@ -165,7 +165,21 @@ final class Indexing {
 						}
 						$args               = Blocks::wrapper( $token['attrs'] );
 						$args['sow_author'] = (int) $page->post_author;
-						$html               = $widget->html( $token['attrs']['widgetData'], $args, true );
+						if ( $reconcile ) {
+							list( $html, $skipped ) = PortableMedia::capture(
+								static function () use ( $widget, $token, $args ) {
+									return $widget->html( $token['attrs']['widgetData'], $args, true );
+								}
+							);
+							foreach ( $skipped as $url ) {
+								$url = self::url( $url );
+								if ( $url ) {
+									$withheld[ $url ] = true;
+								}
+							}
+						} else {
+							$html = $widget->html( $token['attrs']['widgetData'], $args, true );
+						}
 						if ( $hidden ) {
 							$withheld += self::sources( $html );
 						} else {

@@ -94,16 +94,17 @@ final class SavedCopiesCommand {
 				$action = 'preview ' . $action;
 			}
 			$rows[] = array(
-				'target'      => $target,
-				'changed'     => $result['changed'] ?? 0,
-				'present'     => $result['stats']['present'] ?? 0,
-				'protected'   => $result['stats']['protected'] ?? 0,
-				'unsupported' => $result['stats']['unsupported'] ?? 0,
-				'empty'       => $result['stats']['empty'] ?? 0,
-				'skipped'     => $result['skipped'] ?? 0,
-				'action'      => $action,
-				'applied'     => $result['applied'] ?? false,
-				'check'       => $result['check'] ?? '',
+				'target'           => $target,
+				'changed'          => $result['changed'] ?? 0,
+				'present'          => $result['stats']['present'] ?? 0,
+				'restricted_media' => $result['stats']['restricted_media'] ?? 0,
+				'protected'        => $result['stats']['protected'] ?? 0,
+				'unsupported'      => $result['stats']['unsupported'] ?? 0,
+				'empty'            => $result['stats']['empty'] ?? 0,
+				'skipped'          => $result['skipped'] ?? 0,
+				'action'           => $action,
+				'applied'          => $result['applied'] ?? false,
+				'check'            => $result['check'] ?? '',
 			);
 		};
 		$next    = null;
@@ -134,7 +135,7 @@ final class SavedCopiesCommand {
 				)
 			);
 		} else {
-			\WP_CLI\Utils\format_items( 'table', $rows, array( 'target', 'changed', 'present', 'protected', 'unsupported', 'empty', 'action' ) );
+			\WP_CLI\Utils\format_items( 'table', $rows, array( 'target', 'changed', 'present', 'restricted_media', 'protected', 'unsupported', 'empty', 'action' ) );
 			if ( $next ) {
 				\WP_CLI::line( 'Continue with --after=' . $next );
 			}

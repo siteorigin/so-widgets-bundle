@@ -44,3 +44,8 @@ The WordPress canvas and parent editor share the readers. The visual text reader
 ## Select field aliases
 
 For a single select, add a `value_aliases` map of older stored values to current option keys. For instance, `array( 'backward' => '-1', 'forward' => '1' )` lets a legacy Lottie animation display the matching direction. The PHP and React editors ignore the alias if the old key still exists or the new key is unavailable. A new import writes the canonical key. A value supplied unchanged to `update( $new, $old )` retains its original spelling.
+## Media in public copies
+
+Use `SiteOrigin\Widgets\PortableMedia::restricted( $attachment_id )` to test a known attachment against its status, password and Premium document policy, including the parent post. An empty or missing ID allows an authored fallback. Existing non-attachment IDs and restricted attachments reject their cached fallback. The active renderer keeps its own display rules.
+
+For authored HTML, `PortableMedia::markup( $html )` removes identified restricted media sources while keeping unrelated content. Continue to sanitize the HTML for its output context. `PortableMedia::blocked( $urls )` accepts a list of URL strings and returns a map keyed by exact input URLs that have confirmed, restricted local owners. `PortableMedia::allowsUrl( $url )` handles a single URL. Use these helpers for public copies and administrative review. They do not contact remote hosts or change file permissions.

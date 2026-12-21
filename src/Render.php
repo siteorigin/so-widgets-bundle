@@ -74,7 +74,7 @@ final class Render {
 		// Keep the same registered link schemes in a copy. Stripping only the
 		// prefix from a Steam or Skype link can turn it into an unrelated URL.
 		$html      = wp_kses( $body, 'post', sow_get_allowed_esc_url_protocols() );
-		$processor = new \WP_HTML_Tag_Processor( $html );
+		$processor = new \WP_HTML_Tag_Processor( PortableMedia::markup( $html ) );
 		while ( $processor->next_tag() ) {
 			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? array() as $key ) {
 				$processor->remove_attribute( $key );

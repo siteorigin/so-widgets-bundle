@@ -101,6 +101,9 @@ final class Html {
 	public static function url( $value ): string {
 		$value = trim( Values::text( $value ) );
 		if ( preg_match( '/^post:\s*(\d+)$/', $value, $parts ) ) {
+			if ( Context::portable() && 'attachment' === get_post_type( (int) $parts[1] ) && PortableMedia::restricted( $parts[1] ) ) {
+				return '';
+			}
 			$value = get_permalink( (int) $parts[1] ) ?: '';
 		}
 		return sow_esc_url_raw( $value );

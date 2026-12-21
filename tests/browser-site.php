@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -93,7 +93,7 @@ if ( $action === 'cleanup' || $action === 'restore' ) {
 	if ( $action === 'restore' ) {
 		return;
 	}
-	foreach ( array( 'media', 'legacy-motion', 'motion' ) as $suffix ) {
+	foreach ( array( 'media', 'legacy-motion', 'motion', 'sheltered' ) as $suffix ) {
 		$media = get_page_by_path( $prefix . $suffix, OBJECT, 'attachment' );
 		if ( $media && get_post_meta( $media->ID, '_sowb_browser_test', true ) === $session ) {
 			wp_delete_attachment( $media->ID, true );
@@ -964,7 +964,50 @@ $contents['copies'] = get_comment_delimited_block_content(
 		'<div class="wp-block-group">' . $archived( 'Protected shore' ) . '</div>'
 	) . "\n\n" . $archived( 'The public estuary' ) . '</div>'
 );
-$posts              = array();
+// Seed one stale copy while the source is public, then change its status.
+// The copies tool must report the issue without modifying the existing body.
+$private_upload = wp_upload_bits( $prefix . 'sheltered.png', null, file_get_contents( ABSPATH . 'wp-admin/images/w-logo-blue.png' ) );
+if ( ! empty( $private_upload['error'] ) ) {
+	WP_CLI::error( 'Unable to create the restricted-media fixture.' );
+}
+$private_media = wp_insert_attachment(
+	array(
+		'post_name'      => $prefix . 'sheltered',
+		'post_title'     => 'Sheltered bay',
+		'post_mime_type' => 'image/png',
+		'post_status'    => 'inherit',
+		'meta_input'     => array(
+			'_sowb_browser_test'       => $session,
+			'_wp_attachment_image_alt' => 'Only on the sheltered path',
+		),
+	),
+	$private_upload['file']
+);
+wp_update_attachment_metadata( $private_media, wp_generate_attachment_metadata( $private_media, $private_upload['file'] ) );
+$form                     = array(
+	'widgetClass' => $classes['image-grid'],
+	'widgetData'  => array(
+		'images' => array(
+			array(
+				'image'          => $private_media,
+				'image_fallback' => 'https://images.example.test/sheltered.png',
+			),
+			array(
+				'image' => $media,
+				'alt'   => 'The open path is still available',
+			),
+		),
+	),
+);
+$contents['media-review'] = Blocks::rewrite( get_comment_delimited_block_content( Catalog::block( $classes['image-grid'] ), $form, '' ) );
+wp_update_post(
+	array(
+		'ID'          => $private_media,
+		'post_status' => 'private',
+	)
+);
+
+$posts = array();
 foreach ( $contents as $mode => $content ) {
 	$page = array(
 		'post_type'    => 'page',

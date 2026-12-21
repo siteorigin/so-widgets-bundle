@@ -223,6 +223,8 @@ try {
 		);
 		$expect( strpos( $markup, $filename ) !== false, 'The Image widget should display ' . $name );
 	}
+	$media_visibility = require __DIR__ . '/portable-media.php';
+	$media_visibility( $attachment, $expect );
 } finally {
 	if ( is_int( $attachment ) && $attachment > 0 ) {
 		wp_delete_attachment( $attachment, true );

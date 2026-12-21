@@ -41,7 +41,13 @@ final class SavedCopiesTools {
 		$label = $restore ? __( 'Restore original', 'so-widgets-bundle' ) : __( 'Prepare saved copies', 'so-widgets-bundle' );
 		?>
 		<td><?php echo esc_html( number_format_i18n( $report['changed'] ) ); ?></td>
-		<td><?php echo esc_html( number_format_i18n( $stats['present'] ?? 0 ) ); ?></td>
+		<td>
+			<?php echo esc_html( number_format_i18n( $stats['present'] ?? 0 ) ); ?>
+			<?php if ( ! empty( $stats['restricted_media'] ) ) : ?>
+				<p><strong><?php esc_html_e( 'Restricted media in saved copies', 'so-widgets-bundle' ); ?></strong></p>
+				<p><?php esc_html_e( 'Review this content and save it again in the editor before disabling Widgets Bundle. Preparing missing copies leaves existing media in place.', 'so-widgets-bundle' ); ?></p>
+			<?php endif; ?>
+		</td>
 		<td><?php echo esc_html( number_format_i18n( $stats['protected'] ?? 0 ) ); ?></td>
 		<td><?php echo esc_html( number_format_i18n( $stats['unsupported'] ?? 0 ) ); ?></td>
 		<td>

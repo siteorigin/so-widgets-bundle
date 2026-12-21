@@ -451,7 +451,7 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:459
+#: src/Collections.php:352
 msgid "Sections"
 msgstr ""
 
@@ -555,18 +555,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:258
+#: src/Content.php:249
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:287
+#: src/Content.php:278
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:289
+#: src/Content.php:280
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -884,15 +884,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:219
+#: src/Legacy.php:231
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:224
+#: src/Legacy.php:236
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:229
+#: src/Legacy.php:241
 msgid "Message"
 msgstr ""
 
@@ -937,7 +937,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:226
+#: src/Posts.php:232
 msgid "View all posts"
 msgstr ""
 
@@ -1111,7 +1111,7 @@ msgid "Prepare for version 1"
 msgstr ""
 
 #: src/RollbackTools.php:169
-#: src/SavedCopiesTools.php:112
+#: src/SavedCopiesTools.php:118
 msgid "Document"
 msgstr ""
 
@@ -1124,7 +1124,7 @@ msgid "Skipped"
 msgstr ""
 
 #: src/RollbackTools.php:169
-#: src/SavedCopiesTools.php:117
+#: src/SavedCopiesTools.php:123
 msgid "Action"
 msgstr ""
 
@@ -1154,17 +1154,17 @@ msgid "Next documents"
 msgstr ""
 
 #: src/RollbackTools.php:211
-#: src/SavedCopiesTools.php:139
+#: src/SavedCopiesTools.php:145
 msgid "This tool requires administrator access."
 msgstr ""
 
 #: src/RollbackTools.php:219
-#: src/SavedCopiesTools.php:145
+#: src/SavedCopiesTools.php:151
 msgid "Invalid selection."
 msgstr ""
 
 #: src/SavedCopiesTools.php:9
-#: src/SavedCopiesTools.php:86
+#: src/SavedCopiesTools.php:92
 msgid "SiteOrigin Widgets saved copies"
 msgstr ""
 
@@ -1176,76 +1176,84 @@ msgstr ""
 msgid "Prepare saved copies"
 msgstr ""
 
-#: src/SavedCopiesTools.php:60
+#: src/SavedCopiesTools.php:47
+msgid "Restricted media in saved copies"
+msgstr ""
+
+#: src/SavedCopiesTools.php:48
+msgid "Review this content and save it again in the editor before disabling Widgets Bundle. Preparing missing copies leaves existing media in place."
+msgstr ""
+
+#: src/SavedCopiesTools.php:66
 msgid "No change needed"
 msgstr ""
 
 #. translators: %s is the number of widget blocks.
-#: src/SavedCopiesTools.php:93
+#: src/SavedCopiesTools.php:99
 #, php-format
 msgid "Updated %s widget block."
 msgid_plural "Updated %s widget blocks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SavedCopiesTools.php:95
+#: src/SavedCopiesTools.php:101
 msgid "No static content was available. The document was left unchanged."
 msgstr ""
 
-#: src/SavedCopiesTools.php:100
+#: src/SavedCopiesTools.php:106
 msgid "Older widget blocks can disappear when Widgets Bundle is off. A saved copy keeps readable content on the page. Forms, slideshows and live queries still need the plugin for full functionality."
 msgstr ""
 
-#: src/SavedCopiesTools.php:101
+#: src/SavedCopiesTools.php:107
 msgid "This review reads block information without running widgets. Choose one document to prepare its missing copies and save a private snapshot. Existing content, protected widgets, third-party blocks and Page Builder layouts are left alone. Some widgets have no static content to save."
 msgstr ""
 
-#: src/SavedCopiesTools.php:102
+#: src/SavedCopiesTools.php:108
 msgid "Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration."
 msgstr ""
 
-#: src/SavedCopiesTools.php:104
-#: src/SavedCopiesTools.php:109
+#: src/SavedCopiesTools.php:110
+#: src/SavedCopiesTools.php:115
 msgid "Review missing copies"
 msgstr ""
 
-#: src/SavedCopiesTools.php:104
+#: src/SavedCopiesTools.php:110
 msgid "Review snapshots"
 msgstr ""
 
-#: src/SavedCopiesTools.php:106
+#: src/SavedCopiesTools.php:112
 msgid "Start from the first document"
 msgstr ""
 
-#: src/SavedCopiesTools.php:109
+#: src/SavedCopiesTools.php:115
 msgid "Restore original documents"
 msgstr ""
 
-#: src/SavedCopiesTools.php:113
+#: src/SavedCopiesTools.php:119
 msgid "Blocks to restore"
 msgstr ""
 
-#: src/SavedCopiesTools.php:113
+#: src/SavedCopiesTools.php:119
 msgid "Eligible"
 msgstr ""
 
-#: src/SavedCopiesTools.php:114
+#: src/SavedCopiesTools.php:120
 msgid "Already present"
 msgstr ""
 
-#: src/SavedCopiesTools.php:115
+#: src/SavedCopiesTools.php:121
 msgid "Protected"
 msgstr ""
 
-#: src/SavedCopiesTools.php:116
+#: src/SavedCopiesTools.php:122
 msgid "Unsupported"
 msgstr ""
 
-#: src/SavedCopiesTools.php:125
+#: src/SavedCopiesTools.php:131
 msgid "No matching documents in this batch."
 msgstr ""
 
-#: src/SavedCopiesTools.php:131
+#: src/SavedCopiesTools.php:137
 msgid "Review next documents"
 msgstr ""
 
@@ -4161,7 +4169,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:559
+#: src/Widget.php:563
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

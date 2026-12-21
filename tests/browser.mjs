@@ -2596,6 +2596,25 @@ async function run() {
 	console.log(
 		'Reviewed, prepared and reversed a pair of historical widget blocks with a protected sibling.',
 	);
+	const mediaReview = fixtures.posts['media-review'];
+	const reviewId = String(mediaReview.id);
+	const mediaWarning = () =>
+		JSON.parse(wp('siteorigin-widgets', 'copies', reviewId, '--format=json'))[0];
+	const previousMedia = wp('post', 'get', reviewId, '--field=post_content');
+	assert.equal(mediaWarning().restricted_media, 1);
+	await page.goto('/wp-admin/tools.php?page=sowb-copies&post_id=' + reviewId);
+	await page.getByText('Restricted media in saved copies', { exact: true }).waitFor();
+	assert.equal(wp('post', 'get', reviewId, '--field=post_content'), previousMedia);
+	wp('post', 'update', reviewId, '--post_content=' + previousMedia);
+	assert.equal(mediaWarning().restricted_media, 0);
+	const refreshedMedia = wp('post', 'get', reviewId, '--field=post_content');
+	assert.match(refreshedMedia, /sheltered\.png/);
+	const publicBody = refreshedMedia.replace(/<!--[\s\S]*?-->/g, '');
+	assert.doesNotMatch(publicBody, /sheltered/i);
+	assert.match(publicBody, /The open path is still available/);
+	console.log(
+		'Flagged an old media copy and refreshed it without dropping the attachment source.',
+	);
 	const audience = fixtures.posts.audience;
 	await load(audience, 1);
 	const schemas = await page.evaluate(() => {
@@ -2731,6 +2750,12 @@ async function run() {
 				}),
 			);
 			await visibleCopy(visitor);
+			await visitor.goto(mediaReview.url);
+			await visitor.getByAltText('The open path is still available').waitFor();
+			assert.equal(
+				await visitor.locator('img[src*="sheltered"], img[alt*="sheltered"]').count(),
+				0,
+			);
 			await visitor.goto(copies.url);
 			assert.equal(
 				await visitor

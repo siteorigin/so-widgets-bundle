@@ -90,7 +90,8 @@ final class SavedCopies extends DocumentChange {
 				}
 				if ( $index !== null ) {
 					$open                       = $items[ $index ]['start'] + $items[ $index ]['length'];
-					$items[ $index ]['present'] = trim( substr( $content, $open, $start - $open ) ) !== '';
+					$items[ $index ]['body']    = substr( $content, $open, $start - $open );
+					$items[ $index ]['present'] = trim( $items[ $index ]['body'] ) !== '';
 					$items[ $index ]['length']  = $start + $length - $items[ $index ]['start'];
 				}
 				continue;
@@ -146,7 +147,7 @@ final class SavedCopies extends DocumentChange {
 	}
 
 	public static function inspect( string $content, int $post_id = 0, int $author = 0, bool $apply = false ): array {
-		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty' ), 0 );
+		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty', 'restricted_media' ), 0 );
 		$items = false === strpos( $content, 'wp:sowb/' ) ? array() : self::leaves( $content, self::restricted( $post_id ) );
 		if ( false === $items ) {
 			$stats['unsupported'] = 1;
@@ -157,6 +158,12 @@ final class SavedCopies extends DocumentChange {
 		foreach ( $items as $item ) {
 			$reason = self::classify( $item );
 			++$stats[ $reason ];
+			if ( 'present' === $reason && is_array( $item['attrs']['widgetData'] ?? null ) ) {
+				$slug = Catalog::slug( Blocks::resolve( $item['name'], $item['attrs'] ) );
+				if ( $slug && PortableMedia::stale( $item['body'], $slug, $item['attrs']['widgetData'] ) ) {
+					++$stats['restricted_media'];
+				}
+			}
 			if ( ! $apply || 'eligible' !== $reason ) {
 				continue;
 			}
