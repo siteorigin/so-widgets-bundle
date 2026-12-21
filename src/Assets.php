@@ -182,7 +182,7 @@ final class Assets {
 			'media'     => current_user_can( 'upload_files' ),
 			'postTypes' => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
 			'images'    => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),
-			'fonts'     => array_keys( siteorigin_widgets_font_families() ),
+			'fonts'     => array_keys( Fonts::SYSTEM ),
 			'palettes'  => self::palette(),
 			'icons'     => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
 

@@ -6,14 +6,21 @@ defined( 'ABSPATH' ) || exit;
 /** Keep rendering context local to a widget, including nested widgets and previews. */
 final class Context {
 	private static $stack    = array();
+	private static $portable = array();
 	private static $previews = 0;
 
-	public static function enter( \SiteOrigin_Widget $widget ) {
-		self::$stack[] = $widget;
+	public static function enter( \SiteOrigin_Widget $widget, bool $portable = false ) {
+		self::$stack[]    = $widget;
+		self::$portable[] = $portable;
 	}
 
 	public static function leave() {
 		array_pop( self::$stack );
+		array_pop( self::$portable );
+	}
+
+	public static function portable(): bool {
+		return in_array( true, self::$portable, true );
 	}
 
 	public static function inSlider(): bool {

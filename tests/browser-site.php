@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary', 'fonts' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -37,7 +37,7 @@ if ( $action === 'bakery' ) {
 }
 if ( $action === 'settings' ) {
 	$snapshot = array();
-	foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer' ) as $name ) {
+	foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' ) as $name ) {
 		$snapshot[ $name ] = get_option( $name, null );
 	}
 	if ( ! set_transient( $prefix . 'preferences', $snapshot, HOUR_IN_SECONDS ) ) {
@@ -47,6 +47,7 @@ if ( $action === 'settings' ) {
 		array(
 			'visible' => ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ),
 			'enabled' => (bool) get_option( 'siteorigin_installer', true ),
+			'fonts'   => siteorigin_widgets_can_load_google_fonts(),
 		)
 	);
 	return;
@@ -54,7 +55,7 @@ if ( $action === 'settings' ) {
 if ( $action === 'cleanup' || $action === 'restore' ) {
 	$snapshot = get_transient( $prefix . 'preferences' );
 	if ( is_array( $snapshot ) ) {
-		foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer' ) as $name ) {
+		foreach ( array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' ) as $name ) {
 			if ( array_key_exists( $name, $snapshot ) ) {
 				if ( $snapshot[ $name ] === null ) {
 					delete_option( $name );
@@ -298,6 +299,20 @@ foreach ( Catalog::all() as $slug => $definition ) {
 	if ( in_array( $slug, array( 'button', 'editor', 'image' ), true ) ) {
 		$contents['conversion'] .= $content;
 	}
+}
+foreach ( array( 'Lato:700italic', 'Lato:300', 'Lato:700italic' ) as $i => $family ) {
+	$contents['fonts'] .= get_comment_delimited_block_content(
+		Catalog::block( $classes['button'] ),
+		array(
+			'widgetClass' => $classes['button'],
+			'widgetData'  => array(
+				'text'   => 'Saved family ' . $i,
+				'url'    => '/walk/',
+				'design' => array( 'font' => $family ),
+			),
+		),
+		''
+	);
 }
 $contents['ordinary'] = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
 for ( $i = 1; $i <= 10; ++$i ) {

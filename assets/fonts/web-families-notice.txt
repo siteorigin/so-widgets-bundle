@@ -1,0 +1,17 @@
+Google Fonts family and variant identifiers
+
+web-families.json records 1,810 public Google Fonts family names and their
+supported variant identifiers, as exposed by SiteOrigin Widgets Bundle 1.77.1.
+The SiteOrigin Widgets Bundle is distributed under the GNU General Public
+License, version 3 or later. See license.txt in the plugin root.
+
+The release compatibility data was generated from the public WordPress
+function siteorigin_widgets_fonts_google_webfonts() by tools/font-catalog.php.
+The data contains names and variant identifiers only. No Google Fonts files
+or stylesheets are part of this catalog.
+
+Google Fonts metadata
+https://developers.google.com/fonts/docs/developer_api
+
+About font requests
+https://developers.google.com/fonts/faq/privacy

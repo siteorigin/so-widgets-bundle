@@ -63,10 +63,17 @@ final class ButtonStyles {
 	}
 
 	public static function font( array $vars, string $name, string $family = '' ): array {
-		$type   = Values::text( $vars[ $name . $family ] ?? '' );
-		$weight = Values::text( $vars[ $name . '_weight' ] ?? '' );
-		$style  = Values::text( $vars[ $name . '_style' ] ?? '' );
-		$font   = Css::font( $type );
+		$type    = Values::text( $vars[ $name . $family ] ?? '' );
+		$weight  = Values::text( $vars[ $name . '_weight' ] ?? '' );
+		$style   = Values::text( $vars[ $name . '_style' ] ?? '' );
+		$variant = $weight;
+		if ( $style === 'italic' && strpos( $weight, 'italic' ) === false ) {
+			$variant .= 'italic';
+		}
+		if ( $type && strpos( $type, ':' ) === false && $variant && preg_match( '/^([1-9]00)?(italic)?$/D', $variant ) ) {
+			$type .= ':' . $variant;
+		}
+		$font = Css::font( $type );
 		if ( preg_match( '/^([1-9]00|bold|normal)?(italic)?$/D', $weight, $parts ) ) {
 			$font['font-weight'] = $parts[1] ?? '';
 			$font['font-style']  = Css::keyword( $style, array( 'italic', 'normal', 'oblique' ), $parts[2] ?? '' );

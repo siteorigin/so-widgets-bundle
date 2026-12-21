@@ -2,6 +2,7 @@
 
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Css;
+use SiteOrigin\Widgets\Fonts;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Icons;
 use SiteOrigin\Widgets\Queries;
@@ -137,42 +138,24 @@ function siteorigin_widget_get_icon( $icon_value, $icon_styles = false, $title =
 }
 
 function siteorigin_widgets_font_families() {
-	return apply_filters(
-		'siteorigin_widgets_font_families',
-		array(
-			'Arial'           => 'Arial, Helvetica Neue, Helvetica, sans-serif',
-			'Georgia'         => 'Georgia, Times, Times New Roman, serif',
-			'Courier New'     => 'Courier New, Courier, Lucida Sans Typewriter, Lucida Typewriter, monospace',
-			'Helvetica Neue'  => 'Helvetica Neue, Helvetica, Arial, sans-serif',
-			'Lucida Grande'   => 'Lucida Grande, Lucida Sans Unicode, Lucida Sans, Geneva, Verdana, sans-serif',
-			'Times New Roman' => 'Times New Roman, Times, Baskerville, Georgia, serif',
-		)
-	);
+	return Fonts::choices();
 }
 
 function siteorigin_widgets_fonts_google_webfonts() {
-	return apply_filters( 'siteorigin_widgets_google_webfonts', array() );
+	return Fonts::catalog();
+}
+
+function siteorigin_widgets_can_load_google_fonts( $default = false ): bool {
+	return Fonts::enabled( (bool) $default );
 }
 
 function siteorigin_widgets_is_google_webfont( $font_value ) {
 	$family = explode( ':', Values::text( $font_value ) )[0];
-	return isset( siteorigin_widgets_fonts_google_webfonts()[ $family ] );
+	return isset( Fonts::catalog()[ $family ] );
 }
 
 function siteorigin_widget_get_font( $font_value ) {
-	$text                 = trim( Values::text( $font_value ) );
-	list( $name, $style ) = array_pad( explode( ':', $text, 2 ), 2, '' );
-	// Theme callbacks can hand an already expanded font stack back to the renderer.
-	if ( $name === 'default' || ! preg_match( '/^[\pL\pN .\-]+(?:,[\pL\pN .\-]+)*$/uD', $name ) ) {
-		return array( 'family' => 'default' );
-	}
-	$font = array( 'family' => siteorigin_widgets_font_families()[ $name ] ?? $name );
-	if ( preg_match( '/^([1-9]00)?(italic)?$/', $style, $matches ) && $style !== '' ) {
-		$font['weight']     = $style;
-		$font['weight_raw'] = $matches[1] ?? '';
-		$font['style']      = $matches[2] ?? '';
-	}
-	return apply_filters( 'siteorigin_widgets_font', $font, $font_value );
+	return Fonts::resolve( $font_value );
 }
 
 function siteorigin_widgets_get_measurements_list() {

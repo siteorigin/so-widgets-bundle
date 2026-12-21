@@ -152,15 +152,27 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:86
+#: src/Admin.php:88
+msgid "Load Google Fonts from external providers"
+msgstr ""
+
+#: src/Admin.php:90
+msgid "Your network administrator has disabled external font requests. Locally hosted fonts remain available."
+msgstr ""
+
+#: src/Admin.php:91
+msgid "Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections."
+msgstr ""
+
+#: src/Admin.php:99
 msgid "Enable SiteOrigin Installer"
 msgstr ""
 
-#: src/Admin.php:95
+#: src/Admin.php:108
 msgid "You cannot manage these settings."
 msgstr ""
 
-#: src/Admin.php:107
+#: src/Admin.php:120
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -265,7 +277,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:345
+#: src/Bundle.php:346
 msgid "Manage widgets"
 msgstr ""
 
@@ -395,7 +407,7 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:394
+#: src/Collections.php:384
 msgid "Sections"
 msgstr ""
 
@@ -607,7 +619,7 @@ msgstr ""
 msgid "Play a video from the media library or a supported video site."
 msgstr ""
 
-#: src/functions.php:297
+#: src/functions.php:281
 msgid "Reload this page to see more posts."
 msgstr ""
 
@@ -939,7 +951,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:122
+#: src/Rest.php:143
 #: src/WidgetBlock.php:177
 msgid "This widget is unavailable."
 msgstr ""
@@ -3977,7 +3989,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:532
+#: src/Widget.php:540
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
@@ -4165,6 +4177,14 @@ msgstr ""
 
 #: assets/editor.js:5
 msgid "Edit these blocks or embeds as HTML to keep their original markup."
+msgstr ""
+
+#: assets/editor.js:5
+msgid "External Google Fonts are off. The selected font is saved and will display where it is available locally. An administrator can change this in Plugins → SiteOrigin Widgets."
+msgstr ""
+
+#: assets/editor.js:5
+msgid "Font family"
 msgstr ""
 
 #: assets/editor.js:5
@@ -4501,10 +4521,6 @@ msgstr ""
 
 #: assets/editor.js:5
 msgid "Enforce both dimensions"
-msgstr ""
-
-#: assets/editor.js:5
-msgid "Font family"
 msgstr ""
 
 #: assets/editor.js:5

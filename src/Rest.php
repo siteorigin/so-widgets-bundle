@@ -34,6 +34,27 @@ final class Rest {
 		PostSelector::routes();
 		register_rest_route(
 			'sowb/v2',
+			'/fonts',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'permission_callback' => array( self::class, 'edit' ),
+				'callback'            => array( Fonts::class, 'search' ),
+				'args'                => array(
+					'query'  => array(
+						'type'      => 'string',
+						'default'   => '',
+						'maxLength' => 128,
+					),
+					'postId' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'default' => 0,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			'sowb/v2',
 			'/links',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -123,12 +144,19 @@ final class Rest {
 		}
 		return Context::preview(
 			static function () use ( $widget, $request ) {
-				$data       = $widget->update_without_saving( (array) $request['widgetData'] );
-				$restricted = Audience::document( (int) $request['postId'] ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
+				$data                              = $widget->update_without_saving( (array) $request['widgetData'] );
+				$restricted                        = Audience::document( (int) $request['postId'] ) || array_filter( (array) $request['audiences'], array( Audience::class, 'conditional' ) );
+				list( $html, $fonts, $suppressed ) = Fonts::preview(
+					static function () use ( $widget, $data ) {
+						return self::safePreview( $widget->html( $data ) );
+					}
+				);
 				return rest_ensure_response(
 					array(
-						'html'     => self::safePreview( $widget->html( $data ) ),
-						'fallback' => $restricted ? '' : $widget->html( $data, array(), true ),
+						'html'             => $html,
+						'fonts'            => $fonts,
+						'unavailableFonts' => $suppressed,
+						'fallback'         => $restricted ? '' : $widget->html( $data, array(), true ),
 					)
 				);
 			},

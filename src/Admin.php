@@ -78,6 +78,19 @@ final class Admin {
 				echo '</article>';
 			}
 			echo '</div>';
+			if ( current_user_can( 'manage_options' ) ) {
+				$locked = Fonts::networkDisabled();
+				echo '<p>';
+				if ( ! $locked ) {
+					echo '<input type="hidden" name="load_google_fonts" value="0">';
+				}
+				echo '<label><input type="checkbox" name="load_google_fonts" value="1" ' . checked( Fonts::enabled(), true, false ) . disabled( $locked, true, false ) . '> ';
+				echo esc_html__( 'Load Google Fonts from external providers', 'so-widgets-bundle' ) . '</label></p>';
+				$explanation = $locked
+					? __( 'Your network administrator has disabled external font requests. Locally hosted fonts remain available.', 'so-widgets-bundle' )
+					: __( 'Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections.', 'so-widgets-bundle' );
+				echo '<p class="description">' . esc_html( $explanation ) . '</p>';
+			}
 			if ( self::showInstaller() ) {
 				echo '<p><input type="hidden" name="installer_status" value="0">';
 				echo '<label><input class="installer_status" type="checkbox" name="installer_status" value="1" ' .
@@ -118,6 +131,9 @@ final class Admin {
 			}
 			update_option( 'siteorigin_widgets_active', $active );
 			wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
+			if ( current_user_can( 'manage_options' ) && ! Fonts::networkDisabled() && in_array( $_POST['load_google_fonts'] ?? null, array( '0', '1' ), true ) ) {
+				update_option( Fonts::OPTION, $_POST['load_google_fonts'] );
+			}
 			// Older forms did not submit the shared preference with the widget list.
 			if ( self::showInstaller() && in_array( $_POST['installer_status'] ?? null, array( '0', '1' ), true ) ) {
 				update_option( 'siteorigin_installer', $_POST['installer_status'] === '1' ? '1' : '' );

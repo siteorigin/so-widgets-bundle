@@ -281,6 +281,88 @@ async function bakeryParameter() {
 	console.log('Verified the WPBakery parameter form and shortcode round trip.');
 }
 
+async function fontSettings(form, original) {
+	const enabled = form.locator('input[name=load_google_fonts][type=checkbox]');
+	assert.equal(await enabled.isChecked(), original);
+	const requests = [];
+	const observe = (request) => {
+		const target = new URL(request.url());
+		if (
+			target.hostname === 'fonts.googleapis.com' &&
+			target.searchParams.get('family')?.startsWith('Lato')
+		) {
+			requests.push(target);
+		}
+	};
+	page.on('request', observe);
+	try {
+		for (const allowed of [true, false]) {
+			await enabled.setChecked(allowed);
+			await Promise.all([
+				page.waitForNavigation(),
+				form.locator('.sowb-admin-actions input[type=submit]').click(),
+			]);
+			assert.equal(await enabled.isChecked(), allowed);
+			requests.length = 0;
+			await page.goto(fixtures.posts.fonts.url);
+			const style = await page
+				.locator('.ow-button-base .sowb-button')
+				.first()
+				.evaluate((button) => {
+					const css = getComputedStyle(button);
+					return [css.fontFamily, css.fontWeight, css.fontStyle];
+				});
+			assert.deepEqual(style, ['Lato', '700', 'italic']);
+			assert.equal(requests.length, allowed ? 1 : 0);
+			if (allowed) {
+				assert.equal(requests[0].searchParams.get('family'), 'Lato:700i,300');
+				assert.equal(requests[0].searchParams.get('display'), 'swap');
+			}
+			requests.length = 0;
+			await load(fixtures.posts.fonts, 3);
+			assert.equal(await page.evaluate(() => sowbConfig.fonts.length), 6);
+			await select('button');
+			if (allowed) {
+				await page.waitForFunction(() => {
+					const docs = [
+						document,
+						...Array.from(
+							document.querySelectorAll('iframe'),
+							(frame) => frame.contentDocument,
+						),
+					];
+					return docs.some((doc) =>
+						doc?.querySelector('link[data-sowb-preview-font][href*="Lato"]'),
+					);
+				});
+				assert(requests.length > 0);
+			} else {
+				await inspector.locator('.sowb-font-notice').first().waitFor();
+				assert.equal(requests.length, 0);
+			}
+			await expand('button');
+			await openGroup(side, /Design and Layout/);
+			const picker = field(side, 'font');
+			const input = picker.locator('input');
+			assert.equal(await input.inputValue(), 'Lato:700italic');
+			await picker.locator('option[value="Lato:700italic"]').waitFor({ state: 'attached' });
+			assert.equal(await picker.locator('.sowb-font-notice').count(), allowed ? 0 : 1);
+			await input.fill('Work Sans');
+			await picker
+				.locator('option[value="Work Sans:700italic"]')
+				.waitFor({ state: 'attached' });
+			await input.fill('Lato:700italic');
+			await close();
+			if (!allowed) assert.equal(requests.length, 0);
+			await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
+		}
+		console.log(
+			'Verified search, imported fonts, batched weights, editor previews and external font opt-out.',
+		);
+	} finally {
+		page.off('request', observe);
+	}
+}
 async function preferences() {
 	const before = JSON.parse(wp('eval-file', file, 'settings', session));
 	try {
@@ -288,6 +370,7 @@ async function preferences() {
 		const form = page.locator('.sowb-admin form');
 		const installer = form.locator('input.installer_status[type=checkbox]');
 		assert.equal(await installer.count(), before.visible ? 1 : 0);
+		await fontSettings(form, before.fonts);
 		if (!before.visible) return;
 		assert.equal(await installer.isChecked(), before.enabled);
 		assert(await installer.getAttribute('data-nonce'));

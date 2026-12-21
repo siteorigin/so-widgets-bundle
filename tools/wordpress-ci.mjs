@@ -253,6 +253,7 @@ export async function matrix(context) {
 					for (const suite of [
 						'rollback',
 						'styles',
+						'fonts',
 						'wordpress',
 						'history',
 						'extensions',
@@ -270,6 +271,32 @@ export async function matrix(context) {
 							url,
 							cli: context.cli,
 						});
+					if (key === 'standalone') {
+						wp(
+							'core',
+							'multisite-convert',
+							'--title=Local Network',
+							'--base=/',
+							'--skip-config',
+						);
+						const path = join(root, 'wp-config.php');
+						const constants = [
+							'<?php',
+							"define( 'WP_ALLOW_MULTISITE', true );",
+							"define( 'MULTISITE', true );",
+							"define( 'SUBDOMAIN_INSTALL', false );",
+							"define( 'DOMAIN_CURRENT_SITE', '" + new URL(url).host + "' );",
+							"define( 'PATH_CURRENT_SITE', '/' );",
+							"define( 'SITE_ID_CURRENT_SITE', 1 );",
+							"define( 'BLOG_ID_CURRENT_SITE', 1 );",
+						];
+						writeFileSync(
+							path,
+							readFileSync(path, 'utf8').replace(/^<\?php/, constants.join('\n')),
+						);
+						wp('eval', 'if (!is_multisite()) WP_CLI::error("Expected multisite.");');
+						wp('eval-file', join(directory, 'tests/fonts.php'));
+					}
 					const log = join(sandbox, 'wordpress.log');
 					if (existsSync(log)) {
 						const issues = readFileSync(log, 'utf8')

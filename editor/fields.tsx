@@ -22,6 +22,7 @@ import {
 import type { MediaItem } from './pickers.tsx';
 import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from './pickers.tsx';
 import { RichField } from './rich.tsx';
+import { FontField } from './font.tsx';
 import { PostQuery } from './query.tsx';
 import { swatches, editableColor, withOpacity } from './color.ts';
 import { createVisibility } from './visibility.ts';
@@ -532,24 +533,7 @@ function Control(ctx: Single) {
 					/>
 				);
 			case 'font':
-				return (
-					<>
-						<input
-							type="text"
-							list={id + '-choices'}
-							id={id}
-							placeholder={wp.i18n.__('Font family', 'so-widgets-bundle')}
-							value={text}
-							onChange={(e) => change(e.target.value)}
-						/>
-						<datalist id={id + '-choices'}>
-							<option value="default" />
-							{window.sowbConfig.fonts.map((font) => (
-								<option key={font} value={font} />
-							))}
-						</datalist>
-					</>
-				);
+				return <FontField id={id} value={text} onChange={change} />;
 			case 'color': {
 				const palette = swatches(window.sowbConfig.palettes, field.palettes);
 				const current = editableColor(text);

@@ -261,7 +261,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			return '';
 		}
 		++$depth;
-		Context::enter( $this );
+		Context::enter( $this, (bool) $portable );
 		try {
 			$fields = $this->form_options();
 			$data   = $this->prepare( $instance, $fields );
@@ -282,6 +282,14 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			// Extensions register handles here and enqueue them from template filters.
 			if ( ! $portable ) {
 				$this->enqueue_frontend_scripts( $data );
+				$font_hook = 'siteorigin_widgets_google_font_fields_' . $this->id_base;
+				if ( has_filter( $font_hook ) ) {
+					foreach ( (array) apply_filters( $font_hook, array(), $data, $this ) as $font ) {
+						if ( is_string( $font ) && $font !== '' ) {
+							siteorigin_widget_get_font( $font );
+						}
+					}
+				}
 			}
 			$context                 = $this->get_template_variables( $data, $args );
 			$context                 = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );

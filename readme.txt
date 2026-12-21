@@ -30,6 +30,12 @@ Version 2 reads the saved widget classes, WordPress option names and both genera
 3. Activate SiteOrigin Widgets Bundle. Review widget availability in Plugins > SiteOrigin Widgets.
 4. Check existing pages in the front end and the editor before saving changes. Test contact delivery and any third-party add-ons separately.
 
+== External services ==
+
+Google Fonts is off by default on a fresh installation. Sites upgrading from an earlier release retain their existing behavior until an administrator changes Plugins > SiteOrigin Widgets > Load Google Fonts from external providers. With loading enabled, a widget using a Google font can ask the visitor's or editor's browser to load stylesheets and font files from Google. Google receives the font selection and request information such as the IP address and browser headers. The font picker searches a local catalog. Turning off external requests keeps saved selections available for locally installed or locally hosted fonts.
+
+[Google Fonts and privacy](https://developers.google.com/fonts/faq/privacy) | [Google APIs Terms of Service](https://developers.google.com/terms)
+
 == Frequently Asked Questions ==
 
 = Does the bundle require Page Builder? =

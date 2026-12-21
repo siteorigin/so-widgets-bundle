@@ -2,6 +2,7 @@
 
 = 2.0.0 - Development =
 * Rebuilt all 28 widgets with a shared WordPress editor, responsive preview and local styles.
+* Restored Google Fonts selections and custom font providers, with local search and site and network controls for external requests.
 * Added readable HTML in newly saved widget blocks and an explicit conversion to core blocks.
 * Preserved classic widget IDs, options, legacy and current block names and public extension hooks.
 * Added compatibility handling for SEO providers, translated pages, third-party widgets and page builders.

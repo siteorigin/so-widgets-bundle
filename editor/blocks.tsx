@@ -2,6 +2,7 @@ import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
 import { Fields } from './fields.tsx';
+import { FontNotice, previewFonts } from './font.tsx';
 
 const { useState, useEffect, useRef, RawHTML } = wp.element;
 const { Button, ToolbarButton, Modal, Spinner, PanelBody } = wp.components;
@@ -18,7 +19,7 @@ interface Attributes {
 	anchor?: string;
 	align?: string;
 }
-type Preview = { html: string; fallback: string };
+type Preview = { html: string; fallback: string; fonts?: string[]; unavailableFonts?: boolean };
 type EditorProps = {
 	attributes: Attributes;
 	setAttributes: (next: Attributes) => void;
@@ -124,6 +125,8 @@ function Screen({
 	const { preview, busy, error, refresh } = state;
 	useEffect(() => {
 		view.current?.setAttribute('inert', '');
+		if (view.current && preview?.fonts?.length)
+			previewFonts(view.current.ownerDocument, preview.fonts);
 	}, [preview]);
 	const visible =
 		!!preview?.html?.replace(/<[^>]+>/g, '').trim() ||
@@ -177,6 +180,7 @@ function Inspector({
 	value,
 	change,
 	expand,
+	unavailableFonts,
 	portable,
 	convert,
 }: {
@@ -185,6 +189,7 @@ function Inspector({
 	value: Instance;
 	change: (data: Instance) => void;
 	expand: () => void;
+	unavailableFonts?: boolean;
 	portable: boolean;
 	convert: () => void;
 }) {
@@ -196,6 +201,7 @@ function Inspector({
 					<Button variant="secondary" icon="editor-expand" onClick={expand}>
 						{wp.i18n.__('Open full editor', 'so-widgets-bundle')}
 					</Button>
+					{unavailableFonts && <FontNotice />}
 					<Fields widgetClass={widgetClass} value={value} onChange={change} />
 				</div>
 			</PanelBody>
@@ -383,6 +389,7 @@ function Editor({
 					value={value}
 					change={change}
 					expand={open}
+					unavailableFonts={state.preview?.unavailableFonts}
 					portable={
 						canConvert &&
 						!!state.preview?.fallback &&
