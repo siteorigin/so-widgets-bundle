@@ -30,7 +30,7 @@ final class Blocks {
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
 		add_filter( 'render_block_data', array( Audience::class, 'inherit' ), 10, 3 );
 		add_filter( 'block_categories_all', array( self::class, 'categories' ) );
-		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 2 );
+		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 3 );
 		add_filter( 'pre_update_option_widget_block', array( self::class, 'saveArea' ), 18, 2 );
 	}
 
@@ -139,7 +139,7 @@ final class Blocks {
 		}
 	}
 
-	public static function save( $post, $input ) {
+	public static function save( $post, $input, $original = array() ) {
 		if ( ( $post['post_type'] ?? '' ) === 'revision' || empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
 			return $post;
 		}
@@ -152,7 +152,11 @@ final class Blocks {
 			$GLOBALS['post'] = $stored;
 		}
 		try {
-			$post['post_content'] = wp_slash( self::rewrite( wp_unslash( $post['post_content'] ), $previous, $author, Audience::document( $id ) ) );
+			$content = wp_unslash( $post['post_content'] );
+			if ( isset( $original['post_content'] ) && is_string( $original['post_content'] ) && $original['post_content'] !== $post['post_content'] ) {
+				$content = BlockContent::restore( $content, wp_unslash( $original['post_content'] ) );
+			}
+			$post['post_content'] = wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ) ) );
 		} finally {
 			$GLOBALS['post'] = $active;
 		}

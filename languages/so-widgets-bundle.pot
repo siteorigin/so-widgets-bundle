@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:71
+#: src/Blocks.php:81
 msgid "SiteOrigin"
 msgstr ""
 
@@ -220,13 +220,48 @@ msgstr ""
 msgid "Provide valid editable widget fields."
 msgstr ""
 
-#: src/Blocks.php:22
+#: src/Blocks.php:30
 #: src/WPBakery.php:52
 #: assets/editor.js:5
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/Bundle.php:329
+#: src/BlogPaging.php:163
+msgid "Previous page"
+msgstr ""
+
+#: src/BlogPaging.php:164
+msgid "Next page"
+msgstr ""
+
+#: src/BlogPaging.php:199
+#: src/SchemaText.php:883
+msgid "Pagination"
+msgstr ""
+
+#: src/BlogParts.php:9
+msgid "Read more"
+msgstr ""
+
+#: src/BlogParts.php:159
+msgid "Sticky"
+msgstr ""
+
+#: src/BlogTerms.php:21
+msgid "Invalid taxonomy."
+msgstr ""
+
+#: src/BlogTerms.php:167
+#: src/SchemaText.php:39
+#: assets/editor.js:5
+msgid "All"
+msgstr ""
+
+#: src/BlogTerms.php:190
+msgid "Filter posts by category"
+msgstr ""
+
+#: src/Bundle.php:330
 msgid "Manage widgets"
 msgstr ""
 
@@ -645,11 +680,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:212
-msgid "Read more"
-msgstr ""
-
-#: src/Posts.php:276
+#: src/Posts.php:184
 msgid "View all posts"
 msgstr ""
 
@@ -785,7 +816,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:91
+#: src/Rest.php:122
 #: src/WidgetBlock.php:177
 msgid "This widget is unavailable."
 msgstr ""
@@ -961,11 +992,6 @@ msgstr ""
 
 #: src/SchemaText.php:37
 msgid "Alignment "
-msgstr ""
-
-#: src/SchemaText.php:39
-#: assets/editor.js:5
-msgid "All"
 msgstr ""
 
 #: src/SchemaText.php:41
@@ -2655,10 +2681,6 @@ msgstr ""
 msgid "Padding"
 msgstr ""
 
-#: src/SchemaText.php:883
-msgid "Pagination"
-msgstr ""
-
 #: src/SchemaText.php:885
 msgid "Pagination alignment"
 msgstr ""
@@ -3841,7 +3863,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:482
+#: src/Widget.php:486
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

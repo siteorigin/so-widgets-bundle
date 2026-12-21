@@ -4,7 +4,33 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Rest {
+	public static function readTypes( $response, $post ) {
+		$data = $response instanceof \WP_REST_Response ? $response->get_data() : null;
+		if ( is_array( $data ) && is_array( $data['content'] ?? null ) && is_string( $data['content']['raw'] ?? null ) && is_string( $post->post_content ?? null ) ) {
+			$data['content']['raw'] = BlockContent::restore( $data['content']['raw'], $post->post_content );
+			$response->set_data( $data );
+		}
+		return $response;
+	}
+
+	public static function writeTypes( $prepared, $request ) {
+		if ( isset( $prepared->post_content ) && is_string( $prepared->post_content ) && $request instanceof \WP_REST_Request ) {
+			$source = $request->get_param( 'content' );
+			if ( is_array( $source ) ) {
+				$source = $source['raw'] ?? null;
+			}
+			if ( is_string( $source ) ) {
+				$prepared->post_content = BlockContent::restore( $prepared->post_content, $source );
+			}
+		}
+		return $prepared;
+	}
+
 	public static function routes() {
+		foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $type ) {
+			add_filter( 'rest_prepare_' . $type, array( self::class, 'readTypes' ), 20, 2 );
+			add_filter( 'rest_pre_insert_' . $type, array( self::class, 'writeTypes' ), 20, 2 );
+		}
 		PostSelector::routes();
 		register_rest_route(
 			'sowb/v2',

@@ -5,6 +5,9 @@
 * Added readable HTML in newly saved widget blocks and an explicit conversion to core blocks.
 * Preserved classic widget IDs, options, legacy and current block names and public extension hooks.
 * Added compatibility handling for SEO providers, translated pages, third-party widgets and page builders.
+* Preserved audience settings and withheld portable copies of conditional content.
+* Restored independent Blog pagination, portfolio filters, image crops and theme templates.
+* Retained empty objects and numeric-key extension records during partial block updates.
 * Added reversible downgrade preparation for Gutenberg posts and block widget areas in Tools and WP-CLI.
 * Expanded tests for existing content, editor changes, front-end behavior and plugin deactivation.
 * This development build is intended for staging and upgrade verification.

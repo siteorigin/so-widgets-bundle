@@ -54,6 +54,89 @@ final class BlockContent {
 		}
 	}
 
+	/**
+	 * WordPress parses an empty object and a zero-based numeric object as lists.
+	 * Only consult the original JSON for the container type. All keys and values
+	 * come from the validated result, including when an add-on removed a key.
+	 */
+	private static function structure( $clean, $shape, int $depth = 0 ) {
+		if ( $depth > 256 || ( ! is_array( $clean ) && ! $clean instanceof \stdClass ) ||
+			( ! is_array( $shape ) && ! $shape instanceof \stdClass ) ) {
+			return $clean;
+		}
+		$out      = (array) $clean;
+		$original = (array) $shape;
+		foreach ( $out as $key => $item ) {
+			if ( isset( $original[ $key ] ) ) {
+				$out[ $key ] = self::structure( $item, $original[ $key ], $depth + 1 );
+			}
+		}
+		$matching = $shape instanceof \stdClass && count( $out ) === count( $original ) && ! array_diff_key( $out, $original );
+		return $matching || $clean instanceof \stdClass ? (object) $out : $out;
+	}
+
+	private static function types( string $document, array $token, array $attrs ): array {
+		$opening = substr( $document, $token['start'], $token['opening'] ?? $token['length'] );
+		$begin   = strpos( $opening, '{' );
+		$end     = strrpos( $opening, '}' );
+		if ( $begin !== false && $end !== false && $end > $begin ) {
+			$original = json_decode( substr( $opening, $begin, $end - $begin + 1 ) );
+			if ( $original instanceof \stdClass ) {
+				// These are bundle-owned values, even if an old client sent
+				// malformed icon data or an empty top-level instance array.
+				unset( $original->widgetIcons );
+				$attrs = (array) self::structure( $attrs, $original );
+			}
+		}
+		return $attrs;
+	}
+
+	/** Encode one previously tokenized widget without rebuilding the parent. */
+	public static function serialize( string $document, array $token, array $attrs, string $body ): string {
+		return get_comment_delimited_block_content( $token['name'], self::types( $document, $token, $attrs ), $body );
+	}
+
+	/**
+	 * Block Hooks in the WordPress REST controller reserialize the document
+	 * before editor reads and writes. Repair only the JSON of matching widgets.
+	 * Keep hook-inserted markup, metadata, and all other block comments intact.
+	 */
+	public static function restore( string $content, string $source ): string {
+		if ( $content === $source || strpos( $content, 'wp:sowb/' ) === false || strpos( $source, 'wp:sowb/' ) === false ||
+			! preg_match( '/\{\s*(?:\}|"\d+"\s*:)/', $source ) ) {
+			return $content;
+		}
+		$by_data = array();
+		foreach ( self::tokens( $source ) as $original ) {
+			$key               = self::key( array( $original['name'], $original['attrs']['widgetData'] ) );
+			$by_data[ $key ][] = $original;
+		}
+		$seen     = array();
+		$out      = '';
+		$position = 0;
+		foreach ( self::tokens( $content ) as $token ) {
+			$key          = self::key( array( $token['name'], $token['attrs']['widgetData'] ) );
+			$n            = $seen[ $key ] ?? 0;
+			$seen[ $key ] = $n + 1;
+			if ( ! isset( $by_data[ $key ][ $n ] ) ) {
+				continue;
+			}
+			$original = $by_data[ $key ][ $n ];
+			$attrs    = self::types( $source, $original, $token['attrs'] );
+			if ( $attrs === $token['attrs'] ) {
+				continue;
+			}
+			$opening = substr( $content, $token['start'], $token['opening'] ?? $token['length'] );
+			$begin   = strpos( $opening, '{' );
+			$end     = strrpos( $opening, '}' );
+			if ( $begin !== false && $end !== false && $end > $begin ) {
+				$out     .= substr( $content, $position, $token['start'] + $begin - $position ) . serialize_block_attributes( $attrs );
+				$position = $token['start'] + $end + 1;
+			}
+		}
+		return $out . substr( $content, $position );
+	}
+
 	/** A stored counterpart may supply unchanged fields from a disabled add-on. */
 	private static function references( string $previous ): array {
 		$refs = array();
@@ -119,7 +202,7 @@ final class BlockContent {
 				$attrs['sowFallbackHash'] = hash( 'sha256', $portable );
 			}
 			$out     .= substr( $content, $position, $token['start'] - $position );
-			$out     .= get_comment_delimited_block_content( $token['name'], $attrs + $wrapper, $portable );
+			$out     .= self::serialize( $content, $token, $attrs + $wrapper, $portable );
 			$position = $token['start'] + $token['length'];
 		}
 		return $out . substr( $content, $position );

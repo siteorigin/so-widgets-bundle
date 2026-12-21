@@ -202,7 +202,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 		if ( is_wp_error( $attrs ) ) {
 			return $this->result( $id, $index, 'unsupported', $attrs->get_error_message() );
 		}
-		$new     = get_comment_delimited_block_content( $target['name'], $attrs, '' );
+		$new     = BlockContent::serialize( $post->post_content, $target, $attrs, '' );
 		$content = substr_replace( $post->post_content, $new, $target['start'], $target['length'] );
 		$current = get_post( $id );
 		if ( ! $current || $current->post_content !== $post->post_content || $current->post_modified_gmt !== $post->post_modified_gmt ) {

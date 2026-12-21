@@ -1160,9 +1160,15 @@ async function run() {
 		]);
 		return original.attributes.siteoriginPremium;
 	}, fixtures.classes.button);
-	assert.deepEqual(audienceFixtures, { disable_logged_out: true });
+	const records = { map: { 0: 'a' }, list: ['a'], empty: {}, none: [] };
+	assert.deepEqual(audienceFixtures, { disable_logged_out: true, records });
 	await save();
 	await load(audience, 3);
+	assert.deepEqual(
+		(await value('button')).optional_extension,
+		records,
+		'An unavailable extension retains JSON objects distinct from lists.',
+	);
 	const restoredAudience = await page.evaluate(() =>
 		wp.data
 			.select('core/block-editor')
@@ -1170,7 +1176,7 @@ async function run() {
 			.map((item) => item.attributes.siteoriginPremium),
 	);
 	assert.deepEqual(restoredAudience, [
-		{ disable_logged_out: true },
+		{ disable_logged_out: true, records },
 		{ toggle_scheduling_toggle_date_from: '2030-04-06' },
 		{ disable_logged_in: true },
 		{ disable_tablet: true },

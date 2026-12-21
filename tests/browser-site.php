@@ -391,15 +391,25 @@ foreach ( array( 'standard', 'grid', 'alternate', 'offset', 'masonry', 'portfoli
 	);
 	$contents['layouts'] .= get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $demo, '' ) . "\n";
 }
+$records              = array(
+	'map'   => (object) array( 'a' ),
+	'list'  => array( 'a' ),
+	'empty' => (object) array(),
+	'none'  => array(),
+);
 $contents['audience'] = get_comment_delimited_block_content(
 	Blocks::LEGACY,
 	array(
 		'widgetClass'       => $classes['button'],
 		'widgetData'        => array(
-			'text' => 'Initial route',
-			'url'  => '/routes',
+			'text'               => 'Initial route',
+			'optional_extension' => $records,
+			'url'                => '/routes',
 		),
-		'siteoriginPremium' => array( 'disable_logged_out' => true ),
+		'siteoriginPremium' => array(
+			'disable_logged_out' => true,
+			'records'            => $records,
+		),
 	),
 	''
 );

@@ -288,6 +288,37 @@ try {
 	);
 	$limited = rest_do_request( $request )->get_data();
 	$expect( ! empty( $limited['html'] ) && $limited['fallback'] === '', 'The inspector can edit restricted content without offering conversion into static blocks.' );
+	$shape        = array(
+		'emptyRecord' => (object) array(),
+		'emptyList'   => array(),
+		'map'         => (object) array( 'one', 'two' ),
+		'list'        => array( 'one', 'two' ),
+		'group'       => array(
+			array(
+				'choice' => (object) array( 'three' ),
+				'nested' => (object) array(),
+			),
+		),
+	);
+	$shaped_attrs = array(
+		'widgetClass'         => get_class( $button ),
+		'widgetData'          => $sample + array( 'optional_extension' => $shape ),
+		'siteoriginPremium'   => array( 'group' => $shape ),
+		'extensionAttributes' => $shape,
+	);
+	$shaped       = get_comment_delimited_block_content( Blocks::LEGACY, $shaped_attrs, '' );
+	$shape_json   = serialize_block_attributes( $shape );
+	$copy         = Blocks::rewrite( $shaped, $shaped, $user );
+	$expect( substr_count( $copy, $shape_json ) === 3, 'Unknown attributes and widget settings preserve nested list and object identity.' );
+	$without_body = Blocks::rewrite( $copy, $copy, $user, true );
+	$expect( substr_count( $without_body, $shape_json ) === 3 && strpos( $without_body, '<!-- /wp:sowb/' ) === false, 'Metadata refresh suppresses HTML while preserving numeric object keys.' );
+	$reverted = SiteOrigin\Widgets\Rollback::inspect( $copy );
+	$expect( substr_count( $reverted['content'], $shape_json ) === 3, 'Rollback preserves the original object and list delimiters.' );
+	$shaped_attrs['widgetData']['text']              = 'A shorter trail';
+	$shaped_attrs['widgetData']['unknown_new_value'] = (object) array( 'discard' );
+	$edited  = get_comment_delimited_block_content( Blocks::LEGACY, $shaped_attrs, '' );
+	$changed = Blocks::rewrite( $edited, $shaped );
+	$expect( substr_count( $changed, $shape_json ) === 3 && strpos( $changed, 'unknown_new_value' ) === false, 'Preserving types never adds back fields removed during validation.' );
 	$old    = $sample + array( 'optional_extension' => array( 'heading' => 'A saved add-on' ) );
 	$change = array( 'text' => 'Book this route' ) + $old;
 	$expect( isset( $button->update( $change, $old )['optional_extension'] ), 'A disabled extension retains unchanged settings.' );
@@ -385,6 +416,43 @@ try {
 		$patch['widget_class'] = get_class( $button );
 		$response              = $actions->widget_update( $patch );
 		$expect( $response['status'] === 'ok' && $response['updated'], 'Draft patch succeeded.' );
+		// Simulate a record saved when a third-party widget field was present.
+		$inject = static function ( $instance ) use ( $shape ) {
+			$instance['optional_extension'] = json_decode( wp_json_encode( $shape ), true );
+			return $instance;
+		};
+		add_filter( 'siteorigin_widgets_sanitize_instance_sow-button', $inject );
+		try {
+			$shaped_page = $create( 'Extension record types', $shaped );
+		} finally {
+			remove_filter( 'siteorigin_widgets_sanitize_instance_sow-button', $inject );
+		}
+		$typed            = $actions->widget_update(
+			array(
+				'post_id'      => $shaped_page,
+				'widget_class' => get_class( $button ),
+				'widget_index' => 0,
+				'widget_data'  => array( 'text' => 'A new path' ),
+			)
+		);
+		$updated_document = get_post_field( 'post_content', $shaped_page, 'raw' );
+		$expect( $typed['status'] === 'ok' && substr_count( $updated_document, $shape_json ) === 3, 'The partial update API preserves numeric objects and empty lists at every level.' );
+		$editor_read = new WP_REST_Request( 'GET', '/wp/v2/pages/' . $shaped_page );
+		$editor_read->set_param( 'context', 'edit' );
+		$editor_source = rest_do_request( $editor_read )->get_data()['content']['raw'];
+		$expect( substr_count( $editor_source, $shape_json ) === 3, 'Gutenberg receives all object and array types after WordPress inserts hooked blocks.' );
+		$editor_update = new WP_REST_Request( 'POST', '/wp/v2/pages/' . $shaped_page );
+		$editor_update->set_body_params( array( 'content' => str_replace( 'A new path', 'Another route', $editor_source ) ) );
+		$written = rest_do_request( $editor_update );
+		$after   = get_post_field( 'post_content', $shaped_page, 'raw' );
+		$expect( $written->get_status() === 200 && strpos( $after, 'Another route' ) !== false && substr_count( $after, $shape_json ) === 3, 'The editor REST update leaves extension types unchanged.' );
+		$injected      = '<!-- wp:paragraph -->' . "\n" . '<p>New paragraph</p><!-- /wp:paragraph -->';
+		$transformed   = $injected . serialize_blocks( parse_blocks( $editor_source ) ) . $injected;
+		$typed_content = SiteOrigin\Widgets\BlockContent::restore( $transformed, $editor_source );
+		$expect( substr_count( $typed_content, $shape_json ) === 3 && substr_count( $typed_content, $injected ) === 2, 'Hooked blocks around widgets are preserved verbatim.' );
+		$removed  = str_replace( '"extensionAttributes":' . serialize_block_attributes( json_decode( $shape_json, true ) ), '"trimmed":42', $transformed );
+		$repaired = SiteOrigin\Widgets\BlockContent::restore( $removed, $editor_source );
+		$expect( strpos( $repaired, '"trimmed":42' ) !== false && strpos( $repaired, 'extensionAttributes' ) === false, 'Fields removed by an earlier REST filter stay removed.' );
 		$expect( $response['widget_data']['url'] === $sample['url'] && $response['widget_data']['text'] === 'Revised button', 'Partial edits preserve untouched properties.' );
 	}
 	if ( function_exists( 'wp_get_ability' ) ) {
