@@ -438,7 +438,65 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public static function premium_url( $featured_addon = '' ) {
-		return add_query_arg( 'featured_addon', sanitize_key( $featured_addon ), 'https://siteorigin.com/premium/' );
+		$url   = 'https://siteorigin.com/downloads/premium/?featured_plugin=so-widgets-bundle';
+		$addon = Values::text( $featured_addon );
+		if ( $addon !== '' ) {
+			$url .= '&featured_addon=' . rawurlencode( $addon );
+		}
+		return $url;
+	}
+
+	public function premium_teaser( $message, $featured_addon = '' ) {
+		$link  = '<a href="' . esc_url( self::premium_url( $featured_addon ) ) . '" target="_blank" rel="noopener noreferrer">';
+		$index = 0;
+		return preg_replace_callback(
+			'/%(?:([12])\$)?s/',
+			static function ( $match ) use ( $link, &$index ) {
+				$slot = isset( $match[1] ) ? (int) $match[1] : ++$index;
+				return $slot === 1 ? $link : '</a>';
+			},
+			Values::text( $message )
+		);
+	}
+
+	public function display_teaser_message() {
+		if ( ! $this->display_siteorigin_premium_teaser() || ! is_callable( array( $this, 'get_form_teaser' ) ) ) {
+			return;
+		}
+		$dismissed = get_user_meta( get_current_user_id(), 'teasers_dismissed', true );
+		if ( is_array( $dismissed ) && ( ! empty( $dismissed[ $this->id_base ] ) || in_array( $this->id_base, $dismissed, true ) ) ) {
+			return;
+		}
+		$items = array_filter( (array) $this->get_form_teaser(), 'is_string' );
+		if ( $items ) {
+			echo '<section class="siteorigin-widget-teaser">';
+			foreach ( array_slice( $items, 0, 3 ) as $content ) {
+				echo '<p class="siteorigin-widget-teaser-message">' . wp_kses_post( $content ) . '</p>';
+			}
+			echo '</section>';
+		}
+	}
+
+	public function scripts_loading_message() {
+		echo '<p><strong>' . esc_html__( 'Save this page and reload it to finish loading the widget controls.', 'so-widgets-bundle' ) . '</strong></p>';
+	}
+
+	public function enqueue_field_scripts( $fields ) {
+		$factory = SiteOrigin_Widget_Field_Factory::single();
+		foreach ( (array) $fields as $name => $field ) {
+			if ( is_array( $field ) && ! empty( $field['type'] ) ) {
+				$field = $factory->create_field( (string) $name, $field, $this );
+			}
+			if ( is_object( $field ) && is_callable( array( $field, 'enqueue_scripts' ) ) ) {
+				$field->enqueue_scripts();
+			}
+		}
+	}
+
+	public function footer_admin_templates() {
+		// A single schema powers every instance. Publish the shared definitions
+		// once even when a host calls this method separately for each sidebar.
+		Assets::data();
 	}
 
 	public function parse_markdown( $markdown ) {

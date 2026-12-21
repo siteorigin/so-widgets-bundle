@@ -40,6 +40,10 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 		);
 	}
 
+	public function get_form_teaser() {
+		return \SiteOrigin\Widgets\Recommendations::messages( $this, $this->slug );
+	}
+
 	public function get_template_variables( $instance, $args ) {
 		return SiteOrigin\Widgets\TemplateData::export( $this->slug, (array) $instance, (array) $args );
 	}

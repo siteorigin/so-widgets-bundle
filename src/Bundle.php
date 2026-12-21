@@ -14,6 +14,10 @@ defined( 'ABSPATH' ) || exit;
 class SiteOrigin_Widgets_Widget_Manager {
 	private $items = array();
 
+	public function __construct() {
+		add_action( 'widgets_init', array( $this, 'widgets_init' ) );
+	}
+
 	public static function single() {
 		static $manager;
 		if ( ! $manager ) {
@@ -132,7 +136,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'siteorigin_widgets_version_update', array( $this, 'handle_update' ), 10, 2 );
 		add_filter( 'siteorigin_panels_widgets', 'siteorigin_widget_add_bundle_groups', 11 );
 		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );
-		add_action( 'widgets_init', array( SiteOrigin_Widgets_Widget_Manager::single(), 'widgets_init' ), 10 );
+		SiteOrigin_Widgets_Widget_Manager::single();
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
 		add_action( 'init', 'sow_carousel_register_image_sizes' );
 		add_action( 'wp_ajax_sow_carousel_load', 'sow_carousel_get_next_posts_page' );

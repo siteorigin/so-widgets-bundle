@@ -878,4 +878,29 @@ try {
 } finally {
 	remove_filter( 'user_can_richedit', '__return_false' );
 }
+
+$cta   = Catalog::widget( 'cta' );
+$offer = $button->premium_teaser( 'Open %1$sPremium%2$s', 'plugin/tooltip' );
+$contains( $offer, 'featured_plugin=so-widgets-bundle', 'Widget add-on links identify the bundle.' );
+$contains( $offer, 'featured_addon=plugin%2Ftooltip', 'An add-on path retains its slash when URL encoded.' );
+$contains( $offer, '>Premium</a>', 'Translatable positional placeholders wrap the label.' );
+$contains( $cta->premium_teaser( 'Try %sPremium%s' ), '>Premium</a>', 'Unnumbered link slots work too.' );
+$check( count( $button->get_form_teaser() ) === 2 && is_string( $cta->get_form_teaser() ), 'Extension hosts retain per-widget message shapes.' );
+add_filter( 'siteorigin_premium_upgrade_teaser', '__return_false' );
+ob_start();
+$button->display_teaser_message();
+$hidden = ob_get_clean();
+remove_filter( 'siteorigin_premium_upgrade_teaser', '__return_false' );
+$check( $hidden === '', 'Sites can turn off widget recommendations.' );
+$custom_field = new class() {
+	public $called = false;
+	public function enqueue_scripts() {
+		$this->called = true;
+	}
+};
+$button->enqueue_field_scripts( array( $custom_field ) );
+$check( $custom_field->called, 'Third-party fields can load their own scripts.' );
+$manager = new SiteOrigin_Widgets_Widget_Manager();
+$check( has_action( 'widgets_init', array( $manager, 'widgets_init' ) ) === 10, 'A separately instantiated widget manager hooks into WordPress.' );
+remove_action( 'widgets_init', array( $manager, 'widgets_init' ) );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
