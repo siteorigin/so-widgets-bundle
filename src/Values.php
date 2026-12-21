@@ -66,6 +66,18 @@ final class Values {
 		return (array) ( $field['fields'] ?? array() );
 	}
 
+	/** Nested toggles were stored as a container with an open or closed state. */
+	private static function toggle( $value, array $field ): array {
+		$data                             = self::data( $value );
+		$default                          = $field['default'] ?? ( $field['state'] ?? false );
+		$defaults                         = self::data( $default );
+		$initial                          = $defaults['enabled'] ?? $defaults['state'] ?? $defaults['so_field_container_state'] ?? $default;
+		$state                            = $data['enabled'] ?? $data['state'] ?? $data['so_field_container_state'] ?? ( is_scalar( $value ) && $value !== '' ? $value : $initial );
+		$data['enabled']                  = $state === 'open' || self::yes( $state );
+		$data['so_field_container_state'] = $data['enabled'] ? 'open' : 'closed';
+		return $data;
+	}
+
 	/** Normalize container types before old instance migrations run. */
 	public static function containers( array $fields, $value, int $depth = 0, $widget = null ): array {
 		$data = self::data( $value );
@@ -86,7 +98,8 @@ final class Values {
 				}
 				$data[ $name ] = $items;
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-				$data[ $name ] = self::containers( self::children( $field, $widget ), $data[ $name ], $depth + 1, $widget );
+				$source        = $kind === 'toggle' ? self::toggle( $data[ $name ], $field ) : $data[ $name ];
+				$data[ $name ] = self::containers( self::children( $field, $widget ), $source, $depth + 1, $widget );
 			}
 		}
 		return $data;
@@ -112,7 +125,8 @@ final class Values {
 				}
 				$raw = $items;
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-				$raw = self::defaults( self::children( $field, $widget ), $raw, $depth + 1, $widget );
+				$source = $kind === 'toggle' ? self::toggle( $raw, $field ) : $raw;
+				$raw    = self::defaults( self::children( $field, $widget ), $source, $depth + 1, $widget );
 			} elseif ( in_array( $kind, array( 'checkbox', 'toggle' ), true ) ) {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
@@ -165,7 +179,8 @@ final class Values {
 					}
 					$out[ $name ] = $list;
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-					$out[ $name ] = self::clean( self::children( $field, $widget ), self::data( $value ), self::data( $old ), $depth + 1, $widget );
+					$source       = $kind === 'toggle' ? self::toggle( $value, $field ) : self::data( $value );
+					$out[ $name ] = self::clean( self::children( $field, $widget ), $source, self::data( $old ), $depth + 1, $widget );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}

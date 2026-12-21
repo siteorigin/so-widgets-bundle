@@ -1173,4 +1173,42 @@ $expect( wp_list_pluck( $network_options['networks'], 'css_class_name' ) === arr
 $calls = $social->less_generate_calls_to( $rows, array( '.paint' ) );
 $contains( $calls, '.paint( @name:phone-0, @button_color:#123456, @button_color_hover:#123456);', 'Themes can use the old style token callback and hover fallback.' );
 $contains( $calls, '.paint( @name:rss-1);', 'Each repeated network can carry a distinct theme style.' );
+
+$toggle_fields = array(
+	'shadow' => array(
+		'type'   => 'toggle',
+		'fields' => array(
+			'color' => array(
+				'type'    => 'color',
+				'default' => '#163459',
+			),
+		),
+	),
+);
+foreach ( array(
+	array( array( 'so_field_container_state' => 'open' ), true ),
+	array(
+		array(
+			'state'                    => 'on',
+			'so_field_container_state' => 'closed',
+		),
+		true,
+	),
+	array(
+		array(
+			'enabled'                  => false,
+			'state'                    => true,
+			'so_field_container_state' => 'open',
+		),
+		false,
+	),
+	array( true, true ),
+	array( false, false ),
+) as $example ) {
+	$toggle_data = array( 'shadow' => $example[0] );
+	$initial     = \SiteOrigin\Widgets\Values::defaults( $toggle_fields, $toggle_data );
+	$edited      = \SiteOrigin\Widgets\Values::clean( $toggle_fields, $initial );
+	$expect( $initial['shadow']['enabled'] === $example[1] && $edited['shadow']['enabled'] === $example[1], 'Toggle precedence respects explicit booleans and older container state.' );
+	$expect( $edited['shadow']['color'] === '#163459' && $edited['shadow']['so_field_container_state'] === ( $example[1] ? 'open' : 'closed' ), 'Both toggle representations and children survive the round trip.' );
+}
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

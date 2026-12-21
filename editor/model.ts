@@ -11,6 +11,7 @@ export type Definition = {
 	label?: string;
 	description?: string;
 	markup?: string;
+	state?: unknown;
 	placeholder?: string;
 	default?: unknown;
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
@@ -107,6 +108,22 @@ export function scalar(value: unknown): string {
 }
 export function checked(value: unknown): boolean {
 	return [true, 1, '1', 'yes', 'on', 'true', 'enabled'].includes(value as string);
+}
+/** Open/closed groups predate the explicit enabled flag. Honor a stored false. */
+export function toggleEnabled(value: unknown, fallback?: unknown): boolean {
+	const source = record(value);
+	const defaults = record(fallback);
+	const initial =
+		defaults.enabled ?? defaults.state ?? defaults.so_field_container_state ?? fallback;
+	const state =
+		source.enabled ??
+		source.state ??
+		source.so_field_container_state ??
+		(value != null && value !== '' && typeof value !== 'object' ? value : initial);
+	return state === 'open' || checked(state);
+}
+export function toggleValue(value: unknown, enabled: boolean): Instance {
+	return { ...record(value), enabled, so_field_container_state: enabled ? 'open' : 'closed' };
 }
 export function record(value: unknown): Instance {
 	return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -241,6 +258,14 @@ export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = 
 			} else if (field.default !== undefined) {
 				value = set(value, current, field.default);
 			}
+		}
+		if (field.type === 'toggle' && field.fields) {
+			const source = get(value, current);
+			value = set(
+				value,
+				current,
+				toggleValue(source, toggleEnabled(source, field.default ?? field.state)),
+			);
 		}
 		if (field.fields && ['section', 'widget', 'tabs', 'toggle'].includes(field.type)) {
 			value = newDefaults(field.fields, value, current);

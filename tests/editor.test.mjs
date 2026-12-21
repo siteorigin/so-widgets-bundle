@@ -4,6 +4,8 @@ import {
 	applyPreset,
 	newDefaults,
 	checked,
+	toggleEnabled,
+	toggleValue,
 	choices,
 	get,
 	itemName,
@@ -299,4 +301,33 @@ test('network defaults follow a new selection, preserving custom links, colors a
 	});
 	assert.equal(changed.networks[1], start.networks[1]);
 	assert.equal(selected.networks[0].name, 'phone');
+});
+test('nested toggles respect classic open state and synchronize both generations on edits', () => {
+	assert.equal(toggleEnabled({ so_field_container_state: 'open' }), true);
+	assert.equal(toggleEnabled({ so_field_container_state: 'closed' }, true), false);
+	assert.equal(toggleEnabled({ state: 'on', so_field_container_state: 'closed' }), true);
+	assert.equal(
+		toggleEnabled({ enabled: false, state: true, so_field_container_state: 'open' }),
+		false,
+	);
+	assert.equal(toggleEnabled({}, { enabled: true }), true);
+	const row = { so_field_container_state: 'open', color: '#425684' };
+	const closed = toggleValue(row, false);
+	assert.deepEqual(closed, {
+		enabled: false,
+		so_field_container_state: 'closed',
+		color: '#425684',
+	});
+	assert.equal(row.so_field_container_state, 'open');
+	assert.equal(toggleValue(closed, true).so_field_container_state, 'open');
+	assert.deepEqual(
+		newDefaults({
+			shadow: {
+				type: 'toggle',
+				default: true,
+				fields: { color: { type: 'color', default: '#000' } },
+			},
+		}),
+		{ shadow: { enabled: true, so_field_container_state: 'open', color: '#000' } },
+	);
 });

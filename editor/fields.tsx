@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
 	checked,
+	toggleEnabled,
+	toggleValue,
 	choices,
 	get,
 	humanize,
@@ -789,7 +791,7 @@ function Control(ctx: Single) {
 		);
 	}
 	if (type === 'toggle' && field.fields) {
-		const enabled = checked(raw.enabled ?? record(field.default).enabled);
+		const enabled = toggleEnabled(value, field.default ?? field.state);
 		return (
 			<div className="sowb-stack">
 				<label className="sowb-check">
@@ -797,7 +799,7 @@ function Control(ctx: Single) {
 						id={id}
 						type="checkbox"
 						checked={enabled}
-						onChange={(e) => change({ ...raw, enabled: e.target.checked })}
+						onChange={(e) => change(toggleValue(value, e.target.checked))}
 					/>
 					<span>{label}</span>
 				</label>
