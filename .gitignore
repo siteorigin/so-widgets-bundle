@@ -1,29 +1,8 @@
+/node_modules/
+/vendor/
+/dist/
+/test-results/
+/playwright-report/
+*.log
 .DS_Store
-Thumbs.db
-*.min.js
-
-node_modules/
-dist/
-npm-debug.log
-tmp
-vendor/
-.phpunit.result.cache
-
-# Ignore all styles compiled from LESS files
-*.css
-
-# But not icon or lib CSS files.
-!icons/**/*.css
-!**/lib/**/*.css
-!/css/accessibility.css
-
-.cursorrules
-.claude/
-docs/plans/
-tasks/runs/
-# Playwright.
-tests/cache
-tests/results
-tests/screenshots
-
-so-tests.env
+.env*

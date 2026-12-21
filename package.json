@@ -1,22 +1,24 @@
 {
   "name": "so-widgets-bundle",
-  "description": "Development repository for the SiteOrigin Widgets Bundle, a collection of widgets designed for use anywhere in WordPress - [Page Builder by SiteOrigin](https://siteorigin.com/page-builder/), the Block Editor, theme widget areas, and more.",
-  "directories": {
-    "test": "tests"
+  "version": "2.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.14"
   },
   "scripts": {
-    "tests": "node ./tests/scripts/run-playwright.js",
-    "test:e2e": "playwright test",
-    "test:scripts": "node --test tests/scripts/*.test.js",
-    "test:unit": "vendor/bin/phpunit"
+    "dev": "node build.mjs --watch",
+    "check": "tsc --noEmit",
+    "build": "npm run check && node build.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "format": "prettier --write 'editor/**/*.{ts,tsx,css}' 'tests/*.mjs' build.mjs",
+    "package": "npm run build && node package.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/siteorigin/so-widgets-bundle.git"
-  },
-  "author": "siteorigin",
-  "license": "GPL-3.0",
   "devDependencies": {
-    "siteorigin-tests-common": "github:siteorigin/siteorigin-tests-common"
+    "@types/react": "19.3.4",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }
