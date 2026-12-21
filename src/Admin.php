@@ -1,0 +1,100 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Admin {
+	const PAGE = 'so-widgets-plugins';
+
+	private static function permission() : string {
+		return apply_filters( 'siteorigin_widgets_admin_menu_capability', 'manage_options' );
+	}
+
+	public static function menu() {
+		add_plugins_page( __( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ), __( 'SiteOrigin Widgets', 'so-widgets-bundle' ), self::permission(), self::PAGE, [ self::class, 'page' ] );
+	}
+
+	public static function assets( $page ) {
+		if ( in_array( $page, [ 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ], true ) ) {
+			Assets::editor();
+		}
+	}
+
+	public static function page() {
+		if ( ! current_user_can( self::permission() ) ) {
+			return;
+		}
+		$bundle = \SiteOrigin_Widgets_Bundle::single();
+		$items = $bundle->get_widgets_list();
+		$selected = sanitize_key( wp_unslash( $_GET['widget'] ?? '' ) );
+		$widget = $selected ? Catalog::widget( $selected ) : null;
+		echo '<div class="wrap sowb-admin">';
+		echo '<h1>' . esc_html__( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ) . '</h1>';
+		if ( isset( $_GET['saved'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Changes saved.', 'so-widgets-bundle' ) . '</p></div>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'sowb_save' );
+		echo '<input type="hidden" name="action" value="sowb_save">';
+		if ( $widget && $widget->has_form( 'settings' ) ) {
+			echo '<a href="' . esc_url( admin_url( 'plugins.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'All widgets', 'so-widgets-bundle' ) . '</a>';
+			echo '<h2>' . esc_html( $widget->name ) . '</h2>';
+			echo '<input type="hidden" name="widget" value="' . esc_attr( $selected ) . '">';
+			echo '<div class="sowb-mount sowb-settings" data-sow-type="settings" data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $widget->get_form( 'settings' ) ) ) ) . '" data-sow-class="' . esc_attr( get_class( $widget ) ) . '">';
+			echo '<input class="sowb-value" type="hidden" name="settings" value="' . esc_attr( wp_json_encode( $widget->get_global_settings() ) ) . '">';
+			echo '<div class="sowb-fields-root"></div></div>';
+		} else {
+			echo '<p>' . esc_html__( 'Choose the widgets that appear in your inserter. Existing pages continue to display their widgets.', 'so-widgets-bundle' ) . '</p>';
+			echo '<div class="sowb-admin-actions"><input type="search" aria-label="' . esc_attr__( 'Filter widgets', 'so-widgets-bundle' ) . '" placeholder="' . esc_attr__( 'Find a widget', 'so-widgets-bundle' ) . '">';
+			echo '<button type="button" class="button" data-enable="1">' . esc_html__( 'Enable all', 'so-widgets-bundle' ) . '</button>';
+			echo '<button type="button" class="button" data-enable="0">' . esc_html__( 'Disable all', 'so-widgets-bundle' ) . '</button>';
+			submit_button( __( 'Save changes', 'so-widgets-bundle' ), 'primary', 'submit', false );
+			echo '</div><div class="sowb-admin-grid">';
+			foreach ( $items as $item ) {
+				$slug = $item['ID'];
+				$object = Catalog::widget( $slug );
+				$icon = Catalog::all()[ $slug ][3] ?? 'screenoptions';
+				echo '<article><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
+				echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
+				if ( $object && $object->has_form( 'settings' ) ) {
+					$url = add_query_arg( [ 'page' => self::PAGE, 'widget' => $slug ], admin_url( 'plugins.php' ) );
+					echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'so-widgets-bundle' ) . '</a>';
+				}
+				echo '</article>';
+			}
+			echo '</div>';
+		}
+		submit_button();
+		echo '</form></div>';
+	}
+
+	public static function save() {
+		if ( ! current_user_can( self::permission() ) ) {
+			wp_die( esc_html__( 'You cannot manage these settings.', 'so-widgets-bundle' ), '', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'sowb_save' );
+		$target = [ 'page' => self::PAGE, 'saved' => 1 ];
+		if ( isset( $_POST['widget'] ) ) {
+			$selected = sanitize_key( wp_unslash( $_POST['widget'] ) );
+			$widget = Catalog::widget( $selected );
+			$settings = json_decode( wp_unslash( Values::text( $_POST['settings'] ?? '' ) ), true, 64 );
+			if ( ! $widget || ! $widget->has_form( 'settings' ) || ! is_array( $settings ) ) {
+				wp_die( esc_html__( 'Invalid widget settings.', 'so-widgets-bundle' ), '', [ 'response' => 400 ] );
+			}
+			$target['widget'] = $selected;
+			$widget->save_global_settings( $settings );
+		} else {
+			$bundle = \SiteOrigin_Widgets_Bundle::single();
+			$active = $bundle->get_active_widgets( false );
+			$checked = array_map( 'sanitize_key', (array) wp_unslash( $_POST['active'] ?? [] ) );
+			foreach ( $bundle->get_widgets_list() as $widget ) {
+				$slug = $widget['ID'];
+				$active[ $slug ] = in_array( $slug, $checked, true );
+			}
+			update_option( 'siteorigin_widgets_active', $active );
+			wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
+		}
+		wp_safe_redirect( add_query_arg( $target, admin_url( 'plugins.php' ) ) );
+		exit;
+	}
+}
