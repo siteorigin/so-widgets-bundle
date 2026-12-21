@@ -838,10 +838,17 @@ body.wp-customizer .sowb-icon-overlay {
 		0 0 0 3px var(--sowb-accent);
 }
 /* The preview width selector resizes the canvas inside a wider admin page. */
-@container sowb-preview (max-width: 780px) {
-	.sowb-canvas .sow-contact-form:not(.sow-size-custom) .sow-form-field {
+@container sowb-preview (width < 780px) {
+	.sowb-canvas
+		.sow-contact-form:not(.sow-size-custom):is(.sow-labels-left, .sow-labels-right)
+		.sow-form-field {
 		flex-direction: column;
 	}
+	.sowb-canvas .sow-contact-form:not(.sow-size-custom) .sow-text-field {
+		max-width: 100%;
+	}
+}
+@container sowb-preview (max-width: 780px) {
 	.sowb-canvas
 		.sow-headline-container:not(.sow-size-custom)
 		:is(.sow-headline, .sow-sub-headline, .decoration) {

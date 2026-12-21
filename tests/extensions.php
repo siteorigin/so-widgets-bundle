@@ -1141,6 +1141,22 @@ try {
 	$styles = ob_get_clean();
 	$contains( $styles, '@media(min-width:46em)', 'The form breakpoint respects a site-specific relative length.' );
 	$contains( $styles, 'flex-direction:row-reverse', 'The selected label position determines the wide layout.' );
+	$contains( $styles, 'max-width:var(--sow-field-max,100%)', 'The relative breakpoint also determines when a field uses its configured width.' );
+	$input['fields']         = array(
+		array(
+			'label' => 'Departure',
+			'type'  => 'text',
+		),
+	);
+	$input['design']         = array( 'fields' => array( 'max_width' => '170px' ) );
+	list( $preview, $media ) = SiteOrigin\Widgets\Responsive::preview(
+		static function () use ( $contact, $input ) {
+			return $contact->html( $input );
+		}
+	);
+	$contains( $preview, '--sow-field-max:170px', 'The field keeps its desktop width even with the default label position.' );
+	$contains( $media, '@media(min-width:46em)', 'The custom form width reaches a normal block preview.' );
+	$contains( $media, '@container sowb-preview (width < 46em)', 'The phone preview clears wide declarations on narrower canvases.' );
 } finally {
 	remove_filter( $option, $preferences );
 	remove_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $submit_customization );

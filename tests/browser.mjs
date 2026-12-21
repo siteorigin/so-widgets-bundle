@@ -393,10 +393,15 @@ async function contactOptions(front) {
 	await themed.hover();
 	assert.deepEqual((await rendered(themed)).slice(2), ['rgb(17, 68, 51)', 'rgb(0, 153, 51)']);
 	for (const [width, direction] of [
-		[780, 'column'],
+		[779, 'column'],
+		[780, 'row'],
 		[781, 'row'],
 	]) {
 		await front.setViewportSize({ width, height: 840 });
+		const maximum = await first
+			.locator('.sow-text-field')
+			.evaluate((input) => getComputedStyle(input).maxWidth);
+		assert.equal(maximum, width < 780 ? '100%' : '170px');
 		assert.equal(
 			await first
 				.locator('.sow-form-field')

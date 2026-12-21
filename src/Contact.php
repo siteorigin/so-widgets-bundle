@@ -145,7 +145,7 @@ final class Contact {
 			'--sow-focus-style' => self::border( $design['focus']['style'] ),
 		);
 		$label      = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
-		$responsive = in_array( $label, array( 'left', 'right' ), true ) ? Responsive::classes( 'contact', $data ) : '';
+		$responsive = Responsive::classes( 'contact', $data );
 		return $title . Html::tag(
 			$preview ? 'div' : 'form',
 			array(
@@ -233,9 +233,9 @@ final class Contact {
 				'sow_invalid'      => $invalid,
 				'sow_has_value'    => ! empty( $result['submitted'] ) || $prefill,
 				'sow_style'        => self::box( $options, true ) + Css::type( $options ) + array(
-					'border-radius' => TypeStyle::pixels( $options['border_radius'], '0px' ),
-					'height'        => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
-					'max-width'     => Css::length( $options['max_width'] ),
+					'border-radius'   => TypeStyle::pixels( $options['border_radius'], '0px' ),
+					'height'          => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
+					'--sow-field-max' => Css::length( $options['max_width'] ),
 				),
 			)
 		);

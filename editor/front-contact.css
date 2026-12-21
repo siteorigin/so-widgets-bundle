@@ -56,14 +56,14 @@
 	color: var(--sow-hover-text) !important;
 	border-color: var(--sow-hover-border) !important;
 }
-.sow-contact-form.sow-labels-left .sow-form-field {
-	flex-direction: row;
-}
-.sow-contact-form.sow-labels-right .sow-form-field {
-	flex-direction: row-reverse;
-}
-@media (max-width: 780px) {
-	.sow-contact-form:not(.sow-size-custom) .sow-form-field {
-		flex-direction: column;
+@media (min-width: 780px) {
+	.sow-contact-form.sow-labels-left:not(.sow-size-custom) .sow-form-field {
+		flex-direction: row;
+	}
+	.sow-contact-form.sow-labels-right:not(.sow-size-custom) .sow-form-field {
+		flex-direction: row-reverse;
+	}
+	.sow-contact-form:not(.sow-size-custom) .sow-text-field {
+		max-width: var(--sow-field-max, 100%);
 	}
 }

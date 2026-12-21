@@ -48,8 +48,21 @@ final class Responsive {
 		$selector = '.' . $name;
 		switch ( $kind ) {
 			case 'contact':
-				$rules = $selector . '.sow-contact-form .sow-form-field{flex-direction:column}';
-				break;
+				// Contact fields use the configured maximum width starting at this exact size.
+				$selector .= '.sow-contact-form';
+				$rules     = $selector . '.sow-labels-left .sow-form-field{flex-direction:row}' .
+					$selector . '.sow-labels-right .sow-form-field{flex-direction:row-reverse}' .
+					$selector . ' .sow-text-field{max-width:var(--sow-field-max,100%)}';
+				$wide      = '(min-width:' . $size . '){' . $rules . '}';
+				if ( is_array( self::$preview ) ) {
+					$narrow = '(width < ' . $size . '){' .
+						$selector . ':is(.sow-labels-left,.sow-labels-right) .sow-form-field{flex-direction:column}' .
+						$selector . ' .sow-text-field{max-width:100%}}';
+					self::$preview[ '@media' . $wide . '@container sowb-preview ' . $narrow ] = true;
+				} else {
+					Css::queue( '@media' . $wide );
+				}
+				return ' sow-size-custom ' . $name;
 			case 'headline':
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;

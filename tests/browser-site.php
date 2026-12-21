@@ -487,6 +487,7 @@ foreach ( $button_styles as $index => $appearance ) {
 					'width'    => '25%',
 				),
 				'submit' => $appearance,
+				'fields' => array( 'max_width' => '170px' ),
 			),
 			'fields'   => array(
 				array(
@@ -506,6 +507,10 @@ foreach ( $button_styles as $index => $appearance ) {
 						'required'        => true,
 						'missing_message' => 'Choose transport',
 					),
+				),
+				array(
+					'label' => 'Route',
+					'type'  => 'text',
 				),
 			),
 		),
