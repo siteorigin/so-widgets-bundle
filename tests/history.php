@@ -3,6 +3,7 @@
  * Reproduce behavior that prompted earlier fixes, using public interfaces.
  * Run against a disposable WordPress site with wp eval-file.
  */
+use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\BlogTerms;
 use SiteOrigin\Widgets\Catalog;
@@ -1283,6 +1284,19 @@ foreach ( array( false, true ) as $carousel ) {
 	$expect( substr_count( $controls, 'aria-label=' ) === 5, 'Two arrows, two slide buttons and the pause control have accessible names.' );
 }
 
+$frame_fields = Assets::publicFields( $widget( 'layout-slider' )->get_widget_form() );
+$expect( 'layout_slider_builder' === $frame_fields['frames']['fields']['content']['builder_type'], 'Nested Layout Slider views can request their own row animation controls.' );
+$builder_fields = Assets::publicFields(
+	array(
+		'basic' => array( 'type' => 'builder' ),
+		'other' => array(
+			'type'         => 'builder',
+			'builder_type' => 'theme-panel-2',
+		),
+	)
+);
+$expect( 'sow-builder-field' === $builder_fields['basic']['builder_type'], 'A default Builder field reports its original context name.' );
+$expect( 'theme-panel-2' === $builder_fields['other']['builder_type'], 'A custom Builder field keeps its own panel scope.' );
 $layout = $examples['sow-layout-slider'];
 $contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:20px', 'Layout Slider starts with the saved side padding.' );
 $layout['layout']['desktop']['padding_sides'] = '';

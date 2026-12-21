@@ -752,7 +752,11 @@ function Control(ctx: Single) {
 			case 'builder': {
 				const Layout = window.SiteOriginPanels?.LayoutField;
 				return Layout ? (
-					<Layout value={value || {}} onChange={change} />
+					<Layout
+						value={value || {}}
+						onChange={change}
+						builderType={field.builder_type || 'sow-builder-field'}
+					/>
 				) : (
 					<p className="sowb-helper">
 						{wp.i18n.__(

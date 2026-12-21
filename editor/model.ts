@@ -45,6 +45,7 @@ export type Definition = {
 	alpha?: boolean;
 	library?: string | string[];
 	class?: string;
+	builder_type?: string;
 	required?: boolean | string;
 	item_name?: string;
 	presets?: Record<string, Instance>;
@@ -98,7 +99,11 @@ declare global {
 			widgets: Settings['widgets'];
 		};
 		SiteOriginPanels?: {
-			LayoutField?: ComponentType<{ value: unknown; onChange: (value: unknown) => void }>;
+			LayoutField?: ComponentType<{
+				builderType?: string;
+				value: unknown;
+				onChange: (value: unknown) => void;
+			}>;
 		};
 	}
 }

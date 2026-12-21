@@ -145,6 +145,10 @@ Themes can enable Layout Slider typography with `sow_layout_slider_show_heading_
 
 A PHP Builder field returns the layout array and sets `panels_info.builder` on its direct children. An intentional blank stays blank. If a form encoded an existing JSON string a second time, the PHP field removes one layer. Native blocks keep their submitted representation. Templates receive a normalized layout copy, including the builder marker, and the source document keeps its existing placement data. Reusing the same third-party widget in a sidebar on multiple pages produces a common selector and stylesheet for a given design.
 
+The editor passes the public `builder_type` field option to Page Builder as `LayoutField.builderType`. Ordinary embedded builders use `sow-builder-field`. Layout Slider uses `layout_slider_builder` so a style control can identify its frames.
+
+An extension can request a zero-based index by dispatching `sowb:goto` with `detail.index` on a `[data-sow-slides]` element. `sowb:before-slide` fires while the previous items still have `.sow-current`. `sowb:slide` follows when the visible set changes. Both expose `detail.index`, `detail.previous` and `detail.duration` in milliseconds. Immediate changes and reduced motion report zero duration. Neither event runs merely because the carousel initialized or received the current index again.
+
 ### Contact design and linked options
 
 The contact widget exposes the original design names through `get_less_variables()` and `siteorigin_widgets_less_variables_sow-contact-form`. The renderer validates filtered values by property before using them. Labels, fields and success messages retain separate font variants. Set `design.submit.styled` to false to leave both idle and hover styling to the theme. A zero gradient or highlight disables that effect independently.

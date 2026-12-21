@@ -186,8 +186,20 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	let trailing = 0;
 	const distance = () => fixed?.stride ?? (slot || track.clientWidth / options.visible || 1);
 
-	function update() {
+	function update(duration = 0) {
 		if (!track) return;
+		const from = reported;
+		if (from !== index) {
+			const target = index;
+			reported = index;
+			host.dispatchEvent(
+				new CustomEvent('sowb:before-slide', {
+					detail: { index, previous: from, duration },
+				}),
+			);
+			// An extension may have requested a different slide synchronously.
+			if (index !== target) return;
+		}
 		items.forEach((item, n) => {
 			const active = (n >= index && n < index + options.visible) || n < trailing;
 			const edge =
@@ -238,9 +250,10 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		}
 		const selected = pageStart(index, options.step, options.last);
 		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(selected === n)));
-		if (reported !== index) {
-			reported = index;
-			host.dispatchEvent(new CustomEvent('sowb:slide', { detail: { index } }));
+		if (from !== index) {
+			host.dispatchEvent(
+				new CustomEvent('sowb:slide', { detail: { index, previous: from, duration } }),
+			);
 		}
 		if (pause) {
 			pause.setAttribute('aria-pressed', String(paused));
@@ -290,7 +303,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 				Math.max(0, track.scrollWidth - track.clientWidth),
 			);
 		const start = track.scrollLeft;
-		if (immediate || reduced.matches || !speed || Math.abs(left - start) < 1) {
+		const duration = immediate || reduced.matches || Math.abs(left - start) < 1 ? 0 : speed;
+		if (!duration) {
 			track.scrollLeft = left;
 		} else {
 			const begin = performance.now();
@@ -308,7 +322,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			};
 			animation = requestAnimationFrame(advance);
 		}
-		update();
+		update(duration);
 		schedule();
 	}
 	async function loadMore() {

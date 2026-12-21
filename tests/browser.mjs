@@ -610,6 +610,38 @@ async function slideSizing() {
 				);
 			}
 		}
+		const transitions = (target) =>
+			layout.evaluate((host, to) => {
+				const changes = [];
+				const listen = (event) => {
+					const { index, previous, duration } = event.detail;
+					const active = Array.from(host.querySelectorAll('.sow-slider-image')).findIndex(
+						(element) => element.classList.contains('sow-current'),
+					);
+					changes.push([event.type, previous, index, duration, active]);
+				};
+				for (const event of ['sowb:before-slide', 'sowb:slide'])
+					host.addEventListener(event, listen);
+				for (const index of [to, to])
+					host.dispatchEvent(new CustomEvent('sowb:goto', { detail: { index } }));
+				for (const event of ['sowb:before-slide', 'sowb:slide'])
+					host.removeEventListener(event, listen);
+				return changes;
+			}, target);
+		await front.emulateMedia({ reducedMotion: 'no-preference' });
+		assert.deepEqual(await transitions(1), [
+			['sowb:before-slide', 0, 1, 175, 0],
+			['sowb:slide', 0, 1, 175, 1],
+		]);
+		await front.waitForFunction(() => {
+			const strip = document.querySelector('.so-widget-sow-layout-slider .sow-slider-images');
+			return Math.abs(strip.scrollLeft) >= strip.clientWidth - 1;
+		});
+		await front.emulateMedia({ reducedMotion: 'reduce' });
+		assert.deepEqual(await transitions(0), [
+			['sowb:before-slide', 1, 0, 0, 1],
+			['sowb:slide', 1, 0, 0, 0],
+		]);
 		await load(post, 3);
 		assert.equal((await value('hero')).layout, undefined);
 		await expand('hero');

@@ -271,6 +271,10 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( 'builder' === $field['type'] ) {
+				$type                        = Values::text( $field['builder_type'] ?? '' );
+				$out[ $key ]['builder_type'] = preg_match( '/^[A-Za-z0-9_-]+$/D', $type ) ? $type : 'sow-builder-field';
+			}
 			if ( $field['type'] === 'html' && isset( $field['markup'] ) ) {
 				$out[ $key ]['markup'] = self::instructions( $field['markup'] );
 			}

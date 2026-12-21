@@ -7,6 +7,7 @@
       "fields": {
         "content": {
           "type": "builder",
+          "builder_type": "layout_slider_builder",
           "label": "Content"
         },
         "background": {

@@ -509,8 +509,12 @@ $old_slides = array(
 		),
 	),
 	'layout-slider' => array(
-		'frames' => array( array( 'content' => array() ) ),
-		'layout' => array(
+		'frames'   => array( array( 'content' => array() ), array( 'content' => array() ) ),
+		'controls' => array(
+			'speed'    => 175,
+			'autoplay' => false,
+		),
+		'layout'   => array(
 			'desktop'          => array(
 				'height'            => '320px',
 				'padding'           => '15px',
