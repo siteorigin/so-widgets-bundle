@@ -407,7 +407,7 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:384
+#: src/Collections.php:386
 msgid "Sections"
 msgstr ""
 
@@ -790,24 +790,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:352
+#: src/Media.php:357
 #: src/Slides.php:334
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:376
+#: src/Media.php:381
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:395
+#: src/Media.php:400
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:410
+#: src/Media.php:415
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:424
+#: src/Media.php:429
 msgid "Play animation"
 msgstr ""
 
@@ -3989,7 +3989,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:540
+#: src/Widget.php:543
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

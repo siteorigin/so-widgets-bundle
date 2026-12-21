@@ -56,6 +56,10 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 		return Catalog::schema( $this->slug, 'settings' );
 	}
 
+	public function get_less_variables( $instance ) {
+		return SiteOrigin\Widgets\StyleVariables::values( $this, (string) $this->slug, (array) $instance );
+	}
+
 	public function get_style_name( $instance ) {
 		if ( 'button' === $this->slug ) {
 			return sanitize_key( $instance['design']['theme'] ?? 'flat' );
@@ -79,18 +83,6 @@ class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	public function get_template_variables( $instance, $args ) {
 		return SiteOrigin\Widgets\Media::imageArgs( $this->add_defaults( $this->form_options(), $instance ), $this );
-	}
-
-	public function get_less_variables( $instance ) {
-		$shape = $instance['image_shape'] ?? array();
-		return array(
-			'image_alignment'      => $instance['align'] ?? 'default',
-			'image_shape'          => ! empty( $shape['enable'] ) ? ( $shape['shape'] ?? 'circle' ) : '',
-			'image_shape_size'     => $shape['size'] ?? '',
-			'image_shape_position' => $shape['alignment'] ?? '',
-			'image_shape_repeat'   => $shape['repeat'] ?? '',
-			'title_alignment'      => $instance['title_align'] ?? 'default',
-		);
 	}
 
 	public function generate_anchor_open( $url, $link_attributes ) {

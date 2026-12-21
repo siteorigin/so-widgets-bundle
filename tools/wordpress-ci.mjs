@@ -253,6 +253,7 @@ export async function matrix(context) {
 					for (const suite of [
 						'rollback',
 						'styles',
+						'style-variables',
 						'fonts',
 						'wordpress',
 						'history',

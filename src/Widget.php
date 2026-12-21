@@ -362,6 +362,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			return '';
 		}
 		$view = SiteOrigin\Widgets\TemplateData::apply( $this->slug, $instance, $template_vars );
+		if ( ! $portable && has_filter( 'siteorigin_widgets_less_variables_' . $this->id_base ) ) {
+			$view = SiteOrigin\Widgets\StyleVariables::apply( $this, $this->slug, $instance, $view );
+		}
 		return Render::body( $this->slug, $view, $args, $portable, $this );
 	}
 

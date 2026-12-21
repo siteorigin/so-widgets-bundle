@@ -280,8 +280,10 @@ final class Values {
 			case 'color':
 				return Css::color( $text );
 			case 'measurement':
+				return Css::length( $text, (int) self::number( $field['max_lengths'] ?? 1, 1, 4, 1 ) );
+			case 'multi_measurement':
 			case 'multi-measurement':
-				return Css::length( $text, $type === 'measurement' ? 1 : 4 );
+				return Css::length( $text, 4 );
 			case 'radio':
 			case 'image-radio':
 			case 'image_radio':

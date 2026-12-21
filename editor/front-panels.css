@@ -20,7 +20,9 @@
 	color: var(--sow-title, currentColor);
 	background-color: var(--sow-head, transparent);
 	padding: 0.8em 1.1em;
-	border: var(--sow-weight, 0) solid var(--sow-edge, transparent);
+	border-style: solid;
+	border-color: var(--sow-edge, transparent);
+	border-width: var(--sow-weight, 0);
 	border-radius: 0;
 	transition:
 		color 0.2s,
@@ -56,13 +58,16 @@
 	color: var(--sow-title-hover, var(--sow-title, currentColor));
 	background-color: var(--sow-head-hover, var(--sow-head, transparent));
 	border-color: var(--sow-edge-hover, var(--sow-edge, transparent));
+	border-width: var(--sow-weight-hover, var(--sow-weight, 0));
 }
 .sow-accordion-panel-border,
 .sow-tabs-panel {
 	color: var(--sow-pane-text, inherit);
 	background-color: var(--sow-pane, transparent);
 	padding: 1.2em;
-	border: var(--sow-pane-weight, 0) solid var(--sow-pane-edge, transparent);
+	border-style: solid;
+	border-color: var(--sow-pane-edge, transparent);
+	border-width: var(--sow-pane-weight, 0);
 	box-sizing: border-box;
 	overflow-wrap: anywhere;
 }
@@ -72,7 +77,9 @@
 	align-items: stretch;
 	gap: 1px;
 	background-color: var(--sow-list, transparent);
-	border: var(--sow-list-weight, 0) solid var(--sow-list-edge, transparent);
+	border-style: solid;
+	border-color: var(--sow-list-edge, transparent);
+	border-width: var(--sow-list-weight, 0);
 }
 .sow-tabs-tab-container .sow-tabs-tab:focus-visible {
 	outline-offset: -4px;

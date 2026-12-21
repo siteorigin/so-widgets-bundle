@@ -495,6 +495,40 @@ $buttons              = array(
 	),
 );
 $controls             = array(
+	'tabs'                 => array(
+		'tabs'   => array(
+			array(
+				'title'        => 'Foreshore',
+				'content_text' => 'Beach',
+			),
+			array(
+				'title'        => 'Hilltop',
+				'content_text' => 'Trail',
+			),
+		),
+		'design' => array(
+			'tabs_container' => array( 'border_width' => '2px 4px 3px 1px' ),
+			'tabs'           => array(
+				'border_width'       => '1px 2px 3px 4px',
+				'border_hover_width' => '5px 6px 7px 8px',
+				'border_hover_color' => '#124488',
+			),
+			'panels'         => array( 'border_width' => '8px 4px 6px 2px' ),
+		),
+	),
+	'accordion'            => array(
+		'panels' => array(
+			array(
+				'title'         => 'Coast',
+				'content_text'  => 'Lagoon',
+				'initial_state' => 'open',
+			),
+		),
+		'design' => array(
+			'heading' => array( 'border_width' => '3px 4px 2px 1px' ),
+			'panels'  => array( 'border_width' => '1px 3px 2px 4px' ),
+		),
+	),
 	'button-grid'          => array(
 		'layout'  => array(
 			'desktop' => array(

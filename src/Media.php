@@ -73,6 +73,11 @@ final class Media {
 				$style['height'] = $dimensions['height'] . 'px';
 			}
 		}
+		foreach ( array( 'width', 'height', 'max-width' ) as $property ) {
+			if ( isset( $data['_sow_dimensions'][ $property ] ) ) {
+				$style[ $property ] = Css::length( $data['_sow_dimensions'][ $property ] );
+			}
+		}
 		$shape = $data['image_shape'];
 		$mask  = $shape['enable'] && \SiteOrigin_Widget_Image_Shapes::single()->prepare( $shape['shape'] );
 		if ( $mask ) {

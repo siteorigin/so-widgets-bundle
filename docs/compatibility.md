@@ -57,6 +57,8 @@ The browser loads [selected weights and styles](https://developers.google.com/fo
 
 ### Third-party styles
 
+The `get_less_variables()` and `siteorigin_widgets_less_variables_{$id_base}` contracts remain available to PHP extensions. For Accordion, Tabs, Image, Image Grid, Map, Icon, Taxonomy and Video, the renderer consumes compatible presentation overrides and validates them again for the target property. The `map_consent` variable describes an existing permission setting for styling. Changing it in a CSS filter cannot grant permission. Active image shapes resolve to the current plugin's own SVG URL.
+
 Built-in widgets use static CSS, native properties and small instance rules. External widgets may still provide a local `styles/{name}.less` stylesheet. The compatibility reader handles scalar variables, nested selectors, parent pseudo-classes, media queries, numeric units, font stacks and simple equality guards. Each selector receives a widget-specific wrapper. The reader skips imports, JavaScript, resource URLs, arbitrary mixins and expressions. It has no disk cache and reads only the local style directory.
 
 The old `base/inc/lessc.inc.php` and `base/inc/less-functions.php` entry points remain available for callers such as Premium Embed Blocker. The standalone compiler accepts complete stylesheets from PHP and keeps their top-level selectors. It can return compiled CSS from local plugin and active theme files. Its legacy file-output methods decline writes and callback registration never executes PHP from stylesheets.

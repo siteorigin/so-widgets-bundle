@@ -10,6 +10,19 @@ use SiteOrigin\Widgets\Values;
 defined( 'ABSPATH' ) || exit;
 
 trait SiteOrigin_Widget_Panel_Content {
+	public function get_widget_form() {
+		$fields = parent::get_widget_form();
+		// Saved side-specific widths can outlive the add-on that edited them.
+		foreach ( $fields['design']['fields'] as $part => $fieldset ) {
+			foreach ( array( 'border_width', 'border_hover_width' ) as $width ) {
+				if ( isset( $fieldset['fields'][ $width ] ) ) {
+					$fields['design']['fields'][ $part ]['fields'][ $width ]['max_lengths'] = 4;
+				}
+			}
+		}
+		return $fields;
+	}
+
 	public function enqueue_widget_scripts() {
 		Assets::frontend( $this->slug );
 	}

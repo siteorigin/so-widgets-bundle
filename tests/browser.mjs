@@ -716,6 +716,21 @@ async function run() {
 	assert.equal((await value('hero')).frames[0].buttons[0].button.text, 'Pack a picnic');
 	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
 	console.log('Saved all 28 blocks and verified non-default settings after reload.');
+	await load(fixtures.posts.controls, 6);
+	for (const [slug, title] of [
+		['accordion', 'Coastal sites'],
+		['tabs', 'Trailheads'],
+	]) {
+		await expand(slug);
+		await field(side, 'title').locator('input').fill(title);
+		await close();
+	}
+	await save();
+	await load(fixtures.posts.controls, 6);
+	assert.equal((await value('accordion')).title, 'Coastal sites');
+	assert.equal((await value('tabs')).title, 'Trailheads');
+	assert.equal((await value('accordion')).design.heading.border_width, '3px 4px 2px 1px');
+	assert.equal((await value('tabs')).design.tabs.border_hover_width, '5px 6px 7px 8px');
 	const front = await context.newPage();
 	const styles = () =>
 		front
@@ -959,6 +974,26 @@ async function run() {
 		'Measured all six Blog layouts at desktop and phone widths with both featured and text-only posts.',
 	);
 	await front.goto(fixtures.posts.controls.url);
+	const width = (selector) =>
+		front
+			.locator(selector)
+			.first()
+			.evaluate((node) => getComputedStyle(node).borderWidth);
+	assert.equal(await width('.sow-accordion-panel-header-container'), '3px 4px 2px 1px');
+	assert.equal(await width('.sow-accordion-panel-border'), '1px 3px 2px 4px');
+	assert.equal(await width('.sow-tabs-tab-container'), '2px 4px 3px 1px');
+	assert.equal(await width('.sow-tabs-panel'), '8px 4px 6px 2px');
+	const secondTab = '.sow-tabs-tab:nth-child(2)';
+	await front.mouse.move(0, 0);
+	assert.equal(await width(secondTab), '1px 2px 3px 4px');
+	await front.locator(secondTab).hover();
+	assert.equal(await width(secondTab), '5px 6px 7px 8px');
+	const hovered = await front.locator(secondTab).evaluate(async (node) => {
+		await Promise.all(node.getAnimations().map((animation) => animation.finished));
+		return getComputedStyle(node).borderTopColor;
+	});
+	assert.equal(hovered, 'rgb(18, 68, 136)');
+	console.log('Verified individual panel border widths and Tab hover styles.');
 	const controlsView = () =>
 		front.evaluate(() => {
 			const host = document.querySelector('.sow-buttons-grid');
