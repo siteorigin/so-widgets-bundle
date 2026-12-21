@@ -33,7 +33,7 @@ final class BlogEntry {
 				'class'          => get_post_class( array_merge( $classes, $slugs ), $this->post->ID ),
 				'data-sow-terms' => implode( ' ', $slugs ),
 				'style'          => $styles + array(
-					'background-color' => in_array( $this->layout, array( 'standard', 'offset' ), true ) && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
+					'background-color' => in_array( $this->layout, array( 'standard', 'offset', 'masonry' ), true ) && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
 					'border-color'     => Css::color( $color['border'] ?? '' ),
 				),
 			),
@@ -71,6 +71,9 @@ final class BlogEntry {
 	}
 
 	public function standard( string $padding, int $space, bool $overlay = false ): string {
+		$masonry = Context::legacy() && 'masonry' === $this->layout;
+		// The shipped Masonry template put linked categories in the byline.
+		$overlay  = $overlay && ! $masonry;
 		$media    = $this->image( $overlay );
 		$settings = $this->options;
 		if ( $media && $overlay ) {
@@ -81,10 +84,10 @@ final class BlogEntry {
 			$space   = 'alternate' === $this->layout ? 18 : 20;
 		}
 		$wrapper = $padding !== '' ? array( 'padding' => Css::length( $padding, 4 ) ) : array();
-		if ( $this->layout === 'standard' && Context::legacy() ) {
+		if ( $masonry || $this->layout === 'standard' && Context::legacy() ) {
 			$wrapper['background-color'] = Css::color( $this->design['post']['background'] ?? '' );
 		}
-		return $this->article( $media . $this->body( $settings, $wrapper, $space ) );
+		return $this->article( $media . $this->body( $settings, $wrapper, $space ), $masonry ? array( 'sow-masonry-item' ) : array() );
 	}
 
 	public function offset(): string {

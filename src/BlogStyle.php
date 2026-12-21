@@ -187,7 +187,10 @@ final class BlogStyle {
 			$grid['--sow-grid-space'] = $columns > 2 ? ( $columns / 2 ) . '%' : '3.5%';
 		}
 		$track = Css::length( $data['_sow_track'] ?? '' );
-		if ( $track && 'portfolio' === $layout ) {
+		if ( Context::legacy() && in_array( $layout, array( 'masonry', 'portfolio' ), true ) ) {
+			$default_width            = 'masonry' === $layout ? 100 / $columns - $columns / 2 : round( 98.83 / $columns, 2 );
+			$grid['--sow-blog-track'] = $track ?: $default_width . '%';
+		} elseif ( $track && 'portfolio' === $layout ) {
 			$grid['--sow-blog-track'] = $track;
 		} elseif ( $track && 'masonry' === $layout ) {
 			// CSS multi-column widths accept lengths but not percentages.

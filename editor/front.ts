@@ -1,4 +1,5 @@
 import { isHTML, isVideo } from './dom.ts';
+import { waterfall } from './blog.ts';
 import { slider } from './slider.ts';
 import { accordion, tabs, fitText, masonry } from './disclosure.ts';
 import { map } from './maps.ts';
@@ -55,6 +56,7 @@ const setups: Record<string, Setup> = {
 	'.sow-masonry-grid': masonry,
 	'.sow-google-map-canvas': map,
 	'form.sow-contact-form': contact,
+	'.sow-blog-classic.sow-blog-layout-masonry > .sow-blog-posts': waterfall,
 	'.sow-portfolio-filter-terms': (menu, signal) => {
 		const blog = menu.closest('.sow-blog');
 		const buttons = menu.querySelectorAll<HTMLButtonElement>('button[data-sow-term]');

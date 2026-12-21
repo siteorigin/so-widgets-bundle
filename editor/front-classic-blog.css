@@ -11,17 +11,28 @@
 .sow-blog-classic.sow-blog-layout-standard article.sow-blog-entry:not(:last-child) {
 	margin-bottom: 40px;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset) .sow-entry-thumbnail {
+.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset, .sow-blog-layout-masonry)
+	.sow-entry-thumbnail {
 	margin: 0 0 -1px;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-grid, .sow-blog-layout-offset)
+.sow-blog-classic:is(
+		.sow-blog-layout-standard,
+		.sow-blog-layout-grid,
+		.sow-blog-layout-offset,
+		.sow-blog-layout-masonry
+	)
 	.sow-entry-thumbnail
-	a {
+	> a {
 	display: block;
 	text-align: center;
 	line-height: 0;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-grid, .sow-blog-layout-offset)
+.sow-blog-classic:is(
+		.sow-blog-layout-standard,
+		.sow-blog-layout-grid,
+		.sow-blog-layout-offset,
+		.sow-blog-layout-masonry
+	)
 	.sow-entry-thumbnail
 	img {
 	display: inline;
@@ -29,13 +40,15 @@
 	max-width: 100%;
 	margin: 0;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset) .sow-blog-copy {
+.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset, .sow-blog-layout-masonry)
+	.sow-blog-copy {
 	border-color: inherit;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset) .sow-blog-content-wrapper {
+.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset, .sow-blog-layout-masonry)
+	.sow-blog-content-wrapper {
 	border: 0;
 }
-.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset)
+.sow-blog-classic:is(.sow-blog-layout-standard, .sow-blog-layout-offset, .sow-blog-layout-masonry)
 	.sow-blog-bordered
 	.sow-blog-content-wrapper {
 	border: 1px solid;
@@ -280,4 +293,32 @@
 	width: 70px;
 	height: auto;
 	border-radius: 50%;
+}
+/* Preserve row order in the markup. A wrapping list is usable before the
+   first measurement, with JavaScript unavailable or in an AMP document. */
+.sow-blog-classic.sow-blog-layout-masonry > .sow-blog-posts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	position: relative;
+	margin: 0 -15px;
+	gap: 0;
+	columns: auto;
+}
+.sow-blog-classic.sow-blog-layout-masonry > .sow-blog-posts > article.sow-masonry-item {
+	display: block;
+	box-sizing: border-box;
+	overflow-wrap: break-word;
+	width: var(--sow-blog-mobile-width, var(--sow-blog-track, 100%));
+	margin: 0 0 30px;
+	padding: 0 15px;
+	border-style: none;
+}
+.sow-blog-classic .sow-blog-posts[data-sow-waterfall] {
+	height: var(--sow-stack-height);
+}
+.sow-blog-classic .sow-blog-posts[data-sow-waterfall] > article.sow-masonry-item {
+	position: absolute;
+	inset-inline-start: var(--sow-stack-x);
+	top: var(--sow-stack-y);
 }

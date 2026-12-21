@@ -322,6 +322,30 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$add(
+		'blog',
+		'waterfall',
+		array(
+			'template' => 'masonry',
+			'posts'    => 'posts_per_page=4&orderby=post__in&post__in=' . implode( ',', $articles ),
+			'settings' => array(
+				'columns'             => 2,
+				'featured_image'      => true,
+				'featured_image_size' => 'thumbnail',
+				'categories'          => true,
+				'date'                => false,
+				'author'              => false,
+				'comment_count'       => false,
+				'content'             => 'none',
+			),
+			'design'   => array(
+				'post' => array(
+					'border'     => '#29493a',
+					'background' => '#f3f6f2',
+				),
+			),
+		)
+	);
 	foreach ( array( 'offset', 'alternate' ) as $layout ) {
 		$add(
 			'blog',

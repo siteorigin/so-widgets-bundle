@@ -385,6 +385,74 @@ async function compareGrid(preview, classic) {
 	assert(single.oneColumn && !single.sameRow && single.fits);
 }
 
+async function compareWaterfall(preview, classic) {
+	const selector = '#appearance-waterfall .sow-blog-posts';
+	const list = preview.locator(selector);
+	await preview.setViewportSize({ width: 1370, height: 840 });
+	await list.scrollIntoViewIfNeeded();
+	await list
+		.locator('.sow-entry-thumbnail img')
+		.first()
+		.evaluate((image) => image.decode());
+	assert.equal(await list.locator(':scope > article').count(), 4);
+	if (!classic) {
+		assert.equal(await list.evaluate((row) => getComputedStyle(row).columnCount), '2');
+		assert.equal(await list.getAttribute('data-sow-waterfall'), null);
+		return;
+	}
+	await preview.waitForFunction((selector) => {
+		const list = document.querySelector(selector);
+		const [a, b, c] = [...list.children].map((item) => item.getBoundingClientRect());
+		return list.hasAttribute('data-sow-waterfall') && a.height > b.height && b.left === c.left;
+	}, selector);
+	const sample = () =>
+		list.evaluate((row) => {
+			const first = row.firstElementChild;
+			const copy = getComputedStyle(first.querySelector('.sow-blog-content-wrapper'));
+			const [a, b, c] = [...row.children].map((item) => item.getBoundingClientRect());
+			return {
+				ratio: a.width / row.getBoundingClientRect().width,
+				gap: c.top - b.bottom,
+				order: c.left === b.left && a.top === b.top,
+				fromFirst: c.top - a.bottom,
+				byline: Boolean(first.querySelector('.sow-entry-meta .sow-entry-categories a')),
+				style: [copy.borderTopWidth, copy.borderColor, copy.backgroundColor, copy.padding],
+			};
+		});
+	const wide = await sample();
+	assert(Math.abs(wide.ratio - 0.49) < 0.001);
+	assert(wide.order && Math.abs(wide.gap - 30) <= 1 && wide.byline);
+	assert.deepEqual(wide.style, [
+		'1px',
+		'rgb(41, 73, 58)',
+		'rgb(243, 246, 242)',
+		'25px 30px 33px',
+	]);
+	// An AJAX update and subsequent category filter each change the boxes.
+	await list.evaluate((row) => {
+		row.appendChild(row.lastElementChild.cloneNode(true));
+		row.children[1].hidden = true;
+	});
+	await preview.waitForFunction((selector) => {
+		const row = document.querySelector(selector);
+		return (
+			row.lastElementChild.style.getPropertyValue('--sow-stack-x') &&
+			row.children[0].offsetTop === row.children[2].offsetTop
+		);
+	}, selector);
+	await preview.setViewportSize({ width: 780, height: 840 });
+	await preview.waitForFunction((selector) => {
+		const row = document.querySelector(selector);
+		return row.children[2].offsetTop > row.children[0].offsetHeight;
+	}, selector);
+	const single = await sample();
+	assert(Math.abs(single.ratio - 1) < 0.001 && Math.abs(single.fromFirst - 30) <= 1);
+	await list.evaluate((row) => {
+		row.lastElementChild.remove();
+		row.children[1].hidden = false;
+	});
+}
+
 async function compareSplitPosts(preview, classic) {
 	const alternate = preview.locator('#appearance-alternate article.sow-blog-entry').first();
 	const offset = preview.locator('#appearance-offset article.sow-blog-entry').first();
@@ -811,6 +879,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareCarousel(preview);
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
+		await compareWaterfall(preview, mode === 'legacy');
 		await compareSplitPosts(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');

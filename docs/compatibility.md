@@ -191,3 +191,8 @@ Features in Classic reserves the original end gutter. The historical `left` and 
 Classic mode keeps Alternate’s content padding in addition to its share of the row, centers a small thumbnail vertically and lets an article with no image use the complete row. Offset preserves the labeled author, category, tag and comment links. Its avatar requests the higher resolution while displaying at 70px. A 22% sidebar switches to a stacked layout at the Blog breakpoint. The browser fixture covers both layouts with a thumbnail and a text-only article.
 
 Paired Vantage measurements on 1.77.1 and the Classic mode build covered eleven records per layout, direct and standalone block rendering, at viewport widths of 1370, 781, 780 and 390 pixels. All 12,304 measured positions and dimensions matched within one pixel. The tests also compared 19,232 font, color and border properties. This is a bounded comparison on one theme.
+### Masonry Blog template
+
+The Classic list renders articles in document order, with linked categories in the byline. The browser places each visible item in the shortest column as its content size becomes known. The list also responds to late image loads, tab reveals, newly appended articles and category filtering. Without ResizeObserver or scripting the cards form ordinary wrapping rows in the same reading order.
+
+Paired Vantage pages in 1.77.1 and Classic mode covered eleven records with one to six columns, sparse and complete settings, custom colors, small images and missing featured images. For both direct and block rendering at 1370, 781, 780 and 390 pixels, all 6,000 position and size comparisons agreed within one pixel. All 15,444 sampled font, line, alignment, margin, padding, border and color values matched.
