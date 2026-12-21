@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { trackForm } from './validation.ts';
+import { trackForm, rememberForm } from './validation.ts';
+import { conflictingMailbox } from './form-data.ts';
 import { slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
@@ -863,6 +864,7 @@ function Control(ctx: Single) {
 		<div
 			className={'sowb-field sowb-field-' + type}
 			data-field={name}
+			data-sow-field-type={type}
 			role={group ? 'group' : undefined}
 			aria-labelledby={group ? id + '-label' : undefined}
 		>
@@ -877,6 +879,17 @@ function Control(ctx: Single) {
 					</label>
 				))}
 			{control()}
+			{slug === 'contact' &&
+				name === 'from' &&
+				path[0] === 'settings' &&
+				conflictingMailbox(root.settings) && (
+					<p className="sowb-helper" role="status">
+						{wp.i18n.__(
+							'The sender and recipient use the same email address. Use a different sender address on your site’s domain to help messages reach your inbox.',
+							'so-widgets-bundle',
+						)}
+					</p>
+				)}
 			{wp.hooks.applyFilters('siteorigin.widgets.field', null, {
 				id,
 				label,
@@ -936,6 +949,7 @@ function Stack(ctx: Context) {
 }
 
 export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
+	const host = useRef<HTMLDivElement>(null);
 	const widget = window.sowbConfig.widgets[widgetClass];
 	const fields = schema || widget?.fields;
 	if (!fields)
@@ -947,19 +961,27 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 	const root = Object.keys(record(value)).some((key) => Object.hasOwn(fields, key))
 		? saved
 		: newDefaults(fields, saved);
+	const visible = createVisibility(widget?.slug || '', fields, root);
+	const update = (next: Instance) => {
+		rememberForm(host.current, next);
+		onChange(next);
+	};
 	return (
 		<div
 			className="sowb-fields sowb-form"
 			data-id-base={widget?.id}
-			ref={(node) => trackForm(node, widgetClass, widget?.id || '', root)}
+			ref={(node) => {
+				host.current = node;
+				trackForm(node, widgetClass, widget?.id || '', root, fields, visible, update);
+			}}
 		>
 			<Stack
 				schema={fields}
 				root={root}
-				commit={onChange}
+				commit={update}
 				path={[]}
 				slug={widget?.slug || ''}
-				visible={createVisibility(widget?.slug || '', fields, root)}
+				visible={visible}
 			/>
 		</div>
 	);

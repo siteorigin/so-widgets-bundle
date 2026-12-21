@@ -45,7 +45,7 @@ export type Definition = {
 	alpha?: boolean;
 	library?: string | string[];
 	class?: string;
-	required?: boolean;
+	required?: boolean | string;
 	item_name?: string;
 	presets?: Record<string, Instance>;
 	values?: Record<string, Instance>;

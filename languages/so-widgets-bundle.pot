@@ -238,7 +238,7 @@ msgstr ""
 
 #: src/Blocks.php:30
 #: src/WPBakery.php:52
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "SiteOrigin Widget"
 msgstr ""
 
@@ -265,16 +265,42 @@ msgstr ""
 msgid "Read more"
 msgstr ""
 
-#: src/BlogParts.php:226
+#. translators: %s is a link to the post date.
+#: src/BlogParts.php:196
+#, php-format
+msgid "Posted on %s"
+msgstr ""
+
+#: src/BlogParts.php:232
 msgid "Sticky"
 msgstr ""
 
-#: src/BlogParts.php:253
+#: src/BlogParts.php:260
+msgid "Post a comment"
+msgstr ""
+
+#: src/BlogParts.php:260
 msgid "Leave a comment"
 msgstr ""
 
-#: src/BlogParts.php:253
+#: src/BlogParts.php:260
 msgid "One Comment"
+msgstr ""
+
+#: src/BlogParts.php:265
+msgid "Written by"
+msgstr ""
+
+#: src/BlogParts.php:266
+msgid "Posted in"
+msgstr ""
+
+#: src/BlogParts.php:267
+msgid "Tagged"
+msgstr ""
+
+#: src/BlogParts.php:268
+msgid "Comments"
 msgstr ""
 
 #: src/BlogTerms.php:22
@@ -283,7 +309,7 @@ msgstr ""
 
 #: src/BlogTerms.php:168
 #: src/SchemaText.php:39
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "All"
 msgstr ""
 
@@ -301,7 +327,7 @@ msgstr ""
 
 #: src/ButtonWidgets.php:97
 #: src/SchemaText.php:297
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Default"
 msgstr ""
 
@@ -1452,7 +1478,7 @@ msgid "Bluesky"
 msgstr ""
 
 #: src/SchemaText.php:139
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Bold"
 msgstr ""
 
@@ -1788,7 +1814,7 @@ msgid "Design and Layout"
 msgstr ""
 
 #: src/SchemaText.php:311
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Desktop"
 msgstr ""
 
@@ -2245,7 +2271,7 @@ msgid "Headline"
 msgstr ""
 
 #: src/SchemaText.php:539
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Height"
 msgstr ""
 
@@ -2470,12 +2496,12 @@ msgid "Interactive"
 msgstr ""
 
 #: src/SchemaText.php:651
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Italic"
 msgstr ""
 
 #: src/SchemaText.php:653
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Item"
 msgstr ""
 
@@ -2828,7 +2854,7 @@ msgid "No Repeat"
 msgstr ""
 
 #: src/SchemaText.php:831
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "None"
 msgstr ""
 
@@ -2849,7 +2875,7 @@ msgid "Off"
 msgstr ""
 
 #: src/SchemaText.php:841
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Offset"
 msgstr ""
 
@@ -2958,7 +2984,7 @@ msgid "Period"
 msgstr ""
 
 #: src/SchemaText.php:897
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Phone"
 msgstr ""
 
@@ -3531,7 +3557,7 @@ msgid "Swipe control"
 msgstr ""
 
 #: src/SchemaText.php:1187
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Tablet"
 msgstr ""
 
@@ -3580,7 +3606,7 @@ msgid "Testimonials per row"
 msgstr ""
 
 #: src/SchemaText.php:1211
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Text"
 msgstr ""
 
@@ -3677,7 +3703,7 @@ msgid "Timeout"
 msgstr ""
 
 #: src/SchemaText.php:1259
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Title"
 msgstr ""
 
@@ -3939,7 +3965,7 @@ msgid "Widget"
 msgstr ""
 
 #: src/SchemaText.php:1389
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Width"
 msgstr ""
 
@@ -4132,628 +4158,640 @@ msgid "Choose a widget and edit its settings."
 msgstr ""
 
 #: assets/editor.js:1
+msgid "Some required fields are empty."
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Save anyway?"
+msgstr ""
+
+#: assets/editor.js:2
 msgid "Add files"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Select a file"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Use this file"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Add images"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Select a JSON animation file."
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Media Library"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Remove"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 #, js-format
 msgid "Media #%d"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "File URL or media ID"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Replace icon"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Choose icon"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Clear"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Search icons"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Icon family"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Icon style"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "All styles"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "The icon library could not be loaded."
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "No matching icons."
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "More icons"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "From"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "To"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "URL or post ID"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Find a page or post"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Page or post title"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Download file"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "Link"
 msgstr ""
 
-#: assets/editor.js:1
+#: assets/editor.js:2
 msgid "List"
 msgstr ""
 
-#: assets/editor.js:3
+#: assets/editor.js:4
 msgid "Quote"
 msgstr ""
 
-#: assets/editor.js:3
+#: assets/editor.js:4
 msgid "Subheading"
 msgstr ""
 
-#: assets/editor.js:3
+#: assets/editor.js:4
 msgid "Deleted text"
 msgstr ""
 
-#: assets/editor.js:3
+#: assets/editor.js:4
 msgid "Inserted text"
 msgstr ""
 
-#: assets/editor.js:3
+#: assets/editor.js:4
 msgid "Numbered list"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "List item"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Image tag"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Inline code"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Read More tag"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Loading editor…"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Add media"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Editing mode for %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Visual"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "HTML"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "The visual editor could not start. You can still edit the HTML."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Edit these blocks or embeds as HTML to keep their original markup."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "External Google Fonts are off. The selected font is saved and will display where it is available locally. An administrator can change this in Plugins → SiteOrigin Widgets."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Font family"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Find an author"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Find a category or tag"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Search by title or ID"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Selected for %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Move %s earlier"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Remove %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Untitled"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Searching…"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Search unavailable. Edit the query directly under Advanced."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Press Enter to use this ID."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "No matches"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Post count unavailable"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Counting posts…"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "%d matching post"
 msgid_plural "%d matching posts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "All public types"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Hours"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Days"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Weeks"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Months"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Years"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Date range"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "All dates"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Specific dates"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Relative to today"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "From date"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Through date"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "This date query contains extra rules. Edit the full query under Advanced."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Start"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "End"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "%s amount"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "%s unit"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "ago"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Clear dates"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Enter a JSON object with query settings."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Apply query"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Reset"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Post types"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Number of posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Maximum posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Order by"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Published date"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Modified date"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Author"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Comment count"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Random"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Selected post order"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Menu order"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "ID"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Slug"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Parent"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Custom field"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Numeric custom field"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Order"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Ascending"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Descending"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Include posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Exclude posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "This query has custom taxonomy rules. Edit them under Advanced."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Categories and tags"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Match terms"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Any"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Authors"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Sticky posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Ignore status"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Only sticky posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Exclude sticky posts"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Search text"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Custom field key"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Advanced"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Additional query parameters"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Query settings"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Query string"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Move %s up"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Move %s down"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Duplicate %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Add %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Undo removal"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Custom dimensions"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Choose…"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Undo preset"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Enforce both dimensions"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Choose color"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Clear color"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Opacity"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Color palette"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 #, js-format
 msgid "Use color %s"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Activate SiteOrigin Page Builder to edit this saved layout."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Address or coordinates"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "This component is unavailable. Your values are preserved."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
+msgid "The sender and recipient use the same email address. Use a different sender address on your site’s domain to help messages reach your inbox."
+msgstr ""
+
+#: assets/editor.js:6
 msgid "This item is nested too deeply."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Widget unavailable. Your data is preserved."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Choose a widget"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Select a widget"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Switch widgets? Only the selected widget will be saved."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Switch widget"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Cancel"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "This widget could not be loaded. The saved data has been left unchanged."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Edit widget"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Preview unavailable. Your settings are preserved."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Retry"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Open full editor"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Convert widget"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Keep the visible content as WordPress blocks. Interactive features and widget settings will be removed. You can undo this change."
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Convert to WordPress blocks"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Preview"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Done"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "Write text…"
 msgstr ""
 
-#: assets/editor.js:5
+#: assets/editor.js:6
 msgid "This widget is unavailable. Its saved content will be preserved."
 msgstr ""

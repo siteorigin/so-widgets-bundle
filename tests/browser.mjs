@@ -121,7 +121,7 @@ const clip = await page.evaluate(async () => {
 await context.route('**/sowb-test-frame.webm', (route) =>
 	route.fulfill({ status: 200, contentType: 'video/webm', body: Buffer.from(clip) }),
 );
-page.setDefaultTimeout(process.env.SOWB_TEST_SCREEN ? 5000 : 15000);
+page.setDefaultTimeout(15000);
 const failures = [];
 const previews = new Set();
 page.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
@@ -851,6 +851,41 @@ async function run() {
 		await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
 		false,
 	);
+	const whileStarting = await rich.evaluate(async (field) => {
+		const host = field.closest('.sowb-form');
+		const api = window.sowbForms;
+		const input = field.querySelector('.sowb-visual textarea');
+		const editor = window.tinymce.get(input.id);
+		const original = editor.getContent;
+		const ready = editor.initialized;
+		const reader = window._widgetFieldFlushers.tinymce;
+		let reads = 0;
+		try {
+			editor.initialized = false;
+			editor.getContent = () => {
+				++reads;
+				return '';
+			};
+			const pending = api.getWidgetFormSnapshot(host);
+			const snapshot = await pending;
+			const frame = document.querySelector('iframe[name="editor-canvas"]')?.contentWindow;
+			return {
+				reads,
+				text: snapshot.text,
+				reader: typeof reader,
+				shared: !frame || typeof frame.sowbForms?.getWidgetFormSnapshot === 'function',
+			};
+		} finally {
+			editor.initialized = ready;
+			editor.getContent = original;
+		}
+	});
+	assert.deepEqual(whileStarting, {
+		reads: 0,
+		text: beforeEditor,
+		reader: 'function',
+		shared: true,
+	});
 	for (let cycle = 0; cycle < 3; cycle++) {
 		await rich.getByRole('button', { name: 'HTML', exact: true }).click();
 		assert.equal(await rich.locator('textarea').inputValue(), beforeEditor);
@@ -1030,6 +1065,45 @@ async function run() {
 	await itemCount.fill('2');
 	await close();
 	await expand('contact');
+	const settings = await openGroup(side, /^Settings$/);
+	const from = field(settings, 'from');
+	const savedAddresses = (await value('contact')).settings;
+	const bridgeUpdate = await from.evaluate(async (element) => {
+		const root = element.closest('.sowb-form');
+		const api = window.sowbForms;
+		const previous = window._widgetFieldFlushers.text;
+		const visits = [];
+		try {
+			api.registerFieldFlusher('text', async (control, options) => {
+				const node = control[0];
+				if (node !== element) return;
+				await Promise.resolve();
+				visits.push(options.operation);
+				api.setWidgetFormValues(
+					root,
+					{ settings: { from: 'editor@example.test', to: 'Editor@example.test' } },
+					true,
+					true,
+				);
+			});
+			const result = await api.getWidgetFormSnapshot(root, { operation: 'review' });
+			return { visits, from: result.settings.from, to: result.settings.to };
+		} finally {
+			if (previous) window._widgetFieldFlushers.text = previous;
+			else delete window._widgetFieldFlushers.text;
+		}
+	});
+	assert.deepEqual(bridgeUpdate, {
+		visits: ['review'],
+		from: 'editor@example.test',
+		to: 'Editor@example.test',
+	});
+	await from.getByRole('status').waitFor();
+	await from.locator('input').fill(savedAddresses.from || '');
+	await field(settings, 'to')
+		.locator('input')
+		.fill(savedAddresses.to || '');
+	await from.getByRole('status').waitFor({ state: 'hidden' });
 	const fields = side.locator('.sowb-repeater').first();
 	await fields.getByRole('button', { name: 'Add Field' }).click();
 	const last = fields.locator(':scope > .sowb-item').last();
@@ -2286,7 +2360,11 @@ try {
 	await run();
 } catch (error) {
 	if (process.env.SOWB_TEST_SCREEN && !page.isClosed()) {
-		await page.screenshot({ path: process.env.SOWB_TEST_SCREEN });
+		// A browser under load can miss the diagnostic screenshot. Report
+		// the original assertion or navigation error in that case.
+		await page
+			.screenshot({ path: process.env.SOWB_TEST_SCREEN, timeout: 5000 })
+			.catch(() => {});
 		console.error(
 			'Editor controls:',
 			(await side.allInnerTexts()).join(' ').slice(0, 340).replaceAll(/\s+/g, ' '),

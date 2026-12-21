@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+	conflictingMailbox,
+	patchForm,
+	requiredMessages,
+	richSource,
+} from '../editor/form-data.ts';
+import { bindValidation, connectCanvas, trackForm } from '../editor/validation.ts';
+
+test('TinyMCE strips transient selections without reformatting authored markup', () => {
+	const before = '<p class="intro">  Trail &amp; bay ';
+	const after = '[map]</p>\r\n';
+	const cursor =
+		'<span id="mce_marker" data-mce-type="bookmark" style="display:none">\ufeff</span>';
+	assert.equal(richSource(before + cursor + after), before + after);
+	for (const body of [
+		'<span class="bookmark">Bay</span>',
+		'<span data-mce-type="bookmark">Saved text</span>',
+		'<span data-mce-type="other"> </span>',
+		'<p>“data-mce-type”</p>\r\n[example]',
+	])
+		assert.equal(richSource(body), body);
+});
+
+test('extension changes preserve unavailable controls, repeaters and absent siblings', () => {
+	const before = {
+		style: { color: 'black', size: 0 },
+		addon: { enabled: true },
+		items: [{ text: 'A' }],
+	};
+	const changes = {
+		style: { color: 'white' },
+		extra: 'ignored',
+		items: undefined,
+		preset: 'other',
+	};
+	const result = patchForm(
+		before,
+		{ style: { type: 'section' }, items: { type: 'repeater' }, preset: { type: 'presets' } },
+		changes,
+	);
+	changes.style.color = 'changed externally';
+	assert.deepEqual(result, { ...before, style: { color: 'white', size: 0 } });
+	assert.equal(before.style.color, 'black');
+});
+
+test('required fields preserve zero and account for hidden, disabled and uncreated controls', () => {
+	const text = { type: 'text', required: true };
+	const schema = {
+		amount: { type: 'number', required: true },
+		token: { ...text, hidden: true },
+		optional: { type: 'toggle', fields: { nested: text } },
+		hidden: text,
+		extension: {
+			type: 'repeater',
+			fields: { link: { ...text, required: 'Set a destination.' } },
+		},
+	};
+	const supplied = { amount: 0, optional: { enabled: false } };
+	const visible = (path) => path[0] !== 'hidden';
+	assert.deepEqual(requiredMessages(schema, supplied, visible), []);
+	assert.deepEqual(requiredMessages(schema, { ...supplied, extension: [{}, {}] }, visible), [
+		'Set a destination.',
+	]);
+	assert.deepEqual(
+		requiredMessages(
+			schema,
+			{ ...supplied, optional: { so_field_container_state: 'open' } },
+			visible,
+		),
+		['nested'],
+	);
+});
+
+test('a duplicate contact sender is detected across multiple address separators', () => {
+	assert.equal(
+		conflictingMailbox({
+			from: 'A@example.test',
+			to: 'b@example.test; a@example.test, c@example.test',
+		}),
+		true,
+	);
+	assert.equal(conflictingMailbox({ from: 'a@example.test', to: 'ba@example.test' }), false);
+	assert.equal(conflictingMailbox({}), false);
+});
+
+test('an editor snapshot waits for matching extension callbacks and returns independent data', async () => {
+	const previous = globalThis.window;
+	globalThis.window = {};
+	try {
+		bindValidation();
+		const api = window.sowbForms;
+		const dom = {
+			nodeType: 1,
+			namespaceURI: 'http://www.w3.org/1999/xhtml',
+			ownerDocument: { defaultView: window },
+		};
+		const root = { ...dom, querySelectorAll: () => [field, nested] };
+		const field = { ...dom, dataset: { sowFieldType: 'custom' }, closest: () => root };
+		const nested = { ...dom, dataset: { sowFieldType: 'custom' }, closest: () => ({}) };
+		const changes = [];
+		trackForm(
+			root,
+			'Example_Widget',
+			'example-widget',
+			{ text: 'first' },
+			{ text: { type: 'custom' } },
+			() => true,
+			(value) => changes.push(value),
+		);
+		assert.equal(api.getWidgetIdBase({ 0: root }), 'example-widget');
+		assert.equal(typeof window._widgetFieldFlushers.tinymce, 'function');
+		assert.equal(api.validateFields(root, false), true);
+		api.registerFieldFlusher(null, () => {});
+		api.registerFieldFlusher('custom', null);
+		assert.equal(window._widgetFieldFlushers.custom, undefined);
+		api.registerFieldFlusher('custom', async (target, options) => {
+			assert.equal(target, field);
+			await Promise.resolve();
+			api.setWidgetFormValues(root, { text: options.label, extra: 'ignored' });
+		});
+		const pending = api.getWidgetFormSnapshot({ 0: root }, { label: 'second' });
+		assert.equal(typeof pending.then, 'function');
+		const result = await pending;
+		assert.deepEqual(result, { text: 'second' });
+		assert.deepEqual(changes, [{ text: 'second' }]);
+		result.text = 'not a save';
+		assert.deepEqual(api.getWidgetFormValues(root), { text: 'second' });
+		const controller = new AbortController();
+		const options = { signal: controller.signal };
+		let launched = 0;
+		api.registerFieldFlusher('custom', async (node, details) => {
+			assert.equal(details.signal, options.signal);
+			++launched;
+			await new Promise((resolve) =>
+				details.signal.addEventListener('abort', resolve, { once: true }),
+			);
+		});
+		const reading = api.getWidgetFormSnapshot(root, options);
+		await Promise.resolve();
+		controller.abort();
+		await assert.rejects(reading, { name: 'AbortError' });
+		await assert.rejects(api.flushWidgetForm(root, options), { name: 'AbortError' });
+		assert.equal(launched, 1);
+		const canvas = { frameElement: { getAttribute: () => 'editor-canvas' } };
+		connectCanvas({ ownerDocument: { defaultView: canvas } });
+		assert.equal(canvas.sowbForms.getWidgetIdBase(root), 'example-widget');
+		const frame = { frameElement: { getAttribute: () => 'media-frame' } };
+		connectCanvas({ ownerDocument: { defaultView: frame } });
+		assert.equal(frame.sowbForms, undefined);
+	} finally {
+		if (previous === undefined) delete globalThis.window;
+		else globalThis.window = previous;
+	}
+});

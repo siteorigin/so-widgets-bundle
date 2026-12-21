@@ -29,3 +29,15 @@ wp.hooks.addFilter('siteorigin.widgets.fieldVisible', 'my-site/map-option', (vis
 	return visible;
 });
 ```
+## Editor form snapshots
+
+`window.sowbForms` is available to widget editor extensions. Pass a form element, a jQuery wrapper, or the specific dialog which contains the form. The getter returns a detached record with the control defaults and extension fields. A snapshot is for reading editor state. For an untouched historical document, continue using the stored instance to preserve the difference between an omitted value and a default.
+
+- `getWidgetIdBase(form)` and `getWidgetFormValues(form)` read the current form synchronously.
+- `registerFieldFlusher(type, callback)` registers a reader for each mounted field of that type. It receives its own field and the caller’s options. With jQuery available the field is wrapped. Return a promise for any unfinished work. Register a unique control type to leave the built-in TinyMCE reader in place.
+- `await flushWidgetForm(form, { signal })` waits for registered readers. An optional abort signal cancels the wait when a dialog is dismissed. Readers should observe the signal before publishing a late change.
+- `await getWidgetFormSnapshot(form, { signal })` waits, then reads the form. If a different widget has replaced that form the result is undefined.
+- `setWidgetFormValues(form, changes)` updates declared controls through the host’s change handler. It merges sections, preserves unmentioned fields and replaces an explicitly supplied list. Select a preset through the editor to apply its coordinated values.
+- `validateFields(form, false)` returns the extension and required-field result without asking whether to save. The normal dialog path honors a `sow_validate_widget_data` veto. Empty required controls permit a separate confirmation where supported by the host.
+
+The WordPress canvas and parent editor share the readers. The visual text reader ignores incomplete initialization and never replaces a saved value with the empty contents of a failed TinyMCE instance. Selection markers are removed from visual edits only. An untouched HTML tab preserves its source.

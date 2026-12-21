@@ -2,6 +2,7 @@ import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
 import { Fields } from './fields.tsx';
+import { connectCanvas } from './validation.ts';
 import { FontNotice, previewFonts } from './font.tsx';
 
 const { useState, useEffect, useRef, RawHTML } = wp.element;
@@ -131,6 +132,7 @@ function Screen({
 	const { preview, busy, error, refresh } = state;
 	useEffect(() => {
 		view.current?.setAttribute('inert', '');
+		if (view.current) connectCanvas(view.current);
 		if (view.current && preview?.fonts?.length)
 			previewFonts(view.current.ownerDocument, preview.fonts);
 	}, [preview]);

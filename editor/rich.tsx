@@ -1,6 +1,7 @@
 import { filePicker, type MediaItem } from './pickers.tsx';
 import type { Definition, Instance } from './model.ts';
 import { scalar } from './model.ts';
+import { richSource } from './form-data.ts';
 
 const { useLayoutEffect, useState, useRef } = wp.element;
 
@@ -221,13 +222,22 @@ function Visual({
 		const events = 'input change undo redo keyup paste cut blur';
 		const send = () => {
 			const current = editor.current;
-			if (!live || !current || !ready || syncing.current || current.removed) return;
-			const html = current.getContent();
+			if (
+				!live ||
+				!current ||
+				!ready ||
+				syncing.current ||
+				current.removed ||
+				current.initialized === false
+			)
+				return;
+			const html = richSource(current.getContent());
 			if (shown.current === html) return;
 			shown.current = html;
 			sent.current = html;
 			latest.current.change(html);
 		};
+		host.addEventListener('sowb:flush', send);
 		const incoming = (html: string) => {
 			const current = editor.current;
 			input.value = html;
@@ -239,7 +249,7 @@ function Visual({
 			syncing.current = true;
 			try {
 				current.setContent(html);
-				shown.current = current.getContent();
+				shown.current = richSource(current.getContent());
 			} finally {
 				syncing.current = false;
 			}
@@ -251,7 +261,7 @@ function Visual({
 			current.on('init', () => {
 				if (!live || current.removed) return;
 				clearTimeout(timer);
-				shown.current = current.getContent();
+				shown.current = richSource(current.getContent());
 				ready = true;
 				const body = current.getBody();
 				body.setAttribute('aria-label', latest.current.label);
@@ -303,6 +313,7 @@ function Visual({
 		const frame = requestAnimationFrame(start);
 		return () => {
 			live = false;
+			host.removeEventListener('sowb:flush', send);
 			clearTimeout(timer);
 			cancelAnimationFrame(frame);
 			observer?.disconnect();
