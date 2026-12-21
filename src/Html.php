@@ -90,12 +90,39 @@ final class Html {
 		if ( $autop ) {
 			$content = wpautop( $content );
 		}
-		$live = $dynamic && empty( $GLOBALS['SITEORIGIN_PANELS_CACHE_RENDER'] ) &&
+		return $dynamic && self::live() ? do_shortcode( shortcode_unautop( $content ) ) : $content;
+	}
+
+	private static function live(): bool {
+		return ! Context::portable() && empty( $GLOBALS['SITEORIGIN_PANELS_CACHE_RENDER'] ) &&
 			empty( $GLOBALS['SITEORIGIN_PANELS_POST_CONTENT_RENDER'] ) &&
 			empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ) &&
 			! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) &&
 			! Context::isPreview();
-		return $live ? do_shortcode( shortcode_unautop( $content ) ) : $content;
+	}
+
+	/** A destination shortcode may return a URL, never the button markup. */
+	public static function buttonUrl( $value ): string {
+		$value = trim( Values::text( $value ) );
+		if ( ! Values::shortcodeLink( $value ) ) {
+			return self::url( $value );
+		}
+		$widget = Context::active();
+		if ( ! $widget || ! self::live() || empty( $widget->form_options()['url']['allow_shortcode'] ) || strpbrk( $value, '<>' ) !== false ) {
+			return '';
+		}
+		// Earlier Link fields escaped quotes when storing the shortcode.
+		$value = str_replace( array( '&quot;', '&#034;', '&#34;', '&#039;', '&#39;', '&apos;' ), array( '"', '"', '"', "'", "'", "'" ), $value );
+		ob_start();
+		try {
+			$url = trim( do_shortcode( $value, true ) );
+		} finally {
+			ob_end_clean();
+		}
+		if ( Values::shortcodeLink( $url ) || strpbrk( $url, '<>' ) !== false ) {
+			return '';
+		}
+		return self::url( $url );
 	}
 
 	public static function url( $value ): string {

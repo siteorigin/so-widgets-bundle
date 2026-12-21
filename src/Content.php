@@ -139,7 +139,8 @@ final class Content {
 			$pictogram . Html::inline( $data['text'] )
 		);
 		$props = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
-		$link  = Html::url( $data['url'] ) ? Html::link( $data['url'], $label, false, $props ) : Html::tag( 'span', $props, $label );
+		$url   = Html::buttonUrl( $data['url'] );
+		$link  = $url ? Html::link( $url, $label, false, $props ) : Html::tag( 'span', $props, $label );
 		return Html::wrap(
 			$base,
 			$link,

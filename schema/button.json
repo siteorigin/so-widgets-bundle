@@ -7,7 +7,8 @@
     },
     "url": {
       "type": "link",
-      "label": "Destination URL"
+      "label": "Destination URL",
+      "allow_shortcode": true
     },
     "new_window": {
       "type": "checkbox",

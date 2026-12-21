@@ -335,6 +335,14 @@ final class Values {
 		return ( 'http://' . $text ) === $url ? $text : $url;
 	}
 
+	/**
+	 * A shortcode can be the entire URL or one piece of a path or query.
+	 * Array query keys and bracketed IPv6 hosts are ordinary URL syntax.
+	 */
+	public static function shortcodeLink( string $value ): bool {
+		return false !== strpos( $value, '[' ) && preg_match( '/\[[\p{L}_][\p{L}\p{N}_.-]*(?:\s+[^\[\]]*)?\/?\](?![=\[])/u', $value );
+	}
+
 	public static function field( $value, array $field, $old = null ) {
 		$type    = $field['type'] ?? 'text';
 		$text    = self::text( $value );
@@ -359,6 +367,15 @@ final class Values {
 				}
 				return self::number( $value, $field['min'] ?? -PHP_INT_MAX, $field['max'] ?? PHP_INT_MAX, '' );
 			case 'link':
+				if ( ! empty( $field['allow_shortcode'] ) && self::shortcodeLink( $text ) ) {
+					// These are instructions for the destination provider. Let it see
+					// the original quotes, spaces and percent escapes at render time.
+					$text = trim( wp_check_invalid_utf8( $text ) );
+					if ( preg_match( '/[<>\x00-\x1F]/', $text ) ) {
+						return '';
+					}
+					return ( '[' === $text[0] || sow_esc_url_raw( $text ) ) ? $text : '';
+				}
 				// Older selectors also stored the bare ID. Do not turn it into a hostname.
 				if ( ( ! empty( $field['single'] ) || ! empty( $field['readonly'] ) ) && self::id( $text ) ) {
 					return $text;

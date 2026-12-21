@@ -682,6 +682,8 @@ wp_set_current_user( $user );
 $check( rest_do_request( $search )->get_status() === 200, 'An editor can search for links.' );
 $link_control = require __DIR__ . '/fixtures/link-control.php';
 $link_control( $check );
+$button_destinations = require __DIR__ . '/fixtures/button-destinations.php';
+$button_destinations( $check );
 if ( ! function_exists( 'pll_get_post_language' ) && ! has_action( 'wpml_switch_language' ) ) {
 	$switches = array();
 	$lang     = static function ( $code ) use ( &$switches ) {

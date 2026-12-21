@@ -290,7 +290,7 @@ final class Assets {
 	/** Shared choices for native React forms and the PHP field adapter. */
 	public static function linkControl( array $field ): array {
 		$out = array( 'type' => 'link' );
-		foreach ( array( 'readonly', 'single', 'published_only' ) as $flag ) {
+		foreach ( array( 'readonly', 'single', 'published_only', 'allow_shortcode' ) as $flag ) {
 			if ( isset( $field[ $flag ] ) ) {
 				$out[ $flag ] = Values::yes( $field[ $flag ] );
 			}

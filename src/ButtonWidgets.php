@@ -63,9 +63,10 @@ class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {
 				$attrs[ $key ] = Values::text( $details[ $key ] );
 			}
 		}
+		$destination = Values::text( $instance['url'] ?? '' );
 		return array(
 			'button_attributes' => (array) apply_filters( 'siteorigin_widgets_button_attributes', $attrs, $instance ),
-			'href'              => Html::url( $instance['url'] ?? '' ),
+			'href'              => Values::shortcodeLink( $destination ) ? $destination : Html::url( $destination ),
 			// Retain the public key. Inline event handlers are not a content field.
 			'on_click'          => '',
 			'align'             => $design['align'] ?? 'center',
