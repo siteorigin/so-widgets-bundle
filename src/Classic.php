@@ -9,8 +9,46 @@ defined( 'ABSPATH' ) || exit;
  * Apply those to a render-only copy before the common schema is expanded.
  */
 final class Classic {
-	public static function design( string $slug, array $data, array $source = array() ): array {
+	public static function design( string $slug, array $data, array $source = array(), bool $block = false ): array {
 		switch ( $slug ) {
+			case 'accordion':
+			case 'tabs':
+				$design = Values::data( $data['design'] ?? array() );
+				if ( 'accordion' === $slug ) {
+					$design['heading'] = Values::data( $design['heading'] ?? array() ) + array(
+						'icon_open'  => 'ionicons-plus',
+						'icon_close' => 'ionicons-minus',
+					);
+				}
+				if ( ! $block ) {
+					$data['design'] = $design;
+					break;
+				}
+				// Old blocks stored before the first form save inherited theme
+				// colors. Filling in the current picker defaults repaints them.
+				$areas = array( 'panels' => 'background_color border_color' );
+				if ( 'accordion' === $slug ) {
+					$areas['heading'] = 'background_color background_hover_color title_color title_hover_color border_color border_hover_color';
+					$design['panels'] = Values::data( $design['panels'] ?? array() );
+					if ( '' === ( $design['panels']['margin_bottom'] ?? '' ) ) {
+						$design['panels']['margin_bottom'] = '10px';
+					}
+					// The initial disclosure state used to be opt-out. An
+					// explicitly saved "closed" still takes precedence.
+					foreach ( Values::data( $data['panels'] ?? array() ) as $index => $panel ) {
+						if ( is_array( $panel ) && ! isset( $panel['initial_state'] ) ) {
+							$data['panels'][ $index ]['initial_state'] = 'open';
+						}
+					}
+				} else {
+					$areas['tabs_container'] = 'background_color border_color';
+					$areas['tabs']           = 'background_color background_hover_color title_color title_hover_color border_color border_hover_color';
+				}
+				foreach ( $areas as $area => $fields ) {
+					$design[ $area ] = Values::data( $design[ $area ] ?? array() ) + array_fill_keys( explode( ' ', $fields ), '' );
+				}
+				$data['design'] = $design;
+				break;
 			case 'editor':
 				// A new Editor uses the configured insertion default. An older
 				// instance with no flag displayed its original text verbatim.

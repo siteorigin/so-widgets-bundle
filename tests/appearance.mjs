@@ -368,6 +368,68 @@ async function compareGrid(preview, classic) {
 	assert(single.oneColumn && !single.sameRow && single.fits);
 }
 
+async function comparePanels(preview, classic) {
+	await preview.setViewportSize({ width: 1190, height: 830 });
+	const accordion = preview.locator('#appearance-questions .sow-accordion');
+	const summary = accordion.locator('summary').first();
+	const opened = () => accordion.locator('details[open]').count();
+	assert.equal(await opened(), classic ? 1 : 0);
+	assert.equal(
+		await summary.evaluate((node) => getComputedStyle(node).backgroundColor),
+		classic ? 'rgba(0, 0, 0, 0)' : 'rgb(117, 117, 117)',
+	);
+	await summary.focus();
+	await summary.press('Enter');
+	assert.equal(await opened(), classic ? 0 : 1);
+	if (classic) {
+		await summary.press('Space');
+		assert.equal(await opened(), 1);
+		assert.equal(await summary.evaluate((node) => getComputedStyle(node).padding), '15px 30px');
+	}
+	const tabs = preview.locator('#appearance-routes .sow-tabs');
+	const first = tabs.locator('[role=tab]').first();
+	const layout = await tabs.evaluate((node) =>
+		[
+			'.sow-tabs-tab-container',
+			'.sow-tabs-tab',
+			'.sow-tabs-title',
+			'.sow-tabs-panel-container',
+			'.sow-tabs-panel',
+			'.sow-tabs-panel-content',
+		].map((selector) => {
+			const style = getComputedStyle(node.querySelector(selector));
+			return [
+				style.padding,
+				style.borderWidth,
+				style.fontSize,
+				style.borderTopColor,
+				style.backgroundColor,
+			];
+		}),
+	);
+	const [list, tab, title, body, pane, text] = layout;
+	assert.equal(body[1], classic ? '3px' : '0px');
+	assert.equal(pane[1], classic ? '0px' : '3px');
+	assert.equal(tab[3], classic ? 'rgb(34, 102, 119)' : 'rgb(221, 119, 68)');
+	assert.equal((classic ? body : pane)[4], 'rgb(255, 221, 136)');
+	if (classic) {
+		assert.equal(list[0], '12px 10px 0px');
+		assert.equal(tab[0], '16px 15px');
+		assert.equal(title[2], '18px');
+		assert.equal(pane[0], '30px 30px 30px 35px');
+		assert.equal(text[2], '16px');
+	}
+	await first.focus();
+	await first.press('ArrowRight');
+	assert.equal(await first.getAttribute('aria-selected'), 'false');
+	assert.equal(
+		await tabs.locator('[role=tabpanel]:visible').innerText(),
+		'Bring a bottle of water.',
+	);
+	await preview.setViewportSize({ width: 368, height: 740 });
+	assert(await tabs.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+}
+
 async function compareCarousel(preview) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
 	const dots = host.locator('.sow-carousel-dots button:visible');
@@ -405,6 +467,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareCarousel(preview);
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
+		await comparePanels(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

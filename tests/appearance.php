@@ -270,5 +270,36 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$items = array(
+		array(
+			'title'        => 'Directions',
+			'content_text' => '<p>Start at the harbour.</p>',
+		),
+		array(
+			'title'         => 'Supplies',
+			'content_text'  => '<p>Bring a bottle of water.</p>',
+			'initial_state' => 'closed',
+		),
+	);
+	$add( 'accordion', 'questions', array( 'panels' => $items ) );
+	$add(
+		'tabs',
+		'routes',
+		array(
+			'tabs'   => $items,
+			'design' => array(
+				'tabs'   => array(
+					'border_color'       => '#226677',
+					'border_hover_color' => '#dd7744',
+					'border_width'       => '2px',
+				),
+				'panels' => array(
+					'background_color' => '#ffdd88',
+					'border_color'     => '#886622',
+					'border_width'     => '3px',
+				),
+			),
+		)
+	);
 	return $page;
 } )( $media, $article_ids );

@@ -1474,7 +1474,12 @@ async function run() {
 	assert.equal(await width('.sow-accordion-panel-header-container'), '3px 4px 2px 1px');
 	assert.equal(await width('.sow-accordion-panel-border'), '1px 3px 2px 4px');
 	assert.equal(await width('.sow-tabs-tab-container'), '2px 4px 3px 1px');
-	assert.equal(await width('.sow-tabs-panel'), '8px 4px 6px 2px');
+	const grouped = await front.locator('.sow-tabs[data-spacing=legacy]').count();
+	assert.equal(
+		await width(grouped ? '.sow-tabs-panel-container' : '.sow-tabs-panel'),
+		'8px 4px 6px 2px',
+	);
+	if (grouped) assert.equal(await width('.sow-tabs-panel'), '0px');
 	const secondTab = '.sow-tabs-tab:nth-child(2)';
 	await front.mouse.move(0, 0);
 	assert.equal(await width(secondTab), '1px 2px 3px 4px');

@@ -278,6 +278,26 @@ final class Collections {
 		return Html::title( $data['title'], $args ) . Html::wrap( $class . Responsive::testimonials( $settings ), $content, $style );
 	}
 
+	/** In the original panel form a color without a width drew no edge. */
+	private static function borders( array $styles ): array {
+		foreach ( array( '', 'pane-', 'list-' ) as $group ) {
+			$key = '--sow-' . $group;
+			if ( array_key_exists( $key . 'weight', $styles ) ) {
+				if ( '' === $styles[ $key . 'weight' ] ) {
+					$styles[ $key . 'edge' ] = '';
+				} else {
+					$styles[ $key . 'border-style' ] = 'solid';
+				}
+			}
+		}
+		if ( ! empty( $styles['--sow-weight-hover'] ) ) {
+			$styles['--sow-border-hover-style'] = 'solid';
+		} elseif ( array_key_exists( '--sow-weight-hover', $styles ) ) {
+			$styles['--sow-edge-hover'] = '';
+		}
+		return $styles;
+	}
+
 	public static function accordion( array $data, array $args, bool $portable ): string {
 		$design  = $data['design'];
 		$header  = $design['heading'];
@@ -296,6 +316,24 @@ final class Collections {
 			'--sow-pane-weight' => Css::length( $panel['border_width'], 4 ),
 			'--sow-gap'         => Css::length( $panel['margin_bottom'] ),
 		);
+		$classic = Context::legacy();
+		$icons   = '';
+		if ( $classic ) {
+			$styles = self::borders( $styles );
+		}
+		if ( $classic && ! empty( $data['panels'] ) ) {
+			$open  = Icons::render( Values::text( $header['icon_open'] ?? '' ) );
+			$close = Icons::render( Values::text( $header['icon_close'] ?? '' ) );
+			$icons = Html::tag(
+				'span',
+				array(
+					'class'       => 'sow-accordion-open-close-button',
+					'aria-hidden' => 'true',
+				),
+				Html::tag( 'span', array( 'class' => 'sow-accordion-open-button' ), $open ?: '+' ) .
+				Html::tag( 'span', array( 'class' => 'sow-accordion-close-button' ), $close ?: '−' )
+			);
+		}
 		$content = '';
 		foreach ( $data['panels'] as $row ) {
 			$tag   = Html::heading( $header['title_tag'], 'div' );
@@ -309,7 +347,7 @@ final class Collections {
 				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . $text;
 				continue;
 			}
-			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label ) );
+			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label . $icons ) );
 			$inner    = Html::wrap( 'sow-accordion-panel-content', Html::wrap( 'sow-accordion-panel-border', $text ) );
 			$content .= Html::tag(
 				'details',
@@ -321,15 +359,15 @@ final class Collections {
 				$summary . $inner
 			);
 		}
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $header['border_width'] === '' ? 'classic' : '' ) );
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 
 	public static function tabs( array $data, array $args, bool $portable ): string {
-		$design   = $data['design'];
-		$list     = $design['tabs_container'];
-		$tab      = $design['tabs'];
-		$panel    = $design['panels'];
-		$styles   = array(
+		$design  = $data['design'];
+		$list    = $design['tabs_container'];
+		$tab     = $design['tabs'];
+		$panel   = $design['panels'];
+		$styles  = array(
 			'--sow-list'         => Css::color( $list['background_color'] ),
 			'--sow-list-edge'    => Css::color( $list['border_color'] ),
 			'--sow-list-weight'  => Css::length( $list['border_width'], 4 ),
@@ -346,6 +384,10 @@ final class Collections {
 			'--sow-pane-edge'    => Css::color( $panel['border_color'] ),
 			'--sow-pane-weight'  => Css::length( $panel['border_width'], 4 ),
 		);
+		$classic = Context::legacy();
+		if ( $classic ) {
+			$styles = self::borders( $styles );
+		}
 		$headers  = '';
 		$contents = '';
 		$first    = (int) Values::number( $data['initial_tab_position'], 1, count( $data['tabs'] ), 1 ) - 1;
@@ -392,6 +434,6 @@ final class Collections {
 				'aria-label' => $data['title'] ?: __( 'Sections', 'so-widgets-bundle' ),
 			)
 		) : '';
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles, array( 'data-spacing' => $list['border_width'] === '' ? 'classic' : '' ) );
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $list['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 }

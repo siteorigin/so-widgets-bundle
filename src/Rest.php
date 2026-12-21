@@ -150,7 +150,7 @@ final class Rest {
 					static function () use ( $widget, $data ) {
 						return Fonts::preview(
 							static function () use ( $widget, $data ) {
-								return self::safePreview( $widget->html( $data ) );
+								return self::safePreview( $widget->html( $data, array( 'sow_block' => true ) ) );
 							}
 						);
 					}

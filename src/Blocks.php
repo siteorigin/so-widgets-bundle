@@ -117,8 +117,9 @@ final class Blocks {
 		if ( ! $widget ) {
 			return wp_kses_post( $content );
 		}
-		$data = Values::data( $attrs['widgetData'] ?? array() );
-		$args = self::wrapper( $attrs );
+		$data              = Values::data( $attrs['widgetData'] ?? array() );
+		$args              = self::wrapper( $attrs );
+		$args['sow_block'] = true;
 		if ( isset( $args['align'] ) ) {
 			$args['className'] = trim( ( $args['className'] ?? '' ) . ' align' . $args['align'] );
 		}

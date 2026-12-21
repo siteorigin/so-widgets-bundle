@@ -58,6 +58,34 @@ try {
 	CssMode::discover();
 	$expect( get_option( CssMode::MARKER ) && get_option( CssMode::OPTION, null ) === null, 'Replacing the files preserves a release site without choosing a mode for its owner.' );
 	$expect( siteorigin_widgets_css_mode() === 'legacy' && $legacy( $render() ), 'Previously installed sites preserve their original presentation.' );
+	$rows          = array(
+		array(
+			'title'        => 'First',
+			'content_text' => 'Start here.',
+		),
+		array(
+			'title'         => 'Next',
+			'initial_state' => 'closed',
+			'content_text'  => 'Continue.',
+		),
+	);
+	$questions     = Catalog::widget( 'accordion' );
+	$panes         = array( 'panels' => $rows );
+	$classic_panes = $questions->html( $panes );
+	$block_panes   = do_blocks(
+		get_comment_delimited_block_content(
+			Catalog::block( get_class( $questions ) ),
+			array(
+				'widgetClass' => get_class( $questions ),
+				'widgetData'  => $panes,
+			),
+			''
+		)
+	);
+	$expect( strpos( $classic_panes, '--sow-head:#757575' ) !== false && ! preg_match( '/<details[^>]* open/', $classic_panes ), 'Sparse sidebar and Page Builder accordions use the original picker and closed state.' );
+	$expect( strpos( $block_panes, '--sow-head:' ) === false && preg_match_all( '/<details[^>]* open/', $block_panes ) === 1, 'Old native blocks displayed incomplete rows open and explicitly closed rows closed.' );
+	$expect( false !== strpos( $block_panes, 'sow-icon-ionicons' ) && false !== strpos( $block_panes, 'sow-accordion-open-button' ), 'The older disclosure icon pair is available to themes and extensions.' );
+	$expect( wp_style_is( 'sowb-front-classic-panels' ) && wp_style_is( 'sowb-front-panels' ), 'Classic disclosures load the original spacing and accessible behavior together.' );
 	$button = $render();
 	$expect( strpos( $button, 'data-theme="atom"' ) !== false && strpos( $button, '--sow-align:inherit' ) !== false, 'An instance saved before the Flat default still inherits alignment and uses Atom.' );
 	$expect( strpos( $button, '--sow-bg:#41a9d5' ) !== false && strpos( $button, '--sow-shade:#298fba' ) !== false && strpos( $button, 'ow-button-hover' ) === false, 'A sparse button keeps its original gradient without automatic hover.' );

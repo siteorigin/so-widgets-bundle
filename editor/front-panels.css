@@ -1,9 +1,33 @@
-.sow-accordion-panel-border > :first-child,
-.sow-tabs-panel-content > :first-child {
+/* Inner accordions and tabs own their own palette, including blank fields. */
+.sow-accordion,
+.sow-tabs {
+	--sow-head: initial;
+	--sow-head-hover: initial;
+	--sow-list: initial;
+	--sow-list-edge: initial;
+	--sow-list-weight: initial;
+	--sow-title: initial;
+	--sow-title-hover: initial;
+	--sow-edge: initial;
+	--sow-edge-hover: initial;
+	--sow-weight: initial;
+	--sow-weight-hover: initial;
+	--sow-pane: initial;
+	--sow-pane-text: initial;
+	--sow-pane-edge: initial;
+	--sow-pane-weight: initial;
+	--sow-gap: initial;
+}
+:where(.sow-accordion:not([data-spacing='legacy']) > * > *)
+	> .sow-accordion-panel-border
+	> :first-child,
+:where(.sow-tabs:not([data-spacing='legacy']) > * > *) > .sow-tabs-panel-content > :first-child {
 	margin-top: 0;
 }
-.sow-accordion-panel-border > :last-child,
-.sow-tabs-panel-content > :last-child {
+:where(.sow-accordion:not([data-spacing='legacy']) > * > *)
+	> .sow-accordion-panel-border
+	> :last-child,
+:where(.sow-tabs:not([data-spacing='legacy']) > * > *) > .sow-tabs-panel-content > :last-child {
 	margin-bottom: 0;
 }
 .sow-accordion-panel {
