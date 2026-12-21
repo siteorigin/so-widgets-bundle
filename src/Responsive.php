@@ -70,7 +70,8 @@ final class Responsive {
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;
 			case 'features':
-				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x)}';
+				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x);--sow-feature-width:100%;--sow-side-direction:column;--sow-side-text:center;--sow-side-gap:var(--sow-icon-gap,0px);--sow-side-title:0px}' .
+					$selector . '.sow-features-classic.sow-features-fixed{gap:var(--mobile-gap-y) var(--mobile-gap-x)}';
 				break;
 			case 'author-box':
 				$rules = $selector . '.sow-author-box{--sow-author-flow:column;--sow-author-align:center;--sow-author-items:center}';

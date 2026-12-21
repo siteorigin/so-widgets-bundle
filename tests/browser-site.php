@@ -415,6 +415,7 @@ $typography = array(
 	),
 	'features'    => array(
 		'features'               => $features,
+		'responsive'             => true,
 		'icon_size'              => '32px',
 		'icon_size_custom'       => true,
 		'icon_spacing'           => '12px',

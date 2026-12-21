@@ -83,6 +83,25 @@ final class Classic {
 					);
 				}
 				break;
+			case 'features':
+				if ( $block ) {
+					$data += array(
+						'container_shape' => '',
+						'icon_size'       => '',
+						'responsive'      => false,
+					);
+					foreach ( Values::data( $data['features'] ?? array() ) as $index => $feature ) {
+						if ( is_array( $feature ) ) {
+							// Unset positions in native blocks preceded the top icon
+							// default. Such rows had a right-aligned, unframed icon.
+							$data['features'][ $index ] += array(
+								'container_position' => '',
+								'icon_color'         => '',
+							);
+						}
+					}
+				}
+				break;
 			case 'image-grid':
 				$display = Values::data( $data['display'] ?? array() );
 				if ( $block && empty( $display['title_position'] ) ) {
@@ -111,7 +130,7 @@ final class Classic {
 						$item += array( 'align' => 'inherit' );
 					} elseif ( ( $item['line_height'] ?? '' ) === '' ) {
 						$item['line_height'] = '1.4em';
-					} elseif ( ! $block && is_numeric( $item['line_height'] ) ) {
+					} elseif ( ! $block && is_numeric( $item['line_height'] ) && (float) $item['line_height'] <= 5 ) {
 						// Direct widget measurements without a stored unit were em.
 						$item['line_height'] .= 'em';
 					}

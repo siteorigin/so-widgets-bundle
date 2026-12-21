@@ -5,9 +5,19 @@ defined( 'ABSPATH' ) || exit;
 
 final class Collections {
 	public static function features( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
+		$classic   = Context::legacy();
 		$design    = $data['fonts'];
 		$classes   = array( 'sow-features-list' );
 		$classes[] = $data['responsive'] ? 'sow-features-responsive' : 'sow-features-fixed';
+		if ( $classic ) {
+			$classes[] = 'sow-features-classic';
+			if ( Css::length( $design['title_options']['margin_bottom'] ?? '' ) !== '' ) {
+				$classes[] = 'sow-features-title-spaced';
+			}
+			if ( Css::length( $data['icon_spacing'] ) !== '' ) {
+				$classes[] = 'sow-features-spaced';
+			}
+		}
 		if ( $data['more_text_bottom_align'] ) {
 			$classes[] = 'sow-features-more-at-bottom';
 		}
@@ -31,7 +41,7 @@ final class Collections {
 		);
 		$html       = '';
 		foreach ( $data['features'] as $feature ) {
-			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), 'top' );
+			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), $classic ? 'left' : 'top' );
 			$url      = Html::url( $feature['more_url'] );
 			$blank    = $data['new_window'];
 			$icon     = Html::image(
@@ -55,23 +65,22 @@ final class Collections {
 				);
 			}
 			$label = $feature['title'] ?: ( $feature['more_text'] ?: __( 'Learn more', 'so-widgets-bundle' ) );
-			if ( $icon ) {
-				$icon = Html::wrap(
-					'sow-icon-container sow-container-' . sanitize_html_class( $data['container_shape'] ?: 'none' ),
-					$icon,
-					array(
-						'--sow-icon-bg' => Css::color( $feature['container_color'] ),
-					),
-					array( 'title' => $feature['icon_title'] )
+			if ( $icon || $classic ) {
+				$attrs = array(
+					'class' => 'sow-icon-container sow-container-' . sanitize_html_class( $data['container_shape'] ?: 'none' ),
+					'title' => $feature['icon_title'],
+					'style' => array( '--sow-icon-bg' => Css::color( $feature['container_color'] ) ),
 				);
-				if ( $data['icon_link'] && ! $data['link_feature'] ) {
-					$icon = Html::link( $url, $icon, $blank, array( 'aria-label' => $label ) );
+				if ( $url && $data['icon_link'] && ! $data['link_feature'] ) {
+					$icon = Html::link( $url, $icon, $blank, $attrs + array( 'aria-label' => wp_strip_all_tags( $label ) ) );
+				} else {
+					$icon = Html::tag( 'div', $attrs, $icon );
 				}
 			}
 			$text = '';
 			if ( $feature['title'] !== '' ) {
 				$heading = wp_kses_post( $feature['title'] );
-				if ( $data['title_link'] && ! $data['link_feature'] ) {
+				if ( $data['title_link'] || $data['link_feature'] ) {
 					$heading = Html::link( $url, $heading, $blank );
 				}
 				$text .= Html::tag(
@@ -94,21 +103,35 @@ final class Collections {
 						'class' => 'sow-more-text',
 						'style' => Css::type( $design['more_text_options'] ),
 					),
-					Html::link( $url, esc_html( $feature['more_text'] ), $blank )
+					$data['link_feature'] && ! $portable ? esc_html( $feature['more_text'] ) : Html::link( $url, esc_html( $feature['more_text'] ), $blank )
 				);
 			}
 			$overlay = '';
 			if ( ! $portable && $data['link_feature'] && $url ) {
-				$overlay = Html::link( $url, Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( $label ) ), $blank, array( 'class' => 'sow-features-feature-linked-column' ) );
+				$target = array( 'class' => 'sow-features-feature-linked-column' );
+				if ( $feature['title'] !== '' ) {
+					// The visible heading already supplies a keyboard link.
+					$target['aria-hidden'] = 'true';
+					$target['tabindex']    = '-1';
+				}
+				$overlay = Html::link( $url, Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( $label ) ), $blank, $target );
 			} elseif ( $portable && $data['link_feature'] && ! $more ) {
 				$more = Html::link( $url, esc_html( $label ), $blank );
 			}
-			$column = Html::wrap( 'textwidget', $text . ( $data['more_text_bottom_align'] ? '' : $more ) );
-			$body   = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column );
-			$html  .= Html::tag(
+			$bottom = $data['more_text_bottom_align'];
+			if ( $classic && $bottom && in_array( $position, array( 'top', 'bottom' ), true ) ) {
+				$body = $icon . Html::wrap( 'textwidget', $text ) . $more;
+			} elseif ( $classic ) {
+				$column = Html::wrap( 'textwidget', Html::wrap( 'sow-features-feature-content', $text ) . $more );
+				$body   = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column );
+			} else {
+				$column = Html::wrap( 'textwidget', $text . ( $bottom ? '' : $more ) );
+				$body   = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column ) . ( $bottom ? $more : '' );
+			}
+			$html .= Html::tag(
 				'li',
 				array( 'class' => 'sow-features-feature sow-icon-container-position-' . $position . ( $feature['container_position'] === '' ? ' sow-position-inherit' : '' ) ),
-				$body . ( $data['more_text_bottom_align'] ? $more : '' ) . $overlay
+				$body . $overlay
 			);
 		}
 		return Html::tag(

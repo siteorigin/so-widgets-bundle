@@ -67,14 +67,14 @@ ul.sow-features-fixed > .sow-position-inherit {
 	color: var(--sow-link-hover, currentColor);
 }
 .sow-features-feature.sow-icon-container-position-left .sow-features-feature-right-left-container {
-	flex-direction: row;
+	flex-direction: row-reverse;
 	align-items: flex-start;
 	text-align: start;
 }
 .sow-features-feature.sow-icon-container-position-right .sow-features-feature-right-left-container {
-	flex-direction: row-reverse;
+	flex-direction: row;
 	align-items: flex-start;
-	text-align: end;
+	text-align: start;
 }
 .sow-features-feature.sow-icon-container-position-bottom
 	.sow-features-feature-right-left-container {
@@ -168,10 +168,22 @@ ul.sow-features-fixed > .sow-position-inherit {
 		--sow-count: 1;
 		--sow-gap-y: var(--mobile-gap-y);
 		--sow-gap-x: var(--mobile-gap-x);
+		--sow-feature-width: 100%;
+		--sow-side-direction: column;
+		--sow-side-text: center;
+		--sow-side-gap: var(--sow-icon-gap, 0px);
+		--sow-side-title: 0px;
 	}
 }
-.sow-features-feature .sow-features-feature-text > :first-child,
-.sow-features-feature .sow-features-feature-text > :first-child:is(ul, ol) > li:first-child {
+:where(.sow-features-list:not(.sow-features-classic))
+	.sow-features-feature
+	.sow-features-feature-text
+	> :first-child,
+:where(.sow-features-list:not(.sow-features-classic))
+	.sow-features-feature
+	.sow-features-feature-text
+	> :first-child:is(ul, ol)
+	> li:first-child {
 	margin-top: 0;
 }
 .sow-features-feature .sow-features-feature-text > :last-child:is(ul, ol) > li:last-child {

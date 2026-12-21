@@ -301,5 +301,52 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$stops = array();
+	foreach ( array( 'top', 'left', 'right' ) as $side ) {
+		$stops[] = array(
+			'container_position' => $side,
+			'container_color'    => '#206668',
+			'icon'               => 'fontawesome-sow-fas-map',
+			'icon_title'         => 'Map of the trail',
+			'icon_color'         => '#fff',
+			'title'              => ucfirst( $side ),
+			'text'               => '<p>Seaside route</p>',
+			'more_text'          => 'Show map',
+			'more_url'           => '/walk/',
+		);
+	}
+	$add(
+		'features',
+		'stops',
+		array(
+			'features'               => $stops,
+			'responsive'             => true,
+			'per_row'                => 2,
+			'center_items'           => true,
+			'feature_spacing'        => '17px 23px',
+			'feature_spacing_mobile' => '19px',
+			'icon_link'              => true,
+			'title_link'             => true,
+			'container_size'         => '60px',
+			'icon_size'              => '23px',
+			'icon_spacing'           => '11px',
+			'fonts'                  => array(
+				'title_options' => array(
+					'margin_bottom' => '7px',
+				),
+			),
+		)
+	);
+	$add(
+		'features',
+		'linked',
+		array(
+			'features'               => $stops,
+			'link_feature'           => true,
+			'new_window'             => true,
+			'responsive'             => true,
+			'more_text_bottom_align' => true,
+		)
+	);
 	return $page;
 } )( $media, $article_ids );

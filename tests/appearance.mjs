@@ -368,6 +368,61 @@ async function compareGrid(preview, classic) {
 	assert(single.oneColumn && !single.sameRow && single.fits);
 }
 
+async function compareFeatures(preview, classic) {
+	await preview.setViewportSize({ width: 1280, height: 870 });
+	const host = preview.locator('#appearance-stops .sow-features-list');
+	const geometry = () =>
+		host.evaluate((list) => {
+			const rect = (element) => element.getBoundingClientRect();
+			const feature = [...list.querySelectorAll('.sow-features-feature')];
+			const icon = (index) => rect(feature[index].querySelector('.sow-icon-container'));
+			const title = (index) =>
+				rect(feature[index].querySelector('.sow-features-feature-title'));
+			const content = rect(feature[0].querySelector('.sow-features-feature-text p'));
+			return {
+				count: feature.length,
+				columns: feature.filter((item) => rect(item).top === rect(feature[0]).top).length,
+				reserved: Math.round(rect(list).width - 2 * rect(feature[0]).width),
+				centered:
+					Math.abs(
+						rect(feature[2]).left * 2 +
+							rect(feature[2]).width -
+							rect(list).left * 2 -
+							rect(list).width,
+					) < 1,
+				after: Math.round(icon(1).left - title(1).right),
+				before: Math.round(title(2).left - icon(2).right),
+				iconGap: Math.round(title(0).top - icon(0).bottom),
+				textGap: Math.round(content.top - title(0).bottom),
+				stacked: icon(1).bottom <= title(1).top && icon(2).bottom <= title(2).top,
+				visible: feature.every((item) => item.scrollWidth <= item.clientWidth + 1),
+			};
+		});
+	const wide = await geometry();
+	assert.equal(wide.count, 3);
+	assert.equal(wide.columns, 2);
+	assert.equal(wide.reserved, classic ? 46 : 23);
+	assert(wide.centered);
+	assert.equal(wide.after, 11);
+	assert.equal(wide.before, 11);
+	assert.equal(wide.iconGap, 11);
+	assert.equal(wide.textGap, 7);
+	assert.equal(await host.locator('a.sow-icon-container[title="Map of the trail"]').count(), 3);
+	assert.equal(await host.locator('.sow-features-feature-title a').count(), 3);
+	const linked = preview.locator('#appearance-linked');
+	assert.equal(
+		await linked.locator('a.sow-features-feature-linked-column[tabindex="-1"]').count(),
+		3,
+	);
+	assert.equal(await linked.locator('.sow-more-text a').count(), 0);
+	assert.equal(await linked.locator('.sow-features-feature-title a[target="_blank"]').count(), 3);
+	await preview.setViewportSize({ width: 370, height: 830 });
+	const mobile = await geometry();
+	assert.equal(mobile.columns, 1);
+	assert(mobile.visible);
+	if (classic) assert(mobile.stacked);
+}
+
 async function comparePanels(preview, classic) {
 	await preview.setViewportSize({ width: 1190, height: 830 });
 	const accordion = preview.locator('#appearance-questions .sow-accordion');
@@ -468,6 +523,7 @@ export async function compareAppearance(preview, url, mode) {
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
+		await compareFeatures(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

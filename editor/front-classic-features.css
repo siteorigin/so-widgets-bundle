@@ -1,0 +1,175 @@
+/* The historical width reserved one gutter at the end of every row. */
+ul.sow-features-classic > .sow-features-feature {
+	flex-basis: var(
+		--sow-feature-width,
+		max(1px, calc(100% / var(--sow-count) - var(--sow-gap-x)))
+	);
+}
+.sow-features-classic .sow-features-feature-right-left-container {
+	align-items: center;
+	gap: var(--sow-icon-gap, 10px);
+}
+.sow-features-classic .sow-features-feature .sow-icon-container {
+	width: var(--sow-icon-box, 84px);
+	font-size: var(--sow-icon-box, 84px);
+	color: var(--sow-icon-bg, #404040);
+	text-decoration: none;
+}
+.sow-features-classic .sow-icon-container > [data-sow-icon] {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+.sow-features-classic .sow-icon-image {
+	object-fit: contain;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+}
+.sow-features-classic .sow-features-feature .sow-features-feature-title {
+	margin: 1em 0;
+}
+.sow-features-classic :is(.sow-features-feature-title, .sow-features-feature-text, .sow-more-text) {
+	overflow-wrap: anywhere;
+}
+.sow-features-classic .sow-features-feature-title a {
+	color: inherit;
+	text-decoration: none;
+}
+.sow-features-classic .sow-more-text {
+	margin: 1em 0 0;
+}
+.sow-features-classic .sow-more-text a {
+	color: inherit;
+	text-decoration: none;
+	font-weight: 500;
+	display: inline;
+}
+.sow-features-classic .sow-more-text a:is(:hover, :focus-visible) {
+	text-decoration: underline;
+}
+.sow-features-classic .textwidget {
+	width: 100%;
+}
+.sow-features-classic .sow-icon-container-position-bottom .sow-features-feature-text > :last-child {
+	margin-bottom: 0;
+}
+/* The left and right keys describe the text side. */
+.sow-features-classic
+	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.sow-features-feature-right-left-container {
+	flex-direction: var(--sow-side-direction, var(--sow-row, row));
+	align-items: center;
+	text-align: start;
+	flex-wrap: nowrap;
+	gap: var(--sow-side-gap, var(--sow-icon-gap, 10px));
+}
+.sow-features-classic .sow-icon-container-position-left {
+	--sow-row: row-reverse;
+}
+.sow-features-classic
+	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.textwidget {
+	text-align: var(--sow-side-text, start);
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+.sow-features-classic .sow-position-inherit .textwidget {
+	width: var(--sow-feature-width, auto);
+}
+.sow-features-classic .sow-features-feature:only-child .sow-features-feature-right-left-container {
+	gap: var(--sow-icon-gap, 0px);
+}
+.sow-features-classic .sow-position-inherit .sow-features-feature-right-left-container {
+	gap: 0;
+}
+.sow-features-title-spaced .sow-features-feature-title + .sow-features-feature-text > :first-child,
+.sow-features-title-spaced
+	.sow-features-feature-title
+	+ .sow-features-feature-text
+	> :first-child:is(ul, ol)
+	> li:first-child,
+.sow-features-classic.sow-features-spaced
+	.sow-icon-container-position-top
+	.sow-features-feature-text:first-child
+	> :first-child,
+.sow-features-classic.sow-features-spaced
+	.sow-icon-container-position-top
+	.sow-features-feature-text:first-child
+	> :first-child:is(ul, ol)
+	> li:first-child,
+.sow-features-classic.sow-features-spaced
+	.sow-icon-container-position-top
+	.sow-features-feature-title,
+.sow-features-classic.sow-features-spaced
+	.sow-icon-container-position-top
+	.sow-features-feature-content:empty
+	+ .sow-more-text {
+	margin-top: 0;
+}
+.sow-features-classic.sow-features-spaced
+	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.sow-features-feature-title {
+	margin-top: var(--sow-side-title, 1em);
+}
+.sow-features-classic.sow-features-more-at-bottom
+	.sow-features-feature
+	.sow-features-feature-right-left-container {
+	align-items: stretch;
+}
+.sow-features-classic.sow-features-more-at-bottom .textwidget {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+}
+.sow-features-classic.sow-features-more-at-bottom .sow-more-text {
+	margin-top: auto;
+}
+.sow-features-classic.sow-features-more-at-bottom
+	:is(.sow-icon-container-position-top, .sow-icon-container-position-bottom)
+	> .sow-icon-container {
+	align-self: center;
+	margin-bottom: var(--sow-icon-gap, 10px);
+}
+.sow-features-classic.sow-features-more-at-bottom .sow-icon-container-position-bottom {
+	flex-direction: column-reverse;
+}
+.sow-features-classic
+	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.sow-icon-container {
+	width: var(--sow-feature-width, var(--sow-icon-box, 84px));
+}
+.sow-features-classic
+	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.sow-icon-container::before {
+	width: var(--sow-icon-box, 84px);
+	max-width: 100%;
+	margin-inline: auto;
+}
+@media (max-width: 780px) {
+	.sow-features-classic.sow-features-fixed:not([class*='sow-features-breakpoint-']) {
+		gap: var(--mobile-gap-y) var(--mobile-gap-x);
+	}
+}
+/* A fixed column can be narrower than its icon in a sidebar. Keep both parts
+   readable instead of letting the icon hit the neighboring column. */
+.sow-features-classic > .sow-features-feature {
+	--sow-box-size: var(--sow-icon-box, 84px);
+	container-name: sow-feature;
+	container-type: inline-size;
+}
+@container sow-feature (max-width: 160px) {
+	.sow-features-classic
+		:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+		.sow-icon-container {
+		--sow-icon-box: min(52cqi, var(--sow-box-size, 84px));
+	}
+}
+@container sow-feature (max-width: 135px) {
+	.sow-features-classic.sow-features-fixed .sow-features-feature-right-left-container {
+		flex-direction: column;
+	}
+}

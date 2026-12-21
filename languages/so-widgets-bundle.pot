@@ -417,11 +417,11 @@ msgstr ""
 msgid "SiteOrigin Video Player"
 msgstr ""
 
-#: src/Collections.php:57
+#: src/Collections.php:67
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:392
+#: src/Collections.php:457
 msgid "Sections"
 msgstr ""
 
@@ -826,24 +826,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:393
+#: src/Media.php:395
 #: src/Slides.php:355
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:417
+#: src/Media.php:419
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:436
+#: src/Media.php:438
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:451
+#: src/Media.php:453
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:465
+#: src/Media.php:467
 msgid "Play animation"
 msgstr ""
 
