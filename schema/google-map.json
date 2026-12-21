@@ -1,0 +1,345 @@
+{
+  "fields": {
+    "map_center": {
+      "type": "location",
+      "label": "Map center",
+      "rows": 2
+    },
+    "settings": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "map_type": {
+          "type": "radio",
+          "label": "Map type",
+          "default": "interactive",
+          "options": {
+            "interactive": "Interactive",
+            "static": "Static image"
+          }
+        },
+        "width": {
+          "type": "text",
+          "label": "Width",
+          "default": 640
+        },
+        "height": {
+          "type": "text",
+          "label": "Height",
+          "default": 480
+        },
+        "destination_url": {
+          "type": "link",
+          "label": "Destination URL"
+        },
+        "map_id": {
+          "type": "text",
+          "label": "Map ID"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window",
+          "default": false
+        },
+        "zoom": {
+          "type": "slider",
+          "label": "Zoom level",
+          "min": 0,
+          "max": 21,
+          "default": 12
+        },
+        "mobile_zoom": {
+          "type": "slider",
+          "label": "Mobile zoom level",
+          "min": 0,
+          "max": 21,
+          "default": 12
+        },
+        "gesture_handling": {
+          "type": "radio",
+          "label": "Gesture Handling",
+          "default": "greedy",
+          "options": {
+            "greedy": "Greedy",
+            "cooperative": "Cooperative",
+            "none": "None",
+            "auto": "Auto"
+          }
+        },
+        "disable_default_ui": {
+          "type": "checkbox",
+          "label": "Disable default UI",
+          "default": false
+        },
+        "fallback_image": {
+          "type": "media",
+          "label": "Fallback Image",
+          "library": "image"
+        },
+        "fallback_image_size": {
+          "type": "image-size",
+          "label": "Fallback Image Size"
+        }
+      }
+    },
+    "markers": {
+      "type": "section",
+      "label": "Markers",
+      "fields": {
+        "marker_at_center": {
+          "type": "checkbox",
+          "label": "Show marker at map center",
+          "default": true
+        },
+        "marker_icon": {
+          "type": "media",
+          "label": "Marker icon",
+          "default": ""
+        },
+        "marker_icon_size": {
+          "type": "image-size",
+          "label": "Marker icon size"
+        },
+        "markers_draggable": {
+          "type": "checkbox",
+          "label": "Draggable markers",
+          "default": false
+        },
+        "marker_positions": {
+          "type": "repeater",
+          "label": "Marker positions",
+          "item_name": "Marker",
+          "fields": {
+            "place": {
+              "type": "location",
+              "label": "Place",
+              "rows": 2
+            },
+            "info": {
+              "type": "tinymce",
+              "label": "Info Window Content",
+              "rows": 10
+            },
+            "info_max_width": {
+              "type": "text",
+              "label": "Info Window max width"
+            },
+            "custom_marker_icon": {
+              "type": "media",
+              "label": "Custom Marker icon",
+              "default": ""
+            },
+            "custom_marker_icon_size": {
+              "type": "image-size",
+              "label": "Custom marker icon size"
+            }
+          }
+        },
+        "info_display": {
+          "type": "radio",
+          "label": "When should Info Windows be displayed?",
+          "default": "click",
+          "options": {
+            "click": "Click",
+            "mouseover": "Mouse over",
+            "always": "Always"
+          }
+        },
+        "info_multiple": {
+          "type": "checkbox",
+          "label": "Allow multiple simultaneous Info Windows?",
+          "default": true
+        }
+      }
+    },
+    "styles": {
+      "type": "section",
+      "label": "Styles",
+      "fields": {
+        "style_method": {
+          "type": "radio",
+          "label": "Map styles",
+          "default": "normal",
+          "options": {
+            "normal": "Default",
+            "custom": "Custom",
+            "raw_json": "Predefined Styles"
+          }
+        },
+        "styled_map_name": {
+          "type": "text",
+          "label": "Styled map name"
+        },
+        "raw_json_map_styles": {
+          "type": "textarea",
+          "label": "Raw JSON styles",
+          "rows": 5
+        },
+        "custom_map_styles": {
+          "type": "repeater",
+          "label": "Custom map styles",
+          "item_name": "Style",
+          "fields": {
+            "map_feature": {
+              "type": "select",
+              "label": "",
+              "options": {
+                "water": "Water",
+                "road_highway": "Highways",
+                "road_arterial": "Arterial roads",
+                "road_local": "Local roads",
+                "transit_line": "Transit lines",
+                "transit_station": "Transit stations",
+                "landscape_man-made": "Man-made landscape",
+                "landscape_natural_landcover": "Natural landscape landcover",
+                "landscape_natural_terrain": "Natural landscape terrain",
+                "poi_attraction": "Point of interest - Attractions",
+                "poi_business": "Point of interest - Business",
+                "poi_government": "Point of interest - Government",
+                "poi_medical": "Point of interest - Medical",
+                "poi_park": "Point of interest - Parks",
+                "poi_place-of-worship": "Point of interest - Places of worship",
+                "poi_school": "Point of interest - Schools",
+                "poi_sports-complex": "Point of interest - Sports complexes"
+              }
+            },
+            "element_type": {
+              "type": "select",
+              "label": "Select element type to style",
+              "options": {
+                "geometry": "Geometry",
+                "labels": "Labels",
+                "all": "All"
+              }
+            },
+            "visibility": {
+              "type": "checkbox",
+              "label": "Visible",
+              "default": true
+            },
+            "color": {
+              "type": "color",
+              "label": "Color"
+            }
+          }
+        }
+      }
+    },
+    "directions": {
+      "type": "section",
+      "label": "Directions",
+      "fields": {
+        "origin": {
+          "type": "text",
+          "label": "Starting point"
+        },
+        "destination": {
+          "type": "text",
+          "label": "Destination"
+        },
+        "travel_mode": {
+          "type": "select",
+          "label": "Travel mode",
+          "default": "driving",
+          "options": {
+            "driving": "Driving",
+            "walking": "Walking",
+            "bicycling": "Bicycling",
+            "transit": "Transit"
+          }
+        },
+        "avoid_highways": {
+          "type": "checkbox",
+          "label": "Avoid highways"
+        },
+        "avoid_tolls": {
+          "type": "checkbox",
+          "label": "Avoid tolls"
+        },
+        "preserve_viewport": {
+          "type": "checkbox",
+          "label": "Preserve viewport"
+        },
+        "waypoints": {
+          "type": "repeater",
+          "label": "Waypoints",
+          "item_name": "Waypoint",
+          "fields": {
+            "location": {
+              "type": "textarea",
+              "label": "Location",
+              "rows": 2
+            },
+            "stopover": {
+              "type": "checkbox",
+              "label": "Stopover",
+              "default": true
+            }
+          }
+        },
+        "optimize_waypoints": {
+          "type": "checkbox",
+          "label": "Optimize waypoints",
+          "default": false
+        }
+      }
+    }
+  },
+  "settings": {
+    "api_key": {
+      "type": "text",
+      "label": "API key"
+    },
+    "map_consent": {
+      "type": "checkbox",
+      "label": "Require consent before loading Maps API",
+      "default": false
+    },
+    "map_consent_btn_text": {
+      "type": "text",
+      "label": "Consent button text",
+      "default": "Load map"
+    },
+    "map_consent_notice": {
+      "type": "tinymce",
+      "label": "Consent prompt text",
+      "default": "By loading, you agree to Google's privacy policy.\n\n\t\t\t\t<a href='https://policies.google.com/privacy?hl=en&amp;gl=en' target='_blank' rel='noopener noreferrer'>Read more</a>"
+    },
+    "map_consent_design": {
+      "type": "section",
+      "label": "Consent prompt design",
+      "fields": {
+        "button": {
+          "type": "section",
+          "label": "Button",
+          "fields": {
+            "color": {
+              "type": "color",
+              "label": "Consent prompt button text color",
+              "default": "#fff"
+            },
+            "color_hover": {
+              "type": "color",
+              "label": "Consent prompt button text hover color"
+            },
+            "background": {
+              "type": "color",
+              "label": "Consent prompt button background color",
+              "default": "#41a9d5"
+            },
+            "background_hover": {
+              "type": "color",
+              "label": "Consent prompt button background hover color",
+              "default": "#298fba"
+            }
+          }
+        }
+      }
+    },
+    "responsive_breakpoint": {
+      "type": "number",
+      "label": "Responsive breakpoint",
+      "default": "780"
+    }
+  }
+}

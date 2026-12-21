@@ -1,0 +1,131 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "sub_title": {
+      "type": "text",
+      "label": "Subtitle"
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "colors": {
+          "type": "section",
+          "label": "Colors",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background Color",
+              "default": "#f8f8f8"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#e3e3e3"
+            },
+            "title_color": {
+              "type": "color",
+              "label": "Title Color"
+            },
+            "subtitle_color": {
+              "type": "color",
+              "label": "Subtitle Color"
+            }
+          }
+        },
+        "fonts": {
+          "type": "section",
+          "label": "Fonts",
+          "fields": {
+            "title_tag": {
+              "type": "select",
+              "label": "Title HTML Tag",
+              "default": "h4",
+              "options": {
+                "h1": "H1",
+                "h2": "H2",
+                "h3": "H3",
+                "h4": "H4",
+                "h5": "H5",
+                "h6": "H6",
+                "p": "Paragraph"
+              }
+            },
+            "title_font_family": {
+              "type": "font",
+              "label": "Title Font Family"
+            },
+            "title_font_size": {
+              "type": "measurement",
+              "label": "Title Font Size"
+            },
+            "sub_title_tag": {
+              "type": "select",
+              "label": "Subtitle HTML Tag",
+              "default": "h5",
+              "options": {
+                "h1": "H1",
+                "h2": "H2",
+                "h3": "H3",
+                "h4": "H4",
+                "h5": "H5",
+                "h6": "H6",
+                "p": "Paragraph"
+              }
+            },
+            "subtitle_font_family": {
+              "type": "font",
+              "label": "Subtitle Font Family"
+            },
+            "subtitle_font_size": {
+              "type": "measurement",
+              "label": "Subtitle Font Size"
+            }
+          }
+        },
+        "layout": {
+          "type": "section",
+          "label": "Layout",
+          "fields": {
+            "desktop": {
+              "type": "select",
+              "label": "Desktop Button Align",
+              "default": "right",
+              "options": {
+                "top": "Center Top",
+                "left": "Left",
+                "bottom": "Center Bottom",
+                "right": "Right"
+              }
+            },
+            "mobile": {
+              "type": "select",
+              "label": "Mobile Button Align",
+              "default": "right",
+              "options": {
+                "": "Desktop Button Align",
+                "above": "Center Top",
+                "below": "Center Bottom"
+              }
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "type": "widget",
+      "label": "Button",
+      "class": "SiteOrigin_Widget_Button_Widget"
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

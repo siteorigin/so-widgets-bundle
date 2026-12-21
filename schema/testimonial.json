@@ -1,0 +1,211 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "testimonials": {
+      "type": "repeater",
+      "label": "Testimonials",
+      "item_name": "Testimonial",
+      "fields": {
+        "name": {
+          "type": "text",
+          "label": "Name"
+        },
+        "link_name": {
+          "type": "checkbox",
+          "label": "Link name"
+        },
+        "location": {
+          "type": "text",
+          "label": "Location"
+        },
+        "image": {
+          "type": "media",
+          "label": "Image"
+        },
+        "link_image": {
+          "type": "checkbox",
+          "label": "Link image"
+        },
+        "text": {
+          "type": "tinymce",
+          "label": "Text"
+        },
+        "url": {
+          "type": "text",
+          "label": "URL"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window"
+        }
+      }
+    },
+    "settings": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "per_line": {
+          "type": "slider",
+          "label": "Testimonials per row",
+          "min": 1,
+          "max": 5,
+          "default": 3
+        },
+        "responsive": {
+          "type": "section",
+          "label": "Responsive",
+          "fields": {
+            "tablet": {
+              "type": "section",
+              "label": "Tablet",
+              "fields": {
+                "per_line": {
+                  "type": "slider",
+                  "label": "Testimonials per row",
+                  "min": 1,
+                  "max": 5,
+                  "default": 2
+                },
+                "image_size": {
+                  "type": "slider",
+                  "label": "Image size",
+                  "min": 20,
+                  "max": 150,
+                  "default": 50
+                },
+                "width": {
+                  "type": "text",
+                  "label": "Resolution",
+                  "default": 800
+                }
+              }
+            },
+            "mobile": {
+              "type": "section",
+              "label": "Mobile Phone",
+              "fields": {
+                "per_line": {
+                  "type": "slider",
+                  "label": "Testimonials per row",
+                  "min": 1,
+                  "max": 5,
+                  "default": 1
+                },
+                "image_size": {
+                  "type": "slider",
+                  "label": "Image size",
+                  "min": 20,
+                  "max": 150,
+                  "default": 50
+                },
+                "width": {
+                  "type": "text",
+                  "label": "Resolution",
+                  "default": 480
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "image": {
+          "type": "section",
+          "label": "Image",
+          "fields": {
+            "image_shape": {
+              "type": "select",
+              "label": "Image shape",
+              "default": "square",
+              "options": {
+                "square": "Square",
+                "round": "Round"
+              }
+            },
+            "image_size": {
+              "type": "slider",
+              "label": "Image size",
+              "min": 20,
+              "max": 150,
+              "default": 50
+            }
+          }
+        },
+        "colors": {
+          "type": "section",
+          "label": "Colors",
+          "fields": {
+            "testimonial_background": {
+              "type": "color",
+              "label": "Testimonial background"
+            },
+            "text_background": {
+              "type": "color",
+              "label": "Text background",
+              "default": "#f0f0f0"
+            },
+            "text_color": {
+              "type": "color",
+              "label": "Text",
+              "default": "#444444"
+            },
+            "name_color": {
+              "type": "color",
+              "label": "Name"
+            },
+            "location_color": {
+              "type": "color",
+              "label": "Location"
+            }
+          }
+        },
+        "padding": {
+          "type": "slider",
+          "label": "Padding",
+          "min": 0,
+          "max": 100,
+          "default": 10
+        },
+        "border_radius": {
+          "type": "slider",
+          "label": "Text background radius",
+          "min": 0,
+          "max": 100,
+          "default": 4
+        },
+        "user_position": {
+          "type": "select",
+          "label": "User position",
+          "default": "left",
+          "options": {
+            "left": "Left",
+            "right": "Right",
+            "middle": "Middle"
+          }
+        },
+        "layout": {
+          "type": "select",
+          "label": "Testimonial layout",
+          "default": "side",
+          "options": {
+            "side": "Side by side",
+            "text_above": "Text above user",
+            "text_below": "Text below user"
+          }
+        },
+        "equalize_testimonial_height": {
+          "type": "checkbox",
+          "label": "Equalize testimonial height"
+        }
+      }
+    }
+  },
+  "settings": {}
+}

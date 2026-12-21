@@ -1,0 +1,129 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "panels": {
+      "type": "repeater",
+      "label": "Panels",
+      "fields": {
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "content_text": {
+          "type": "tinymce",
+          "label": "Content"
+        },
+        "autop": {
+          "type": "checkbox",
+          "label": "Automatically add paragraphs",
+          "default": false
+        },
+        "initial_state": {
+          "type": "radio",
+          "label": "Initial state",
+          "default": "closed",
+          "options": {
+            "open": "Open",
+            "closed": "Closed"
+          }
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "heading": {
+          "type": "section",
+          "label": "Headings",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#757575"
+            },
+            "background_hover_color": {
+              "type": "color",
+              "label": "Background hover color",
+              "default": "#616161"
+            },
+            "title_color": {
+              "type": "color",
+              "label": "Title color",
+              "default": "#fff"
+            },
+            "title_hover_color": {
+              "type": "color",
+              "label": "Title hover color"
+            },
+            "title_tag": {
+              "type": "select",
+              "label": "Title HTML Tag",
+              "default": "div",
+              "options": {
+                "h1": "H1",
+                "h2": "H2",
+                "h3": "H3",
+                "h4": "H4",
+                "h5": "H5",
+                "h6": "H6",
+                "p": "Paragraph",
+                "div": "Div"
+              }
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border color"
+            },
+            "border_hover_color": {
+              "type": "color",
+              "label": "Border hover color"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border width"
+            }
+          }
+        },
+        "panels": {
+          "type": "section",
+          "label": "Panels",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#f9f9f9"
+            },
+            "font_color": {
+              "type": "color",
+              "label": "Font color"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border color"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border width"
+            },
+            "margin_bottom": {
+              "type": "measurement",
+              "label": "Bottom margin",
+              "default": "10px"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "scrollto_after_change": {
+      "type": "checkbox",
+      "label": "Scroll top",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "host_type": {
+      "type": "radio",
+      "label": "Video location",
+      "default": "self",
+      "options": {
+        "self": "Self hosted",
+        "external": "Externally hosted"
+      }
+    },
+    "video": {
+      "type": "section",
+      "label": "Video File",
+      "fields": {
+        "self_sources": {
+          "type": "repeater",
+          "label": "Sources",
+          "fields": {
+            "self_video": {
+              "type": "media",
+              "label": "Select video",
+              "default": "",
+              "library": "video"
+            }
+          }
+        },
+        "self_poster": {
+          "type": "media",
+          "label": "Select cover image",
+          "default": "",
+          "library": "image"
+        },
+        "external_video": {
+          "type": "text",
+          "label": "Video URL"
+        }
+      }
+    },
+    "playback": {
+      "type": "section",
+      "label": "Video Playback",
+      "fields": {
+        "autoplay": {
+          "type": "checkbox",
+          "label": "Autoplay",
+          "default": false
+        },
+        "loop": {
+          "type": "checkbox",
+          "label": "Loop",
+          "default": false
+        },
+        "fitvids": {
+          "type": "checkbox",
+          "label": "Use FitVids",
+          "default": true
+        },
+        "hide_controls": {
+          "type": "checkbox",
+          "label": "Hide Player Controls",
+          "default": false
+        },
+        "oembed": {
+          "type": "checkbox",
+          "label": "Use oEmbed",
+          "default": true
+        }
+      }
+    }
+  },
+  "settings": {}
+}

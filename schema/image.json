@@ -1,0 +1,132 @@
+{
+  "fields": {
+    "image": {
+      "type": "media",
+      "label": "Image file",
+      "library": "image"
+    },
+    "size": {
+      "type": "image-size",
+      "label": "Image size"
+    },
+    "size_external": {
+      "type": "image-size",
+      "label": "External image size"
+    },
+    "align": {
+      "type": "select",
+      "label": "Image alignment",
+      "default": "default",
+      "options": {
+        "default": "Default",
+        "left": "Left",
+        "right": "Right",
+        "center": "Center"
+      }
+    },
+    "title_align": {
+      "type": "select",
+      "label": "Title alignment",
+      "default": "default",
+      "options": {
+        "default": "Default",
+        "left": "Left",
+        "right": "Right",
+        "center": "Center"
+      }
+    },
+    "title": {
+      "type": "text",
+      "label": "Title text"
+    },
+    "title_position": {
+      "type": "select",
+      "label": "Title position",
+      "default": "hidden",
+      "options": {
+        "hidden": "Hidden",
+        "above": "Above",
+        "below": "Below"
+      }
+    },
+    "alt": {
+      "type": "text",
+      "label": "Alt text"
+    },
+    "url": {
+      "type": "link",
+      "label": "Destination URL"
+    },
+    "link_title": {
+      "type": "checkbox",
+      "label": "Link title to URL",
+      "default": false
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open in new window",
+      "default": false
+    },
+    "bound": {
+      "type": "checkbox",
+      "label": "Bound",
+      "default": true
+    },
+    "full_width": {
+      "type": "checkbox",
+      "label": "Full width",
+      "default": false
+    },
+    "rel": {
+      "type": "text",
+      "label": "Rel"
+    },
+    "image_shape": {
+      "type": "section",
+      "label": "Image Shape",
+      "fields": {
+        "enable": {
+          "type": "checkbox",
+          "label": "Enable",
+          "default": false
+        },
+        "shape": {
+          "type": "image_shape",
+          "label": "Image Shape"
+        },
+        "repeat": {
+          "type": "select",
+          "label": "Repeat",
+          "options": {
+            "no-repeat": "No Repeat",
+            "repeat": "Repeat",
+            "space": "Repeat (No Clipping)",
+            "repeat-x": "Repeat Horizontally",
+            "repeat-y": "Repeat Vertically"
+          }
+        },
+        "size": {
+          "type": "measurement",
+          "label": "Size"
+        },
+        "alignment": {
+          "type": "select",
+          "label": "Alignment ",
+          "default": "center",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

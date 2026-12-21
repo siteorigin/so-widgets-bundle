@@ -1,0 +1,173 @@
+{
+  "fields": {
+    "text": {
+      "type": "text",
+      "label": "Button Text"
+    },
+    "url": {
+      "type": "link",
+      "label": "Destination URL"
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open in a new window",
+      "default": false
+    },
+    "download": {
+      "type": "checkbox",
+      "label": "Download",
+      "default": false
+    },
+    "button_icon": {
+      "type": "section",
+      "label": "Icon",
+      "fields": {
+        "icon_selected": {
+          "type": "icon",
+          "label": "Icon"
+        },
+        "icon_color": {
+          "type": "color",
+          "label": "Icon Color"
+        },
+        "icon": {
+          "type": "media",
+          "label": "Image Icon"
+        },
+        "icon_placement": {
+          "type": "select",
+          "label": "Icon Placement",
+          "default": "left",
+          "options": {
+            "top": "Top",
+            "right": "Right",
+            "bottom": "Bottom",
+            "left": "Left"
+          }
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design and Layout",
+      "fields": {
+        "width": {
+          "type": "measurement",
+          "label": "Width"
+        },
+        "align": {
+          "type": "select",
+          "label": "Align",
+          "default": "center",
+          "options": {
+            "left": "Left",
+            "right": "Right",
+            "center": "Center",
+            "justify": "Full Width"
+          }
+        },
+        "mobile_align": {
+          "type": "select",
+          "label": "Mobile Align",
+          "default": "center",
+          "options": {
+            "left": "Left",
+            "right": "Right",
+            "center": "Center",
+            "justify": "Full Width"
+          }
+        },
+        "theme": {
+          "type": "select",
+          "label": "Button Theme",
+          "default": "flat",
+          "options": {
+            "atom": "Atom",
+            "flat": "Flat",
+            "wire": "Wire"
+          }
+        },
+        "button_color": {
+          "type": "color",
+          "label": "Button Color"
+        },
+        "text_color": {
+          "type": "color",
+          "label": "Text Color"
+        },
+        "hover": {
+          "type": "checkbox",
+          "label": "Use hover effects",
+          "default": true
+        },
+        "hover_background_color": {
+          "type": "color",
+          "label": "Hover Background Color"
+        },
+        "hover_text_color": {
+          "type": "color",
+          "label": "Hover Text Color"
+        },
+        "font": {
+          "type": "font",
+          "label": "Font",
+          "default": "default"
+        },
+        "font_size": {
+          "type": "measurement",
+          "label": "Font Size",
+          "default": "1em"
+        },
+        "icon_size": {
+          "type": "measurement",
+          "label": "Icon Size",
+          "default": "1.3em"
+        },
+        "padding": {
+          "type": "measurement",
+          "label": "Padding",
+          "default": "1em"
+        },
+        "rounding": {
+          "type": "multi-measurement",
+          "label": "Rounding",
+          "default": "0.25em 0.25em 0.25em 0.25em"
+        }
+      }
+    },
+    "attributes": {
+      "type": "section",
+      "label": "Other Attributes and SEO",
+      "fields": {
+        "id": {
+          "type": "text",
+          "label": "Button ID"
+        },
+        "classes": {
+          "type": "text",
+          "label": "Button Classes"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title Attribute"
+        },
+        "on_click": {
+          "type": "text",
+          "label": "Onclick",
+          "hidden": true
+        },
+        "rel": {
+          "type": "text",
+          "label": "Rel Attribute"
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

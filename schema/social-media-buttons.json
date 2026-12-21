@@ -1,0 +1,211 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "networks": {
+      "type": "repeater",
+      "label": "Networks",
+      "item_name": "Network",
+      "fields": {
+        "name": {
+          "type": "select",
+          "label": "",
+          "options": {
+            "facebook": "Facebook",
+            "x-twitter": "X (Twitter)",
+            "rss": "RSS",
+            "envelope": "Email",
+            "phone": "Phone",
+            "snapchat": "Snapchat",
+            "square-snapchat": "Snapchat (Square Version)",
+            "skype": "Skype",
+            "linkedin": "LinkedIn",
+            "pinterest": "Pinterest",
+            "tumblr": "Tumblr",
+            "instagram": "Instagram",
+            "vk": "VK",
+            "flickr": "Flickr",
+            "500px": "500px",
+            "angellist": "AngelList",
+            "bandcamp": "Bandcamp",
+            "behance": "Behance",
+            "bitbucket": "Bitbucket",
+            "blogger-b": "Blogger",
+            "bluesky": "Bluesky",
+            "codepen": "Codepen",
+            "delicious": "Delicious",
+            "deviantart": "deviantArt",
+            "discord": "Discord",
+            "dribbble": "Dribbble",
+            "dropbox": "Dropbox",
+            "github": "Github",
+            "gitlab": "GitLab",
+            "goodreads-g": "Goodreads",
+            "google": "Google",
+            "hacker-news": "Hacker News",
+            "imdb": "IMDb",
+            "jsfiddle": "JSFiddle",
+            "lastfm": "Last.fm",
+            "patreon": "Patreon",
+            "reddit": "Reddit",
+            "slack": "Slack",
+            "slideshare": "Slideshare",
+            "soundcloud": "Soundcloud",
+            "spotify": "Spotify",
+            "stack-exchange": "Stack Exchange",
+            "stack-overflow": "Stack Overflow",
+            "steam": "Steam",
+            "strava": "Strava",
+            "telegram-plane": "Telegram",
+            "threads": "Threads",
+            "tiktok": "TikTok",
+            "trello": "Trello",
+            "suitcase": "TripAdvisor",
+            "twitch": "Twitch",
+            "twitter-classic": "Twitter (Classic Logo)",
+            "viber": "Viber",
+            "vimeo-square": "Vimeo",
+            "whatsapp": "WhatsApp",
+            "wordpress": "WordPress",
+            "xing": "Xing",
+            "yahoo": "Yahoo",
+            "yelp": "Yelp",
+            "youtube": "YouTube"
+          }
+        },
+        "url": {
+          "type": "text",
+          "label": "URL"
+        },
+        "icon_title": {
+          "type": "text",
+          "label": "Icon title"
+        },
+        "icon_color": {
+          "type": "color",
+          "label": "Icon color"
+        },
+        "button_color": {
+          "type": "color",
+          "label": "Background color"
+        },
+        "border_color": {
+          "type": "color",
+          "label": "Border color"
+        },
+        "icon_color_hover": {
+          "type": "color",
+          "label": "Icon hover color"
+        },
+        "button_color_hover": {
+          "type": "color",
+          "label": "Background hover color"
+        },
+        "border_hover_color": {
+          "type": "color",
+          "label": "Border hover color"
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design and Layout",
+      "fields": {
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window",
+          "default": true
+        },
+        "theme": {
+          "type": "select",
+          "label": "Button theme",
+          "default": "atom",
+          "options": {
+            "atom": "Atom",
+            "flat": "Flat",
+            "wire": "Wire"
+          }
+        },
+        "hover": {
+          "type": "checkbox",
+          "label": "Use hover effects",
+          "default": true
+        },
+        "icon_size": {
+          "type": "select",
+          "label": "Icon size",
+          "options": {
+            "1": "Normal",
+            "1.33": "Medium",
+            "1.66": "Large",
+            "2": "Extra large"
+          }
+        },
+        "rounding": {
+          "type": "select",
+          "label": "Rounding",
+          "default": "0.25",
+          "options": {
+            "0": "None",
+            "0.25": "Slightly rounded",
+            "0.5": "Very rounded",
+            "1.5": "Completely rounded"
+          }
+        },
+        "padding": {
+          "type": "select",
+          "label": "Padding",
+          "default": "1",
+          "options": {
+            "0.5": "Low",
+            "1": "Medium",
+            "1.4": "High",
+            "1.8": "Very high"
+          }
+        },
+        "align": {
+          "type": "select",
+          "label": "Align",
+          "default": "left",
+          "options": {
+            "left": "Left",
+            "right": "Right",
+            "center": "Center",
+            "justify": "Justify"
+          }
+        },
+        "mobile_align": {
+          "type": "select",
+          "label": "Mobile Align",
+          "default": "left",
+          "options": {
+            "left": "Left",
+            "right": "Right",
+            "center": "Center",
+            "justify": "Justify"
+          }
+        },
+        "margin": {
+          "type": "select",
+          "label": "Margin",
+          "default": "0.1",
+          "options": {
+            "0.1": "Low",
+            "0.2": "Medium",
+            "0.3": "High",
+            "0.4": "Very high"
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

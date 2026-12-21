@@ -1,0 +1,81 @@
+{
+  "fields": {
+    "buttons": {
+      "type": "repeater",
+      "label": "Buttons",
+      "item_name": "Button",
+      "fields": {
+        "widget": {
+          "type": "widget",
+          "label": "Widget",
+          "class": "SiteOrigin_Widget_Button_Widget"
+        }
+      }
+    },
+    "layout": {
+      "type": "section",
+      "label": "Layout",
+      "fields": {
+        "desktop": {
+          "type": "section",
+          "label": "Desktop",
+          "fields": {
+            "columns": {
+              "type": "number",
+              "label": "Buttons Per Row",
+              "default": 3
+            },
+            "alignment": {
+              "type": "select",
+              "label": "Button Alignment",
+              "default": "center",
+              "options": {
+                "left": "Left",
+                "center": "Center",
+                "right": "Right"
+              }
+            },
+            "gap": {
+              "type": "multi-measurement",
+              "label": "Gap",
+              "default": "20px 20px"
+            }
+          }
+        },
+        "mobile": {
+          "type": "section",
+          "label": "Mobile",
+          "fields": {
+            "columns": {
+              "type": "number",
+              "label": "Buttons Per Row",
+              "default": 3
+            },
+            "alignment": {
+              "type": "select",
+              "label": "Button Alignment",
+              "default": "center",
+              "options": {
+                "left": "Left",
+                "center": "Center",
+                "right": "Right"
+              }
+            },
+            "gap": {
+              "type": "multi-measurement",
+              "label": "Gap",
+              "default": "20px 20px"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "fields": {
+    "settings": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "avatar": {
+          "type": "checkbox",
+          "label": "Author Avatar",
+          "default": true
+        },
+        "link_avatar": {
+          "type": "checkbox",
+          "label": "Link Author Avatar",
+          "default": true
+        },
+        "link_name": {
+          "type": "checkbox",
+          "label": "Link Author Name",
+          "default": true
+        },
+        "link_all_posts": {
+          "type": "checkbox",
+          "label": "Add All Posts by Author Link",
+          "default": true
+        },
+        "author_bio": {
+          "type": "checkbox",
+          "label": "Author Bio",
+          "default": true
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "container": {
+          "type": "section",
+          "label": "Container",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#D2D2D2"
+            },
+            "border_radius": {
+              "type": "slider",
+              "label": "Border Radius",
+              "min": 0,
+              "max": 50,
+              "step": 1
+            },
+            "border_thickness": {
+              "type": "multi-measurement",
+              "label": "Border Thickness",
+              "default": "1px 0 0 0"
+            },
+            "padding": {
+              "type": "multi-measurement",
+              "label": "Padding",
+              "default": "40px 0 0 0"
+            }
+          }
+        },
+        "avatar": {
+          "type": "section",
+          "label": "Author Avatar",
+          "fields": {
+            "border_radius": {
+              "type": "slider",
+              "label": "Border Radius",
+              "min": 0,
+              "max": 50,
+              "step": 1,
+              "default": 50
+            },
+            "size": {
+              "type": "number",
+              "label": "Image Size",
+              "default": 100,
+              "unit": "px"
+            },
+            "position": {
+              "type": "radio",
+              "label": "Position",
+              "default": "left",
+              "options": {
+                "left": "Left",
+                "right": "Right"
+              }
+            }
+          }
+        },
+        "name": {
+          "type": "section",
+          "label": "Author Name",
+          "fields": {
+            "tag": {
+              "type": "select",
+              "label": "HTML Tag",
+              "default": "h4",
+              "options": {
+                "h1": "H1",
+                "h2": "H2",
+                "h3": "H3",
+                "h4": "H4",
+                "h5": "H5",
+                "h6": "H6",
+                "p": "Paragraph"
+              }
+            },
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "15px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#2d2d2d"
+            },
+            "color_hover": {
+              "type": "color",
+              "label": "Hover Color",
+              "default": "#626262"
+            },
+            "margin_bottom": {
+              "type": "measurement",
+              "label": "Bottom Margin",
+              "default": "5px"
+            }
+          }
+        },
+        "all": {
+          "type": "section",
+          "label": "Author All Posts Link",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "13px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#626262"
+            },
+            "color_hover": {
+              "type": "color",
+              "label": "Hover Color",
+              "default": "#2d2d2d"
+            },
+            "spacing": {
+              "type": "multi-measurement",
+              "label": "Margin",
+              "default": "0 10px"
+            }
+          }
+        },
+        "bio": {
+          "type": "section",
+          "label": "Author Bio",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "14px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#626262"
+            },
+            "link": {
+              "type": "color",
+              "label": "Link Color",
+              "default": "#2d2d2d"
+            },
+            "link_hover": {
+              "type": "color",
+              "label": "Link Hover Color",
+              "default": "#626262"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

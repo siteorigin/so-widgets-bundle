@@ -1,0 +1,25 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "text": {
+      "type": "tinymce",
+      "label": "Text",
+      "rows": 20
+    },
+    "autop": {
+      "type": "checkbox",
+      "label": "Automatically add paragraphs",
+      "default": true
+    }
+  },
+  "settings": {
+    "autop_default": {
+      "type": "checkbox",
+      "label": "Enable the \"Automatically add paragraphs\" setting by default.",
+      "default": true
+    }
+  }
+}

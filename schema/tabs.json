@@ -1,0 +1,125 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "tabs": {
+      "type": "repeater",
+      "label": "Tabs",
+      "fields": {
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "content_text": {
+          "type": "tinymce",
+          "label": "Content"
+        }
+      }
+    },
+    "initial_tab_position": {
+      "type": "number",
+      "label": "Initially selected tab",
+      "default": 1
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "tabs_container": {
+          "type": "section",
+          "label": "Tabs container",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#757575"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border color"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border width"
+            }
+          }
+        },
+        "tabs": {
+          "type": "section",
+          "label": "Tabs",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color"
+            },
+            "background_hover_color": {
+              "type": "color",
+              "label": "Background hover color",
+              "default": "#f9f9f9"
+            },
+            "title_color": {
+              "type": "color",
+              "label": "Title color",
+              "default": "#fff"
+            },
+            "title_hover_color": {
+              "type": "color",
+              "label": "Title hover color",
+              "default": "#2d2d2d"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border color",
+              "default": "#828282"
+            },
+            "border_hover_color": {
+              "type": "color",
+              "label": "Border hover color",
+              "default": "#f9f9f9"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border width"
+            },
+            "border_hover_width": {
+              "type": "measurement",
+              "label": "Border hover width"
+            }
+          }
+        },
+        "panels": {
+          "type": "section",
+          "label": "Panels",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#f9f9f9"
+            },
+            "font_color": {
+              "type": "color",
+              "label": "Font color"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border color"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border width"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "scrollto_after_change": {
+      "type": "checkbox",
+      "label": "Scroll top",
+      "default": true
+    }
+  }
+}

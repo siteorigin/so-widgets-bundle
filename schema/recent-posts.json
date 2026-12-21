@@ -1,0 +1,301 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "recent_settings": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "featured_image": {
+          "type": "checkbox",
+          "label": "Featured Image",
+          "default": true
+        },
+        "post_title": {
+          "type": "checkbox",
+          "label": "Post Title",
+          "default": true
+        },
+        "tag": {
+          "type": "select",
+          "label": "Post Title HTML Tag",
+          "default": "h3",
+          "options": {
+            "h1": "H1",
+            "h2": "H2",
+            "h3": "H3",
+            "h4": "H4",
+            "h5": "H5",
+            "h6": "H6",
+            "p": "Paragraph"
+          }
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open Post in New Tab"
+        },
+        "date": {
+          "type": "checkbox",
+          "label": "Post Date",
+          "default": true
+        },
+        "date_output_format": {
+          "type": "select",
+          "label": "Post Date Format",
+          "default": "F j, Y",
+          "options": {
+            "": "Default (December 21, 2026)",
+            "Y-m-d": "yyyy-mm-dd (2026/12/21)",
+            "m/d/Y": "mm/dd/yyyy (12/21/2026)",
+            "d/m/Y": "dd/mm/yyyy (21/12/2026)"
+          }
+        },
+        "post_content": {
+          "type": "select",
+          "label": "Post Content",
+          "options": {
+            "": "None",
+            "excerpt": "Excerpt"
+          }
+        },
+        "excerpt_length": {
+          "type": "number",
+          "label": "Excerpt Length",
+          "default": 10
+        },
+        "excerpt_trim": {
+          "type": "text",
+          "label": "Post Excerpt Trim Indicator",
+          "default": "..."
+        },
+        "read_more": {
+          "type": "checkbox",
+          "label": "Read More Link"
+        },
+        "read_more_text": {
+          "type": "text",
+          "label": "Read More Text",
+          "default": "Continue reading"
+        }
+      }
+    },
+    "recent_design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "post": {
+          "type": "section",
+          "label": "Post",
+          "fields": {
+            "bottom_margin": {
+              "type": "measurement",
+              "label": "Bottom Margin",
+              "default": "18px"
+            }
+          }
+        },
+        "featured_image": {
+          "type": "section",
+          "label": "Featured Image",
+          "fields": {
+            "placement": {
+              "type": "select",
+              "label": "Placement",
+              "default": "left",
+              "options": {
+                "above": "Above",
+                "right": "Right",
+                "below": "Below",
+                "left": "Left"
+              }
+            },
+            "gutter": {
+              "type": "measurement",
+              "label": "Gutter",
+              "default": "12px"
+            },
+            "max_width": {
+              "type": "measurement",
+              "label": "Max Image Size",
+              "default": "72px"
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Padding",
+              "default": "0px"
+            },
+            "border_style": {
+              "type": "select",
+              "label": "Border Style",
+              "default": "none",
+              "options": {
+                "none": "None",
+                "solid": "Solid",
+                "dotted": "Dotted",
+                "dashed": "Dashed",
+                "double": "Double",
+                "groove": "Groove",
+                "ridge": "Ridge",
+                "inset": "Inset",
+                "outset": "Outset"
+              }
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#e6e6e6"
+            },
+            "border_thickness": {
+              "type": "measurement",
+              "label": "Border Thickness",
+              "default": "1px"
+            }
+          }
+        },
+        "title": {
+          "type": "section",
+          "label": "Post Title",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "14px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#2d2d2d"
+            },
+            "color_hover": {
+              "type": "color",
+              "label": "Hover Color",
+              "default": "#626262"
+            }
+          }
+        },
+        "date": {
+          "type": "section",
+          "label": "Post Date",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "12px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#929292"
+            }
+          }
+        },
+        "excerpt": {
+          "type": "section",
+          "label": "Post Excerpt",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "13px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#626262"
+            }
+          }
+        },
+        "read_more": {
+          "type": "section",
+          "label": "Read More Link",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "13px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color"
+            },
+            "color_hover": {
+              "type": "color",
+              "label": "Color Hover"
+            },
+            "top_margin": {
+              "type": "measurement",
+              "label": "Top Margin"
+            }
+          }
+        },
+        "list_style": {
+          "type": "section",
+          "label": "List Style",
+          "fields": {
+            "icon": {
+              "type": "select",
+              "label": "Icon",
+              "default": "none",
+              "options": {
+                "none": "None",
+                "image": "Image",
+                "disc": "Disc",
+                "circle": "Circle",
+                "square": "Square"
+              }
+            },
+            "image": {
+              "type": "media",
+              "label": "Image"
+            },
+            "indent": {
+              "type": "measurement",
+              "label": "Indent",
+              "default": "10px"
+            },
+            "max_size": {
+              "type": "measurement",
+              "label": "Max Icon Size",
+              "default": "25px"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#929292"
+            }
+          }
+        }
+      }
+    },
+    "recent_query": {
+      "type": "posts",
+      "label": "Posts Query",
+      "default": "posts_per_page=5"
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

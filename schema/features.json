@@ -1,0 +1,244 @@
+{
+  "fields": {
+    "features": {
+      "type": "repeater",
+      "label": "Features",
+      "item_name": "Feature",
+      "fields": {
+        "container_color": {
+          "type": "color",
+          "label": "Icon container color",
+          "default": "#404040"
+        },
+        "container_position": {
+          "type": "select",
+          "label": "Icon container position",
+          "default": "top",
+          "options": {
+            "top": "Top",
+            "left": "Right",
+            "bottom": "Bottom",
+            "right": "Left"
+          }
+        },
+        "icon": {
+          "type": "icon",
+          "label": "Icon"
+        },
+        "icon_title": {
+          "type": "text",
+          "label": "Icon title"
+        },
+        "icon_color": {
+          "type": "color",
+          "label": "Icon color",
+          "default": "#fff"
+        },
+        "icon_image": {
+          "type": "media",
+          "label": "Icon image",
+          "library": "image"
+        },
+        "icon_image_size": {
+          "type": "image-size",
+          "label": "Icon image size"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title text"
+        },
+        "text": {
+          "type": "tinymce",
+          "label": "Text"
+        },
+        "more_text": {
+          "type": "text",
+          "label": "More link text"
+        },
+        "more_url": {
+          "type": "link",
+          "label": "More link URL"
+        }
+      }
+    },
+    "fonts": {
+      "type": "section",
+      "label": "Font Design",
+      "fields": {
+        "title_options": {
+          "type": "section",
+          "label": "Title",
+          "fields": {
+            "tag": {
+              "type": "select",
+              "label": "HTML tag",
+              "default": "h5",
+              "options": {
+                "h1": "H1",
+                "h2": "H2",
+                "h3": "H3",
+                "h4": "H4",
+                "h5": "H5",
+                "h6": "H6"
+              }
+            },
+            "font": {
+              "type": "font",
+              "label": "Font",
+              "default": "default"
+            },
+            "size": {
+              "type": "measurement",
+              "label": "Size"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color"
+            },
+            "margin_bottom": {
+              "type": "measurement",
+              "label": "Space between title and text",
+              "units": [
+                "px",
+                "em",
+                "rem"
+              ]
+            }
+          }
+        },
+        "text_options": {
+          "type": "section",
+          "label": "Text",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font",
+              "default": "default"
+            },
+            "size": {
+              "type": "measurement",
+              "label": "Size"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color"
+            }
+          }
+        },
+        "more_text_options": {
+          "type": "section",
+          "label": "More Link",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font",
+              "default": "default"
+            },
+            "size": {
+              "type": "measurement",
+              "label": "Size"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color"
+            }
+          }
+        }
+      }
+    },
+    "container_shape": {
+      "type": "select",
+      "label": "Icon container shape",
+      "default": "round",
+      "options": {
+        "": "none",
+        "round": "round",
+        "sticker": "sticker",
+        "rounded-sticker": "rounded-sticker",
+        "square": "square",
+        "rounded-square": "rounded-square",
+        "rounded-hex": "rounded-hex",
+        "octagon": "octagon",
+        "hex": "hex",
+        "frame": "frame",
+        "explode": "explode"
+      }
+    },
+    "container_size": {
+      "type": "measurement",
+      "label": "Icon container size",
+      "default": "84px"
+    },
+    "icon_size": {
+      "type": "measurement",
+      "label": "Icon size",
+      "default": "24px"
+    },
+    "icon_size_custom": {
+      "type": "checkbox",
+      "label": "Use icon size for custom icon",
+      "default": false
+    },
+    "icon_spacing": {
+      "type": "measurement",
+      "label": "Space between icon and text",
+      "units": [
+        "px",
+        "rem"
+      ]
+    },
+    "per_row": {
+      "type": "number",
+      "label": "Features per row",
+      "default": 3
+    },
+    "center_items": {
+      "type": "checkbox",
+      "label": "Center items"
+    },
+    "feature_spacing": {
+      "type": "multi-measurement",
+      "label": "Space between each feature",
+      "default": "25px 25px"
+    },
+    "feature_spacing_mobile": {
+      "type": "multi-measurement",
+      "label": "Space between each feature on mobile"
+    },
+    "responsive": {
+      "type": "checkbox",
+      "label": "Responsive layout",
+      "default": true
+    },
+    "more_text_bottom_align": {
+      "type": "checkbox",
+      "label": "Bottom align More link text"
+    },
+    "title_link": {
+      "type": "checkbox",
+      "label": "Link feature title to more URL",
+      "default": false
+    },
+    "icon_link": {
+      "type": "checkbox",
+      "label": "Link icon to more URL",
+      "default": false
+    },
+    "link_feature": {
+      "type": "checkbox",
+      "label": "Link feature column to more URL"
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open more URL in a new window",
+      "default": false
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

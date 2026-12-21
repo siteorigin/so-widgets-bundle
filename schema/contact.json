@@ -1,0 +1,695 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title",
+      "default": "Contact Us"
+    },
+    "display_title": {
+      "type": "checkbox",
+      "label": "Display Title"
+    },
+    "settings": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "to": {
+          "type": "text",
+          "label": "To Email Address"
+        },
+        "from": {
+          "type": "text",
+          "label": "From Email Address"
+        },
+        "default_subject": {
+          "type": "text",
+          "label": "Default Subject"
+        },
+        "subject_prefix": {
+          "type": "text",
+          "label": "Subject Prefix"
+        },
+        "success_message": {
+          "type": "tinymce",
+          "label": "Success Message",
+          "default": "Thanks for contacting us. We'll get back to you shortly."
+        },
+        "submit_text": {
+          "type": "text",
+          "label": "Submit Button Text",
+          "default": "Contact Us"
+        },
+        "submit_id": {
+          "type": "text",
+          "label": "Button ID"
+        },
+        "on_click": {
+          "type": "text",
+          "label": "Onclick",
+          "hidden": true
+        },
+        "required_field_indicator": {
+          "type": "checkbox",
+          "label": "Indicate Required Fields With Asterisk (*)"
+        },
+        "required_field_indicator_message": {
+          "type": "text",
+          "label": "Required Field Indicator Message",
+          "default": "Fields marked with * are required"
+        },
+        "log_ip_address": {
+          "type": "checkbox",
+          "label": "Log IP Addresses",
+          "default": false
+        }
+      }
+    },
+    "fields": {
+      "type": "repeater",
+      "label": "Fields",
+      "item_name": "Field",
+      "fields": {
+        "type": {
+          "type": "select",
+          "label": "Field Type",
+          "options": {
+            "name": "Name",
+            "email": "Email",
+            "tel": "Phone Number",
+            "number": "Number",
+            "subject": "Subject",
+            "text": "Text",
+            "textarea": "Text Area",
+            "select": "Dropdown Select",
+            "checkboxes": "Checkboxes",
+            "radio": "Radio"
+          }
+        },
+        "label": {
+          "type": "text",
+          "label": "Label"
+        },
+        "description": {
+          "type": "text",
+          "label": "Description"
+        },
+        "required": {
+          "type": "section",
+          "label": "Required Field",
+          "fields": {
+            "required": {
+              "type": "checkbox",
+              "label": "Required Field"
+            },
+            "missing_message": {
+              "type": "text",
+              "label": "Missing Message",
+              "default": "Required field"
+            }
+          }
+        },
+        "multiple_select": {
+          "type": "checkbox",
+          "label": "Allow Multiple Selections"
+        },
+        "options": {
+          "type": "repeater",
+          "label": "Options",
+          "item_name": "Option",
+          "fields": {
+            "value": {
+              "type": "text",
+              "label": "Value"
+            },
+            "default": {
+              "type": "checkbox",
+              "label": "Enabled"
+            }
+          }
+        }
+      }
+    },
+    "spam": {
+      "type": "section",
+      "label": "Spam Protection",
+      "fields": {
+        "honeypot": {
+          "type": "checkbox",
+          "label": "Honeypot",
+          "default": true
+        },
+        "browser_check": {
+          "type": "checkbox",
+          "label": "Browser Check",
+          "default": true
+        },
+        "recaptcha": {
+          "type": "section",
+          "label": "reCAPTCHA",
+          "fields": {
+            "use_captcha": {
+              "type": "radio",
+              "label": "reCAPTCHA",
+              "default": false,
+              "options": {
+                "": "Disabled",
+                "v2": "v2",
+                "v3": "v3"
+              }
+            },
+            "site_key": {
+              "type": "text",
+              "label": "reCAPTCHA v2 Site Key"
+            },
+            "secret_key": {
+              "type": "text",
+              "label": "reCAPTCHA v2 Secret Key"
+            },
+            "site_key_v3": {
+              "type": "text",
+              "label": "reCAPTCHA v3 Site Key"
+            },
+            "secret_key_v3": {
+              "type": "text",
+              "label": "reCAPTCHA v3 Secret Key"
+            },
+            "theme": {
+              "type": "select",
+              "label": "Theme",
+              "default": "light",
+              "options": {
+                "light": "Light",
+                "dark": "Dark"
+              }
+            },
+            "type": {
+              "type": "select",
+              "label": "Challenge Type",
+              "default": "image",
+              "options": {
+                "image": "Image",
+                "audio": "Audio"
+              }
+            },
+            "size": {
+              "type": "select",
+              "label": "Size",
+              "default": "normal",
+              "options": {
+                "normal": "Normal",
+                "compact": "Compact"
+              }
+            }
+          }
+        },
+        "simple": {
+          "type": "section",
+          "label": "Really Simple CAPTCHA",
+          "fields": {
+            "enabled": {
+              "type": "checkbox",
+              "label": "Add Really Simple CAPTCHA",
+              "default": false
+            },
+            "background": {
+              "type": "color",
+              "label": "Background Color",
+              "default": "#ffffff"
+            },
+            "color": {
+              "type": "color",
+              "label": "Text Color",
+              "default": "#000000"
+            }
+          }
+        },
+        "akismet": {
+          "type": "section",
+          "label": "Akismet",
+          "fields": {
+            "use_akismet": {
+              "type": "checkbox",
+              "label": "Akismet Filtering",
+              "default": true
+            },
+            "spam_action": {
+              "type": "select",
+              "label": "Spam Action",
+              "default": "error",
+              "options": {
+                "error": "Show error message",
+                "tag": "Tag as spam in subject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "container": {
+          "type": "section",
+          "label": "Container",
+          "fields": {
+            "background": {
+              "type": "color",
+              "label": "Background Color",
+              "default": "#f2f2f2"
+            },
+            "text_color": {
+              "type": "color",
+              "label": "Text Color"
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Padding",
+              "default": "10px"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#c0c0c0"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border Width",
+              "default": "1px"
+            },
+            "border_style": {
+              "type": "select",
+              "label": "Border Style",
+              "default": "solid",
+              "options": {
+                "none": "None",
+                "hidden": "Hidden",
+                "dotted": "Dotted",
+                "dashed": "Dashed",
+                "solid": "Solid",
+                "double": "Double",
+                "groove": "Groove",
+                "ridge": "Ridge",
+                "inset": "Inset",
+                "outset": "Outset"
+              }
+            }
+          }
+        },
+        "labels": {
+          "type": "section",
+          "label": "Field Labels",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font",
+              "default": "default"
+            },
+            "size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "default"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "default"
+            },
+            "position": {
+              "type": "select",
+              "label": "Position",
+              "default": "above",
+              "options": {
+                "above": "Above",
+                "below": "Below",
+                "left": "Left",
+                "right": "Right",
+                "inside": "Inside"
+              }
+            },
+            "width": {
+              "type": "measurement",
+              "label": "Width",
+              "default": ""
+            },
+            "align": {
+              "type": "select",
+              "label": "Align",
+              "default": "left",
+              "options": {
+                "left": "Left",
+                "right": "Right",
+                "center": "Center",
+                "justify": "Justify"
+              }
+            }
+          }
+        },
+        "fields": {
+          "type": "section",
+          "label": "Fields",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font",
+              "default": "default"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size"
+            },
+            "color": {
+              "type": "color",
+              "label": "Text Color"
+            },
+            "multi_margin": {
+              "type": "multi-measurement",
+              "label": "Margin",
+              "default": "0px 0px 15px 0px"
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Padding"
+            },
+            "max_width": {
+              "type": "measurement",
+              "label": "Max Width",
+              "default": ""
+            },
+            "height": {
+              "type": "measurement",
+              "label": "Height"
+            },
+            "height_textarea": {
+              "type": "measurement",
+              "label": "Text Area Height"
+            },
+            "background": {
+              "type": "color",
+              "label": "Background"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#c0c0c0"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border Width",
+              "default": "1px"
+            },
+            "border_style": {
+              "type": "select",
+              "label": " Border Style",
+              "default": "solid",
+              "options": {
+                "none": "None",
+                "hidden": "Hidden",
+                "dotted": "Dotted",
+                "dashed": "Dashed",
+                "solid": "Solid",
+                "double": "Double",
+                "groove": "Groove",
+                "ridge": "Ridge",
+                "inset": "Inset",
+                "outset": "Outset"
+              }
+            },
+            "border_radius": {
+              "type": "slider",
+              "label": "Border Rounding",
+              "min": 0,
+              "max": 50,
+              "default": 0
+            }
+          }
+        },
+        "descriptions": {
+          "type": "section",
+          "label": "Field Descriptions",
+          "fields": {
+            "size": {
+              "type": "measurement",
+              "label": "Size",
+              "default": "0.9em"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#999999"
+            },
+            "style": {
+              "type": "select",
+              "label": "Style",
+              "default": "italic",
+              "options": {
+                "italic": "Italic",
+                "normal": "Normal"
+              }
+            },
+            "top_margin": {
+              "type": "measurement",
+              "label": "Top Margin",
+              "default": "0.2em"
+            }
+          }
+        },
+        "errors": {
+          "type": "section",
+          "label": "Error Messages",
+          "fields": {
+            "background": {
+              "type": "color",
+              "label": "Error Background Color",
+              "default": "#fce4e5"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Error Border Color",
+              "default": "#ec666a"
+            },
+            "text_color": {
+              "type": "color",
+              "label": "Error Text Color",
+              "default": "#ec666a"
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Error Padding",
+              "default": "5px"
+            },
+            "margin": {
+              "type": "measurement",
+              "label": "Error Margin",
+              "default": "10px"
+            }
+          }
+        },
+        "submit": {
+          "type": "section",
+          "label": "Submit Button",
+          "fields": {
+            "styled": {
+              "type": "checkbox",
+              "label": "Style Submit Button",
+              "default": true
+            },
+            "background_color": {
+              "type": "color",
+              "label": "Background Color",
+              "default": "#eeeeee"
+            },
+            "background_color_hover": {
+              "type": "color",
+              "label": "Background Hover Color"
+            },
+            "background_gradient": {
+              "type": "slider",
+              "label": "Gradient Intensity",
+              "default": 10
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color",
+              "default": "#989a9c"
+            },
+            "border_color_hover": {
+              "type": "color",
+              "label": "Border Hover Color"
+            },
+            "border_style": {
+              "type": "select",
+              "label": "Border Style",
+              "default": "solid",
+              "options": {
+                "none": "None",
+                "solid": "Solid",
+                "dotted": "Dotted",
+                "dashed": "Dashed"
+              }
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border Width",
+              "default": "1px"
+            },
+            "border_radius": {
+              "type": "slider",
+              "label": "Border Rounding",
+              "min": 0,
+              "max": 50,
+              "default": 3
+            },
+            "text_color": {
+              "type": "color",
+              "label": "Text Color",
+              "default": "#5a5a5a"
+            },
+            "text_color_hover": {
+              "type": "color",
+              "label": "Text Hover Color"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size",
+              "default": "default"
+            },
+            "weight": {
+              "type": "select",
+              "label": "Font Weight",
+              "default": "500",
+              "options": {
+                "normal": "Normal",
+                "500": "Semi-bold",
+                "bold": "Bold"
+              }
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Padding",
+              "default": "10px"
+            },
+            "width": {
+              "type": "measurement",
+              "label": "Width"
+            },
+            "align": {
+              "type": "select",
+              "label": "Align",
+              "default": "left",
+              "options": {
+                "left": "Left",
+                "right": "Right",
+                "center": "Center"
+              }
+            },
+            "inset_highlight": {
+              "type": "slider",
+              "label": "Inset Highlight",
+              "min": 0,
+              "max": 100,
+              "default": 50
+            }
+          }
+        },
+        "focus": {
+          "type": "section",
+          "label": "Input Focus",
+          "fields": {
+            "style": {
+              "type": "select",
+              "label": "Style",
+              "default": "solid",
+              "options": {
+                "dotted": "Dotted",
+                "dashed": "Dashed",
+                "solid": "Solid",
+                "double": "Double",
+                "groove": "Groove",
+                "ridge": "Ridge",
+                "inset": "Inset",
+                "outset": "Outset",
+                "none": "None",
+                "hidden": "Hidden"
+              }
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "default"
+            },
+            "width": {
+              "type": "measurement",
+              "label": "Width",
+              "default": "1px"
+            }
+          }
+        },
+        "success": {
+          "type": "section",
+          "label": "Success Message",
+          "fields": {
+            "font": {
+              "type": "font",
+              "label": "Font"
+            },
+            "font_size": {
+              "type": "measurement",
+              "label": "Font Size"
+            },
+            "color": {
+              "type": "color",
+              "label": "Text Color"
+            },
+            "background_color": {
+              "type": "color",
+              "label": "Background Color"
+            },
+            "padding": {
+              "type": "multi-measurement",
+              "label": "Padding"
+            },
+            "border_color": {
+              "type": "color",
+              "label": "Border Color"
+            },
+            "border_width": {
+              "type": "measurement",
+              "label": "Border Width",
+              "default": "1px"
+            },
+            "border_style": {
+              "type": "select",
+              "label": "Border Style",
+              "default": "solid",
+              "options": {
+                "none": "None",
+                "hidden": "Hidden",
+                "dotted": "Dotted",
+                "dashed": "Dashed",
+                "solid": "Solid",
+                "double": "Double",
+                "groove": "Groove",
+                "ridge": "Ridge",
+                "inset": "Inset",
+                "outset": "Outset"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    },
+    "scrollto": {
+      "type": "checkbox",
+      "label": "Scroll Top",
+      "default": true
+    }
+  }
+}

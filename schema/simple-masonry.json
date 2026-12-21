@@ -1,0 +1,202 @@
+{
+  "fields": {
+    "widget_title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "items": {
+      "type": "repeater",
+      "label": "Images",
+      "fields": {
+        "image": {
+          "type": "media",
+          "label": "Image"
+        },
+        "column_span": {
+          "type": "slider",
+          "label": "Column span",
+          "min": 1,
+          "max": 10,
+          "default": 1
+        },
+        "row_span": {
+          "type": "slider",
+          "label": "Row span",
+          "min": 1,
+          "max": 10,
+          "default": 1
+        },
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "url": {
+          "type": "link",
+          "label": "Destination URL"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window",
+          "default": false
+        }
+      }
+    },
+    "preloader": {
+      "type": "section",
+      "label": "Preloader",
+      "default": true,
+      "fields": {
+        "enabled": {
+          "type": "checkbox",
+          "label": "Enable preloader"
+        },
+        "color": {
+          "type": "color",
+          "label": "Preloader icon color",
+          "default": "#232323"
+        },
+        "height": {
+          "type": "measurement",
+          "label": "Preloader height",
+          "default": "250px"
+        }
+      }
+    },
+    "title": {
+      "type": "section",
+      "label": "Image Title",
+      "fields": {
+        "display": {
+          "type": "checkbox",
+          "label": "Display Image Title"
+        },
+        "position": {
+          "type": "select",
+          "label": "Title Position",
+          "default": "below",
+          "options": {
+            "above": "Above Image",
+            "below": "Below Image"
+          }
+        },
+        "alignment": {
+          "type": "select",
+          "label": "Title Alignment",
+          "default": "center",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
+        "font": {
+          "type": "font",
+          "label": "Title Font"
+        },
+        "font_size": {
+          "type": "measurement",
+          "label": "Title Font Size",
+          "default": "0.9rem"
+        },
+        "color": {
+          "type": "color",
+          "label": "Title Color"
+        },
+        "padding": {
+          "type": "multi-measurement",
+          "label": "Title Padding",
+          "default": "5px 0px 10px 0px"
+        }
+      }
+    },
+    "layout": {
+      "type": "section",
+      "label": "Layout",
+      "fields": {
+        "origin_left": {
+          "type": "select",
+          "label": "Origin",
+          "default": "true",
+          "options": {
+            "true": "Left",
+            "false": "Right"
+          }
+        },
+        "desktop": {
+          "type": "section",
+          "label": "Desktop",
+          "fields": {
+            "columns": {
+              "type": "slider",
+              "label": "Number of columns",
+              "min": 1,
+              "max": 10,
+              "default": 4
+            },
+            "row_height": {
+              "type": "number",
+              "label": "Row height"
+            },
+            "gutter": {
+              "type": "number",
+              "label": "Gutter"
+            }
+          }
+        },
+        "tablet": {
+          "type": "section",
+          "label": "Tablet",
+          "fields": {
+            "break_point": {
+              "type": "number",
+              "label": "Break point",
+              "default": 768
+            },
+            "columns": {
+              "type": "slider",
+              "label": "Number of columns",
+              "min": 1,
+              "max": 10,
+              "default": 2
+            },
+            "row_height": {
+              "type": "number",
+              "label": "Row height"
+            },
+            "gutter": {
+              "type": "number",
+              "label": "Gutter"
+            }
+          }
+        },
+        "mobile": {
+          "type": "section",
+          "label": "Mobile",
+          "fields": {
+            "break_point": {
+              "type": "number",
+              "label": "Break point",
+              "default": 480
+            },
+            "columns": {
+              "type": "slider",
+              "label": "Number of columns",
+              "min": 1,
+              "max": 10,
+              "default": 1
+            },
+            "row_height": {
+              "type": "number",
+              "label": "Row height"
+            },
+            "gutter": {
+              "type": "number",
+              "label": "Gutter"
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {}
+}

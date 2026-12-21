@@ -1,0 +1,39 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "taxonomy": {
+      "type": "select",
+      "label": "Taxonomies"
+    },
+    "label": {
+      "type": "text",
+      "label": "Label"
+    },
+    "display_format": {
+      "type": "select",
+      "label": "Display as",
+      "options": {
+        "link": "Links",
+        "button": "Buttons",
+        "text": "Text"
+      }
+    },
+    "color": {
+      "type": "color",
+      "label": "Color"
+    },
+    "hover_color": {
+      "type": "color",
+      "label": "Hover color"
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open in a new window",
+      "default": false
+    }
+  },
+  "settings": {}
+}

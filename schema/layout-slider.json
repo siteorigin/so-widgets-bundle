@@ -1,0 +1,326 @@
+{
+  "fields": {
+    "frames": {
+      "type": "repeater",
+      "label": "Slider frames",
+      "item_name": "Frame",
+      "fields": {
+        "content": {
+          "type": "builder",
+          "label": "Content"
+        },
+        "background": {
+          "type": "section",
+          "label": "Background",
+          "fields": {
+            "image": {
+              "type": "media",
+              "label": "Background image",
+              "library": "image"
+            },
+            "alt": {
+              "type": "text",
+              "label": "Image Alt Text"
+            },
+            "image_type": {
+              "type": "select",
+              "label": "Background image type",
+              "default": "cover",
+              "options": {
+                "cover": "Cover",
+                "tile": "Tile"
+              }
+            },
+            "opacity": {
+              "type": "slider",
+              "label": "Background image opacity",
+              "min": 0,
+              "max": 100,
+              "default": 100
+            },
+            "color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#333333"
+            },
+            "url": {
+              "type": "link",
+              "label": "Destination URL"
+            },
+            "new_window": {
+              "type": "checkbox",
+              "label": "Open URL in a new window"
+            },
+            "videos": {
+              "type": "repeater",
+              "label": "Background videos",
+              "item_name": "Video",
+              "fields": {
+                "file": {
+                  "type": "media",
+                  "label": "Video file",
+                  "library": "video"
+                },
+                "url": {
+                  "type": "text",
+                  "label": "Video URL"
+                },
+                "autoplay": {
+                  "type": "checkbox",
+                  "label": "Autoplay",
+                  "default": false
+                },
+                "format": {
+                  "type": "select",
+                  "label": "Video format",
+                  "options": {
+                    "video/mp4": "MP4",
+                    "video/webm": "WebM",
+                    "video/ogg": "Ogg"
+                  }
+                }
+              }
+            },
+            "loop_background_videos": {
+              "type": "checkbox",
+              "label": "Loop slide background videos",
+              "default": false
+            },
+            "background_video_opacity": {
+              "type": "slider",
+              "label": "Background video opacity",
+              "min": 0,
+              "max": 100,
+              "default": 100
+            }
+          }
+        }
+      }
+    },
+    "controls": {
+      "type": "section",
+      "label": "Slider Controls",
+      "fields": {
+        "autoplay": {
+          "type": "checkbox",
+          "label": "Autoplay",
+          "default": true
+        },
+        "autoplay_hover": {
+          "type": "checkbox",
+          "label": "Autoplay pause on hover",
+          "default": false
+        },
+        "speed": {
+          "type": "number",
+          "label": "Animation speed",
+          "default": 400
+        },
+        "timeout": {
+          "type": "number",
+          "label": "Timeout",
+          "default": 8000
+        },
+        "nav_color_hex": {
+          "type": "color",
+          "label": "Navigation color",
+          "default": "#FFFFFF"
+        },
+        "nav_style": {
+          "type": "select",
+          "label": "Navigation style",
+          "default": "thin",
+          "options": {
+            "ultra-thin": "Ultra thin",
+            "thin": "Thin",
+            "medium": "Medium",
+            "thick": "Thick",
+            "ultra-thin-rounded": "Rounded ultra thin",
+            "thin-rounded": "Rounded thin",
+            "medium-rounded": "Rounded medium",
+            "thick-rounded": "Rounded thick"
+          }
+        },
+        "nav_size": {
+          "type": "number",
+          "label": "Navigation size",
+          "default": "25"
+        },
+        "nav_always_show_desktop": {
+          "type": "checkbox",
+          "label": "Always show navigation on desktop"
+        },
+        "nav_always_show_mobile": {
+          "type": "checkbox",
+          "label": "Always show navigation on mobile"
+        },
+        "nav_align": {
+          "type": "select",
+          "label": "Pagination alignment",
+          "default": "right",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
+        "swipe": {
+          "type": "checkbox",
+          "label": "Swipe control",
+          "default": true
+        },
+        "unmute": {
+          "type": "checkbox",
+          "label": "Unmute icon",
+          "default": false
+        },
+        "unmute_position": {
+          "type": "select",
+          "label": "Unmute icon position",
+          "default": "top_right",
+          "options": {
+            "top_right": "Top right",
+            "bottom_right": "Bottom right",
+            "bottom_left": "Bottom left",
+            "top_left": "Top left"
+          }
+        },
+        "fitvids": {
+          "type": "checkbox",
+          "label": "Use FitVids",
+          "default": true
+        },
+        "background_video_mobile": {
+          "type": "checkbox",
+          "label": "Show slide background videos on mobile",
+          "default": true
+        }
+      }
+    },
+    "layout": {
+      "type": "section",
+      "label": "Layout",
+      "fields": {
+        "desktop": {
+          "type": "section",
+          "label": "Desktop",
+          "fields": {
+            "height": {
+              "type": "measurement",
+              "label": "Height",
+              "units": {
+                "0": "px",
+                "2": "in",
+                "3": "cm",
+                "4": "mm",
+                "5": "em",
+                "6": "rem",
+                "7": "pt",
+                "8": "pc",
+                "9": "ex",
+                "10": "ch",
+                "11": "vw",
+                "12": "vh",
+                "13": "vmin",
+                "14": "vmax"
+              }
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Top and bottom padding",
+              "default": "50px"
+            },
+            "padding_extra_top": {
+              "type": "measurement",
+              "label": "Extra top padding",
+              "default": "0px"
+            },
+            "padding_sides": {
+              "type": "measurement",
+              "label": "Side padding",
+              "default": "20px"
+            },
+            "width": {
+              "type": "measurement",
+              "label": "Maximum container width",
+              "default": "1280px"
+            }
+          }
+        },
+        "mobile": {
+          "type": "section",
+          "label": "Mobile",
+          "fields": {
+            "height_responsive": {
+              "type": "measurement",
+              "label": "Height",
+              "units": {
+                "0": "px",
+                "2": "in",
+                "3": "cm",
+                "4": "mm",
+                "5": "em",
+                "6": "rem",
+                "7": "pt",
+                "8": "pc",
+                "9": "ex",
+                "10": "ch",
+                "11": "vw",
+                "12": "vh",
+                "13": "vmin",
+                "14": "vmax"
+              }
+            },
+            "padding": {
+              "type": "measurement",
+              "label": "Top and bottom padding"
+            },
+            "padding_extra_top": {
+              "type": "measurement",
+              "label": "Extra top padding"
+            },
+            "padding_sides": {
+              "type": "measurement",
+              "label": "Side padding"
+            }
+          }
+        },
+        "vertically_align": {
+          "type": "checkbox",
+          "label": "Vertically center align slide contents"
+        }
+      }
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "heading_color": {
+          "type": "color",
+          "label": "Heading color"
+        },
+        "heading_shadow": {
+          "type": "slider",
+          "label": "Heading shadow intensity",
+          "min": 0,
+          "max": 100
+        },
+        "text_size": {
+          "type": "measurement",
+          "label": "Text size"
+        },
+        "text_color": {
+          "type": "color",
+          "label": "Text color"
+        }
+      }
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}

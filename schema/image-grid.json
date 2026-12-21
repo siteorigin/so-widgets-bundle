@@ -1,0 +1,119 @@
+{
+  "fields": {
+    "images": {
+      "type": "repeater",
+      "label": "Images",
+      "item_name": "Image",
+      "fields": {
+        "image": {
+          "type": "media",
+          "label": "Image",
+          "library": "image"
+        },
+        "title": {
+          "type": "text",
+          "label": "Image title"
+        },
+        "alt": {
+          "type": "text",
+          "label": "Alt text"
+        },
+        "url": {
+          "type": "link",
+          "label": "URL"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in new window",
+          "default": false
+        }
+      }
+    },
+    "display": {
+      "type": "section",
+      "label": "Settings",
+      "fields": {
+        "attachment_size": {
+          "type": "image-size",
+          "label": "Image size",
+          "default": "full"
+        },
+        "max_height": {
+          "type": "number",
+          "label": "Maximum image height"
+        },
+        "max_width": {
+          "type": "number",
+          "label": "Maximum image width"
+        },
+        "padding": {
+          "type": "multi-measurement",
+          "label": "Image padding",
+          "default": "5px 5px 5px 5px"
+        },
+        "alignment_vertical": {
+          "type": "select",
+          "label": "Image vertical alignment",
+          "default": "end",
+          "options": {
+            "flex-start": "Top",
+            "center": "Center",
+            "flex-end": "Bottom"
+          }
+        },
+        "alignment_horizontal": {
+          "type": "select",
+          "label": "Grid horizontal alignment",
+          "default": "center",
+          "options": {
+            "flex-start": "Left",
+            "center": "Center",
+            "flex-end": "Right"
+          }
+        },
+        "title_display": {
+          "type": "checkbox",
+          "label": "Display Image Title"
+        },
+        "title_position": {
+          "type": "select",
+          "label": "Title Position",
+          "default": "below",
+          "options": {
+            "above": "Above Image",
+            "below": "Below Image"
+          }
+        },
+        "title_alignment": {
+          "type": "select",
+          "label": "Title Alignment",
+          "default": "center",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
+        "title_font": {
+          "type": "font",
+          "label": "Title Font"
+        },
+        "title_font_size": {
+          "type": "measurement",
+          "label": "Title Font Size",
+          "default": "0.9rem"
+        },
+        "title_color": {
+          "type": "color",
+          "label": "Title Color"
+        },
+        "title_padding": {
+          "type": "multi-measurement",
+          "label": "Title Padding",
+          "default": "5px 0px 10px 0px"
+        }
+      }
+    }
+  },
+  "settings": {}
+}

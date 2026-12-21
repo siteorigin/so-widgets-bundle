@@ -1,0 +1,40 @@
+{
+  "fields": {
+    "icon": {
+      "type": "icon",
+      "label": "Icon"
+    },
+    "color": {
+      "type": "color",
+      "label": "Color"
+    },
+    "size": {
+      "type": "measurement",
+      "label": "Size"
+    },
+    "alignment": {
+      "type": "select",
+      "label": "Alignment",
+      "default": "center",
+      "options": {
+        "center": "Center",
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "url": {
+      "type": "link",
+      "label": "Destination URL"
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open in a new window",
+      "default": false
+    },
+    "title": {
+      "type": "text",
+      "label": "Title"
+    }
+  },
+  "settings": {}
+}

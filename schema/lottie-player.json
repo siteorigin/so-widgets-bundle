@@ -1,0 +1,34 @@
+{
+  "fields": {
+    "file": {
+      "type": "media",
+      "label": "Lottie File",
+      "library": "application/json"
+    },
+    "autoplay": {
+      "type": "checkbox",
+      "label": "Autoplay",
+      "default": false
+    },
+    "controls": {
+      "type": "checkbox",
+      "label": "Controls",
+      "default": true
+    },
+    "loop": {
+      "type": "checkbox",
+      "label": "Loop",
+      "default": true
+    },
+    "url": {
+      "type": "link",
+      "label": "Destination URL"
+    },
+    "new_window": {
+      "type": "checkbox",
+      "label": "Open in new window",
+      "default": false
+    }
+  },
+  "settings": {}
+}

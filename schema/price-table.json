@@ -1,0 +1,288 @@
+{
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Title"
+    },
+    "columns": {
+      "type": "repeater",
+      "label": "Columns",
+      "item_name": "Column",
+      "fields": {
+        "featured": {
+          "type": "checkbox",
+          "label": "Featured"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "subtitle": {
+          "type": "text",
+          "label": "Subtitle"
+        },
+        "image": {
+          "type": "media",
+          "label": "Image"
+        },
+        "image_title": {
+          "type": "text",
+          "label": "Image title"
+        },
+        "image_alt": {
+          "type": "text",
+          "label": "Image alt text"
+        },
+        "price": {
+          "type": "text",
+          "label": "Price"
+        },
+        "sale_price": {
+          "type": "text",
+          "label": "Sale price"
+        },
+        "per": {
+          "type": "text",
+          "label": "Per"
+        },
+        "button": {
+          "type": "text",
+          "label": "Button text"
+        },
+        "url": {
+          "type": "link",
+          "label": "Button URL"
+        },
+        "features": {
+          "type": "repeater",
+          "label": "Features",
+          "item_name": "Feature",
+          "fields": {
+            "text": {
+              "type": "text",
+              "label": "Text"
+            },
+            "hover": {
+              "type": "text",
+              "label": "Hover text"
+            },
+            "icon_new": {
+              "type": "icon",
+              "label": "Icon"
+            },
+            "icon_color": {
+              "type": "color",
+              "label": "Icon color"
+            }
+          }
+        }
+      }
+    },
+    "button_new_window": {
+      "type": "checkbox",
+      "label": "Open Button URL in a new window"
+    },
+    "equalize_row_heights": {
+      "type": "checkbox",
+      "label": "Equalize row heights"
+    },
+    "design": {
+      "type": "section",
+      "label": "Design",
+      "fields": {
+        "theme": {
+          "type": "select",
+          "label": "Price table theme",
+          "options": {
+            "atom": "Atom"
+          }
+        },
+        "header": {
+          "type": "section",
+          "label": "Header",
+          "fields": {
+            "background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#65707f"
+            },
+            "featured_background_color": {
+              "type": "color",
+              "label": "Featured background color",
+              "default": "#707d8d"
+            },
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#fff"
+            },
+            "featured_color": {
+              "type": "color",
+              "label": "Featured color",
+              "default": "#fff"
+            }
+          }
+        },
+        "feature": {
+          "type": "section",
+          "label": "Feature",
+          "fields": {
+            "color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#5f6062"
+            }
+          }
+        },
+        "button": {
+          "type": "section",
+          "label": "Button",
+          "fields": {
+            "container_color": {
+              "type": "color",
+              "label": "Container background color",
+              "default": "#e8e8e8"
+            },
+            "background_color": {
+              "type": "color",
+              "label": "Color",
+              "default": "#41a9d5"
+            },
+            "featured_background_color": {
+              "type": "color",
+              "label": "Background color",
+              "default": "#2e9fcf"
+            }
+          }
+        },
+        "fonts": {
+          "type": "section",
+          "label": "Fonts",
+          "fields": {
+            "title": {
+              "type": "section",
+              "label": "Title",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "subtitle": {
+              "type": "section",
+              "label": "Subtitle",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "price": {
+              "type": "section",
+              "label": "Price",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "sale_price": {
+              "type": "section",
+              "label": "Sale price",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "original_price": {
+              "type": "section",
+              "label": "Original price",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "period": {
+              "type": "section",
+              "label": "Period",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "features": {
+              "type": "section",
+              "label": "Features",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            },
+            "button": {
+              "type": "section",
+              "label": "Button",
+              "fields": {
+                "font": {
+                  "type": "font",
+                  "label": "Font",
+                  "default": "default"
+                },
+                "size": {
+                  "type": "measurement",
+                  "label": "Size"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "settings": {}
+}

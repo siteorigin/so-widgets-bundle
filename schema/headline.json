@@ -1,0 +1,259 @@
+{
+  "fields": {
+    "headline": {
+      "type": "section",
+      "label": "Headline",
+      "fields": {
+        "text": {
+          "type": "text",
+          "label": "Text"
+        },
+        "destination_url": {
+          "type": "link",
+          "label": "Destination URL"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window",
+          "default": false
+        },
+        "tag": {
+          "type": "select",
+          "label": "HTML Tag",
+          "default": "h2",
+          "options": {
+            "h1": "H1",
+            "h2": "H2",
+            "h3": "H3",
+            "h4": "H4",
+            "h5": "H5",
+            "h6": "H6",
+            "p": "Paragraph"
+          }
+        },
+        "color": {
+          "type": "color",
+          "label": "Color"
+        },
+        "hover_color": {
+          "type": "color",
+          "label": "Hover Color"
+        },
+        "font": {
+          "type": "font",
+          "label": "Font",
+          "default": "default"
+        },
+        "font_size": {
+          "type": "measurement",
+          "label": "Font Size"
+        },
+        "align": {
+          "type": "select",
+          "label": "Alignment",
+          "default": "center",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right",
+            "justify": "Justify"
+          }
+        },
+        "mobile_align": {
+          "type": "select",
+          "label": "Mobile alignment",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right",
+            "justify": "Justify"
+          }
+        },
+        "line_height": {
+          "type": "measurement",
+          "label": "Line Height"
+        },
+        "margin": {
+          "type": "measurement",
+          "label": "Top and Bottom Margin",
+          "default": ""
+        }
+      }
+    },
+    "sub_headline": {
+      "type": "section",
+      "label": "Sub headline",
+      "fields": {
+        "text": {
+          "type": "text",
+          "label": "Text"
+        },
+        "destination_url": {
+          "type": "link",
+          "label": "Destination URL"
+        },
+        "new_window": {
+          "type": "checkbox",
+          "label": "Open in a new window",
+          "default": false
+        },
+        "tag": {
+          "type": "select",
+          "label": "HTML Tag",
+          "default": "h3",
+          "options": {
+            "h1": "H1",
+            "h2": "H2",
+            "h3": "H3",
+            "h4": "H4",
+            "h5": "H5",
+            "h6": "H6",
+            "p": "Paragraph"
+          }
+        },
+        "color": {
+          "type": "color",
+          "label": "Color"
+        },
+        "hover_color": {
+          "type": "color",
+          "label": "Hover Color"
+        },
+        "font": {
+          "type": "font",
+          "label": "Font",
+          "default": "default"
+        },
+        "font_size": {
+          "type": "measurement",
+          "label": "Font Size"
+        },
+        "align": {
+          "type": "select",
+          "label": "Alignment",
+          "default": "center",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right",
+            "justify": "Justify"
+          }
+        },
+        "mobile_align": {
+          "type": "select",
+          "label": "Mobile alignment",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right",
+            "justify": "Justify"
+          }
+        },
+        "line_height": {
+          "type": "measurement",
+          "label": "Line Height"
+        },
+        "margin": {
+          "type": "measurement",
+          "label": "Top and Bottom Margin",
+          "default": ""
+        }
+      }
+    },
+    "divider": {
+      "type": "section",
+      "label": "Divider",
+      "fields": {
+        "style": {
+          "type": "select",
+          "label": "Style",
+          "default": "solid",
+          "options": {
+            "none": "None",
+            "solid": "Solid",
+            "dotted": "Dotted",
+            "dashed": "Dashed",
+            "double": "Double",
+            "groove": "Groove",
+            "ridge": "Ridge",
+            "inset": "Inset",
+            "outset": "Outset"
+          }
+        },
+        "color": {
+          "type": "color",
+          "label": "Color",
+          "default": "#eee"
+        },
+        "thickness": {
+          "type": "slider",
+          "label": "Thickness",
+          "min": 0,
+          "max": 20,
+          "default": 1
+        },
+        "align": {
+          "type": "select",
+          "label": "Alignment",
+          "default": "center",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "mobile_align": {
+          "type": "select",
+          "label": "Mobile alignment",
+          "options": {
+            "center": "Center",
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "width": {
+          "type": "measurement",
+          "label": "Divider Width",
+          "default": "80%"
+        },
+        "margin": {
+          "type": "measurement",
+          "label": "Top and Bottom Margin",
+          "default": ""
+        }
+      }
+    },
+    "order": {
+      "type": "order",
+      "label": "Element Order",
+      "default": [
+        "headline",
+        "divider",
+        "sub_headline"
+      ],
+      "options": {
+        "headline": "Headline",
+        "divider": "Divider",
+        "sub_headline": "Sub Headline"
+      }
+    },
+    "fittext": {
+      "type": "checkbox",
+      "label": "Use FitText",
+      "default": false
+    },
+    "fittext_compressor": {
+      "type": "number",
+      "label": "FitText Compressor Strength",
+      "step": 0.01,
+      "default": 0.85
+    }
+  },
+  "settings": {
+    "responsive_breakpoint": {
+      "type": "measurement",
+      "label": "Responsive Breakpoint",
+      "default": "780px"
+    }
+  }
+}
