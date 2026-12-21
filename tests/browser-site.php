@@ -35,9 +35,11 @@ if ( $action === 'bakery' ) {
 	return;
 }
 if ( $action === 'cleanup' ) {
-	$media = get_page_by_path( $prefix . 'media', OBJECT, 'attachment' );
-	if ( $media && get_post_meta( $media->ID, '_sowb_browser_test', true ) === $session ) {
-		wp_delete_attachment( $media->ID, true );
+	foreach ( array( 'media', 'legacy-motion', 'motion' ) as $suffix ) {
+		$media = get_page_by_path( $prefix . $suffix, OBJECT, 'attachment' );
+		if ( $media && get_post_meta( $media->ID, '_sowb_browser_test', true ) === $session ) {
+			wp_delete_attachment( $media->ID, true );
+		}
 	}
 	foreach ( array_merge( $modes, $articles ) as $mode ) {
 		$post = get_page_by_path( $prefix . strtolower( $mode ), OBJECT, array( 'page', 'post' ) );
@@ -71,6 +73,51 @@ $media = wp_insert_attachment(
 	$file['file']
 );
 wp_update_attachment_metadata( $media, wp_generate_attachment_metadata( $media, $file['file'] ) );
+
+// Create two actual attachments through WordPress, preserving the earlier
+// text/plain metadata on the first. Exercise this only with Lottie enabled.
+$motion = array();
+if ( ! empty( SiteOrigin_Widgets_Bundle::single()->get_active_widgets()['lottie-player'] ) ) {
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	foreach ( array( 'legacy-motion', 'motion' ) as $suffix ) {
+		$filename = $prefix . $suffix . '.json';
+		$path     = wp_tempnam( $filename );
+		copy( __DIR__ . '/fixtures/motion.json', $path );
+		$entry = media_handle_sideload(
+			array(
+				'name'     => $filename,
+				'type'     => 'application/json',
+				'tmp_name' => $path,
+				'size'     => filesize( $path ),
+				'error'    => 0,
+			),
+			0,
+			null,
+			array(
+				'post_name'  => $prefix . $suffix,
+				'meta_input' => array( '_sowb_browser_test' => $session ),
+			)
+		);
+		if ( is_wp_error( $entry ) ) {
+			wp_delete_file( $path );
+			WP_CLI::error( $entry );
+		}
+		if ( $suffix === 'legacy-motion' ) {
+			wp_update_post(
+				array(
+					'ID'             => $entry,
+					'post_mime_type' => 'text/plain',
+				)
+			);
+		}
+		$motion[] = array(
+			'id'   => $entry,
+			'url'  => wp_get_attachment_url( $entry ),
+			'type' => get_post_mime_type( $entry ),
+		);
+	}
+}
 
 // Seed the same data shapes as earlier versions, before v2 save hooks run.
 remove_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18 );
@@ -245,6 +292,7 @@ echo wp_json_encode(
 		'classes'  => $classes,
 		'articles' => $article_ids,
 		'media'    => $media,
+		'motion'   => $motion,
 		'author'   => wp_get_current_user()->display_name,
 		'category' => get_the_category( $article_ids[0] )[0]->name,
 		'bakery'   => $bakery->siteorigin_widget_form(

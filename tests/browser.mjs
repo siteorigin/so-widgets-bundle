@@ -396,6 +396,31 @@ async function run() {
 	await accessible('.sowb-workspace-modal .sowb-side');
 	await close();
 	console.log('Set custom image dimensions and a non-default shape.');
+	if (fixtures.motion.length) {
+		assert.deepEqual(
+			fixtures.motion.map((file) => file.type),
+			['text/plain', 'application/json'],
+		);
+		await expand('lottie-player');
+		const media = field(side, 'file');
+		for (const attachment of fixtures.motion) {
+			await media.getByRole('button', { name: 'Media Library' }).click();
+			const modal = page.locator('.media-modal').last();
+			const library = modal.getByRole('tab', { name: 'Media Library' });
+			if (await library.isVisible()) await library.click();
+			await modal
+				.locator('.attachment[data-id="' + attachment.id + '"]')
+				.first()
+				.click();
+			await modal.locator('.media-button-select').last().click();
+			await modal.waitFor({ state: 'hidden' });
+			assert.equal(Number((await value('lottie-player')).file), attachment.id);
+		}
+		await close();
+		console.log(
+			'Selected both generations of Lottie attachments through the WordPress media library.',
+		);
+	}
 	await expand('accordion');
 	const panels = side.locator('.sowb-item');
 	assert.equal(await panels.count(), 2);
@@ -633,6 +658,8 @@ async function run() {
 		.evaluate((el) => getComputedStyle(el).maskImage);
 	assert.match(mask, /hexagon\.svg/);
 	const animation = front.locator('.sow-lottie-player');
+	if (fixtures.motion.length)
+		assert.equal(await animation.getAttribute('data-src'), fixtures.motion.at(-1).url);
 	await animation.scrollIntoViewIfNeeded();
 	await front.locator('.sow-lottie-player[data-sowb-test=ready] svg').waitFor();
 	assert.equal(

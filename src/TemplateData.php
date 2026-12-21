@@ -117,6 +117,12 @@ final class TemplateData {
 			$data['button_icon']['icon_selected'] = $vars['icon'] ?? $data['button_icon']['icon_selected'];
 			$data['button_icon']['icon_color']    = $vars['icon_color'] ?? $data['button_icon']['icon_color'];
 		}
+		if ( $slug === 'lottie-player' ) {
+			foreach ( array( 'autoplay', 'controls', 'loop' ) as $toggle ) {
+				$data[ $toggle ] = Values::yes( $vars['attributes'][ $toggle ] ?? $data[ $toggle ] );
+			}
+			$data['file_fallback'] = '';
+		}
 		if ( $slug === 'contact' ) {
 			// Only the public submit label attributes can reach the button.
 			$data['_sow_submit'] = array();

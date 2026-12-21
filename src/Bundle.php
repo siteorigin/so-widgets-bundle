@@ -133,6 +133,7 @@ class SiteOrigin_Widgets_Bundle {
 
 	public function __construct() {
 		$this->register_admin_actions();
+		SiteOrigin\Widgets\LottieFiles::register();
 		add_action( 'siteorigin_widgets_version_update', array( $this, 'handle_update' ), 10, 2 );
 		add_filter( 'siteorigin_panels_widgets', 'siteorigin_widget_add_bundle_groups', 11 );
 		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );

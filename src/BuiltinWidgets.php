@@ -100,7 +100,22 @@ class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	}
 }
 class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {
+	/** Keep the callable legacy map for hosts reading old attachment metadata. */
+	public function add_json_mime( $types ) {
+		return (array) $types + array( 'json' => 'text/plain' );
+	}
+
+	public function get_template_variables( $instance, $args ) {
+		$data = $this->add_defaults( $this->form_options(), $instance );
+		return array(
+			'file'       => SiteOrigin\Widgets\Media::source( $data['file'], $data['file_fallback'] ?? '' ),
+			'attributes' => array_intersect_key( $data, array_flip( array( 'autoplay', 'controls', 'loop' ) ) ),
+			'url'        => $data['url'],
+			'new_window' => $data['new_window'],
+		);
+	}
+}
 class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Simple_Masonry_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Widget {}

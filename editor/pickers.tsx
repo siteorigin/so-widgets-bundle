@@ -30,7 +30,12 @@ export function filePicker(
 	const frame = wp.media({
 		title: multi ? t('Add files') : t('Select a file'),
 		multiple: multi ? 'add' : false,
-		library: { type: field.library || 'image' },
+		library: {
+			type:
+				field.library === 'application/json'
+					? ['application/json', 'text/plain']
+					: field.library || 'image',
+		},
 		button: { text: multi ? t('Add files') : t('Use this file') },
 	});
 	frame.on('select', () => {
@@ -76,6 +81,18 @@ export function MediaPicker({
 	const numeric = /^\d+$/.test(scalar(value));
 	const url = fallback || (!numeric ? scalar(value) : '');
 	const [thumbnail, setThumbnail] = useState('');
+	const [error, setError] = useState('');
+	function choose(file: MediaItem) {
+		if (
+			field.library === 'application/json' &&
+			!/\.json(?:$|[?#])/i.test(file.filename || file.url)
+		) {
+			setError(t('Select a JSON animation file.'));
+			return;
+		}
+		setError('');
+		select(file);
+	}
 	useEffect(() => {
 		setThumbnail('');
 		if (!numeric || (field.library && field.library !== 'image') || url) return;
@@ -97,6 +114,7 @@ export function MediaPicker({
 	const src = thumbnail || url;
 	return (
 		<div className="sowb-media">
+			{error && <p role="alert">{error}</p>}
 			{(!field.library || field.library === 'image') && localMedia(src) && (
 				<img src={src} alt="" loading="lazy" />
 			)}
@@ -105,7 +123,7 @@ export function MediaPicker({
 					<button
 						type="button"
 						className="sowb-button"
-						onClick={() => filePicker(false, field, (items) => select(items[0]))}
+						onClick={() => filePicker(false, field, (items) => choose(items[0]))}
 					>
 						{t('Media Library')}
 					</button>
@@ -123,7 +141,10 @@ export function MediaPicker({
 				placeholder={
 					numeric ? format('Media #%d', Number(value)) : t('File URL or media ID')
 				}
-				onChange={(e) => change(e.target.value)}
+				onChange={(e) => {
+					setError('');
+					change(e.target.value);
+				}}
 				value={url}
 			/>
 		</div>

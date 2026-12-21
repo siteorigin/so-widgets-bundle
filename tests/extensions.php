@@ -1165,4 +1165,59 @@ try {
 	remove_filter( 'siteorigin_widgets_contact_form_field_class_paths', $directories );
 	remove_filter( 'siteorigin_widgets_contact_field_attr', $field_attributes );
 }
+
+// f192ae07 and 7b8ad023. Allow JSON animation attachments for the enabled
+// player without changing another plugin's JSON policy.
+$player = Catalog::widget( 'lottie-player' );
+$check( $player->add_json_mime( array() )['json'] === 'text/plain', 'The public helper can interpret the original attachment metadata.' );
+$toggle       = true;
+$state        = static function ( $widgets ) use ( &$toggle ) {
+	$widgets['lottie-player'] = $toggle;
+	return $widgets;
+};
+$foreign      = static function ( $formats ) {
+	$formats['json'] = 'application/json';
+	return $formats;
+};
+$motion       = __DIR__ . '/fixtures/motion.json';
+$upload       = array(
+	'name'     => 'motion.json',
+	'tmp_name' => $motion,
+	'error'    => 0,
+);
+$other_format = array( 'tmp_name' => __DIR__ . '/../schema/button.json' ) + $upload;
+add_filter( 'siteorigin_widgets_active_widgets', $state, 900 );
+try {
+	$check( wp_check_filetype( 'motion.json' )['type'] === 'application/json', 'The active widget registers the detected MIME type.' );
+	$check( wp_check_filetype_and_ext( $motion, 'motion.json' )['ext'] === 'json', 'Core accepts the local Lottie animation.' );
+	foreach ( array( 'wp_handle_upload_prefilter', 'wp_handle_sideload_prefilter' ) as $hook ) {
+		$check( apply_filters( $hook, $upload ) === $upload, 'Normal Lottie data reaches WordPress file handling.' );
+		$check( ! empty( apply_filters( $hook, $other_format )['error'] ), 'A non-animation JSON schema is outside the player upload scope.' );
+	}
+	$toggle = false;
+	$check( ! wp_check_filetype( 'motion.json' )['ext'], 'A disabled player does not enable new uploads.' );
+	$toggle = true;
+	wp_set_current_user( 0 );
+	$check( ! wp_check_filetype( 'motion.json' )['ext'], 'The upload policy requires WordPress upload permissions.' );
+	wp_set_current_user( $user );
+	add_filter( 'upload_mimes', $foreign, 20 );
+	$check( apply_filters( 'wp_handle_upload_prefilter', $other_format ) === $other_format, 'An independent JSON provider retains its own handling.' );
+} finally {
+	remove_filter( 'upload_mimes', $foreign, 20 );
+	remove_filter( 'siteorigin_widgets_active_widgets', $state, 900 );
+	wp_set_current_user( $user );
+}
+$playback = static function ( $variables ) {
+	$variables['attributes']['autoplay'] = true;
+	$variables['attributes']['loop']     = false;
+	return $variables;
+};
+add_filter( 'siteorigin_widgets_template_variables_sow-lottie-player', $playback );
+try {
+	$markup = $player->html( array( 'file_fallback' => home_url( '/motion.json' ) ) );
+	$contains( $markup, 'data-loop="0"', 'The template attribute filter can disable repeat.' );
+	$contains( $markup, 'data-autoplay="1"', 'The template attribute filter can enable playback.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_template_variables_sow-lottie-player', $playback );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
