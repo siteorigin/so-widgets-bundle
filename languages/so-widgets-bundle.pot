@@ -3960,16 +3960,16 @@ msgstr ""
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:493
-#: src/Slides.php:497
+#: src/Slides.php:503
+#: src/Slides.php:507
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:532
+#: src/Slides.php:542
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:593
+#: src/Slides.php:603
 msgid "Slides"
 msgstr ""
 

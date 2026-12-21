@@ -422,8 +422,18 @@ final class Slides {
 			'style' => $style,
 		);
 		$attrs = (array) apply_filters( $hook, $attrs, $entry, $background );
-		if ( isset( $attrs['style'] ) && is_array( $attrs['style'] ) ) {
-			$attrs['style'] = safecss_filter_attr( implode( ';', array_filter( $attrs['style'], 'is_string' ) ) );
+		if ( isset( $attrs['style'] ) ) {
+			$styles = array();
+			foreach ( array_filter( (array) $attrs['style'], 'is_string' ) as $rule ) {
+				// Older WordPress releases omit opacity from the style list.
+				// Accept only a single numeric value here and bound the result.
+				if ( preg_match( '/^\s*opacity\s*:\s*(\d+(?:\.\d+)?|\.\d+)\s*;?\s*$/iD', $rule, $number ) ) {
+					$styles[] = 'opacity:' . Values::number( $number[1], 0, 1, 1 );
+				} else {
+					$styles[] = safecss_filter_attr( $rule );
+				}
+			}
+			$attrs['style'] = implode( ';', array_filter( $styles, 'strlen' ) );
 		}
 		return $attrs;
 	}
