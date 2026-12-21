@@ -118,6 +118,39 @@ try {
 	$text = html_entity_decode( wp_strip_all_tags( $messages[0]['message'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	$expect( strpos( $text, 'I accept the conditions today., Acacia & Pine' ) !== false, 'Email contains the readable answer and decoded ampersand.' );
 	$expect( strpos( $messages[0]['message'], '/terms/' ) === false, 'A presentation link is not part of the submitted answer.' );
+	// #471. Only the submitted copy should echo answers or a confirmation.
+	foreach ( array( false, true ) as $complete ) {
+		$duplicate                                 = $editable;
+		$duplicate['settings']['default_subject'] .= $complete ? ' complete' : ' missing';
+		$_POST                                     = array();
+		$_SERVER['REQUEST_METHOD']                 = 'GET';
+		$posted                                    = array(
+			'sowb_browser' => '1',
+			'agreement-1'  => array( 'Acacia & Pine' ),
+		);
+		if ( $complete ) {
+			$posted['full-name-1'] = 'Harbour Visitor';
+		}
+		foreach ( array( '1', '2' ) as $position ) {
+			$form   = $widget->html( $duplicate );
+			$parser = new WP_HTML_Tag_Processor( $form );
+			while ( $parser->next_tag( 'input' ) ) {
+				$name = $parser->get_attribute( 'name' );
+				if ( in_array( $name, array( 'sowb_contact', 'sowb_check', 'sowb_position' ), true ) ) {
+					$posted[ $name ] = $parser->get_attribute( 'value' );
+				}
+			}
+			$expect( $position === $posted['sowb_position'], 'Identical copies provide distinct ordinals.' );
+		}
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST                     = wp_slash( $posted );
+		$count                     = count( $messages );
+		$first_copy                = $widget->html( $duplicate );
+		$expect( $count === count( $messages ) && false === strpos( $first_copy, 'sow-contact-form-success' ) && false === strpos( $first_copy, 'sow-form-errors' ) && false === strpos( $first_copy, 'checked=' ), 'The first copy remains untouched when the second is submitted.' );
+		$second_copy = $widget->html( $duplicate );
+		$expect( false !== strpos( $second_copy, $complete ? 'sow-contact-form-success' : 'Please add a name' ), 'Only the submitted copy shows feedback.' );
+		$expect( count( $messages ) === $count + ( $complete ? 1 : 0 ), 'Duplicate forms deliver exactly one complete message.' );
+	}
 } finally {
 	remove_filter( 'pre_wp_mail', $local, PHP_INT_MAX );
 	$_SERVER['REQUEST_METHOD'] = $method;

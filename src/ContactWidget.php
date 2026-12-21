@@ -146,7 +146,10 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 		$data                = $this->form_data( $instance );
 		$fields              = Contact::named( $data['fields'] );
 		$this->instance_hash = Contact::signature( $data, $fields );
-		$result              = ContactSubmission::read( $this->instance_hash, $data, $fields );
+		if ( ! Contact::acceptsNext( $this->instance_hash ) ) {
+			return false;
+		}
+		$result = ContactSubmission::read( $this->instance_hash, $data, $fields );
 		return $result['submitted'] ? $result : false;
 	}
 

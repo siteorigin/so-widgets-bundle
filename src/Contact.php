@@ -4,6 +4,23 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Contact {
+	/** Terms and recipients can be identical for multiple visible copies. */
+	private static function position( string $signature, bool $advance ): string {
+		static $counts = array();
+		$request       = ( $_SERVER['REQUEST_METHOD'] ?? '' ) === 'POST' ? 'submit' : 'show';
+		$key           = get_current_blog_id() . ':' . $request . ':' . $signature;
+		$slot          = 1 + ( $counts[ $key ] ?? 0 );
+		if ( $advance ) {
+			$counts[ $key ] = $slot;
+		}
+		return (string) $slot;
+	}
+
+	/** Template variables are requested before a form's controls are emitted. */
+	public static function acceptsNext( string $signature ): bool {
+		return ! isset( $_POST['sowb_position'] ) || $_POST['sowb_position'] === self::position( $signature, false );
+	}
+
 	/** Stable names for HTTP, unique element IDs for each occurrence on the page. */
 	public static function named( array $fields, $namer = null ): array {
 		$rows = apply_filters( 'siteorigin_widgets_contact_fields', $fields );
@@ -60,18 +77,22 @@ final class Contact {
 		if ( $widget instanceof \SiteOrigin_Widgets_ContactForm_Widget ) {
 			$widget->instance_hash = $hash;
 		}
-		$id       = wp_unique_id( 'contact-form-' . $hash . '-' );
-		$result   = $preview ? array(
+		$id = wp_unique_id( 'contact-form-' . $hash . '-' );
+		// The ordinal only routes the response to its copy. The server-side
+		// form signature and WordPress nonce still select and validate the form.
+		$slot          = $preview ? '' : self::position( $hash, true );
+		$for_this_copy = ! isset( $_POST['sowb_position'] ) || $_POST['sowb_position'] === $slot;
+		$result        = $preview || ! $for_this_copy ? array(
 			'success'   => false,
 			'errors'    => array(),
 			'values'    => array(),
 			'submitted' => false,
 		) : ContactSubmission::read( $hash, $data, $fields );
-		$settings = $data['settings'];
-		$design   = $data['design'];
-		$global   = Catalog::widget( 'contact' )->get_global_settings();
-		$scroll   = empty( $global['scrollto'] ) ? '0' : '1';
-		$offset   = Css::length( apply_filters( 'siteorigin_widgets_contact_scrollto_offset', 0 ) );
+		$settings      = $data['settings'];
+		$design        = $data['design'];
+		$global        = Catalog::widget( 'contact' )->get_global_settings();
+		$scroll        = empty( $global['scrollto'] ) ? '0' : '1';
+		$offset        = Css::length( apply_filters( 'siteorigin_widgets_contact_scrollto_offset', 0 ) );
 		if ( $result['success'] ) {
 			$message = apply_filters( 'siteorigin_widgets_contact_success_message', $settings['success_message'], $data );
 			return $title . Html::wrap(
@@ -89,6 +110,7 @@ final class Contact {
 		$body = '';
 		if ( ! $preview ) {
 			$body .= self::hidden( 'sowb_contact', $hash );
+			$body .= self::hidden( 'sowb_position', $slot );
 			$body .= self::hidden( 'sowb_check', wp_create_nonce( 'sowb_contact_' . $hash ) );
 		}
 		$errors = $result['errors'];

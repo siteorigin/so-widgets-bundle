@@ -669,7 +669,7 @@ async function slideSizing() {
 async function contactOptions(front) {
 	await front.goto(fixtures.posts['contact-options'].url);
 	const forms = front.locator('form.sow-contact-form');
-	assert.equal(await forms.count(), 3);
+	assert.equal(await forms.count(), 4);
 	const first = forms.first();
 	const submit = first.locator('.sow-submit');
 	const rendered = (node) =>
@@ -734,6 +734,14 @@ async function contactOptions(front) {
 	assert.equal(await forms.locator('.sow-form-errors').count(), 1);
 	assert.equal(await first.locator('input:checked').count(), 2);
 	assert.equal(await link.textContent(), 'conditions');
+	const duplicate = forms.last();
+	assert.equal(await duplicate.locator('input:checked').count(), 0);
+	await duplicate.getByText('Acacia & Pine', { exact: true }).click();
+	await duplicate.locator('.sow-submit').click();
+	await duplicate.locator('.sow-form-errors').waitFor();
+	assert.equal(await forms.locator('.sow-form-errors').count(), 1);
+	assert.equal(await duplicate.locator('input:checked').count(), 1);
+	assert.equal(await first.locator('input:checked').count(), 0);
 	await front.setViewportSize({ width: 1480, height: 1020 });
 	console.log(
 		'Verified linked consent, validation, contact styles, theme hover and the 780px boundary.',

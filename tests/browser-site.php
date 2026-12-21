@@ -556,7 +556,7 @@ $button_styles = array(
 	array( 'styled' => false ),
 );
 foreach ( $button_styles as $index => $appearance ) {
-	$attrs                        = array(
+	$attrs   = array(
 		'widgetClass' => $classes['contact'],
 		'widgetData'  => array(
 			'title'    => 'Booking ' . $index,
@@ -598,8 +598,13 @@ foreach ( $button_styles as $index => $appearance ) {
 			),
 		),
 	);
-	$contents['contact-options'] .= get_comment_delimited_block_content( Catalog::block( $classes['contact'] ), $attrs, '' ) . "\n";
+	$booking = get_comment_delimited_block_content( Catalog::block( $classes['contact'] ), $attrs, '' ) . "\n";
+	if ( empty( $contents['contact-options'] ) ) {
+		$duplicate_booking = $booking;
+	}
+	$contents['contact-options'] .= $booking;
 }
+$contents['contact-options'] .= $duplicate_booking;
 // Page Builder 2 stored blank controls explicitly for several widget families.
 $blank = array(
 	'contact'   => array(
