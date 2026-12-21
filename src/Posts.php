@@ -208,11 +208,12 @@ final class Posts {
 			),
 			$settings['link_name'] ? Html::link( $profile, $name, false, array( 'class' => 'sow-author-box-author' ) ) : $name
 		);
+		$copy    = $hook( 'description_above' );
 		$inline  = $hook( 'description_inline' );
 		if ( '' !== $inline ) {
 			$heading .= Html::wrap( 'sow-author-box-inline-title', $inline );
 		}
-		$copy = $hook( 'description_above' ) . Html::wrap( 'sow-author-box-title-wrapper', $heading, array( 'margin-bottom' => $headingGap ) );
+		$copy .= Html::wrap( 'sow-author-box-title-wrapper', $heading, array( 'margin-bottom' => $headingGap ) );
 		if ( $settings['link_all_posts'] ) {
 			$linkStyle                      = Css::type( $design['all'] );
 			$linkStyle['--sow-author-link'] = $linkStyle['color'];

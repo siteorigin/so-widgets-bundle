@@ -489,6 +489,7 @@ try {
 		array( 'sow_author' => get_current_user_id() )
 	);
 	$expect( $fired === $stops, 'Author extension positions execute in order.' );
+	$expect( strpos( $author, 'class="sow-author-box-inline-title"><span>Contributor note</span>' ) !== false, 'An inline action stays in the title wrapper, beside the author name.' );
 	$expect( substr_count( $author, 'Contributor note' ) === count( $stops ), 'Echoed author content stays inside the widget.' );
 	$sample      = wp_insert_post(
 		array(

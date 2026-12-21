@@ -851,7 +851,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:225
+#: src/Posts.php:226
 msgid "View all posts"
 msgstr ""
 
