@@ -856,6 +856,9 @@ try {
 		remove_filter( 'siteorigin_widgets_blog_pagination_markup', $custom );
 		remove_filter( 'siteorigin_widgets_blog_pagination_enabled', '__return_false' );
 	}
+	$disabled                           = $archive_input;
+	$disabled['settings']['pagination'] = 'disabled';
+	$expect( strpos( $archive->html( $disabled ), 'sow-post-navigation' ) === false, 'A saved disabled pagination choice survives without an add-on.' );
 	// 4304466e, 6ae2e8ca and 27aa6d03. Resolve each post's terms and the
 	// current page menu separately, including queries filtering another taxonomy.
 	$made              = array();

@@ -181,8 +181,11 @@ final class BlogPaging {
 		}
 	}
 
-	private static function style( array $options ): array {
-		$styles = Css::font( $options['font'] ?? '' );
+	private static function style( array $options, bool $classic ): array {
+		$styles = array();
+		foreach ( Css::font( $options['font'] ?? '' ) as $property => $value ) {
+			$styles[ $classic ? '--sow-page-' . $property : $property ] = $value;
+		}
 		foreach ( array( 'width', 'height', 'border_radius', 'font_size', 'top_margin', 'link_margin' ) as $name ) {
 			$styles[ '--sow-page-' . strtr( $name, '_', '-' ) ] = Css::length( $options[ $name ] ?? '' );
 		}
@@ -193,7 +196,7 @@ final class BlogPaging {
 	}
 
 	public static function navigation( array $settings, $posts, array $instance, bool $legacy_ajax = false ): string {
-		if ( ! $posts instanceof \WP_Query || ! apply_filters( 'siteorigin_widgets_blog_pagination_enabled', true, $settings, $posts, $instance ) ) {
+		if ( ! $posts instanceof \WP_Query || ! apply_filters( 'siteorigin_widgets_blog_pagination_enabled', ( $settings['pagination'] ?? '' ) !== 'disabled', $settings, $posts, $instance ) ) {
 			return '';
 		}
 		$mode   = Values::choices( $settings['pagination'] ?? '', array( 'standard', 'links', 'load', 'infinite', 'disabled' ), 'standard' );
@@ -207,14 +210,32 @@ final class BlogPaging {
 		if ( trim( $links ) === '' ) {
 			return '';
 		}
+		$classic = 'standard' === $mode && Context::legacy();
+		$styles  = self::style( (array) ( $instance['design']['pagination'] ?? array() ), $classic );
+		$classes = 'sow-blog-pagination sow-post-navigation';
+		if ( $classic ) {
+			$classes .= ' sow-page-classic';
+			if ( $styles['--sow-page-link-color'] ) {
+				$classes .= ' sow-page-color';
+			}
+			if ( $styles['--sow-page-link-color-hover'] ) {
+				$classes .= ' sow-page-highlight';
+			}
+			if ( $styles['--sow-page-border-color'] ) {
+				$styles['--sow-page-border-style'] = 'solid';
+			}
+			if ( $styles['--sow-page-border-color-hover'] ) {
+				$styles['--sow-page-hover-style'] = 'solid';
+			}
+		}
 		$label = __( 'Pagination', 'so-widgets-bundle' );
 		$title = Html::tag( 'h3', array( 'class' => 'screen-reader-text' ), esc_html( $label ) );
 		return Html::tag(
 			'nav',
 			array(
-				'class'      => 'sow-blog-pagination sow-post-navigation',
+				'class'      => $classes,
 				'aria-label' => $label,
-				'style'      => self::style( (array) ( $instance['design']['pagination'] ?? array() ) ),
+				'style'      => $styles,
 			),
 			$title . Html::wrap( 'sow-nav-links sow-post-pagination-' . $mode, $links )
 		);

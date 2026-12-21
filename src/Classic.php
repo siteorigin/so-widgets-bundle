@@ -15,6 +15,17 @@ final class Classic {
 				// A new Editor uses the configured insertion default. An older
 				// instance with no flag displayed its original text verbatim.
 				return $data + array( 'autop' => false );
+			case 'blog':
+				// Older, sparse standard navigation inherited theme typography and
+				// link colors. Width and height were set only after the first edit.
+				if ( ( $data['settings']['pagination'] ?? 'standard' ) === 'standard' ) {
+					$options                      = Values::data( $data['design']['pagination'] ?? array() );
+					$data['design']['pagination'] = $options + array_fill_keys(
+						array( 'width', 'height', 'font_size', 'top_margin', 'link_margin', 'border_color', 'border_color_hover', 'link_color', 'link_color_hover', 'dots_color' ),
+						''
+					);
+				}
+				break;
 			case 'image-grid':
 				$display = Values::data( $data['display'] ?? array() );
 				if ( empty( $display['title_position'] ) ) {

@@ -4,7 +4,7 @@ use SiteOrigin\Widgets\Catalog;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
-return ( static function ( int $media ) {
+return ( static function ( int $media, array $articles ) {
 	$page   = '';
 	$add    = static function ( string $slug, string $name, array $values ) use ( &$page ) {
 		$class = get_class( Catalog::widget( $slug ) );
@@ -218,5 +218,36 @@ return ( static function ( int $media ) {
 			),
 		)
 	);
+	$index = array(
+		'template' => 'standard',
+		'posts'    => 'posts_per_page=1&orderby=post__in&post__in=' . implode( ',', $articles ),
+		'settings' => array(
+			'pagination' => 'standard',
+		),
+	);
+	$add( 'blog', 'index-plain', $index );
+	$add(
+		'blog',
+		'index',
+		$index + array(
+			'design' => array(
+				'pagination' => array(
+					'width'              => '39px',
+					'height'             => '36px',
+					'top_margin'         => '26px',
+					'link_margin'        => '14px',
+					'border_radius'      => 7,
+					'border_color'       => '#167135',
+					'border_color_hover' => '#a80759',
+					'link_color'         => '#315282',
+					'link_color_hover'   => '#f7f6e9',
+					'background'         => '#e9fada',
+					'background_hover'   => '#85421a',
+					'font_size'          => '19px',
+					'font'               => 'Georgia',
+				),
+			),
+		)
+	);
 	return $page;
-} )( $media );
+} )( $media, $article_ids );

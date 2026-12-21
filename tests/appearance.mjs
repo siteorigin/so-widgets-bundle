@@ -254,6 +254,66 @@ async function compareCall(preview, classic) {
 	if (classic) assert(Math.abs(phone.distance - 1) < 0.02);
 }
 
+async function comparePageLinks(preview, classic) {
+	const section = preview.locator('#appearance-index');
+	const nav = section.locator('.sow-post-navigation');
+	const next = nav.locator('a.next');
+	const second = nav.locator('a.page-numbers').first();
+	const read = (node) =>
+		node.evaluate((link) => {
+			const style = getComputedStyle(link);
+			const box = link.getBoundingClientRect();
+			return {
+				size: [box.width, box.height],
+				spacing: [style.marginRight, style.marginBottom],
+				colors: [style.color, style.backgroundColor, style.borderTopColor],
+				type: [style.fontFamily, style.fontSize],
+				radius: style.borderTopLeftRadius,
+			};
+		});
+	await preview.setViewportSize({ width: 1280, height: 800 });
+	await nav.scrollIntoViewIfNeeded();
+	await preview.mouse.move(0, 0);
+	const ordinary = await read(second);
+	assert.deepEqual(ordinary.size, classic ? [41, 38] : [39, 36]);
+	assert.deepEqual(ordinary.colors, [
+		'rgb(49, 82, 130)',
+		'rgb(233, 250, 218)',
+		'rgb(22, 113, 53)',
+	]);
+	assert.match(ordinary.type[0], /^Georgia/);
+	assert.equal(ordinary.type[1], '19px');
+	assert.equal(ordinary.radius, '7px');
+	assert.equal(await nav.locator('.prev').count(), 0);
+	if (classic) {
+		assert.deepEqual(ordinary.spacing, ['14px', '4px']);
+		assert.deepEqual((await read(next)).spacing, ['0px', '4px']);
+		assert.equal(
+			await nav.evaluate(
+				(node) =>
+					node.getBoundingClientRect().top -
+					node.parentElement.querySelector('article').getBoundingClientRect().bottom,
+			),
+			40,
+		);
+		assert.equal(
+			await preview
+				.locator('#appearance-index-plain .page-numbers.current')
+				.evaluate((node) => getComputedStyle(node).borderTopWidth),
+			'0px',
+		);
+	}
+	await second.hover();
+	await second.evaluate((node) =>
+		Promise.all(node.getAnimations().map((effect) => effect.finished)),
+	);
+	assert.deepEqual((await read(second)).colors, [
+		'rgb(247, 246, 233)',
+		'rgb(133, 66, 26)',
+		'rgb(168, 7, 89)',
+	]);
+}
+
 async function compareCarousel(preview) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
 	const dots = host.locator('.sow-carousel-dots button:visible');
@@ -289,6 +349,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareImages(preview, mode === 'legacy');
 		await compareCall(preview, mode === 'legacy');
 		await compareCarousel(preview);
+		await comparePageLinks(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

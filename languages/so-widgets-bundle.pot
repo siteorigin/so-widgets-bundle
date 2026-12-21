@@ -250,7 +250,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: src/BlogPaging.php:210
+#: src/BlogPaging.php:231
 #: src/SchemaText.php:883
 msgid "Pagination"
 msgstr ""

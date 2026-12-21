@@ -82,3 +82,55 @@
 	a:is(:hover, :focus-visible) {
 	color: var(--sow-link-hover, inherit);
 }
+/* The stored dimensions specify the content box. The ellipsis occupies
+   the same box without a border, with no extra gaps on either side. */
+.sow-blog-layout-standard > .sow-page-classic {
+	margin-block-start: 40px;
+}
+.sow-page-classic .sow-nav-links {
+	display: flex;
+	justify-content: center;
+	margin-block-start: var(--sow-page-top-margin, 0);
+}
+.sow-page-classic .sow-nav-links:has(.page-numbers:nth-child(n + 10)) {
+	flex-wrap: wrap;
+}
+.sow-page-classic .page-numbers {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	box-sizing: content-box;
+	width: var(--sow-page-width, auto);
+	height: var(--sow-page-height, auto);
+	margin: 0 0 4px;
+	padding: 0;
+	text-decoration: none;
+	line-height: normal;
+}
+.sow-page-classic .page-numbers:not(.dots) {
+	font-family: var(--sow-page-font-family, inherit);
+	font-weight: var(--sow-page-font-weight, inherit);
+	font-style: var(--sow-page-font-style, inherit);
+	font-size: var(--sow-page-font-size, inherit);
+	background-color: var(--sow-page-background, transparent);
+	border: 1px var(--sow-page-border-style, none) var(--sow-page-border-color, currentColor);
+	border-radius: var(--sow-page-border-radius, 0);
+}
+.sow-page-classic .page-numbers:not(.dots, :last-child) {
+	margin-inline-end: var(--sow-page-link-margin, 0);
+}
+.sow-page-color .page-numbers:not(.dots) {
+	color: var(--sow-page-link-color);
+}
+.sow-page-classic .page-numbers.dots {
+	margin-inline-start: calc(-1 * var(--sow-page-link-margin, 0px));
+	color: var(--sow-page-dots-color, inherit);
+}
+.sow-page-classic .page-numbers:is(:hover, :focus-visible, .current):not(.dots) {
+	background-color: var(--sow-page-background-hover, var(--sow-page-background, transparent));
+	border-style: var(--sow-page-hover-style, var(--sow-page-border-style, none));
+	border-color: var(--sow-page-border-color-hover, var(--sow-page-border-color, currentColor));
+}
+.sow-page-highlight .page-numbers:is(:hover, :focus-visible, .current):not(.dots) {
+	color: var(--sow-page-link-color-hover);
+}
