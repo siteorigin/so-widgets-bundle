@@ -149,7 +149,13 @@ final class Blocks {
 		if ( ( $post['post_type'] ?? '' ) === 'revision' || empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
 			return $post;
 		}
-		$id       = absint( $input['ID'] ?? 0 );
+		$id = absint( $input['ID'] ?? 0 );
+		// A reviewed Page Builder copy or restore owns only its Layout blocks.
+		// Keep its exact, verified document untouched. Ordinary saves continue.
+		if ( $id && is_callable( array( \SiteOrigin\Panels\BlockCopies::class, 'preservesSiblings' ) ) &&
+			\SiteOrigin\Panels\BlockCopies::preservesSiblings( $id, wp_unslash( $post['post_content'] ) ) ) {
+			return $post;
+		}
 		$stored   = $id ? get_post( $id ) : null;
 		$previous = $stored ? $stored->post_content : '';
 		$author   = absint( $post['post_author'] ?? 0 );
