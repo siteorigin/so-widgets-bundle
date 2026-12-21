@@ -37,6 +37,33 @@ await context.route('**/*', (route) => {
 	return route.fulfill({ status: 204 });
 });
 const page = await context.newPage();
+// Generate a short local WebM with the browser's native encoder. No external media fixtures.
+const clip = await page.evaluate(async () => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 64;
+	canvas.height = 36;
+	const ctx = canvas.getContext('2d');
+	const stream = canvas.captureStream(15);
+	const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+	const data = [];
+	recorder.ondataavailable = (event) => data.push(event.data);
+	const finished = new Promise((resolve) => {
+		recorder.onstop = resolve;
+	});
+	recorder.start();
+	for (const color of ['#164e63', '#0c4a6e', '#076a80']) {
+		ctx.fillStyle = color;
+		ctx.fillRect(0, 0, 64, 36);
+		await new Promise((resolve) => setTimeout(resolve, 90));
+	}
+	recorder.stop();
+	await finished;
+	stream.getTracks().forEach((track) => track.stop());
+	return Array.from(new Uint8Array(await new Blob(data).arrayBuffer()));
+});
+await context.route('**/sowb-test-frame.webm', (route) =>
+	route.fulfill({ status: 200, contentType: 'video/webm', body: Buffer.from(clip) }),
+);
 page.setDefaultTimeout(process.env.SOWB_TEST_SCREEN ? 5000 : 15000);
 const failures = [];
 const previews = new Set();
@@ -285,6 +312,33 @@ async function run() {
 	assert.equal(await more.count(), 0);
 	assert.equal(await carousel.getByText('Trail South').count(), 0);
 	console.log('Loaded additional post carousel pages up to a configured limit.');
+	const slider = front.locator('.so-widget-sow-slider .sow-slider-base');
+	await slider.scrollIntoViewIfNeeded();
+	const media = slider.locator('video');
+	const volume = slider.getByRole('button', { name: 'Sound', exact: true });
+	assert.equal(await media.evaluate((video) => video.muted), true);
+	await volume.click();
+	assert.equal(await media.evaluate((video) => video.muted), false);
+	assert.equal(await volume.getAttribute('aria-pressed'), 'true');
+	await volume.click();
+	assert.equal(await media.evaluate((video) => video.muted), true);
+	const changes = await slider.evaluate((host) => {
+		const changes = [];
+		host.addEventListener('sowb:slide', (event) => changes.push(event.detail.index));
+		for (const index of [0, 1, 1, 0])
+			host.dispatchEvent(new CustomEvent('sowb:goto', { detail: { index } }));
+		return changes;
+	});
+	assert.deepEqual(changes, [1, 0]);
+	await slider.getByRole('button', { name: 'Next slide' }).click();
+	await slider.locator('.sow-current .sow-slider-foreground-image').waitFor();
+	await slider.getByRole('button', { name: 'Previous slide' }).click();
+	await volume.waitFor();
+	await front.setViewportSize({ width: 390, height: 844 });
+	await slider.locator('video').waitFor({ state: 'hidden' });
+	assert.equal(await volume.count(), 0);
+	assert.equal(await media.evaluate((video) => video.paused), true);
+	console.log('Verified slider events, arrow controls and responsive media playback.');
 	await front.close();
 	await load(conversion, 3);
 	await select('editor');

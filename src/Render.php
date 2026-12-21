@@ -48,7 +48,7 @@ final class Render {
 			case 'hero':
 			case 'layout-slider':
 			case 'slider':
-				return Slides::slider( $slug, $data, $portable );
+				return Slides::slider( $slug, $data, $portable, $widget );
 			case 'anything-carousel':
 				return Slides::items( $data, $args, $portable );
 			case 'post-carousel':

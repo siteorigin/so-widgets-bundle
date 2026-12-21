@@ -331,4 +331,88 @@ try {
 	remove_filter( 'siteorigin_widgets_image_args', $filtered );
 	remove_filter( 'siteorigin_widgets_less_variables_sow-image', $style_vars );
 }
+
+$fixture_slider = new class() extends SiteOrigin_Widget_Base_Slider {
+	public function __construct() {
+		parent::__construct( 'sowb-check-gallery', 'Check gallery' );
+	}
+
+	public function render_frame_contents( $i, $frame ) {
+		echo '<span>' . esc_html( $frame['caption'] ) . '</span>';
+	}
+};
+$check( $fixture_slider->id_base === 'sowb-check-gallery', 'Custom sliders keep their own widget ID.' );
+$check( isset( $fixture_slider->control_form_fields()['unmute_position'], $fixture_slider->video_form_fields()['format'] ), 'Reusable slider controls are available to extensions.' );
+$settings = $fixture_slider->slider_settings(
+	array(
+		'autoplay' => false,
+		'timeout'  => 0,
+		'swipe'    => false,
+	)
+);
+$check( $settings['paused'] && $settings['timeout'] === 0 && ! $settings['swipe'], 'Legacy slider settings keep false and zero values.' );
+$frame_attrs = static function ( $attrs, $frame, $background ) {
+	$attrs['data-caption'] = $frame['caption'];
+	$attrs['class'][]      = 'trail-frame';
+	return $attrs;
+};
+$label       = static function ( $frame ) {
+	echo esc_html( $frame['number'] );
+};
+add_filter( 'siteorigin_widgets_slider_wrapper_attributes', $frame_attrs, 10, 3 );
+add_action( 'siteorigin_widgets_slider_before_contents', $label );
+try {
+	ob_start();
+	$fixture_slider->render_template(
+		array( 'speed' => 0 ),
+		array(
+			array(
+				'caption' => 'North',
+				'number'  => 'First',
+			),
+			array(
+				'caption' => 'South',
+				'number'  => 'Last',
+			),
+		)
+	);
+	$custom = ob_get_clean();
+	$contains( $custom, 'data-caption="North"', 'The slider filter can set a custom attribute.' );
+	$contains( $custom, 'Last<span>South</span>', 'The custom renderer runs between slide actions.' );
+	$contains( $custom, 'class="sow-sld-icon-thin-left"', 'Navigation retains familiar theme selectors.' );
+	$contains( $custom, 'data-speed="0"', 'A custom slider can request zero transition duration.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_slider_wrapper_attributes', $frame_attrs );
+	remove_action( 'siteorigin_widgets_slider_before_contents', $label );
+}
+ob_start();
+$fixture_slider->video_code(
+	array(
+		array(
+			'url'    => '/gallery.webm',
+			'format' => 'video/webm',
+		),
+	),
+	array( 'gallery-motion' )
+);
+$clip = ob_get_clean();
+$contains( $clip, 'src="/gallery.webm"', 'The video extension method emits a local source.' );
+$contains( $clip, 'gallery-motion', 'Caller-supplied video classes survive rendering.' );
+$hero          = Catalog::widget( 'hero' );
+$nested_button = SiteOrigin\Widgets\Values::children( $hero->get_widget_form()['frames']['fields']['buttons']['fields']['button'], $hero );
+$check( isset( $nested_button['design']['fields']['theme'] ) && ! isset( $nested_button['design']['fields']['align'] ), 'Hero button layout owns child alignment.' );
+$previous = $GLOBALS['shortcode_tags']['slide_control'] ?? false;
+$layout   = Catalog::widget( 'layout-slider' );
+$contains(
+	$layout->add_shortcode(
+		array(
+			'slide' => '3',
+			'label' => 'Walk north',
+		)
+	),
+	'href="#3"',
+	'Shortcode navigation uses the requested slide number.'
+);
+$layout->process_content( array(), array() );
+$check( ( $GLOBALS['shortcode_tags']['slide_control'] ?? false ) === $previous, 'Layout Slider leaves the global shortcode table alone.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

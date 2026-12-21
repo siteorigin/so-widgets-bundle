@@ -96,6 +96,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	const dots = Array.from(controls?.querySelectorAll<HTMLButtonElement>('[data-goto]') || []);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const settings = host.dataset;
+	const mobile = matchMedia('(max-width: ' + (settings.breakpoint || '780px') + ')');
+	let reported = 0;
 	let responsive: Responsive = {};
 	try {
 		responsive = JSON.parse(settings.responsive || '{}') || {};
@@ -127,13 +129,18 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			const active = n >= index && n < index + options.visible;
 			if (!item.contains(document.activeElement)) item.inert = !active;
 			item.classList.toggle('sow-current', active);
-			item.querySelectorAll<HTMLVideoElement>(
-				'video.sow-slider-background-video[autoplay]',
-			).forEach((video) => {
-				if (active && visible && !document.hidden && !reduced.matches && !paused)
-					video.play().catch(() => {});
-				else video.pause();
-			});
+			const video = item.querySelector<HTMLVideoElement>(
+				':scope > video.sow-slider-background-video',
+			);
+			if (!video) return;
+			const mayPlay =
+				active &&
+				visible &&
+				!document.hidden &&
+				!(mobile.matches && settings.mobileVideo === '0');
+			video.controls = !video.autoplay || reduced.matches;
+			if (!mayPlay || (video.autoplay && paused && !reduced.matches)) video.pause();
+			else if (video.autoplay && !reduced.matches && !paused) video.play().catch(() => {});
 		});
 		if (dynamicHeight) {
 			const height = Math.max(
@@ -148,6 +155,10 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			more.disabled = loading;
 		}
 		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(index === n)));
+		if (reported !== index) {
+			reported = index;
+			host.dispatchEvent(new CustomEvent('sowb:slide', { detail: { index } }));
+		}
 		if (pause) {
 			pause.setAttribute('aria-pressed', String(paused));
 			pause.textContent = paused ? '▶' : 'Ⅱ';
@@ -256,6 +267,11 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	more?.addEventListener('click', () => void loadMore(), { signal });
 	function resize() {
 		options = geometry(responsive, innerWidth, items.length, defaults);
+		if (settings.kind) {
+			settings.small = mobile.matches ? '1' : '0';
+			settings.alwaysShow =
+				(mobile.matches ? settings.mobileNav : settings.desktopNav) || '0';
+		}
 		host.style.setProperty('--sow-visible', String(options.visible));
 		if (controls) {
 			controls.hidden = options.last === 0;
@@ -268,6 +284,43 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		}
 		go(index, true);
 	}
+	host.addEventListener(
+		'sowb:goto',
+		(event) => {
+			if (event.target !== host || !(event instanceof CustomEvent)) return;
+			const target = event.detail?.index;
+			if (Number.isSafeInteger(target) && target >= 0 && target < items.length) go(target);
+		},
+		{ signal },
+	);
+	track.addEventListener(
+		'click',
+		(event) => {
+			const trigger = (event.target as Element).closest<HTMLElement>(
+				'.sow-slider-unmute, .sow-slide-control',
+			);
+			if (!trigger || trigger.closest('[data-sow-slides]') !== host) return;
+			if (trigger.classList.contains('sow-slider-unmute')) {
+				const video = trigger.parentElement?.querySelector<HTMLVideoElement>(
+					':scope > video.sow-slider-background-video',
+				);
+				if (!video) return;
+				video.muted = !video.muted;
+				trigger.setAttribute('aria-pressed', String(!video.muted));
+				if (!video.muted && video.paused) video.play().catch(() => {});
+				return;
+			}
+			const action = trigger.getAttribute('href')?.slice(1);
+			if (!action) return;
+			if (action === 'next') navigate(1);
+			else if (action === 'prev' || action === 'previous') navigate(-1);
+			else if (/^[0-9]+$/.test(action)) go(Number(action) - 1);
+			else return;
+			event.preventDefault();
+			track.focus({ preventScroll: true });
+		},
+		{ signal },
+	);
 	controls?.addEventListener(
 		'click',
 		(event) => {
@@ -291,6 +344,16 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	track.addEventListener(
 		'keydown',
 		(event) => {
+			if (
+				event.key === ' ' &&
+				event.target instanceof HTMLElement &&
+				event.target.matches('.sow-slide-control') &&
+				event.target.closest('[data-sow-slides]') === host
+			) {
+				event.preventDefault();
+				event.target.click();
+				return;
+			}
 			if (event.target !== track || event.ctrlKey || event.altKey || event.metaKey) return;
 			switch (event.key) {
 				case 'ArrowLeft':
@@ -336,7 +399,11 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	host.addEventListener(
 		'focusin',
 		(event) => {
-			if (event.target !== pause && timeout) {
+			if (
+				event.target !== pause &&
+				timeout &&
+				!(event.target as Element).closest('.sow-slider-unmute')
+			) {
 				paused = true;
 				update();
 				schedule();

@@ -9,7 +9,12 @@ defined( 'ABSPATH' ) || exit;
  * subclass widgets and old pages with PHP class names in their content.
  */
 abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
-	public function __construct() {
+	public function __construct( $id = null, $name = '', $widget_options = array(), $control_options = array(), $form_options = array(), $base_folder = false ) {
+		// Third-party slider and carousel subclasses supply their own identity.
+		if ( $id !== null ) {
+			parent::__construct( $id, $name, $widget_options, $control_options, $form_options, $base_folder );
+			return;
+		}
 		$slug = Catalog::slug( get_class( $this ) );
 		if ( ! $slug ) {
 			$slug = Catalog::slug( get_parent_class( $this ) );
@@ -49,6 +54,8 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 	}
 }
 
+require_once __DIR__ . '/SliderWidget.php';
+
 class SiteOrigin_Widget_Accordion_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Author_Box_Widget extends SiteOrigin_Bundled_Widget {}
@@ -61,7 +68,6 @@ class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Features_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_GoogleMap_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Hero_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	public function get_template_variables( $instance, $args ) {
@@ -85,13 +91,11 @@ class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	}
 }
 class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_LayoutSlider_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Simple_Masonry_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Slider_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Tabs_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Taxonomy_Widget extends SiteOrigin_Bundled_Widget {}

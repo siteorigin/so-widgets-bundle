@@ -4,7 +4,7 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Slides {
-	private static function nav( int $count, bool $buttons, bool $dots, bool $auto, bool $carousel ): string {
+	public static function nav( int $count, bool $buttons, bool $dots, bool $auto, bool $carousel, $nav_style = 'thin' ): string {
 		if ( $count <= 1 ) {
 			return '';
 		}
@@ -24,7 +24,14 @@ final class Slides {
 						'aria-label'  => $label,
 						'class'       => $classes,
 					),
-					$dir === 'prev' ? '‹' : '›'
+					Html::tag(
+						'span',
+						array(
+							'aria-hidden' => 'true',
+							'class'       => $carousel ? '' : 'sow-sld-icon-' . sanitize_key( $nav_style ) . '-' . ( $dir === 'prev' ? 'left' : 'right' ),
+						),
+						$dir === 'prev' ? '‹' : '›'
+					)
 				);
 			}
 		}
@@ -165,11 +172,11 @@ final class Slides {
 		return $title . Html::wrap( 'sow-carousel-container', $track . $nav, $styles, $options );
 	}
 
-	private static function hero( array $entry, bool $portable ): string {
-		$content = Html::rich( $entry['content'], $entry['autop'], ! $portable );
+	public static function hero( array $entry, bool $portable ): string {
+		$content = Html::rich( $entry['content'] ?? '', $entry['autop'] ?? false, ! $portable );
 		if ( strpos( $content, '[buttons]' ) !== false ) {
 			$buttons = '';
-			foreach ( $entry['buttons'] as $button ) {
+			foreach ( (array) ( $entry['buttons'] ?? array() ) as $button ) {
 				$buttons .= Catalog::widget( 'button' )->html( $button['button'], array(), $portable );
 			}
 			$content = str_replace( array( '<p>[buttons]</p>', '[buttons]' ), Html::wrap( 'sow-hero-buttons', $buttons ), $content );
@@ -177,7 +184,7 @@ final class Slides {
 		return apply_filters( 'siteorigin_hero_frame_content', $content, $entry );
 	}
 
-	private static function nested( $data, bool $portable ): string {
+	public static function nested( $data, bool $portable ): string {
 		$layout = Values::data( $data );
 		if ( isset( $layout['panels_data'] ) ) {
 			$layout = Values::data( $layout['panels_data'] );
@@ -204,15 +211,24 @@ final class Slides {
 		return $content;
 	}
 
-	private static function videos( array $settings ): string {
+	public static function videos( array $settings, array $classes = array() ): string {
 		$sources = '';
 		$auto    = false;
-		foreach ( $settings['videos'] as $source ) {
-			$file = Media::source( $source['file'], $source['file_fallback'] ?? $source['url'] );
+		foreach ( (array) ( $settings['videos'] ?? array() ) as $source ) {
+			if ( ! is_array( $source ) ) {
+				continue;
+			}
+			$source += array(
+				'file'     => '',
+				'url'      => '',
+				'format'   => '',
+				'autoplay' => false,
+			);
+			$file    = Media::source( $source['file'], $source['file_fallback'] ?? $source['url'] );
 			if ( ! $file ) {
 				continue;
 			}
-			$auto     = $auto || $source['autoplay'];
+			$auto     = $auto || Values::yes( $source['autoplay'] );
 			$sources .= '<source' . Html::attrs(
 				array(
 					'src'  => $file,
@@ -226,20 +242,174 @@ final class Slides {
 		return Html::tag(
 			'video',
 			array(
-				'class'       => 'sow-slider-background-video',
+				'class'       => array_merge( array( 'sow-slider-background-video' ), $classes ),
 				'playsinline' => true,
 				'muted'       => true,
 				'autoplay'    => $auto,
-				'loop'        => $settings['loop_background_videos'],
+				'loop'        => ! empty( $settings['loop_background_videos'] ),
 				'controls'    => ! $auto,
 				'preload'     => 'metadata',
-				'style'       => array( 'opacity' => Values::number( $settings['background_video_opacity'], 0, 100, 100 ) / 100 ),
+				'style'       => array( 'opacity' => Values::number( $settings['background_video_opacity'] ?? '', 0, 100, 100 ) / 100 ),
 			),
 			$sources
 		);
 	}
 
-	public static function slider( string $slug, array $data, bool $portable ): string {
+	public static function background( array $frame ): array {
+		$layer  = $frame['background'] ?? array(
+			'color'          => $frame['background_color'] ?? '',
+			'image'          => $frame['background_image'] ?? '',
+			'image_fallback' => $frame['background_image_fallback'] ?? '',
+			'image_type'     => $frame['background_image_type'] ?? 'cover',
+			'videos'         => $frame['background_videos'] ?? array(),
+			'url'            => $frame['url'] ?? '',
+			'new_window'     => $frame['new_window'] ?? false,
+		);
+		$id     = $layer['image'] ?? '';
+		$source = is_numeric( $id ) && (int) $id > 0 ? wp_get_attachment_image_src( (int) $id, $layer['size'] ?? 'full' ) : false;
+		$result = array(
+			'color'        => Css::color( $layer['color'] ?? '' ) ?: false,
+			'image'        => $source ? $source[0] : ( Media::source( $id, $layer['image_fallback'] ?? '' ) ?: false ),
+			'image-width'  => $source ? $source[1] : 0,
+			'image-height' => $source ? $source[2] : 0,
+			'image-sizing' => sanitize_key( $layer['image_type'] ?? 'cover' ),
+			'opacity'      => Values::number( $layer['opacity'] ?? '', 0, 100, 100 ) / 100,
+			'videos'       => ! empty( $layer['videos'] ) ? $layer['videos'] : null,
+			'video-sizing' => isset( $frame['background'] ) ? 'background' : 'full',
+			'url'          => Html::url( $layer['url'] ?? '' ) ?: false,
+			'new_window'   => Values::yes( $layer['new_window'] ?? false ),
+		);
+		if ( isset( $frame['background'] ) ) {
+			$result['image-alt'] = Values::text( $layer['alt'] ?? '' );
+			if ( $result['image-alt'] === '' && $source ) {
+				$result['image-alt'] = get_post_meta( (int) $id, '_wp_attachment_image_alt', true );
+			}
+		}
+		return $result;
+	}
+
+	/** The older hook supplies CSS declarations in an indexed list. */
+	private static function attributes( $hook, $classes, $style, $entry, $background ): array {
+		$attrs = array(
+			'class' => $classes,
+			'style' => $style,
+		);
+		$attrs = (array) apply_filters( $hook, $attrs, $entry, $background );
+		if ( isset( $attrs['style'] ) && is_array( $attrs['style'] ) ) {
+			$attrs['style'] = safecss_filter_attr( implode( ';', array_filter( $attrs['style'], 'is_string' ) ) );
+		}
+		return $attrs;
+	}
+
+	public static function foreground( array $frame, $index ): string {
+		$attrs = apply_filters(
+			'siteorigin_widgets_slider_attr',
+			array(
+				'class' => 'sow-slider-foreground-image',
+				'style' => '',
+			),
+			$frame,
+			$index
+		);
+		$image = Html::image( $frame['foreground_image'] ?? '', $frame['foreground_image_fallback'] ?? '', 'full', (array) $attrs );
+		return $image ? Html::wrap( 'sow-slider-image-foreground-wrapper', $image ) : '';
+	}
+
+	private static function picture( array $bg, array $entry, $index, bool $portable ): string {
+		if ( empty( $bg['image'] ) ) {
+			return '';
+		}
+		$source = $entry['background']['image'] ?? $entry['background_image'] ?? '';
+		$size   = $entry['background']['size'] ?? 'full';
+		$attrs  = array(
+			'class' => 'sow-slider-background-image',
+			'style' => '',
+		);
+		if ( isset( $bg['image-alt'] ) ) {
+			$attrs['alt'] = Values::text( $bg['image-alt'] );
+		}
+		$attrs = apply_filters( 'siteorigin_widgets_slider_attr', $attrs, $entry, $index );
+		// Retain WordPress srcsets when the extension uses the original source.
+		if ( ! is_numeric( $source ) || wp_get_attachment_image_url( (int) $source, $size ) !== $bg['image'] ) {
+			$source = '';
+		}
+		$image = Html::image( $source, $bg['image'], $size, (array) $attrs );
+		if ( ! $image || $portable ) {
+			return $image;
+		}
+		$mode = sanitize_key( $bg['image-sizing'] );
+		if ( ! isset( $entry['background'] ) && 'tile' !== $mode ) {
+			return $image;
+		}
+		$styles = array( 'opacity:' . Values::number( $bg['opacity'], 0, 1, 1 ) );
+		if ( 'tile' === $mode ) {
+			$styles[] = 'background-image:url("' . esc_url_raw( $bg['image'], array( 'https', 'http' ) ) . '")';
+		}
+		$overlay = self::attributes( 'siteorigin_widgets_slider_overlay_attributes', array( 'sow-slider-image-overlay', 'sow-slider-image-' . $mode ), $styles, $entry, $bg );
+		return Html::tag( 'div', $overlay, $image );
+	}
+
+	public static function frame( string $slug, array $entry, array $options, $index, bool $portable, \SiteOrigin_Widget_Base_Slider $widget ): string {
+		$background  = (array) $widget->get_frame_background( $index, $entry );
+		$background += array(
+			'color'        => '',
+			'url'          => '',
+			'new_window'   => false,
+			'image-sizing' => 'cover',
+			'opacity'      => 1,
+			'videos'       => array(),
+		);
+		$picture     = self::picture( $background, $entry, $index, $portable );
+		$caption     = '';
+		if ( $background['url'] ) {
+			$caption = Html::link( $background['url'], Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ) ), $background['new_window'], array( 'class' => 'sow-slider-link' ) );
+		}
+		if ( $portable ) {
+			if ( $slug === 'hero' ) {
+				$body = self::hero( $entry, true );
+			} elseif ( $slug === 'slider' ) {
+				$body = self::foreground( $entry, $index );
+			} else {
+				$body = self::nested( $entry['content'] ?? array(), true );
+			}
+			return $picture . $body . $caption;
+		}
+
+		$styles = array();
+		if ( Css::color( $background['color'] ) ) {
+			$styles[] = 'background-color:' . Css::color( $background['color'] );
+		}
+		$wrapper = self::attributes( 'siteorigin_widgets_slider_wrapper_attributes', array( 'sow-slider-image', 'sow-slider-image-' . sanitize_key( $background['image-sizing'] ) ), $styles, $entry, $background );
+		ob_start();
+		try {
+			do_action( 'siteorigin_widgets_slider_before_contents', $entry );
+			$widget->render_frame_contents( $index, $entry );
+			do_action( 'siteorigin_widgets_slider_after_contents', $entry );
+			$body = ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$video = self::videos( array( 'videos' => (array) $background['videos'] ) + ( $entry['background'] ?? $entry ) );
+		if ( $video && ! empty( $options['unmute'] ) ) {
+			$video .= Html::tag(
+				'button',
+				array(
+					'type'          => 'button',
+					'class'         => 'sow-slider-unmute',
+					'data-position' => $options['unmute_position'] ?? 'top_right',
+					'aria-label'    => __( 'Sound', 'so-widgets-bundle' ),
+					'aria-pressed'  => 'false',
+				),
+				'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sow-sound-off" d="m16 10 5 5m0-5-5 5"/><path class="sow-sound-on" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>'
+			);
+		}
+		$inside  = $picture . $video . $caption;
+		$inside .= Html::wrap( 'sow-slider-image-container', Html::wrap( 'sow-slider-image-wrapper', $body ) );
+		return Html::tag( 'li', $wrapper, $inside );
+	}
+
+	public static function slider( string $slug, array $data, bool $portable, \SiteOrigin_Widget_Base_Slider $widget, string $part = 'all' ): string {
 		$design  = $data['design'];
 		$options = $data['controls'];
 		$frames  = '';
@@ -268,76 +438,46 @@ final class Slides {
 			'--sow-link'           => Css::color( $design['link_color'] ?? '' ),
 			'--sow-link-hover'     => Css::color( $design['link_color_hover'] ?? '' ),
 		);
-		foreach ( $data['frames'] as $entry ) {
-			$bg      = $entry['background'] ?? array(
-				'image'                    => $entry['background_image'],
-				'image_fallback'           => $entry['background_image_fallback'] ?? '',
-				'color'                    => $entry['background_color'],
-				'image_type'               => $entry['background_image_type'],
-				'videos'                   => $entry['background_videos'],
-				'url'                      => $entry['url'],
-				'new_window'               => $entry['new_window'],
-				'loop_background_videos'   => $entry['loop_background_videos'],
-				'background_video_opacity' => $entry['background_video_opacity'],
-			);
-			$picture = Html::image(
-				$bg['image'],
-				$bg['image_fallback'] ?? '',
-				$bg['size'] ?? 'full',
-				array(
-					'alt'   => $bg['alt'] ?? '',
-					'class' => 'sow-slider-background-image',
-					'style' => Css::style( array( 'opacity' => Values::number( $bg['opacity'] ?? 100, 0, 100, 100 ) / 100 ) ),
-				)
-			);
-			if ( $slug === 'slider' ) {
-				$body = Html::image( $entry['foreground_image'], $entry['foreground_image_fallback'] ?? '', 'full', array( 'class' => 'sow-slider-foreground-image' ) );
-			} elseif ( $slug === 'hero' ) {
-				$body = self::hero( $entry, $portable );
-			} else {
-				$body = self::nested( $entry['content'], $portable );
-			}
-			$caption = '';
-			if ( $bg['url'] ) {
-				$caption = Html::link( $bg['url'], Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( ( $bg['alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ) ), $bg['new_window'], array( 'class' => 'sow-slider-link' ) );
-			}
-			if ( $portable ) {
-				$frames .= $picture . $body . $caption;
-				continue;
-			}
-			$inside  = $picture . self::videos( $bg ) . $caption;
-			$inside .= Html::wrap( 'sow-slider-image-container', Html::wrap( 'sow-slider-image-wrapper', $body ) );
-			$frames .= Html::tag(
-				'li',
-				array(
-					'class' => 'sow-slider-image sow-slider-image-' . sanitize_key( $bg['image_type'] ),
-					'style' => array( 'background-color' => Css::color( $bg['color'] ) ),
-				),
-				$inside
-			);
+		if ( ! $data['frames'] ) {
+			return '';
 		}
-		if ( ! $frames || $portable ) {
+		if ( $part === 'all' || $part === 'slides' ) {
+			foreach ( $data['frames'] as $index => $entry ) {
+				$frames .= self::frame( $slug, $entry, $options, $index, $portable, $widget );
+			}
+		}
+		if ( $portable ) {
 			return $frames;
 		}
-		$inside                     = Html::tag(
-			'ul',
-			array(
-				'class'    => 'sow-slider-images',
-				'tabindex' => '0',
-			),
-			$frames
+		$settings                  = $widget->slider_settings( $options );
+		$autoplay                  = ! $settings['paused'] && $settings['timeout'] > 0;
+		$options['speed']          = $settings['speed'];
+		$options['timeout']        = $settings['timeout'];
+		$options['autoplay_hover'] = $settings['pause_on_hover'];
+		$count                     = count( $data['frames'] );
+		$attrs                     = self::options( $options, __( 'Slides', 'so-widgets-bundle' ), $autoplay ) + array(
+			'class'             => 'sow-slider-base',
+			'style'             => $style,
+			'data-height'       => $style['--sow-height'] ? '1' : '',
+			'data-multiple'     => $count > 1 ? '1' : '',
+			'data-kind'         => $slug,
+			'data-swipe'        => $settings['swipe'] ? '1' : '0',
+			'data-nav-align'    => $options['nav_align'],
+			'data-breakpoint'   => $settings['breakpoint'],
+			'data-desktop-nav'  => $settings['nav_always_show_desktop'] ? '1' : '0',
+			'data-mobile-nav'   => $settings['nav_always_show_mobile'] ? '1' : '0',
+			'data-mobile-video' => $options['background_video_mobile'] ? '1' : '0',
+			'data-fitvids'      => $options['fitvids'] ? '1' : '0',
+			'data-align-center' => ! empty( $data['layout']['vertically_align'] ) ? '1' : '0',
 		);
-		$inside                    .= self::nav( count( $data['frames'] ), true, true, $options['autoplay'], false );
-		$attrs                      = self::options( $options, __( 'Slides', 'so-widgets-bundle' ), $options['autoplay'] );
-		$attrs['data-height']       = $style['--sow-height'] ? '1' : '';
-		$attrs['data-multiple']     = count( $data['frames'] ) > 1 ? '1' : '';
-		$attrs['data-kind']         = $slug;
-		$attrs['data-swipe']        = $options['swipe'] ? '1' : '0';
-		$attrs['data-nav-align']    = $options['nav_align'];
-		$attrs['data-align-center'] = ! empty( $data['layout']['vertically_align'] ) ? '1' : '0';
-		if ( ! empty( $design['fittext'] ) ) {
-			$attrs['data-fit-text-compressor'] = Values::number( $design['fittext_compressor'], 0.1, 5, 0.85 );
-		}
-		return Html::wrap( 'sow-slider-base', $inside, $style, $attrs );
+		$sections                  = array(
+			'before_slider' => '<div' . Html::attrs( $attrs ) . '>',
+			'before_slides' => '<ul class="sow-slider-images" tabindex="0">',
+			'slides'        => $frames,
+			'after_slides'  => '</ul>',
+			'navigation'    => self::nav( $count, true, $settings['pagination'], $autoplay, false, $options['nav_style'] ),
+			'after_slider'  => '</div>',
+		);
+		return $part === 'all' ? implode( '', $sections ) : ( $sections[ $part ] ?? '' );
 	}
 }

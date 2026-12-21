@@ -191,6 +191,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		echo $this->html( $instance, $args );
 	}
 
+	protected function wrapper_defaults( $instance ) {
+		return array(
+			'classes' => array(),
+			'data'    => array(),
+		);
+	}
+
 	/** Render without mutating the source widget, its saved data or the current query. */
 	public function html( $instance, $args = array(), $portable = false ) {
 		static $depth = 0;
@@ -235,7 +242,8 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 				}
 				return Render::portable( $body );
 			}
-			$classes = array( 'so-widget-' . $this->id_base, 'so-widget-' . $style );
+			$wrapper = $this->wrapper_defaults( $data );
+			$classes = array_merge( array( 'so-widget-' . $this->id_base, 'so-widget-' . $style ), $wrapper['classes'] );
 			if ( ! empty( $args['className'] ) ) {
 				$classes = array_merge( $classes, preg_split( '/\s+/', Values::text( $args['className'] ) ) );
 			}
@@ -243,7 +251,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 				'id'    => apply_filters( 'siteorigin_widgets_wrapper_id_' . $this->id_base, $args['anchor'] ?? '', $data, $this ),
 				'class' => (array) apply_filters( 'siteorigin_widgets_wrapper_classes_' . $this->id_base, $classes, $data, $this ),
 			);
-			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, array(), $data, $this ) as $name => $value ) {
+			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, $wrapper['data'], $data, $this ) as $name => $value ) {
 				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value ) : $value;
 			}
 			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );

@@ -49,12 +49,26 @@ foreach ( $articles as $place ) {
 		)
 	);
 }
-$items['sow-post-carousel']['posts']             = 'posts_per_page=1&posts_limit=3&orderby=post__in&post__in=' . implode( ',', $article_ids );
-$items['sow-post-carousel']['carousel_settings'] = array(
+$items['sow-slider']['controls']                       = array(
+	'autoplay'                => false,
+	'speed'                   => 0,
+	'unmute'                  => true,
+	'unmute_position'         => 'top_left',
+	'background_video_mobile' => false,
+);
+$items['sow-slider']['frames'][0]['background_videos'] = array(
+	array(
+		'url'      => home_url( '/sowb-test-frame.webm' ),
+		'format'   => 'video/webm',
+		'autoplay' => false,
+	),
+);
+$items['sow-post-carousel']['posts']                   = 'posts_per_page=1&posts_limit=3&orderby=post__in&post__in=' . implode( ',', $article_ids );
+$items['sow-post-carousel']['carousel_settings']       = array(
 	'autoplay' => 'off',
 	'loop'     => false,
 );
-$contents                                        = array_fill_keys( $modes, '' );
+$contents      = array_fill_keys( $modes, '' );
 $classes       = array();
 $default_image = includes_url( 'images/media/default.png' );
 foreach ( Catalog::all() as $slug => $definition ) {

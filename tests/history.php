@@ -476,4 +476,18 @@ try {
 		wp_delete_post( $id, true );
 	}
 }
+
+$frame                            = $examples['sow-hero'];
+$frame['frames'][0]['background'] = array(
+	'image_fallback' => '/overlook.jpg',
+	'alt'            => 'High cliffs',
+	'opacity'        => 25,
+);
+$frame['frames'][]                = array( 'content' => 'Second slide' );
+$output                           = $widget( 'hero' )->html( $frame );
+$contains( $output, 'alt="High cliffs"', 'A Hero can set alt text on an external image.' );
+$contains( $output, 'opacity:0.25', 'The overlay respects fractional opacity.' );
+$expect( substr_count( $output, 'sow-slider-image-overlay' ) === 1, 'A frame without an image has no empty overlay.' );
+$contains( $output, 'so-widget-fittext-wrapper', 'Legacy fit text selector is present.' );
+$contains( $output, 'data-fit-text-compressor="0.85"', 'Fit text settings survive in the wrapper.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

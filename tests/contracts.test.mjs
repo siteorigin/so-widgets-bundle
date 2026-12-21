@@ -14,9 +14,17 @@ test('public registry has one identity per shipped widget', () => {
 	assert.equal(entries.length, 28);
 	assert.deepEqual(entries.map((row) => row[1] + '.json').sort(), names.sort());
 	for (const index of [1, 2, 3]) assert.equal(new Set(entries.map((row) => row[index])).size, 28);
-	const classes = readFileSync(new URL('../src/BuiltinWidgets.php', import.meta.url), 'utf8');
-	for (const [, slug, widget] of entries)
-		assert.ok(classes.includes('class ' + widget + ' extends SiteOrigin_Bundled_Widget'), slug);
+	const directory = new URL('../src/', import.meta.url);
+	const classes = readdirSync(directory)
+		.filter((name) => name.endsWith('.php'))
+		.map((name) => readFileSync(new URL(name, directory), 'utf8'))
+		.join('\n');
+	for (const [, slug, widget] of entries) {
+		const base = ['hero', 'slider', 'layout-slider'].includes(slug)
+			? 'SiteOrigin_Widget_Base_Slider'
+			: 'SiteOrigin_Bundled_Widget';
+		assert.ok(classes.includes('class ' + widget + ' extends ' + base), slug);
+	}
 });
 
 for (const [, slug] of entries) {
