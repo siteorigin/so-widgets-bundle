@@ -47,9 +47,16 @@ ul.sow-recent-posts {
 }
 .sow-recent-posts-item-hgroup .sow-recent-posts-read-more {
 	display: inline-block;
+}
+:where(.sow-recent-posts:not(.sow-recent-classic))
+	.sow-recent-posts-item-hgroup
+	.sow-recent-posts-read-more {
 	color: var(--sow-link-color, inherit);
 }
-.sow-recent-posts-item-hgroup .sow-recent-posts-title a {
+:where(.sow-recent-posts:not(.sow-recent-classic))
+	.sow-recent-posts-item-hgroup
+	.sow-recent-posts-title
+	a {
 	color: inherit;
 }
 .sow-recent-posts-item-hgroup .sow-recent-posts-title a:is(:hover, :focus),

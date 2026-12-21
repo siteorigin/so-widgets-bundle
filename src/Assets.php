@@ -23,6 +23,7 @@ final class Assets {
 		'classic-cta'      => array( 'classic-cta' ),
 		'social'           => array( 'social-media-buttons' ),
 		'classic-social'   => array( 'classic-social-media-buttons' ),
+		'classic-recent'   => array( 'classic-recent-posts' ),
 		'classic-features' => array( 'classic-features' ),
 		'features'         => array( 'features' ),
 		'price-table'      => array( 'price-table' ),

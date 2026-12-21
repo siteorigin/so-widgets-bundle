@@ -1,0 +1,80 @@
+/* The list controls row spacing, regardless of a theme's prose list rules. */
+ul.sow-recent-classic > li.sow-recent-posts-item {
+	margin: 0;
+	padding: 0;
+	line-height: normal;
+	align-items: center;
+	container-type: inline-size;
+}
+.sow-recent-classic .sow-recent-posts-item-inner {
+	display: block;
+	flex: 0 1 auto;
+	grid-auto-flow: column;
+	align-items: stretch;
+	gap: 0;
+}
+.sow-recent-classic
+	.sow-recent-posts-item-inner:is([data-placement='above'], [data-placement='below']) {
+	grid-auto-flow: row;
+}
+.sow-recent-classic
+	:is([data-placement='below'], [data-placement='right'])
+	.sow-recent-posts-thumbnail {
+	order: 1;
+}
+.sow-recent-classic .sow-recent-posts-thumbnail img {
+	box-sizing: content-box;
+	display: inline-block;
+	max-width: var(--sow-photo-max-width, 216px);
+	max-width: min(var(--sow-photo-max-width, 216px), 100cqi);
+	margin: 0;
+	padding: var(--sow-photo-padding, 0);
+	border-style: var(--sow-photo-border-style, none);
+	border-color: var(--sow-photo-border-color, currentColor);
+	border-width: var(--sow-photo-border-width, 0);
+	vertical-align: middle;
+}
+.sow-recent-classic .sow-recent-posts-item-hgroup .sow-recent-posts-title {
+	margin: 0 0 5px;
+	line-height: 1;
+}
+.sow-recent-classic .sow-recent-posts-date {
+	display: block;
+	line-height: 1;
+	margin: 5px 0;
+}
+.sow-recent-classic .sow-recent-posts-item-hgroup .sow-recent-posts-read-more {
+	display: block;
+}
+.sow-recent-classic .sow-recent-posts-title[style*='--sow-link-color:'] a,
+.sow-recent-classic .sow-recent-posts-read-more[style*='--sow-link-color:'] {
+	color: var(--sow-link-color);
+}
+.sow-recent-classic .sow-recent-posts-title[style*='--sow-link-hover:'] a:is(:hover, :focus),
+.sow-recent-classic .sow-recent-posts-read-more[style*='--sow-link-hover:']:is(:hover, :focus) {
+	color: var(--sow-link-hover);
+}
+/* 1.x used a fixed 635px cutoff for all four thumbnail placements. */
+@media (min-width: 635px) {
+	.sow-recent-classic .sow-recent-posts-item-inner {
+		display: grid;
+	}
+	.sow-recent-classic
+		.sow-recent-posts-item-inner:is([data-placement='above'], [data-placement='below'])
+		.sow-recent-posts-item-hgroup {
+		margin-inline-end: var(--sow-gutter, 0);
+	}
+}
+.sow-recent-classic .sow-recent-bullet::before {
+	content: '•';
+	font-size: 24px;
+	line-height: normal;
+	margin-inline-end: 5px;
+}
+@media (max-width: 634px) {
+	/* The 1.x list removed the desktop indent below the grid breakpoint. */
+	.sow-recent-classic .sow-recent-bullet::before,
+	.sow-recent-classic .sow-recent-posts-indicator {
+		margin-inline-end: 0 !important;
+	}
+}

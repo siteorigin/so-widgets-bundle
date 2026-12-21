@@ -270,7 +270,7 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
-	$items    = array(
+	$items = array(
 		array(
 			'title'        => 'Directions',
 			'content_text' => '<p>Start at the harbour.</p>',
@@ -280,6 +280,35 @@ return ( static function ( int $media, array $articles ) {
 			'content_text'  => '<p>Bring a bottle of water.</p>',
 			'initial_state' => 'closed',
 		),
+	);
+	$add(
+		'recent-posts',
+		'journal',
+		array(
+			'recent_query'    => 'posts_per_page=2&orderby=post__in&post__in=' . implode( ',', $articles ),
+			'recent_settings' => array(
+				'featured_image' => true,
+				'post_title'     => true,
+				'date'           => true,
+			),
+			'recent_design'   => array(
+				'list_style'     => array( 'icon' => 'none' ),
+				'featured_image' => array(
+					'placement'        => 'right',
+					'gutter'           => '12px',
+					'max_width'        => '72px',
+					'padding'          => '3px',
+					'border_style'     => 'solid',
+					'border_color'     => '#31606f',
+					'border_thickness' => '2px',
+				),
+				'title'          => array(
+					'font_size' => '14px',
+					'color'     => '#244566',
+				),
+				'date'           => array( 'font_size' => '12px' ),
+			),
+		)
 	);
 	$profiles = array(
 		'networks' => array(

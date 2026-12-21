@@ -101,7 +101,8 @@ final class Posts {
 				return $title . ( $items ? Html::tag( 'ul', array(), implode( '', $items ) ) : '' );
 			}
 			if ( $slug === 'recent-posts' ) {
-				return $title . $before . Html::tag( 'ul', array( 'class' => 'sow-recent-posts' ), implode( '', $items ) ) . Html::action( 'siteorigin_widgets_recent_posts_loop_after', $data );
+				$list = 'sow-recent-posts' . ( Context::legacy() ? ' sow-recent-classic' : '' );
+				return $title . $before . Html::tag( 'ul', array( 'class' => $list ), implode( '', $items ) ) . Html::action( 'siteorigin_widgets_recent_posts_loop_after', $data );
 			}
 			if ( $slug === 'post-carousel' ) {
 				$args['sow_more'] = CarouselPages::source( $data, $vars, $query );

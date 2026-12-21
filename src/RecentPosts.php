@@ -35,6 +35,22 @@ final class RecentPosts {
 				if ( ! $image ) {
 					return '';
 				}
+				$style = array(
+					'max-width'    => Css::length( $type['max_width'] ?? '' ),
+					'padding'      => Css::length( $type['padding'] ?? '' ),
+					'border-color' => Css::color( $type['border_color'] ?? '' ),
+					'border-width' => Css::length( $type['border_thickness'] ?? '' ),
+					'border-style' => Css::keyword( $type['border_style'] ?? '', array( 'none', 'solid', 'dotted', 'dashed', 'double', 'groove', 'ridge', 'inset', 'outset' ) ),
+				);
+				if ( Context::legacy() ) {
+					// The original border and padding belong to the image. The
+					// anchor itself stretches to the height of the title group.
+					$picture = array();
+					foreach ( $style as $key => $value ) {
+						$picture[ '--sow-photo-' . $key ] = $value;
+					}
+					$style = $picture;
+				}
 				$media = Html::link(
 					$url,
 					$image,
@@ -42,22 +58,21 @@ final class RecentPosts {
 					array(
 						'class'      => 'sow-recent-posts-thumbnail',
 						'aria-label' => get_the_title( $post ),
-						'style'      => array(
-							'max-width'    => Css::length( $type['max_width'] ?? '' ),
-							'padding'      => Css::length( $type['padding'] ?? '' ),
-							'border-color' => Css::color( $type['border_color'] ?? '' ),
-							'border-width' => Css::length( $type['border_thickness'] ?? '' ),
-							'border-style' => Css::keyword( $type['border_style'] ?? '', array( 'none', 'solid', 'dotted', 'dashed', 'double', 'groove', 'ridge', 'inset', 'outset' ) ),
-						),
+						'style'      => $style,
 					)
 				);
 				return Values::text( apply_filters( 'siteorigin_widgets_recent_posts_featured_image_markup', $media, $settings ) );
 			case 'post_title':
+				$style = Css::type( $design['title'] ?? array() );
+				if ( Context::legacy() ) {
+					$style['--sow-link-color'] = $style['color'];
+					unset( $style['color'] );
+				}
 				return Html::tag(
 					Html::heading( $settings['tag'] ?? 'h3' ),
 					array(
 						'class' => 'sow-recent-posts-title',
-						'style' => Css::type( $design['title'] ?? array() ),
+						'style' => $style,
 					),
 					Html::link( $url, esc_html( get_the_title( $post ) ), $new )
 				);
@@ -154,17 +169,29 @@ final class RecentPosts {
 		foreach ( array( 'post_title', 'date', 'post_content', 'read_more' ) as $part ) {
 			$text .= self::part( $part, $settings, $post, $design );
 		}
-		$row = Html::wrap(
+		$style = array( 'margin-bottom' => Css::length( $design['post']['bottom_margin'] ) );
+		if ( Context::legacy() ) {
+			$style['color'] = Css::color( $design['list_style']['color'] ?? '' );
+		}
+		$inner = array( 'gap' => Css::length( $thumbnail['gutter'] ) );
+		if ( Context::legacy() && $media && in_array( $thumbnail['placement'], array( 'above', 'below' ), true ) ) {
+			$inner['--sow-gutter'] = $inner['gap'];
+		}
+		$row   = Html::wrap(
 			'sow-recent-posts-item-inner',
 			$media . Html::wrap( 'sow-recent-posts-item-hgroup', $text ),
-			array( 'gap' => Css::length( $thumbnail['gutter'] ) ),
+			$inner,
 			array( 'data-placement' => $thumbnail['placement'] )
 		);
+		$class = 'sow-recent-posts-item';
+		if ( Context::legacy() && '' === $design['list_style']['icon'] ) {
+			$class .= ' sow-recent-bullet';
+		}
 		return Html::tag(
 			'li',
 			array(
-				'class' => 'sow-recent-posts-item',
-				'style' => array( 'margin-bottom' => Css::length( $design['post']['bottom_margin'] ) ),
+				'class' => $class,
+				'style' => $style,
 			),
 			$before . self::marker( $design['list_style'] ) . $row . Html::action( 'siteorigin_widgets_recent_posts_item_end', $data )
 		);

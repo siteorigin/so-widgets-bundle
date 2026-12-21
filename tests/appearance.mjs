@@ -423,6 +423,45 @@ async function compareFeatures(preview, classic) {
 	if (classic) assert(mobile.stacked);
 }
 
+async function compareRecent(preview, classic) {
+	const rows = preview.locator('#appearance-journal .sow-recent-posts-item-inner');
+	assert.equal(await rows.count(), 2);
+	assert.equal(await rows.last().locator('.sow-recent-posts-thumbnail').count(), 0);
+	for (const width of [1100, 635, 634, 390]) {
+		await preview.setViewportSize({ width, height: 800 });
+		const view = await rows.first().evaluate((row) => {
+			const title = row.querySelector('.sow-recent-posts-title');
+			const date = row.querySelector('.sow-recent-posts-date');
+			const image = row.querySelector('.sow-recent-posts-thumbnail img');
+			const text = title.getBoundingClientRect();
+			const photo = image.getBoundingClientRect();
+			return {
+				display: getComputedStyle(row).display,
+				color: getComputedStyle(title.querySelector('a')).color,
+				titleHeight: getComputedStyle(title).lineHeight,
+				dateHeight: getComputedStyle(date).lineHeight,
+				gap: date.getBoundingClientRect().top - text.bottom,
+				photoBorder: getComputedStyle(image).borderTopWidth,
+				position:
+					photo.left >= text.right
+						? 'right'
+						: photo.bottom <= text.top + 1
+							? 'above'
+							: 'other',
+			};
+		});
+		assert.equal(view.color, 'rgb(36, 69, 102)');
+		if (classic) {
+			assert.equal(view.display, width >= 635 ? 'grid' : 'block');
+			assert.equal(view.titleHeight, '14px');
+			assert.equal(view.dateHeight, '12px');
+			assert.equal(view.photoBorder, '2px');
+			assert.equal(view.gap, 5);
+			assert.equal(view.position, width >= 635 ? 'right' : 'above');
+		} else assert.equal(view.display, 'flex');
+	}
+}
+
 async function compareSocial(preview, classic) {
 	const buttons = (suffix) =>
 		preview.locator('#appearance-profiles' + suffix + ' .sow-social-media-button');
@@ -603,6 +642,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareFeatures(preview, mode === 'legacy');
 		await compareAuthor(preview, mode === 'legacy');
 		await compareSocial(preview, mode === 'legacy');
+		await compareRecent(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

@@ -53,6 +53,29 @@ final class Classic {
 				// A new Editor uses the configured insertion default. An older
 				// native block with no flag displayed its original text verbatim.
 				return $block ? $data + array( 'autop' => false ) : $data;
+			case 'recent-posts':
+				if ( $block ) {
+					$settings                = Values::data( $data['recent_settings'] ?? array() );
+					$data['recent_settings'] = $settings + array(
+						'post_title'     => false,
+						'date'           => false,
+						'featured_image' => false,
+					);
+					$design                  = Values::data( $data['recent_design'] ?? array() );
+					foreach ( array(
+						'post'           => 'bottom_margin',
+						'featured_image' => 'gutter max_width padding border_style border_color border_thickness',
+						'title'          => 'font_size color color_hover',
+						'date'           => 'font_size color',
+						'excerpt'        => 'font_size color',
+						'read_more'      => 'font_size color color_hover top_margin',
+						'list_style'     => 'icon color',
+					) as $area => $fields ) {
+						$design[ $area ] = Values::data( $design[ $area ] ?? array() ) + array_fill_keys( explode( ' ', $fields ), '' );
+					}
+					$data['recent_design'] = $design;
+				}
+				break;
 			case 'social-media-buttons':
 				if ( $block ) {
 					$design = Values::data( $data['design'] ?? array() );
