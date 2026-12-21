@@ -258,6 +258,10 @@ async function run() {
 	await field(last, 'value').locator('input').fill('River mouth');
 	await close();
 	await expand('blog');
+	const earlierTemplate = await field(side, 'template').locator('select').inputValue();
+	await field(side, 'template').locator('select').selectOption('portfolio');
+	await side.getByRole('button', { name: 'Undo preset', exact: true }).click();
+	assert.equal(await field(side, 'template').locator('select').inputValue(), earlierTemplate);
 	await field(side, 'template').locator('select').selectOption('portfolio');
 	const query = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
 	await query.getByLabel('Number of posts').fill('6');

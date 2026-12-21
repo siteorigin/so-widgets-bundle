@@ -8,7 +8,8 @@ import {
 	itemName,
 	keys,
 	mediaItem,
-	merge,
+	applyPreset,
+	newDefaults,
 	move,
 	object,
 	record,
@@ -214,6 +215,7 @@ function Control(ctx: Single) {
 	const { root, path, name, commit, field, slug } = ctx;
 	const id = 'sowb-' + useId();
 	const { type } = field;
+	const [presetUndo, setPresetUndo] = useState<{ before: Instance; after: string }>();
 	const multi = field.multiple || type === 'multi-select';
 	const label = field.label || humanize(name);
 	const options = choices(field);
@@ -314,8 +316,10 @@ function Control(ctx: Single) {
 						]);
 				if (custom) choices.push(['custom_size', t('Custom dimensions')]);
 				const update = (item: string) => {
-					const preset = field.presets?.[item] || {};
-					commit(set(merge(root, preset), path, item));
+					if (type !== 'presets' && !field.presets && !field.values) return change(item);
+					const next = applyPreset(root, path, field, item);
+					setPresetUndo({ before: root, after: JSON.stringify(next) });
+					commit(next);
 				};
 				return (
 					<>
@@ -344,6 +348,18 @@ function Control(ctx: Single) {
 								</option>
 							))}
 						</select>
+						{presetUndo && presetUndo.after === JSON.stringify(root) && (
+							<button
+								type="button"
+								className="button-link"
+								onClick={() => {
+									commit(presetUndo.before);
+									setPresetUndo(undefined);
+								}}
+							>
+								{t('Undo preset')}
+							</button>
+						)}
 						{custom && text === 'custom_size' && (
 							<>
 								<div className="sowb-controls">
@@ -693,6 +709,11 @@ function show(ctx: Context, name: string, field: Definition): boolean {
 	const { slug, root, path } = ctx;
 	const key = path[path.length - 1];
 	const sibling = (name: string) => get(root, [...path, name]);
+	if (ctx.schema.content_type && ctx.schema.content_layout && ctx.schema.content_text) {
+		const contentType = sibling('content_type') ?? ctx.schema.content_type.default;
+		if (name === 'content_layout') return contentType === 'layout';
+		if (name === 'content_text') return contentType !== 'layout';
+	}
 	if (slug === 'video' && key === 'video') {
 		if (name === 'external_video') return root.host_type === 'external';
 		if (name.startsWith('self_')) return root.host_type !== 'external';
@@ -738,7 +759,9 @@ export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 	const fields = schema || widget?.fields;
 	if (!fields) return <p>{t('Widget unavailable. Your data is preserved.')}</p>;
 	const initial = !schema && widget ? widget.defaults : {};
-	const root = { ...initial, ...record(value) };
+	const root = Object.keys(record(value)).length
+		? { ...initial, ...record(value) }
+		: newDefaults(fields, initial);
 	return (
 		<div className="sowb-fields">
 			<Stack

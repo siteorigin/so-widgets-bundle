@@ -6,6 +6,8 @@
     },
     "template": {
       "type": "presets",
+      "default_preset": "standard",
+      "preset_scope": "widget",
       "label": "Template",
       "options": {
         "standard": "Standard",

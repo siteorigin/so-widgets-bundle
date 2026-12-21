@@ -1,5 +1,5 @@
 import type { Instance, Widget } from './model.ts';
-import { record, scalar, set } from './model.ts';
+import { newDefaults, record, scalar, set } from './model.ts';
 import { Fields } from './fields.tsx';
 import { t, format } from './i18n.ts';
 
@@ -264,7 +264,10 @@ function Editor({
 	const props = useBlockProps({ className: 'sowb-editable' });
 	const widgetClass = fixed || attributes.widgetClass || '';
 	const definition = window.sowbConfig.widgets[widgetClass];
-	const value = { ...definition?.defaults, ...record(attributes.widgetData) };
+	const value =
+		definition && attributes.widgetData === undefined
+			? newDefaults(definition.fields, definition.defaults)
+			: { ...definition?.defaults, ...record(attributes.widgetData) };
 	const state = usePreview(definition ? widgetClass : '', value, Number(context?.postId));
 	const [expanded, setExpanded] = useState(false);
 	const open = () => setExpanded(true);

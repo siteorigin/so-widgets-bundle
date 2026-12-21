@@ -52,6 +52,8 @@
         },
         "autoplay": {
           "type": "presets",
+          "default_preset": "off",
+          "preset_scope": "widget",
           "label": "Autoplay",
           "options": {
             "off": "Off",

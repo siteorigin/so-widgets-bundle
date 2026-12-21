@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	applyPreset,
+	newDefaults,
 	checked,
 	choices,
 	get,
@@ -128,4 +130,42 @@ test('post carousel requests stay on the same WordPress installation', () => {
 	assert.equal(carouselSource('https://other.test' + action, home), null);
 	assert.equal(carouselSource('/news/', home), null);
 	assert.equal(carouselSource(undefined, home), null);
+});
+test('preset scopes preserve row boundaries, root settings and intentional blanks', () => {
+	const root = {
+		rows: [
+			{ theme: 'cool', color: '#000' },
+			{ theme: 'cool', color: '#eee' },
+		],
+		enabled: true,
+	};
+	const inline = { type: 'presets', values: { warm: { color: '#f80' } } };
+	const choice = applyPreset(root, ['rows', 0, 'theme'], inline, 'warm');
+	assert.deepEqual(choice.rows[0], { theme: 'warm', color: '#f80' });
+	assert.equal(choice.rows[1], root.rows[1]);
+	assert.equal(root.rows[0].color, '#000');
+	assert.deepEqual(choices(inline), [['warm', 'Warm']]);
+	const legacy = {
+		type: 'presets',
+		options: { guide: { label: 'Guide', values: { enabled: false } } },
+	};
+	assert.deepEqual(choices(legacy), [['guide', 'Guide']]);
+	assert.equal(applyPreset(choice, ['style', 'key'], legacy, 'guide').enabled, false);
+	const carousel = {
+		type: 'section',
+		fields: {
+			autoplay: {
+				type: 'presets',
+				default_preset: 'off',
+				preset_scope: 'widget',
+				presets: { off: { controls: { timeout: 0 } } },
+			},
+		},
+	};
+	assert.deepEqual(newDefaults({ controls: carousel }), {
+		controls: { timeout: 0, autoplay: 'off' },
+	});
+	assert.deepEqual(newDefaults({ controls: carousel }, { controls: { autoplay: '' } }), {
+		controls: { autoplay: '' },
+	});
 });

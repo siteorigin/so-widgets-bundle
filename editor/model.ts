@@ -12,7 +12,7 @@ export type Definition = {
 	description?: string;
 	placeholder?: string;
 	default?: unknown;
-	options?: Record<string, string | Record<string, string>>;
+	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
 	fields?: Schema;
 	multiple?: boolean;
 	hidden?: boolean;
@@ -27,6 +27,9 @@ export type Definition = {
 	required?: boolean;
 	item_name?: string;
 	presets?: Record<string, Instance>;
+	values?: Record<string, Instance>;
+	default_preset?: string;
+	preset_scope?: 'widget' | 'siblings';
 	repeater?: { field: string; setting: string };
 	state_emitter?: unknown;
 	state_handler?: unknown;
@@ -154,14 +157,45 @@ export function mediaItem(setting: string, id: number, url: string) {
 }
 export function choices(field: Definition): [string, string][] {
 	const selections: [string, string][] = [];
-	for (const [key, label] of Object.entries(field.options || {})) {
-		if (label && typeof label === 'object') {
+	const options = field.options || {};
+	if (field.type === 'presets' && !Object.keys(options).length) {
+		return Object.keys(field.presets || field.values || {}).map((key) => [key, humanize(key)]);
+	}
+	for (const [key, label] of Object.entries(options)) {
+		if (field.type === 'presets' && label && typeof label === 'object' && 'label' in label)
+			selections.push([key, scalar(label.label)]);
+		else if (label && typeof label === 'object') {
 			for (const [sub, desc] of Object.entries(label))
 				selections.push([sub, key + ' / ' + desc]);
 		} else selections.push([key, scalar(label)]);
 	}
 	return selections;
 }
+/** Legacy options contain root-level updates. Inline add-on schemas may target a single repeated item. */
+export function applyPreset(root: Instance, path: Row, field: Definition, key: string): Instance {
+	const option = record(record(field.options)[key]);
+	const changes = record(field.presets?.[key] || field.values?.[key] || option.values);
+	const scope = field.preset_scope || (option.values ? 'widget' : 'siblings');
+	const parent = scope === 'widget' ? [] : path.slice(0, -1);
+	const target = record(get(root, parent));
+	return set(set(root, parent, merge(target, changes)), path, key);
+}
+
+/** A preset is an initial choice only for a fresh form. Existing blanks are intentional. */
+export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = []): Instance {
+	if (path.length > 24) return initial;
+	let value = initial;
+	for (const [name, field] of Object.entries(fields)) {
+		const current = [...path, name];
+		if (field.type === 'presets' && field.default_preset && get(value, current) === undefined) {
+			value = applyPreset(value, current, field, field.default_preset);
+		} else if (field.type === 'section' && field.fields) {
+			value = newDefaults(field.fields, value, current);
+		}
+	}
+	return value;
+}
+
 export function queryValues(value: unknown): Instance {
 	if (typeof value === 'string' && !value.trimStart().startsWith('{'))
 		return Object.fromEntries(new URLSearchParams(value));
