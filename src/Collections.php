@@ -70,7 +70,7 @@ final class Collections {
 					$heading = Html::link( $url, $heading, $blank );
 				}
 				$text .= Html::tag(
-					Html::heading( $design['title_options']['tag'] ),
+					Html::heading( $design['title_options']['tag'], 'h5' ),
 					array(
 						'class' => 'sow-features-feature-title',
 						'style' => Css::type( $design['title_options'] ),
@@ -102,7 +102,7 @@ final class Collections {
 			$body   = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column );
 			$html  .= Html::tag(
 				'li',
-				array( 'class' => 'sow-features-feature sow-icon-container-position-' . $position ),
+				array( 'class' => 'sow-features-feature sow-icon-container-position-' . $position . ( $feature['container_position'] === '' ? ' sow-position-inherit' : '' ) ),
 				$body . ( $data['more_text_bottom_align'] ? $more : '' ) . $overlay
 			);
 		}
@@ -300,13 +300,13 @@ final class Collections {
 				'details',
 				array(
 					'class'          => 'sow-accordion-panel',
-					'open'           => $row['initial_state'] === 'open',
+					'open'           => in_array( $row['initial_state'], array( 'open', '' ), true ),
 					'data-anchor-id' => sanitize_title( $row['title'] ),
 				),
 				$summary . $inner
 			);
 		}
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles );
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-accordion', $content, $styles, array( 'data-spacing' => $header['border_width'] === '' ? 'classic' : '' ) );
 	}
 
 	public static function tabs( array $data, array $args, bool $portable ): string {
@@ -376,6 +376,6 @@ final class Collections {
 				'aria-label' => $data['title'] ?: __( 'Sections', 'so-widgets-bundle' ),
 			)
 		) : '';
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles );
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles, array( 'data-spacing' => $list['border_width'] === '' ? 'classic' : '' ) );
 	}
 }

@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion' );
+$modes    = array( 'upgrade', 'conversion', 'blank' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
 if ( $action === 'bakery' ) {
@@ -119,6 +119,58 @@ foreach ( Catalog::all() as $slug => $definition ) {
 	if ( in_array( $slug, array( 'button', 'editor', 'image' ), true ) ) {
 		$contents['conversion'] .= $content;
 	}
+}
+// Page Builder 2 stored blank controls explicitly for several widget families.
+$blank = array(
+	'headline'  => array(
+		'headline'     => array(
+			'text'         => 'Harbour walk',
+			'align'        => '',
+			'mobile_align' => '',
+		),
+		'sub_headline' => array(
+			'text'         => 'The coastal path',
+			'align'        => '',
+			'mobile_align' => '',
+		),
+		'divider'      => array( 'style' => '' ),
+	),
+	'image'     => array(
+		'image_fallback' => home_url( '/sowb-test-wide.svg' ),
+		'title'          => 'The trail',
+		'alt'            => 'Wide beach',
+		'bound'          => '',
+		'title_position' => '',
+	),
+	'accordion' => array(
+		'panels' => array(
+			array(
+				'title'         => 'Before you go',
+				'content_text'  => 'Bring water.',
+				'initial_state' => '',
+			),
+			array(
+				'title'         => 'Conditions',
+				'content_text'  => 'Check the tide.',
+				'initial_state' => 'closed',
+			),
+			array(
+				'title'         => 'Contact',
+				'content_text'  => 'Visit reception.',
+				'initial_state' => 'open',
+			),
+		),
+	),
+);
+foreach ( $blank as $slug => $item ) {
+	$contents['blank'] .= get_comment_delimited_block_content(
+		Catalog::block( $classes[ $slug ] ),
+		array(
+			'widgetClass' => $classes[ $slug ],
+			'widgetData'  => $item,
+		),
+		''
+	) . "\n";
 }
 $posts = array();
 foreach ( $contents as $mode => $content ) {

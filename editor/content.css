@@ -9,6 +9,20 @@
 	line-height: 0;
 	padding: 1rem 0;
 }
+.sow-headline-container .sow-headline-spacer {
+	padding: 0;
+	height: 6px;
+	text-align: center;
+	margin-block: 20px;
+}
+.sow-headline-container:has(.sow-headline-spacer) .sow-headline {
+	margin-block-end: 0.83em;
+	line-height: 1.4;
+}
+.sow-headline-container:has(.sow-headline-spacer) .sow-sub-headline {
+	margin-block-start: 1em;
+	line-height: 1.4;
+}
 .sow-headline-container .decoration-inside {
 	display: inline-block;
 	max-width: 100%;
@@ -48,7 +62,10 @@
 		border-color 0.2s;
 }
 .ow-button-base .sowb-button {
-	padding: 1em 1.8em;
+	line-height: 1;
+	padding: var(--sow-padding, 1em) calc(2 * var(--sow-padding, 1em));
+	border: 1px solid transparent;
+	border-radius: 0.25em;
 }
 .ow-button-base[data-theme='atom'] .sowb-button {
 	background-image: linear-gradient(#fff2, transparent 62%, #0001);

@@ -418,6 +418,42 @@ async function run() {
 			if (started && player.isPaused) event.target.dataset.sowbTest = 'ready';
 		});
 	});
+	await front.route('**/sowb-test-wide.svg', (route) =>
+		route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg width="1024" height="683" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="683" fill="#eda"/></svg>',
+		}),
+	);
+	await front.setViewportSize({ width: 390, height: 840 });
+	await front.goto(fixtures.posts.blank.url);
+	const picture = front.locator('.sow-image-container img');
+	await picture.evaluate((img) => img.decode());
+	assert.equal(await picture.getAttribute('title'), 'The trail');
+	assert.equal(await picture.evaluate((el) => el.naturalWidth), 1024);
+	assert(
+		await picture.evaluate(
+			(el) => el.clientWidth <= el.parentElement.clientWidth && el.clientWidth <= 390,
+		),
+	);
+	assert.equal(await front.locator('.so-widget-sow-image').innerText(), '');
+	assert.deepEqual(
+		await front
+			.locator('.sow-headline, .sow-sub-headline')
+			.evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).textAlign)),
+		['center', 'center'],
+	);
+	assert.deepEqual(
+		await front
+			.locator('.sow-accordion details')
+			.evaluateAll((nodes) => nodes.map((el) => el.open)),
+		[true, false, true],
+	);
+	await front.locator('.sow-accordion summary').first().click();
+	assert.equal(await front.locator('.sow-accordion-panel-content').first().isVisible(), false);
+	await front.setViewportSize({ width: 1480, height: 1020 });
+	console.log(
+		'Checked wide images, caption visibility and blank heading and accordion settings.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

@@ -13,7 +13,7 @@ final class Content {
 			}
 			$label             = Html::link( $item['destination_url'], wp_kses_post( $item['text'] ), $item['new_window'] );
 			$styles            = Css::type( $item ) + array(
-				'--sow-align'        => Css::align( $item['align'] ),
+				'--sow-align'        => Css::align( $item['align'], 'center' ),
 				'--sow-mobile-align' => Css::align( $item['mobile_align'] ),
 				'line-height'        => is_numeric( $item['line_height'] ) ? $item['line_height'] : Css::length( $item['line_height'] ),
 				'margin'             => Css::length( $item['margin'], 4 ),
@@ -44,10 +44,14 @@ final class Content {
 					)
 				),
 				array(
-					'--sow-align'        => Css::align( $divider['align'] ),
+					'--sow-align'        => Css::align( $divider['align'], 'center' ),
 					'--sow-mobile-align' => Css::align( $divider['mobile_align'] ),
 				)
 			);
+		}
+		// A saved empty style is a spacer. An explicit "none" removes it.
+		if ( $divider['style'] === '' && isset( $elements['headline'], $elements['sub_headline'] ) ) {
+			$elements['divider'] = Html::wrap( 'decoration sow-headline-spacer', '', array( 'margin' => Css::length( $divider['margin'], 4 ) ), array( 'aria-hidden' => 'true' ) );
 		}
 		$inside = '';
 		foreach ( $data['order'] ?: array( 'headline', 'divider', 'sub_headline' ) as $name ) {
@@ -83,7 +87,7 @@ final class Content {
 			'--sow-icon-size'   => Css::length( $design['icon_size'] ),
 			'font-size'         => Css::length( $design['font_size'] ),
 			'border-radius'     => Css::length( $design['rounding'], 4 ),
-			'padding'           => Css::length( $design['padding'] ),
+			'--sow-padding'     => Css::length( $design['padding'] ),
 			'width'             => Css::length( $design['width'] ),
 		);
 		$pictogram = Html::image( $icon['icon'], $icon['icon_fallback'] ?? '', 'thumbnail', array( 'alt' => '' ) );

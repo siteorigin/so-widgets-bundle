@@ -2,6 +2,9 @@
 	height: auto;
 	vertical-align: middle;
 }
+.sow-image-container:not([style]) > .so-widget-image {
+	display: block;
+}
 .sow-image-container[data-shape='circle'] img {
 	--sow-image-mask: url('./shapes/circle.svg');
 }

@@ -53,7 +53,7 @@ final class Media {
 	public static function image( array $data, array $args ): string {
 		$style      = array(
 			'width'     => $data['full_width'] ? '100%' : '',
-			'max-width' => $data['bound'] ? '100%' : 'none',
+			'max-width' => $data['bound'] ? '100%' : '',
 		);
 		$size       = $data['size'] ?: 'full';
 		$prefix     = ! is_numeric( $data['image'] ) && ( $data['size_external'] === 'custom_size' || is_array( $data['size_external'] ) ) ? 'size_external' : 'size';
@@ -103,7 +103,7 @@ final class Media {
 		if ( $data['link_title'] && $title !== '' ) {
 			$title = Html::link( $data['url'], $title, $data['new_window'] );
 		}
-		if ( $title && $data['title_position'] !== 'hidden' ) {
+		if ( $title !== '' && in_array( $data['title_position'], array( 'above', 'below' ), true ) ) {
 			$caption = Html::title( $title, $args );
 			if ( $data['title_align'] !== 'default' ) {
 				$caption = Html::wrap( 'sow-image-title', $caption, array( 'text-align' => Css::align( $data['title_align'] ) ) );

@@ -1,4 +1,4 @@
-/* Row gaps are separate from column widths. Incomplete rows stay centered. */
+/* Row gaps are separate from column widths. Incomplete rows follow the alignment setting. */
 ul.sow-features-list {
 	--sow-count: var(--cols, 3);
 	--sow-gap-x: var(--gap-x, 25px);
@@ -6,7 +6,7 @@ ul.sow-features-list {
 	display: flex;
 	flex-flow: row wrap;
 	align-items: stretch;
-	justify-content: center;
+	justify-content: flex-start;
 	gap: var(--sow-gap-y) var(--sow-gap-x);
 	margin: 0;
 	padding: 0;
@@ -29,6 +29,18 @@ ul.sow-features-list > .sow-features-feature {
 	align-items: center;
 	flex-direction: column;
 	gap: var(--sow-icon-gap, 1em);
+}
+ul.sow-features-list > .sow-position-inherit {
+	text-align: start;
+}
+.sow-features-feature.sow-position-inherit .sow-features-feature-title {
+	margin-block: 1em;
+}
+ul.sow-features-fixed > .sow-position-inherit {
+	flex-basis: max(1px, calc(100% / var(--sow-count) - var(--sow-gap-x)));
+}
+.sow-features-fixed .sow-position-inherit .sow-features-feature-right-left-container {
+	align-items: end;
 }
 .sow-features-feature .textwidget {
 	min-width: 0;
@@ -430,4 +442,22 @@ ul.sow-features-list > .sow-features-feature {
 			grid-row: -2/-1;
 		}
 	}
+}
+/* Early Page Builder saves use blank design fields and theme line heights. */
+.sow-tabs[data-spacing='classic'] .sow-tabs-tab-container {
+	padding: 15px 15px 0;
+	gap: 0;
+}
+.sow-tabs[data-spacing='classic'] .sow-tabs-tab {
+	padding: 5px 15px 16px;
+	line-height: inherit;
+	text-align: start;
+}
+.sow-tabs[data-spacing='classic'] .sow-tabs-panel {
+	padding: 30px;
+}
+.sow-accordion[data-spacing='classic'] .sow-accordion-panel-header-container,
+.sow-accordion[data-spacing='classic'] .sow-accordion-panel-border {
+	padding: 15px 30px;
+	line-height: inherit;
 }
