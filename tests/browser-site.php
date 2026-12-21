@@ -704,7 +704,7 @@ $blank = array(
 				'initial_state' => '',
 			),
 			array(
-				'title'         => 'Conditions',
+				'title'         => 'Conditions 東京',
 				'content_text'  => 'Check the tide.',
 				'initial_state' => 'closed',
 			),
@@ -829,7 +829,7 @@ $controls             = array(
 				'content_text' => 'Beach',
 			),
 			array(
-				'title'        => 'Hilltop',
+				'title'        => 'Hilltop 東京',
 				'content_text' => 'Trail',
 			),
 		),

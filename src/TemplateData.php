@@ -8,15 +8,41 @@ defined( 'ABSPATH' ) || exit;
  * can still offer their public template variables without loading templates.
  */
 final class TemplateData {
-	private static function titles( $rows ): array {
-		$out = array();
+	/** A saved title remains the template value. Sanitize its slug separately for output. */
+	private static function titles( $rows, string $base ): array {
+		$out  = array();
+		$seen = array();
 		foreach ( (array) $rows as $key => $row ) {
-			if ( is_array( $row ) ) {
-				$out[ $key ] = array(
-					'before_title' => '',
-					'after_title'  => '',
-				) + $row;
+			if ( ! is_array( $row ) ) {
+				continue;
 			}
+			$position = count( $out );
+			$title    = Values::text( $row['title'] ?? '' );
+			$slug     = sanitize_title( $title );
+			$anchor   = '' === $slug ? $base . '-' . $position : $title;
+			$slug     = '' === $slug ? $anchor : $slug;
+			if ( isset( $seen[ $slug ] ) ) {
+				// The first occurrence owns the old URL. A later item needs
+				// a stable target even after another page load.
+				$anchor .= '-' . $position;
+				$slug    = sanitize_title( $anchor );
+				if ( '' === $slug || isset( $seen[ $slug ] ) ) {
+					// WordPress can truncate the suffix on a long Unicode title.
+					$fallback = $base . '-' . $position;
+					$anchor   = $fallback;
+					$copy     = 2;
+					while ( isset( $seen[ $anchor ] ) ) {
+						$anchor = $fallback . '-' . $copy++;
+					}
+					$slug = $anchor;
+				}
+			}
+			$seen[ $slug ] = true;
+			$out[ $key ]   = array(
+				'before_title' => '',
+				'after_title'  => '',
+				'anchor'       => $anchor,
+			) + $row;
 		}
 		return $out;
 	}
@@ -51,7 +77,7 @@ final class TemplateData {
 				$tag     = Html::heading( $data['design']['heading']['title_tag'] ?? 'div', 'div' );
 				$heading = (bool) preg_match( '/^h[1-6]$/', $tag );
 				return array(
-					'panels'                   => self::titles( $data['panels'] ?? array() ),
+					'panels'                   => self::titles( $data['panels'] ?? array(), 'sow-accordion' ),
 					'icon_open'                => Values::text( $data['design']['heading']['icon_open'] ?? '' ) ?: 'ionicons-plus',
 					'icon_close'               => Values::text( $data['design']['heading']['icon_close'] ?? '' ) ?: 'ionicons-minus',
 					'title_tag'                => $tag,
@@ -60,7 +86,7 @@ final class TemplateData {
 				);
 			case 'tabs':
 				return array(
-					'tabs'              => self::titles( $data['tabs'] ?? array() ),
+					'tabs'              => self::titles( $data['tabs'] ?? array(), 'sow-tabs' ),
 					'initial_tab_index' => max( 0, (int) ( $data['initial_tab_position'] ?? 1 ) - 1 ),
 				);
 			case 'headline':

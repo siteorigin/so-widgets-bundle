@@ -57,6 +57,40 @@ $headings                      = $variables( $disclosure, $explicit );
 $expect( 5 === $headings['title_level'] && $headings['title_has_native_heading'], 'The selected level is distinct from a plain label.' );
 $expect( 'ionicons-star' === $headings['icon_open'] && 'ionicons-close' === $headings['icon_close'], 'Panel add-ons can read selected icon names.' );
 
+foreach ( array(
+	'accordion' => 'panels',
+	'tabs'      => 'tabs',
+) as $slug => $collection ) {
+	$widget   = Catalog::widget( $slug );
+	$labels   = array( 'First Trail', 'first trail', '', '橋 と 水', '0', ' ', str_repeat( '路', 36 ), str_repeat( '路', 36 ) );
+	$sections = array();
+	foreach ( $labels as $label ) {
+		$sections[] = array(
+			'title'        => $label,
+			'content_text' => 'Shared story',
+		);
+	}
+	$example  = array( $collection => $sections );
+	$prepared = $variables( $widget, $example );
+	$again    = $variables( $widget, $example );
+	$names    = array_column( $prepared[ $collection ], 'anchor' );
+	$expect( $names === array_column( $again[ $collection ], 'anchor' ), 'Choice anchors must remain stable across renders.' );
+	$expect( $labels[0] === $names[0] && $labels[3] === $names[3] && '0' === $names[4], 'A template receives actual labels before slug conversion.' );
+	$expect( 'sow-' . $slug . '-2' === $names[2] && 'sow-' . $slug . '-5' === $names[5], 'Unlabeled entries preserve their historical index fallback.' );
+	$expect( count( $labels ) === count( array_unique( array_map( 'sanitize_title', $names ) ) ), 'Duplicate and length-limited labels are individually addressable.' );
+	$prepared[ $collection ][1]['anchor'] = 'Mountain stream';
+	foreach ( array( 'legacy', 'modern' ) as $mode ) {
+		$markup = $render( $widget, $example, $prepared, $mode );
+		$parsed = new WP_HTML_Tag_Processor( $markup );
+		$slugs  = array();
+		while ( $parsed->next_tag( array( 'class_name' => 'tabs' === $slug ? 'sow-tabs-tab' : 'sow-accordion-panel' ) ) ) {
+			$slugs[] = $parsed->get_attribute( 'data-anchor-id' );
+		}
+		$expect( count( $slugs ) === count( $labels ) && 'first-trail' === $slugs[0] && 'mountain-stream' === $slugs[1], 'The template can supply a different anchor for one entry.' );
+		$expect( sanitize_title( $labels[3] ) === $slugs[3] && $names[2] === $slugs[2], 'Unicode and unnamed controls retain the same stored fragment.' );
+	}
+}
+
 $author              = Catalog::widget( 'author-box' );
 $profile             = $examples['sow-author-box'];
 $profile['settings'] = array(

@@ -1781,6 +1781,13 @@ async function run() {
 	);
 	await front.locator('.sow-accordion summary').first().click();
 	assert.equal(await front.locator('.sow-accordion-panel-content').first().isVisible(), false);
+	await front.evaluate(() => {
+		location.hash = 'conditions-東京';
+	});
+	await front.locator('.sow-accordion details:nth-of-type(2)[open]').waitFor();
+	await front.evaluate(() =>
+		history.replaceState(history.state, '', location.pathname + location.search),
+	);
 	await front.setViewportSize({ width: 1480, height: 1020 });
 	console.log(
 		'Checked wide images, caption visibility and blank heading and accordion settings.',
@@ -2041,7 +2048,15 @@ async function run() {
 		return getComputedStyle(node).borderTopColor;
 	});
 	assert.equal(hovered, 'rgb(18, 68, 136)');
-	console.log('Verified individual panel border widths and Tab hover styles.');
+	await front.evaluate(() => {
+		location.hash = 'hilltop-東京';
+	});
+	await front.locator(secondTab + '[aria-selected="true"]').waitFor();
+	assert.equal(await front.locator('.sow-tabs-panel:not([hidden])').innerText(), 'Trail');
+	await front.evaluate(() =>
+		history.replaceState(history.state, '', location.pathname + location.search),
+	);
+	console.log('Verified individual panel border widths, hover styles and Unicode navigation.');
 	const controlsView = () =>
 		front.evaluate(() => {
 			const host = document.querySelector('.sow-buttons-grid');

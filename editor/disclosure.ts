@@ -1,3 +1,5 @@
+import { panelIndex } from './panel-anchor.ts';
+
 function anchor() {
 	try {
 		return decodeURIComponent(location.hash.substring(1));
@@ -37,11 +39,17 @@ export function tabs(host: HTMLElement, signal: AbortSignal) {
 	};
 	const navigate = () => {
 		const fragment = anchor();
-		const index = fragment
-			? items.findIndex((item, n) =>
-					[item.dataset.anchorId, item.id, panes[n].id].includes(fragment),
-				)
-			: -1;
+		if (!fragment) return false;
+		const exact = items.findIndex(
+			(item, n) => item.id === fragment || panes[n].id === fragment,
+		);
+		const index =
+			exact >= 0
+				? exact
+				: panelIndex(
+						location.hash,
+						items.map((item) => item.dataset.anchorId || ''),
+					);
 		if (index >= 0) {
 			activate(index);
 			reveal(items[index]);
@@ -118,9 +126,15 @@ export function accordion(host: HTMLElement, signal: AbortSignal) {
 	const navigate = () => {
 		const fragment = anchor();
 		if (!fragment) return;
-		const target = panels.find(
-			(panel) => panel.dataset.anchorId === fragment || panel.id === fragment,
-		);
+		const target =
+			panels.find((panel) => panel.id === fragment) ??
+			panels[
+				panelIndex(
+					location.hash,
+					panels.map((panel) => panel.dataset.anchorId || ''),
+					true,
+				)
+			];
 		if (target) {
 			target.open = true;
 			reveal(target);

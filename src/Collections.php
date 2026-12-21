@@ -283,7 +283,7 @@ final class Collections {
 				array(
 					'class'          => 'sow-accordion-panel',
 					'open'           => in_array( $row['initial_state'], array( 'open', '' ), true ),
-					'data-anchor-id' => sanitize_title( $row['title'] ),
+					'data-anchor-id' => sanitize_title( Values::text( $row['anchor'] ?? $row['title'] ) ),
 				),
 				$summary . "\n" . $inner
 			) . "\n";
@@ -338,7 +338,7 @@ final class Collections {
 					'id'             => $key,
 					'aria-controls'  => $key . '-pane',
 					'aria-selected'  => $first === $i ? 'true' : 'false',
-					'data-anchor-id' => sanitize_title( $entry['title'] ),
+					'data-anchor-id' => sanitize_title( Values::text( $entry['anchor'] ?? $entry['title'] ) ),
 				),
 				Html::tag( 'span', array( 'class' => 'sow-tabs-title' ), Values::text( $entry['before_title'] ?? '' ) . $label . Values::text( $entry['after_title'] ?? '' ) )
 			);
