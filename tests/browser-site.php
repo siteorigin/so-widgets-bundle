@@ -19,6 +19,21 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 $prefix   = 'sowb-browser-' . $session . '-';
 $modes    = array( 'upgrade', 'conversion' );
 $articles = array( 'North', 'East', 'West', 'South' );
+$bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
+if ( $action === 'bakery' ) {
+	$encoded    = $args[2] ?? '';
+	$attributes = $bakery::decode( $encoded );
+	if ( ( $attributes['widget_class'] ?? '' ) !== get_class( Catalog::widget( 'button' ) ) ) {
+		WP_CLI::error( 'Use the Button fixture.' );
+	}
+	echo wp_json_encode(
+		array(
+			'data' => $attributes['widget_data'],
+			'html' => do_shortcode( '[siteorigin_widget_vc so_widget_data="' . $bakery::encode( $attributes ) . '"]' ),
+		)
+	);
+	return;
+}
 if ( $action === 'cleanup' ) {
 	foreach ( array_merge( $modes, $articles ) as $mode ) {
 		$post = get_page_by_path( $prefix . strtolower( $mode ), OBJECT, array( 'page', 'post' ) );
@@ -128,5 +143,18 @@ echo wp_json_encode(
 	array(
 		'posts'   => $posts,
 		'classes' => $classes,
+		'bakery'  => $bakery->siteorigin_widget_form(
+			array(),
+			$bakery::encode(
+				array(
+					'widget_class' => $classes['button'],
+					'widget_data'  => array(
+						'text'   => 'First &amp; last [1]',
+						'url'    => home_url( '/orchard/' ),
+						'design' => array( 'button_color' => '#24734f' ),
+					),
+				)
+			)
+		),
 	)
 );

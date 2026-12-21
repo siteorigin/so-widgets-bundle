@@ -56,6 +56,8 @@ require_once SOW_BUNDLE_DIR . 'src/BlockAbilities.php';
 require_once SOW_BUNDLE_DIR . 'src/Resource.php';
 require_once SOW_BUNDLE_DIR . 'src/WidgetBlock.php';
 require_once SOW_BUNDLE_DIR . 'src/Compatibility.php';
+require_once SOW_BUNDLE_DIR . 'src/WPBakery.php';
+SiteOrigin_Widgets_Bundle_Visual_Composer::single();
 
 SiteOrigin_Widget_Field_Class_Loader::single();
 SiteOrigin_Widget_Image_Shapes::single();

@@ -660,4 +660,56 @@ $nested_rows = json_decode( '{"frames":[{"content":"Welcome","background":{"colo
 $nested_save = Catalog::widget( 'hero' )->update( array( '_sow_data' => $nested_rows ), array() );
 $check( $nested_save['frames'][0]['background']['color'] === '#123456', 'Builder objects support repeater rows and nested sections.' );
 $check( $nested_save['frames'][0]['content'] === 'Welcome', 'Builder objects keep text inside a repeater.' );
+
+$bridge  = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
+$vc      = array(
+	'widget_class' => $class,
+	'widget_data'  => array(
+		'text'   => 'Rocks, gardens & "lakes" [today]',
+		'url'    => 'https://example.org/?season=summer&year=2026',
+		'design' => array( 'button_color' => '#126073' ),
+	),
+);
+$vc_json = wp_json_encode( $vc, JSON_UNESCAPED_SLASHES );
+foreach ( array( $vc_json, htmlspecialchars( $vc_json, ENT_QUOTES ), $bridge::encode( $vc ), htmlspecialchars( $bridge::encode( $vc ), ENT_QUOTES ) ) as $transport ) {
+	$check( $bridge::decode( $transport ) === $vc, 'A WPBakery shortcode setting can arrive at different escaping levels.' );
+}
+$nested = array(
+	'widget_class' => get_class( Catalog::widget( 'google-map' ) ),
+	'widget_data'  => array(
+		'map_center' => 'Jardin d’Anne',
+		'styles'     => array(
+			'style_method'        => 'raw_json',
+			'raw_json_map_styles' => '[{"stylers":[{"color":"#456789"}]}]',
+		),
+		'markers'    => array(
+			'marker_positions' => array(
+				array(
+					'place' => 'A &amp; B [1]',
+					'info'  => '<strong>Next</strong>',
+				),
+			),
+		),
+	),
+);
+$check( $bridge::decode( $bridge::encode( $nested ) ) === $nested, 'Escape the shortcode outer value without altering nested map JSON or literal entities.' );
+$short  = '[siteorigin_widget_vc so_widget_data="' . $bridge::encode( $vc ) . '"]';
+$before = '<p>Introduction 1\\2</p>';
+$after  = '<!-- wp:paragraph --><p>After</p><!-- /wp:paragraph -->';
+$saved  = $bridge->update_widget_data( wp_slash( $before . $short . $after ) );
+$check( strpos( wp_unslash( $saved ), $before ) === 0 && substr( $saved, -strlen( $after ) ) === $after, 'A shortcode update respects adjacent HTML and Gutenberg delimiters.' );
+$check( $saved === $bridge->update_widget_data( $saved ), 'Updating an unchanged shortcode twice has a stable result.' );
+$public = do_shortcode( wp_unslash( $saved ) );
+$contains( $public, 'Rocks, gardens &amp;', 'The independent shortcodes API renders a widget when a page builder is unavailable.' );
+$contains( $public, '[today]', 'Square brackets inside a label survive shortcode parsing.' );
+$unavailable = '[siteorigin_widget_vc so_widget_data="' . $bridge::encode(
+	array(
+		'widget_class' => 'Missing_Third_Party',
+		'widget_data'  => array( 'text' => 'Saved label' ),
+	)
+) . '"]';
+$check( $bridge->update_widget_data( wp_slash( $unavailable ) ) === wp_slash( $unavailable ), 'An unavailable shortcode widget keeps its original data.' );
+$check( do_shortcode( $unavailable ) === '', 'An unavailable widget does not print its saved parameter to visitors.' );
+$check( $bridge->update_widget_data( wp_slash( '[' . $short . ']' ) ) === wp_slash( '[' . $short . ']' ), 'An escaped shortcode remains literal.' );
+$check( $bridge::decode( '' ) === null && $bridge::decode( '{}' ) === null, 'Missing shortcode settings can be recovered in the editor.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

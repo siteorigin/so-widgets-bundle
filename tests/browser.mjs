@@ -228,6 +228,42 @@ async function accessible(selector) {
 	assert.deepEqual(issues, [], 'Editor accessibility rules');
 }
 
+async function bakeryParameter() {
+	await page.evaluate((markup) => {
+		const panel = document.createElement('div');
+		panel.id = 'sowb-parameter';
+		panel.style.cssText =
+			'position:fixed;inset:80px auto auto 40px;z-index:100000;background:white;width:340px;padding:20px';
+		panel.innerHTML = markup;
+		document.body.append(panel);
+	}, fixtures.bakery);
+	const panel = page.locator('#sowb-parameter');
+	const text = panel.getByLabel('Button Text', { exact: true });
+	await text.waitFor();
+	assert.equal(await text.inputValue(), 'First &amp; last [1]');
+	const next = 'Anne & Jo [open "today"]';
+	await text.fill(next);
+	const selector = panel.getByLabel('Choose a widget');
+	const hidden = panel.locator('.wpb_vc_param_value');
+	const stored = await hidden.inputValue();
+	await selector.selectOption(fixtures.classes.editor);
+	await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+	assert.equal(await hidden.inputValue(), stored);
+	await selector.selectOption(fixtures.classes.editor);
+	await panel.getByRole('button', { name: 'Switch widget' }).click();
+	await selector.selectOption(fixtures.classes.button);
+	await panel.getByRole('button', { name: 'Switch widget' }).click();
+	assert.equal(await text.inputValue(), next);
+	const updated = await hidden.inputValue();
+	assert.doesNotMatch(updated, /[\[\]"]/);
+	const result = JSON.parse(wp('eval-file', file, 'bakery', session, updated));
+	assert.equal(result.data.text, next);
+	assert.equal(result.data.design.button_color, '#24734f');
+	assert(result.html.includes('Anne &amp; Jo [open'));
+	await panel.evaluate((element) => element.remove());
+	console.log('Verified the WPBakery parameter form and shortcode round trip.');
+}
+
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
@@ -235,6 +271,7 @@ async function run() {
 	const initial = await load(upgrade, 28);
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
+	await bakeryParameter();
 	await page.evaluate(() => {
 		wp.hooks.addFilter(
 			'siteorigin.widgets.fieldVisible',

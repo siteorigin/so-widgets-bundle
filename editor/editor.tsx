@@ -1,3 +1,4 @@
+import { Bakery } from './bakery.tsx';
 import { isHTML } from './dom.ts';
 import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
@@ -10,6 +11,7 @@ const { useState } = wp.element;
 
 function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
 	const [state, setState] = useState(() => object(input.value));
+	if (host.dataset.sowType === 'wpbakery') return <Bakery host={host} input={input} />;
 	const schema = host.dataset.sowSchema ? (object(host.dataset.sowSchema) as Schema) : undefined;
 	if (input.value && !input.value.startsWith('{') && input.value !== '[]') {
 		return (
