@@ -21,6 +21,72 @@ for (const slug of ['siteorigin-panels', 'siteorigin-premium', 'so-widgets-bundl
 }
 console.log(run('eval-file', fileURLToPath(new URL('legacy-premium.php', import.meta.url))).trim());
 
+async function guestControls(url, marker) {
+	const { chromium } = await import('playwright');
+	const browser = await chromium.launch({ headless: true });
+	try {
+		const page = await browser.newPage({ viewport: { width: 1200, height: 690 } });
+		const issues = [];
+		page.setDefaultTimeout(15000);
+		page.on('pageerror', (error) => issues.push(error.name));
+		page.on('response', (response) => {
+			if (response.status() >= 400 && new URL(response.url()).origin === site.origin)
+				issues.push(response.status() + ' ' + new URL(response.url()).pathname);
+		});
+		await page.route('**/*', (route) =>
+			new URL(route.request().url()).origin === site.origin
+				? route.continue()
+				: route.fulfill({ status: 204 }),
+		);
+		assert.equal(new URL(url).origin, site.origin);
+		await page.goto(url);
+		const listings = page.locator('.sow-blog');
+		assert.equal(await listings.count(), 6);
+		const [numbered, links, load, infinite, disabled, masonry] = Array.from(
+			{ length: 6 },
+			(_, index) => listings.nth(index),
+		);
+		const items = async (listing, order) => {
+			const articles = listing.locator('.sow-blog-posts > article');
+			await articles
+				.filter({ hasText: marker + ' Route ' + order.at(-1) })
+				.first()
+				.waitFor({ state: 'visible' });
+			const posts = await articles.allTextContents();
+			assert.deepEqual(
+				posts.map((text) => Number(text.match(/Route (\d+)/)?.[1])),
+				order,
+			);
+		};
+		await items(numbered, [1, 2]);
+		await numbered.locator('a.page-numbers').filter({ hasText: '2' }).click();
+		await items(numbered, [3, 4]);
+		await items(links, [1, 2]);
+		await numbered.locator('a.page-numbers').filter({ hasText: '1' }).click();
+		await items(numbered, [1, 2]);
+		await links.locator('.sow-next').click();
+		await items(links, [3, 4]);
+		await links.locator('.sow-previous').click();
+		await items(links, [1, 2]);
+		await load.locator('.sow-blog-load-more').click();
+		await items(load, [1, 2, 3, 4]);
+		await infinite.scrollIntoViewIfNeeded();
+		await items(infinite, [1, 2, 3, 4]);
+		await items(disabled, [1, 2]);
+		assert.equal(await disabled.locator('nav').count(), 0);
+		await masonry.locator('.sow-blog-load-more').click();
+		await items(masonry, [1, 2, 3, 4]);
+		await items(numbered, [1, 2]);
+		assert.equal(new URL(page.url()).pathname, new URL(url).pathname);
+		assert.deepEqual(issues, []);
+		console.log(
+			'Verified guest page numbers, previous and next, load more, infinite scroll, disabled and Masonry listings.',
+		);
+	} finally {
+		await browser.close();
+	}
+}
+
 if (process.env.SOWB_LEGACY_HTTP === '1') {
 	const { randomBytes } = await import('node:crypto');
 	const marker = 'sow-admin-blog-' + randomBytes(10).toString('hex');
@@ -62,6 +128,7 @@ if (process.env.SOWB_LEGACY_HTTP === '1') {
 			links.push(url);
 		}
 		assert.equal(links.length, 4);
+		if (process.env.SOWB_LEGACY_UI === '1') await guestControls(page.url, marker);
 		fixture('hide');
 		const hidden = await get(links[0]);
 		assert(!hidden.includes(marker), 'Hidden listing no longer supplies public AJAX content.');

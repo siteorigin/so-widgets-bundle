@@ -37,17 +37,17 @@ if ( $operation === 'create' ) {
 	}
 	$source = '';
 	$class  = 'SiteOrigin_Widget_Blog_Widget';
-	foreach ( array( 'standard', 'links', 'load', 'infinite', 'disabled' ) as $mode ) {
+	foreach ( array( 'standard', 'links', 'load', 'infinite', 'disabled', 'masonry' ) as $mode ) {
 		$source .= get_comment_delimited_block_content(
 			Catalog::block( $class ),
 			array(
 				'widgetClass' => $class,
 				'widgetData'  => array(
 					'title'    => 'Schedule ' . $mode,
-					'template' => 'grid',
+					'template' => $mode === 'masonry' ? 'masonry' : 'grid',
 					'posts'    => 'post_type=post&posts_per_page=2&orderby=ID&order=ASC&post__in=' . implode( ',', $ids ),
 					'settings' => array(
-						'pagination'        => $mode,
+						'pagination'        => $mode === 'masonry' ? 'load' : $mode,
 						'pagination_reload' => 'ajax',
 						'content'           => 'excerpt',
 					),
