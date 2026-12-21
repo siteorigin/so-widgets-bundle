@@ -807,4 +807,14 @@ $contains(
 	'font-family:Arial, Helvetica, sans-serif;font-weight:bold',
 	'Vendor font controls may pass a complete stack.'
 );
+
+$no_titles = array();
+foreach ( Catalog::all() as $slug => $definition ) {
+	$options = Catalog::widget( $slug )->widget_options;
+	if ( isset( $options['panels_title'] ) && false === $options['panels_title'] ) {
+		$no_titles[] = $slug;
+	}
+}
+sort( $no_titles );
+$check( $no_titles === array( 'author-box', 'blog', 'button-grid', 'features', 'hero', 'layout-slider', 'recent-posts', 'slider' ), 'Page Builder skips summary captions only on the eight matching 1.77.1 widget classes.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

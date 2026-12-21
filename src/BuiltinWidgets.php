@@ -21,13 +21,19 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 		}
 		$this->slug = $slug;
 		$definition = Catalog::all()[ $slug ];
+		$options    = array(
+			'description'           => SiteOrigin\Widgets\Description::get( $slug ),
+			'show_instance_in_rest' => false,
+		);
+		// Do not present a repeater item or a nested author title as the title
+		// of the entire widget in a Page Builder row.
+		if ( in_array( $slug, array( 'author-box', 'blog', 'button-grid', 'features', 'hero', 'layout-slider', 'recent-posts', 'slider' ), true ) ) {
+			$options['panels_title'] = false;
+		}
 		parent::__construct(
 			$definition[1],
 			$definition[2],
-			array(
-				'description'           => SiteOrigin\Widgets\Description::get( $slug ),
-				'show_instance_in_rest' => false,
-			),
+			$options,
 			array(),
 			array(),
 			SOW_BUNDLE_DIR
