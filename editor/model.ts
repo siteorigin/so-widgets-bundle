@@ -69,6 +69,7 @@ declare global {
 		sowbConfig: Settings;
 		SiteOriginWidgets: {
 			Fields: ComponentType<Props>;
+			analysis: (content: string) => string;
 			hasWidget: (name: string) => boolean;
 			widgets: Settings['widgets'];
 		};

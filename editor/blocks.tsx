@@ -1,5 +1,6 @@
 import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
+import { updateAnalysis, removeAnalysis } from './analysis.ts';
 import { Fields } from './fields.tsx';
 import { t, format } from './i18n.ts';
 
@@ -35,7 +36,8 @@ function clean(name: string, value: Instance): Attributes {
 		fallback: '',
 	};
 }
-function usePreview(name: string, data: Instance, postId: number) {
+function usePreview(name: string, data: Instance, postId: number, clientId: string) {
+	useEffect(() => () => removeAnalysis(clientId), [clientId]);
 	const [preview, setPreview] = useState<Preview>();
 	const [busy, setBusy] = useState(true);
 	const [error, setError] = useState(false);
@@ -58,7 +60,10 @@ function usePreview(name: string, data: Instance, postId: number) {
 				signal: controller.signal,
 			})
 				.then((result) => {
-					if (!controller.signal.aborted) setPreview(result);
+					if (!controller.signal.aborted) {
+						setPreview(result);
+						updateAnalysis(clientId, name, data, result.fallback);
+					}
 				})
 				.catch(() => {
 					if (!controller.signal.aborted) setError(true);
@@ -268,7 +273,12 @@ function Editor({
 		definition && attributes.widgetData === undefined
 			? newDefaults(definition.fields, definition.defaults)
 			: { ...definition?.defaults, ...record(attributes.widgetData) };
-	const state = usePreview(definition ? widgetClass : '', value, Number(context?.postId));
+	const state = usePreview(
+		definition ? widgetClass : '',
+		value,
+		Number(context?.postId),
+		clientId,
+	);
 	const [expanded, setExpanded] = useState(false);
 	const open = () => setExpanded(true);
 	const change = (next: Instance) => setAttributes(clean(widgetClass, next));

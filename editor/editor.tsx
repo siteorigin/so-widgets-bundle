@@ -1,3 +1,4 @@
+import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
 import { Fields } from './fields.tsx';
 import { object } from './model.ts';
@@ -87,10 +88,12 @@ function bindAdmin() {
 function init() {
 	window.SiteOriginWidgets = {
 		Fields,
+		analysis,
 		widgets: config.widgets,
 		hasWidget: (name) => Object.hasOwn(config.widgets, name),
 	};
 	registerBlocks();
+	if (config.editor) registerAnalysis();
 	wp.domReady(() => {
 		registerBlocks();
 		bindAdmin();
