@@ -12,7 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 /** Bridge the historical PHP block API to the shared editor and save handlers. */
 class SiteOrigin_Widgets_Bundle_Widget_Block {
-	public $widgetAnchor = '';
+	public $widgetAnchor        = '';
+	public $widgetBlocks        = array();
+	public $hasMigrationConsent = false;
 
 	public static function single() {
 		static $blocks;
@@ -22,7 +24,16 @@ class SiteOrigin_Widgets_Bundle_Widget_Block {
 		return $blocks;
 	}
 
+	public function refresh_consent() {
+		$this->hasMigrationConsent = (bool) get_option( 'sowb_block_migration', false );
+	}
+
 	public function __construct() {
+		$this->refresh_consent();
+		add_action( 'switch_blog', array( $this, 'refresh_consent' ) );
+		add_action( 'add_option_sowb_block_migration', array( $this, 'refresh_consent' ) );
+		add_action( 'update_option_sowb_block_migration', array( $this, 'refresh_consent' ) );
+		add_action( 'delete_option_sowb_block_migration', array( $this, 'refresh_consent' ) );
 		add_action( 'wp_ajax_so_widgets_block_migration_notice_consent', array( $this, 'block_migration_consent' ) );
 		add_filter( 'siteorigin_panels_filter_content_enabled', array( $this, 'disable_panels_content_for_widget_blocks' ), 10, 2 );
 	}

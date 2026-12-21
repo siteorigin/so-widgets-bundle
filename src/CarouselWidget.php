@@ -20,6 +20,43 @@ defined( 'ABSPATH' ) || exit;
  * that consume the previous flat JSON format receive a projection of them.
  */
 abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget {
+	public $global_settings;
+
+	private $published_settings;
+
+	/**
+	 * Publish the defaults in the screen-by-screen structure used by 1.x
+	 * extensions. A supplied override remains authoritative. Otherwise use
+	 * the current filters and translated field labels, even after a switch.
+	 */
+	private function controls() {
+		if ( $this->global_settings && is_array( $this->global_settings ) && $this->global_settings !== $this->published_settings ) {
+			return $this->global_settings;
+		}
+		$responsive = Catalog::schema( 'anything-carousel', 'settings' )['responsive']['fields'];
+		$groups     = array(
+			'desktop'          => $responsive['desktop']['fields'],
+			'tablet_landscape' => $responsive['tablet']['fields']['landscape']['fields'],
+			'tablet_portrait'  => $responsive['tablet']['fields']['portrait']['fields'],
+			'mobile'           => $responsive['mobile']['fields'],
+		);
+		$options    = array( 'breakpoints' => array() );
+		foreach ( $groups as $device => $fields ) {
+			foreach ( $fields as $name => $field ) {
+				if ( array_key_exists( 'default', $field ) ) {
+					$key                        = 'breakpoint' === $name ? 'breakpoints' : $name;
+					$options[ $key ][ $device ] = $field['default'];
+				}
+				if ( $name === 'navigation' || $name === 'navigation_dots' ) {
+					$options[ $name . '_label' ] = $field['label'];
+				}
+			}
+		}
+		$this->global_settings    = array_replace( $options, (array) $this->override_carousel_settings() );
+		$this->published_settings = $this->global_settings;
+		return $this->global_settings;
+	}
+
 	public function initialize() {
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 	}
@@ -47,6 +84,9 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 	 * Keep widget fields inheriting global numbers until a user sets a value.
 	 */
 	private function screen_fields( $screen, $fields, $overrides, $settings ) {
+		if ( isset( $overrides['navigation_label'] ) && is_string( $overrides['navigation_label'] ) ) {
+			$fields['navigation']['label'] = $overrides['navigation_label'];
+		}
 		$dots = $overrides['navigation_dots_label'] ?? null;
 		if ( isset( $overrides['slides_to_show'] ) && ! $overrides['slides_to_show'] ) {
 			unset( $fields['slides_to_show'] );
@@ -61,6 +101,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 			if ( 'breakpoint' === $name ) {
 				$key = 'breakpoints';
 			} elseif ( 'navigation_dots' === $name ) {
+				// The 1.x form used the arrows' switch for both checkboxes on each screen.
 				$key = 'navigation';
 			}
 			$default = isset( $overrides[ $key ] ) ? ( $overrides[ $key ][ $screen ] ?? null ) : $field['default'];
@@ -89,7 +130,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 		$settings  = 'widget' !== $context;
 		$group     = $this->definition( $settings )['responsive'];
 		$all       = Catalog::schema( 'anything-carousel', 'settings' )['responsive']['fields'];
-		$overrides = $this->override_carousel_settings();
+		$overrides = $this->controls();
 		foreach ( array( 'desktop', 'mobile' ) as $device ) {
 			$group['fields'][ $device ]['fields'] = $this->screen_fields( $device, $all[ $device ]['fields'], $overrides, $settings );
 		}
@@ -106,7 +147,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 
 	public function carousel_settings_form_fields() {
 		$group   = $this->definition()['carousel_settings'];
-		$options = $this->override_carousel_settings();
+		$options = $this->controls();
 		if ( isset( $options['navigation_dots_label'] ) && ! $options['navigation_dots_label'] ) {
 			unset( $group['fields']['dots'] );
 		} elseif ( ! isset( $group['fields']['dots'] ) ) {

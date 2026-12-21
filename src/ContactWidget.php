@@ -10,6 +10,9 @@ defined( 'ABSPATH' ) || exit;
 
 /** Public template API. Submissions and field markup use the same paths as the live widget. */
 class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
+	const DESIGN_SECTIONS = array( 'container', 'labels', 'fields', 'descriptions', 'errors', 'submit', 'focus', 'success' );
+
+	public $instance_hash;
 	private $label_counts = array();
 
 	public function get_widget_form() {
@@ -140,9 +143,10 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	}
 
 	public function contact_form_action( $instance ) {
-		$data   = $this->form_data( $instance );
-		$fields = Contact::named( $data['fields'] );
-		$result = ContactSubmission::read( Contact::signature( $data, $fields ), $data, $fields );
+		$data                = $this->form_data( $instance );
+		$fields              = Contact::named( $data['fields'] );
+		$this->instance_hash = Contact::signature( $data, $fields );
+		$result              = ContactSubmission::read( $this->instance_hash, $data, $fields );
 		return $result['submitted'] ? $result : false;
 	}
 

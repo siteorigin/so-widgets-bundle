@@ -357,6 +357,11 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( ! $this->slug || ( ! $portable && has_filter( 'siteorigin_widgets_template_file_' . $this->id_base ) ) ) {
 			$file = $this->template_file( $instance );
 			if ( $file ) {
+				if ( $this instanceof SiteOrigin_Widgets_ContactForm_Widget && ! $portable ) {
+					$fields                        = SiteOrigin\Widgets\Contact::named( (array) ( $instance['fields'] ?? array() ) );
+					$this->instance_hash           = SiteOrigin\Widgets\Contact::signature( $instance, $fields );
+					$template_vars['storage_hash'] = $this->instance_hash;
+				}
 				if ( $this->slug === 'blog' && ( $template_vars['posts'] ?? null ) instanceof WP_Query ) {
 					$client                        = SiteOrigin\Widgets\BlogClient::attributes( $instance, $template_vars['posts'] );
 					$template_vars['storage_hash'] = $client['data-hash'];

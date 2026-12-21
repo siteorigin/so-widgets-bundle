@@ -437,7 +437,9 @@ $gallery    = Catalog::widget( 'anything-carousel' );
 $post_strip = Catalog::widget( 'post-carousel' );
 $check( $gallery instanceof SiteOrigin_Widget_Base_Carousel && $post_strip instanceof SiteOrigin_Widget_Base_Carousel, 'Both carousel classes can be extended using the shared API.' );
 $check( isset( $gallery->responsive_form_fields( 'settings' )['fields']['desktop']['fields']['slides_to_show']['default'] ), 'The global carousel form provides a default number of items.' );
+$check( $gallery->global_settings['breakpoints']['mobile'] === 480 && $gallery->global_settings['slides_to_show']['desktop'] === 3, 'A carousel publishes its resolved defaults after the form is requested.' );
 $restrictions  = array(
+	'navigation_label'      => 'Travel arrows',
 	'slides_to_show'        => array(),
 	'navigation_dots_label' => '',
 );
@@ -448,6 +450,7 @@ $option_filter = static function ( $options ) use ( &$restrictions ) {
 add_filter( 'siteorigin_widgets_post_carousel_settings_form', $option_filter, 99 );
 try {
 	$limited = $post_strip->get_widget_form();
+	$check( $post_strip->global_settings['navigation_label'] === 'Travel arrows' && $limited['responsive']['fields']['mobile']['fields']['navigation']['label'] === 'Travel arrows', 'An extension can change the shared navigation label.' );
 	$check( ! isset( $limited['carousel_settings']['fields']['dots'] ) && ! isset( $limited['responsive']['fields']['desktop']['fields']['slides_to_show'] ), 'Empty overrides intentionally hide controls on the base theme.' );
 	$restrictions = array();
 	$restored     = $post_strip->get_widget_form();
@@ -1135,6 +1138,7 @@ $check(
 	),
 	'Mail validation distinguishes a missing subject from an empty one.'
 );
+$check( SiteOrigin_Widgets_ContactForm_Widget::DESIGN_SECTIONS === array( 'container', 'labels', 'fields', 'descriptions', 'errors', 'submit', 'focus', 'success' ), 'Theme code can enumerate the original contact design sections.' );
 $check( $contact->contact_form_action( array() ) === false, 'The template action returns false outside a matching submission.' );
 $verification = array(
 	'site_key'    => 'public',
@@ -1725,6 +1729,59 @@ foreach ( $contracts['classes'] as $legacy_class => $signatures ) {
 foreach ( $contracts['functions'] as $signature ) {
 	$verify_signature( $signature );
 }
+
+foreach ( $contracts['properties'] as $legacy_class => $members ) {
+	foreach ( $members as $member => $kind ) {
+		$property = new ReflectionProperty( $legacy_class, $member );
+		$check( $property->isPublic() && $property->isStatic() === ( $kind === 'static' ), 'Public property ' . $legacy_class . '::$' . $member );
+	}
+}
+foreach ( $contracts['constants'] as $legacy_class => $names ) {
+	foreach ( $names as $name ) {
+		$check( defined( $legacy_class . '::' . $name ), 'Public constant ' . $legacy_class . '::' . $name );
+	}
+}
+$check( SiteOrigin_Widget_Field_Multiple_Media::$default_thumbnail_dimensions === array( 64, 64 ), 'The historical preview width and height remain available.' );
+$dimensions = SiteOrigin_Widget_Field_Multiple_Media::$default_thumbnail_dimensions;
+try {
+	SiteOrigin_Widget_Field_Multiple_Media::$default_thumbnail_dimensions = array( 60, 45 );
+	foreach ( array( array(), array( 34 ), array( 24, 34 ) ) as $custom_size ) {
+		$picker = new SiteOrigin_Widget_Field_Multiple_Media( 'album', 'album', 'album', array( 'thumbnail_dimensions' => $custom_size ) );
+		$check( $picker->thumbnail_dimensions === ( count( $custom_size ) === 2 ? $custom_size : array( 60, 45 ) ), 'A complete override or the configured fallback supplies preview dimensions.' );
+	}
+} finally {
+	SiteOrigin_Widget_Field_Multiple_Media::$default_thumbnail_dimensions = $dimensions;
+}
+$blocks = SiteOrigin_Widgets_Bundle_Widget_Block::single();
+$check( is_array( $blocks->widgetBlocks ) && $blocks->hasMigrationConsent === (bool) get_option( 'sowb_block_migration', false ), 'The old block API reflects the current site.' );
+$opposite = $blocks->hasMigrationConsent ? '__return_zero' : '__return_true';
+add_filter( 'pre_option_sowb_block_migration', $opposite );
+try {
+	$before_switch = $blocks->hasMigrationConsent;
+	$blocks->refresh_consent();
+	$check( $blocks->hasMigrationConsent !== $before_switch, 'Refreshing the current site updates migration consent without changing saved content.' );
+} finally {
+	remove_filter( 'pre_option_sowb_block_migration', $opposite );
+	$blocks->refresh_consent();
+}
+$describe = SiteOrigin_Widgets_Widget_Describer::single();
+$child    = array(
+	'type'  => 'widget',
+	'class' => get_class( $button ),
+);
+$wrapper  = array(
+	'type'   => 'section',
+	'fields' => array( 'button' => $child ),
+);
+$check( SiteOrigin_Widgets_Widget_Describer::MAX_WIDGET_DEPTH === 3, 'Widget recursion retains the established three-level limit.' );
+$check( isset( $describe->translate_field( $wrapper, 2 )['properties']['button']['properties']['text'] ), 'Ordinary sections preserve the remaining widget depth.' );
+$check( empty( $describe->translate_field( $child, 3 )['properties'] ), 'An embedded widget at the limit remains a shallow object.' );
+foreach ( array( '[text]', '&lsqb;text&rsqb;', '&lbrack;text&rbrack;', '&amp;#91;text&amp;#93;', '&#38;#x5b;text&#x26;#x5d;', '&#91text&#93' ) as $sample ) {
+	$check( SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::neutralize_shortcodes( $sample ) === '［text］', 'A textual bracket pair is preserved without invoking shortcodes.' );
+}
+$check( SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::neutralize_shortcodes( '&#910; &#x5ba; &amp;' ) === '&#910; &#x5ba; &amp;', 'Longer entities and unrelated ampersands are retained.' );
+$form = $contact->html( array( 'settings' => array( 'submit_text' => 'Request details' ) ) );
+$check( $contact->instance_hash && strpos( $form, 'name="sowb_contact" value="' . $contact->instance_hash . '"' ) !== false, 'A contact extension can read the actual identifier printed on the form.' );
 
 $social         = Catalog::widget( 'social-media-buttons' );
 $networks       = $social->get_javascript_variables()['networks'];

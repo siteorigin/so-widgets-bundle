@@ -6,8 +6,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** Describe data only. Field callbacks and widget instances stay server-side. */
 class SiteOrigin_Widgets_Widget_Describer {
+	const MAX_WIDGET_DEPTH = 3;
+
 	private $root;
-	private $stack = array();
+	private $nesting = 0;
+	private $stack   = array();
 
 	public static function single() {
 		static $describer;
@@ -29,9 +32,23 @@ class SiteOrigin_Widgets_Widget_Describer {
 	}
 
 	public function translate_form( $form_options, $depth = 0 ) {
+		// Ordinary sections do not count towards the widget-in-widget limit.
+		// Their own bound also protects forms with recursive PHP references.
+		if ( $this->nesting >= Values::MAX_DEPTH ) {
+			return array( 'type' => 'object' );
+		}
+		++$this->nesting;
+		try {
+			return $this->fields( (array) $form_options, $depth );
+		} finally {
+			--$this->nesting;
+		}
+	}
+
+	private function fields( array $form_options, $depth ) {
 		$properties = array();
-		foreach ( (array) $form_options as $key => $field ) {
-			if ( ! is_array( $field ) || ! empty( $field['hidden'] ) || $depth > 12 ) {
+		foreach ( $form_options as $key => $field ) {
+			if ( ! is_array( $field ) || ! empty( $field['hidden'] ) ) {
 				continue;
 			}
 			$schema = $this->translate_field( $field, $depth );
@@ -70,13 +87,15 @@ class SiteOrigin_Widgets_Widget_Describer {
 			case 'toggle':
 			case 'section':
 			case 'tabs':
-				$schema = $this->translate_form( $field['fields'] ?? array(), $depth + 1 );
+				$schema = $this->translate_form( $field['fields'] ?? array(), $depth );
 				break;
 			case 'widget':
 				$class  = $field['class'] ?? '';
 				$schema = array( 'type' => 'object' );
-				$widget = $depth < 12 && is_string( $class ) && ! in_array( $class, $this->stack, true ) ? Catalog::widget( $class ) : null;
-				if ( $widget ) {
+				$widget = $depth < self::MAX_WIDGET_DEPTH && is_string( $class ) && ! in_array( $class, $this->stack, true ) ? Catalog::widget( $class ) : null;
+				if ( ! $widget ) {
+					$schema['description'] = __( 'Embedded widget settings.', 'so-widgets-bundle' );
+				} else {
 					$this->stack[] = $class;
 					try {
 						$schema = $this->translate_form( Values::children( $field, $this->root ), $depth + 1 );
@@ -88,7 +107,7 @@ class SiteOrigin_Widgets_Widget_Describer {
 			case 'repeater':
 				$schema = array(
 					'type'  => 'array',
-					'items' => $this->translate_form( $field['fields'] ?? array(), $depth + 1 ),
+					'items' => $this->translate_form( $field['fields'] ?? array(), $depth ),
 				);
 				break;
 			case 'checkbox':

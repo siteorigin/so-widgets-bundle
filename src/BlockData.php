@@ -11,15 +11,21 @@ defined( 'ABSPATH' ) || exit;
 class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 	const MAX_DEPTH = 16;
 
+	/**
+	 * Square brackets encoded as named, decimal or hexadecimal entities.
+	 * Only a complete numeric character reference can match. An encoded
+	 * ampersand can precede it after repeated HTML serialization.
+	 */
+	const ENCODED_BRACKET = '~&(?:(?:amp|#(?:0*38|x0*26));)*+(?:[lr](?:sqb|brack);|#(?:0*9[13](?![0-9])|x0*5[bd](?![a-f0-9]));?)~i';
+
 	public static function neutralize_shortcodes( $text ) {
 		if ( ! is_string( $text ) ) {
 			return $text;
 		}
 		$text = preg_replace_callback(
-			'/&(?:amp;)*(?:#(?:x[0-9a-f]+|[0-9]+)|lbrack|rbrack|lsqb|rsqb);/i',
+			self::ENCODED_BRACKET,
 			static function ( $item ) {
-				$decoded = html_entity_decode( preg_replace( '/^&(?:amp;)+/', '&', $item[0] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-				return in_array( $decoded, array( '[', ']' ), true ) ? $decoded : $item[0];
+				return preg_match( '/(?:#0*91|#x0*5b|lbrack|lsqb);?$/iD', $item[0] ) ? '[' : ']';
 			},
 			$text
 		);

@@ -824,5 +824,54 @@
 		"sow_esc_url(url)",
 		"sow_esc_url_raw(url)",
 		"sow_get_allowed_esc_url_protocols()"
-	]
+	],
+	"properties": {
+		"SiteOrigin_Video": {
+			"src": "instance"
+		},
+		"SiteOrigin_Widget": {
+			"css_expire": "static"
+		},
+		"SiteOrigin_Widget_Base_Carousel": {
+			"global_settings": "instance"
+		},
+		"SiteOrigin_Widget_ContactForm_Field_Base": {
+			"type": "instance"
+		},
+		"SiteOrigin_Widget_Field_Multiple_Media": {
+			"default_thumbnail_dimensions": "static"
+		},
+		"SiteOrigin_Widgets_Bundle": {
+			"default_active_widgets": "static"
+		},
+		"SiteOrigin_Widgets_Bundle_Widget_Block": {
+			"widgetAnchor": "instance",
+			"widgetBlocks": "instance",
+			"hasMigrationConsent": "instance"
+		},
+		"SiteOrigin_Widgets_ContactForm_Widget": {
+			"instance_hash": "instance"
+		},
+		"SiteOrigin_Widgets_Resource": {
+			"widgetAnchor": "instance"
+		}
+	},
+	"constants": {
+		"SiteOrigin_Widget_Meta_Box_Manager": [
+			"POST_META_KEY"
+		],
+		"SiteOrigin_Widgets_Abilities": [
+			"CATEGORY"
+		],
+		"SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data": [
+			"MAX_DEPTH",
+			"ENCODED_BRACKET"
+		],
+		"SiteOrigin_Widgets_ContactForm_Widget": [
+			"DESIGN_SECTIONS"
+		],
+		"SiteOrigin_Widgets_Widget_Describer": [
+			"MAX_WIDGET_DEPTH"
+		]
+	}
 }

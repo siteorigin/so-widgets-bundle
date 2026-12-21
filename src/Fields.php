@@ -337,7 +337,21 @@ class SiteOrigin_Widget_Field_Image_Radio extends SiteOrigin_Widget_Field_Base {
 class SiteOrigin_Widget_Field_Image_Shape extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Base {}
 class SiteOrigin_Widget_Field_Multi_Measurement extends SiteOrigin_Widget_Field_Text_Input_Base {}
-class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Base {
+	public static $default_thumbnail_dimensions = array( 64, 64 );
+
+	protected function get_default_options() {
+		return array( 'thumbnail_dimensions' => self::$default_thumbnail_dimensions );
+	}
+
+	protected function initialize() {
+		$size = $this->field_options['thumbnail_dimensions'];
+		if ( ! is_array( $size ) || count( $size ) !== 2 || empty( $size[0] ) || empty( $size[1] ) ||
+			! is_numeric( $size[0] ) || ! is_numeric( $size[1] ) ) {
+			$this->field_options['thumbnail_dimensions'] = self::$default_thumbnail_dimensions;
+		}
+	}
+}
 class SiteOrigin_Widget_Field_Number extends SiteOrigin_Widget_Field_Text_Input_Base {}
 class SiteOrigin_Widget_Field_Order extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Posts extends SiteOrigin_Widget_Field_Container_Base {}

@@ -54,8 +54,12 @@ final class Contact {
 			$message = __( 'The contact form is currently unavailable.', 'so-widgets-bundle' );
 			return $title . Html::tag( 'p', array(), esc_html( apply_filters( 'siteorigin_widgets_contact_fallback', $message, $data ) ) );
 		}
-		$preview  = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || Context::isPreview();
-		$hash     = self::signature( $data, $fields );
+		$preview = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || Context::isPreview();
+		$hash    = self::signature( $data, $fields );
+		$widget  = Context::active();
+		if ( $widget instanceof \SiteOrigin_Widgets_ContactForm_Widget ) {
+			$widget->instance_hash = $hash;
+		}
 		$id       = wp_unique_id( 'contact-form-' . $hash . '-' );
 		$result   = $preview ? array(
 			'success'   => false,
