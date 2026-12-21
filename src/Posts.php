@@ -23,7 +23,7 @@ final class Posts {
 			$query = new \WP_Query( $vars );
 			$items = [];
 			foreach ( $query->posts as $post ) {
-				if ( ! Queries::visible( $post ) ) {
+				if ( ! Queries::visible( $post ) || $portable && $post->post_password !== '' ) {
 					continue;
 				}
 				if ( $portable ) {
@@ -177,8 +177,8 @@ final class Posts {
 		], $media . Html::wrap( 'sow-blog-copy', $header . $article ) );
 	}
 
-	public static function author( array $data, bool $portable ) : string {
-		$author = (int) get_post_field( 'post_author', get_the_ID() );
+	public static function author( array $data, bool $portable, int $fallback_author = 0 ) : string {
+		$author = $fallback_author ?: (int) get_post_field( 'post_author', get_the_ID() );
 		if ( ! $author ) {
 			return '';
 		}

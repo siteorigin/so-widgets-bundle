@@ -120,14 +120,17 @@ final class Content {
 		], [ 'data-align' => $layout['desktop'], 'data-mobile' => $layout['mobile'] ] );
 	}
 
-	public static function icon( array $data ) : string {
+	public static function icon( array $data, bool $portable = false ) : string {
 		$symbol = Icons::render( $data['icon'], [ 'color' => Css::color( $data['color'] ), 'font-size' => Css::length( $data['size'] ) ], $data['title'] );
 		$text = $data['title'] ?: __( 'Open link', 'so-widgets-bundle' );
+		if ( $portable ) {
+			$symbol = esc_html( $data['title'] ?: ( $data['url'] ? $text : '' ) );
+		}
 		$link = Html::link( $data['url'], $symbol, $data['new_window'], [ 'aria-label' => $text ] );
 		return Html::wrap( 'sow-icon-container', Html::wrap( 'sow-icon', $link ), [ 'text-align' => Css::align( $data['alignment'] ) ] );
 	}
 
-	public static function social( array $data, array $args ) : string {
+	public static function social( array $data, array $args, bool $portable = false ) : string {
 		$design = $data['design'];
 		$links = '';
 		foreach ( $data['networks'] as $index => $network ) {
@@ -135,7 +138,7 @@ final class Content {
 			$solid = in_array( $name, [ 'envelope', 'rss', 'phone', 'suitcase' ], true );
 			$icon = 'fontawesome-sow-' . ( $solid ? 'fas-' : 'fab-' ) . ( $name === 'skype' ? 'microsoft' : $name );
 			$label = $network['icon_title'] ?: ucfirst( $name );
-			$glyph = Icons::render( $icon, [], $label ) ?: esc_html( $label );
+			$glyph = $portable ? esc_html( $label ) : ( Icons::render( $icon, [], $label ) ?: esc_html( $label ) );
 			$styles = [
 				'--sow-bg' => Css::color( $network['button_color'] ),
 				'--sow-active-bg' => Css::color( $network['button_color_hover'] ),

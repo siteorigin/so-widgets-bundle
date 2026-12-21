@@ -286,7 +286,7 @@ function Editor({
 			converted.length &&
 			!converted.some((block: { name: string }) => block.name === 'core/missing')
 				? converted
-				: [wp.blocks.createBlock('core/html', { content: html })];
+				: [wp.blocks.createBlock('core/html', { content: html }, [], [html])];
 		wp.data.dispatch('core/block-editor').replaceBlocks([clientId], blocks);
 	};
 	const inline =
@@ -355,7 +355,7 @@ function transforms(widgetClass: string, definition: Widget) {
 			return {
 				from: [
 					from('core/paragraph', (attrs) => ({
-						text: scalar(attrs.content),
+						text: String(attrs.content || ''),
 						autop: true,
 					})),
 				],
@@ -364,7 +364,10 @@ function transforms(widgetClass: string, definition: Widget) {
 			return {
 				from: [
 					from('core/heading', (attrs) => ({
-						headline: { text: scalar(attrs.content), tag: 'h' + (attrs.level || 2) },
+						headline: {
+							text: String(attrs.content || ''),
+							tag: 'h' + (attrs.level || 2),
+						},
 					})),
 				],
 			};
@@ -384,7 +387,7 @@ function transforms(widgetClass: string, definition: Widget) {
 			return {
 				from: [
 					from('core/button', (attrs) => ({
-						text: scalar(attrs.text),
+						text: String(attrs.text || ''),
 						url: attrs.url || '',
 						new_window: attrs.linkTarget === '_blank',
 					})),

@@ -22,7 +22,7 @@ final class Blocks {
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
 		add_filter( 'block_categories_all', [ self::class, 'categories' ] );
 		add_filter( 'wp_insert_post_data', [ self::class, 'save' ], 18, 2 );
-		add_filter( 'pre_update_option_widget_block', [ self::class, 'saveArea' ], 18 );
+		add_filter( 'pre_update_option_widget_block', [ self::class, 'saveArea' ], 18, 2 );
 	}
 
 	private static function define( string $name, string $title, bool $insert ) {
@@ -110,68 +110,41 @@ final class Blocks {
 	}
 
 	public static function save( $post, $input ) {
-		if ( ! empty( $post['post_content'] ) && strpos( $post['post_content'], 'wp:sowb/' ) !== false ) {
-			$post['post_content'] = wp_slash( self::rewrite( wp_unslash( $post['post_content'] ) ) );
+		if ( empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
+			return $post;
+		}
+		$id = absint( $input['ID'] ?? 0 );
+		$stored = $id ? get_post( $id ) : null;
+		$previous = $stored ? $stored->post_content : '';
+		$author = absint( $post['post_author'] ?? 0 );
+		$active = $GLOBALS['post'] ?? null;
+		if ( $stored ) {
+			$GLOBALS['post'] = $stored;
+		}
+		try {
+			$post['post_content'] = wp_slash( self::rewrite( wp_unslash( $post['post_content'] ), $previous, $author ) );
+		} finally {
+			$GLOBALS['post'] = $active;
 		}
 		return $post;
 	}
 
-	public static function saveArea( $instances ) {
+	public static function saveArea( $instances, $old = [] ) {
 		if ( ! is_array( $instances ) ) {
 			return $instances;
 		}
 		foreach ( $instances as $key => $item ) {
 			if ( isset( $item['content'] ) && is_string( $item['content'] ) ) {
-				$instances[ $key ]['content'] = self::rewrite( $item['content'] );
+				$instances[ $key ]['content'] = self::rewrite( $item['content'], Values::text( $old[ $key ]['content'] ?? '' ) );
 			}
 		}
 		return $instances;
 	}
 
-	/** Process only SiteOrigin blocks. Other fragments retain their raw bytes. */
-	public static function rewrite( string $content ) : string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0 ) : string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
-		$blocks = parse_blocks( $content );
-		return self::walk( $blocks ) ? serialize_blocks( $blocks ) : $content;
-	}
-
-	private static function walk( array &$blocks ) : bool {
-		$changed = false;
-		foreach ( $blocks as &$block ) {
-			if ( ! empty( $block['innerBlocks'] ) ) {
-				$changed = self::walk( $block['innerBlocks'] ) || $changed;
-			}
-			$name = $block['blockName'] ?? '';
-			$attrs = $block['attrs'] ?? [];
-			if ( strpos( $name, 'sowb/' ) !== 0 || ! is_array( $attrs ) || ! empty( $block['innerBlocks'] ) ) {
-				continue;
-			}
-			$class = self::resolve( $name, $attrs );
-			$widget = $class ? Catalog::widget( $class ) : null;
-			if ( ! $widget || ! is_array( $attrs['widgetData'] ?? null ) ) {
-				continue;
-			}
-			$wrapper = self::wrapper( $attrs );
-			$instance = $widget->update_without_saving( $attrs['widgetData'] );
-			unset( $instance['_sow_form_timestamp'] );
-			if ( isset( $attrs['widgetData']['_sow_form_timestamp'] ) && is_numeric( $attrs['widgetData']['_sow_form_timestamp'] ) ) {
-				$instance['_sow_form_timestamp'] = $attrs['widgetData']['_sow_form_timestamp'];
-			}
-			$portable = $widget->html( $instance, $wrapper, true );
-			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );
-			$attrs['widgetClass'] = $class;
-			$attrs['widgetData'] = (object) $instance;
-			// v1 reads the optional cache. A blank cache forces dynamic rendering.
-			$attrs['widgetMarkup'] = '';
-			$attrs['widgetIcons'] = [];
-			$block['attrs'] = $attrs + $wrapper;
-			$block['innerHTML'] = $portable;
-			$block['innerContent'] = [ $portable ];
-			$changed = true;
-		}
-		unset( $block );
-		return $changed;
+		return BlockContent::save( $content, $previous, $author );
 	}
 }

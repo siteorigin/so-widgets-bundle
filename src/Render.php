@@ -20,9 +20,9 @@ final class Render {
 			case 'cta':
 				return Content::action( $data, $portable );
 			case 'icon':
-				return Content::icon( $data );
+				return Content::icon( $data, $portable );
 			case 'social-media-buttons':
-				return Content::social( $data, $args );
+				return Content::social( $data, $args, $portable );
 			case 'features':
 				return Collections::features( $data, $portable, $widget );
 			case 'price-table':
@@ -56,7 +56,7 @@ final class Render {
 			case 'recent-posts':
 				return Posts::listing( $slug, $data, $args, $portable );
 			case 'author-box':
-				return Posts::author( $data, $portable );
+				return Posts::author( $data, $portable, $args['sow_author'] ?? 0 );
 			case 'taxonomy':
 				return Posts::taxonomy( $data, $args, $portable );
 			case 'contact':
