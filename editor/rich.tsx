@@ -95,14 +95,56 @@ function Source({
 			insert.current = () => {};
 		};
 	}, [insert, change]);
+	const controls: Record<string, string[]> = {
+		strong: [wp.i18n.__('Bold', 'so-widgets-bundle'), 'editor-bold', '<strong>', '</strong>'],
+		em: [wp.i18n.__('Italic', 'so-widgets-bundle'), 'editor-italic', '<em>', '</em>'],
+		link: [wp.i18n.__('Link', 'so-widgets-bundle'), 'admin-links', '<a href="">', '</a>'],
+		ul: [wp.i18n.__('List', 'so-widgets-bundle'), 'editor-ul', '<ul>\n<li>', '</li>\n</ul>'],
+		block: [
+			wp.i18n.__('Quote', 'so-widgets-bundle'),
+			'editor-quote',
+			'<blockquote>',
+			'</blockquote>',
+		],
+		h3: [wp.i18n.__('Subheading', 'so-widgets-bundle'), 'heading', '<h3>', '</h3>'],
+		del: [
+			wp.i18n.__('Deleted text', 'so-widgets-bundle'),
+			'editor-strikethrough',
+			'<del>',
+			'</del>',
+		],
+		ins: [
+			wp.i18n.__('Inserted text', 'so-widgets-bundle'),
+			'editor-underline',
+			'<ins>',
+			'</ins>',
+		],
+		ol: [
+			wp.i18n.__('Numbered list', 'so-widgets-bundle'),
+			'editor-ol',
+			'<ol>\n<li>',
+			'</li>\n</ol>',
+		],
+		li: [wp.i18n.__('List item', 'so-widgets-bundle'), 'editor-indent', '<li>', '</li>'],
+		img: [
+			wp.i18n.__('Image tag', 'so-widgets-bundle'),
+			'format-image',
+			'<img src="" alt="',
+			'">',
+		],
+		code: [wp.i18n.__('Inline code', 'so-widgets-bundle'), 'editor-code', '<code>', '</code>'],
+		more: [
+			wp.i18n.__('Read More tag', 'so-widgets-bundle'),
+			'editor-insertmore',
+			'<!--more-->',
+			'',
+		],
+	};
 	const actions = [
-		[wp.i18n.__('Bold', 'so-widgets-bundle'), 'editor-bold', '<strong>', '</strong>'],
-		[wp.i18n.__('Italic', 'so-widgets-bundle'), 'editor-italic', '<em>', '</em>'],
-		[wp.i18n.__('Link', 'so-widgets-bundle'), 'admin-links', '<a href="">', '</a>'],
-		[wp.i18n.__('List', 'so-widgets-bundle'), 'editor-ul', '<ul>\n<li>', '</li>\n</ul>'],
-		[wp.i18n.__('Quote', 'so-widgets-bundle'), 'editor-quote', '<blockquote>', '</blockquote>'],
-		[wp.i18n.__('Subheading', 'so-widgets-bundle'), 'heading', '<h3>', '</h3>'],
-	];
+		...new Set(field.quicktags_buttons ?? ['strong', 'em', 'link', 'ul', 'block', 'h3']),
+	]
+		.filter((key) => Object.hasOwn(controls, key))
+		.map((key) => controls[key]);
 	return (
 		<div className="sowb-rich">
 			<div className="sowb-controls">
@@ -288,7 +330,7 @@ function Visual({
 export function RichField(props: RichProps) {
 	const { field, mode, source, label, value } = props;
 	const insert = useRef<Insert>(() => {});
-	const media = Boolean(window.sowbConfig.media && wp.media);
+	const media = Boolean(field.media_buttons !== false && window.sowbConfig.media && wp.media);
 	const choose = () =>
 		filePicker(true, { type: 'media', library: [] }, (items) => {
 			const html = items.map(attachment).filter(Boolean).join(' ');

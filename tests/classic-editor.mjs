@@ -139,6 +139,39 @@ try {
 			hidden: false,
 		});
 	}
+	wp('option', 'update', key, 'restricted', '--autoload=no');
+	await open();
+	assert.equal(await field.getByRole('button', { name: 'Add media' }).count(), 0);
+	assert.equal(
+		await field.evaluate(
+			(el) =>
+				window.tinymce.get(el.querySelector('.sowb-visual textarea').id).settings.toolbar1,
+		),
+		'bold',
+	);
+	await field.getByRole('button', { name: 'HTML', exact: true }).click();
+	await field.getByRole('button', { name: 'Bold', exact: true }).waitFor();
+	await field.getByRole('button', { name: 'Inline code', exact: true }).waitFor();
+	assert.equal(await field.getByRole('button', { name: 'Italic', exact: true }).count(), 0);
+	console.log('Honored field-local Visual and HTML controls with media disabled.');
+	await page.route('**/shore/toolbar.js*', (route) =>
+		route.fulfill({
+			contentType: 'text/javascript',
+			body: "tinymce.PluginManager.add('shore-extension',function(editor){editor.addButton('shore-button',{text:'Insert tide',onclick:function(){editor.insertContent('<strong>Low tide</strong>')}})});",
+		}),
+	);
+	wp('option', 'update', key, 'extension', '--autoload=no');
+	await open();
+	await visual.click();
+	await visual.press('End');
+	await field.getByText('Insert tide', { exact: true }).click();
+	assert.match(await visual.innerText(), /Low tide/);
+	await visual.press('Meta+z');
+	if ((await visual.innerText()).includes('Low tide')) await visual.press('Control+z');
+	assert.doesNotMatch(await visual.innerText(), /Low tide/);
+	console.log(
+		'A local TinyMCE extension registered a command in the widget editor and supported Undo.',
+	);
 	wp('option', 'update', key, 'language', '--autoload=no');
 	await page.goto('/wp-admin/widgets.php');
 	await widget.locator('.widget-top').click();

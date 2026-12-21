@@ -37,6 +37,8 @@ export type Definition = {
 	units?: string[];
 	rows?: number;
 	visual?: Instance;
+	media_buttons?: boolean;
+	quicktags_buttons?: string[];
 	palettes?: string[] | false;
 	alpha?: boolean;
 	library?: string | string[];

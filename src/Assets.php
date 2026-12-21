@@ -166,8 +166,10 @@ final class Assets {
 				$out[ $key ]['palettes'] = $field['palettes'] === false ? false : self::swatches( $field['palettes'] );
 			}
 			if ( $field['type'] === 'tinymce' ) {
-				$id                    = 'widget-' . ( $widget->id_base ?? 'sow' ) . '-1-' . sanitize_key( $key );
-				$out[ $key ]['visual'] = RichEditor::settings( $id, $field );
+				$id                               = 'widget-' . ( $widget->id_base ?? 'sow' ) . '-1-' . sanitize_key( $key );
+				$out[ $key ]['visual']            = RichEditor::settings( $id, $field );
+				$out[ $key ]['media_buttons']     = current_user_can( 'upload_files' ) && Values::yes( $field['media_buttons'] ?? true );
+				$out[ $key ]['quicktags_buttons'] = RichEditor::quicktags( $id, $field );
 			}
 			if ( $field['type'] === 'widget' ) {
 				$class = Values::text( $field['class'] ?? '' );

@@ -61,6 +61,10 @@ function LegacyRich({ host, input }: { host: HTMLElement; input: HTMLTextAreaEle
 				type: 'tinymce',
 				rows: input.rows,
 				visual: options.tinymce ? object(options.tinymce) : undefined,
+				media_buttons: options.media_buttons !== false,
+				quicktags_buttons: options.quicktags
+					? String(object(options.quicktags).buttons || '').split(',')
+					: undefined,
 			}}
 			source={html}
 			mode={(next) => {

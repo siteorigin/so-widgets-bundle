@@ -388,7 +388,11 @@ class SiteOrigin_Widget_Field_Image_Size extends SiteOrigin_Widget_Field_Select 
 	}
 }
 
+require_once __DIR__ . '/EditorHooks.php';
+
 class SiteOrigin_Widget_Field_TinyMCE extends SiteOrigin_Widget_Field_Text_Input_Base {
+	use SiteOrigin_Widget_Editor_Hooks;
+
 	protected $type = 'tinymce';
 
 	protected function render_field( $value, $instance ) {
@@ -398,9 +402,9 @@ class SiteOrigin_Widget_Field_TinyMCE extends SiteOrigin_Widget_Field_Text_Input
 		$visual   = \SiteOrigin\Widgets\RichEditor::settings( (string) $this->element_id, $this->field_options );
 		$settings = array(
 			'selectedEditor' => $selected,
-			'media_buttons'  => current_user_can( 'upload_files' ),
+			'media_buttons'  => current_user_can( 'upload_files' ) && Values::yes( $this->field_options['media_buttons'] ?? true ),
 			'tinymce'        => $visual ? $visual + array( 'wp_skip_init' => false ) : false,
-			'quicktags'      => array( 'buttons' => 'strong,em,link,block,del,ins,img,ul,ol,li,code,more,close' ),
+			'quicktags'      => array( 'buttons' => implode( ',', \SiteOrigin\Widgets\RichEditor::quicktags( $this->element_id, $this->field_options ) ) ),
 			'baseURL'        => includes_url( 'js/tinymce' ),
 			'suffix'         => defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min',
 		);

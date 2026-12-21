@@ -1322,4 +1322,48 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_icon_families', '__return_empty_array', 100 );
 }
+
+$editor_id      = 'widget-sow-editor-1-text';
+$editor_options = array(
+	'button_filters' => array(
+		'mce_buttons'        => static function ( $buttons, $id ) use ( $editor_id ) {
+			return $id === $editor_id ? array( 'bold', 'fullscreen' ) : $buttons;
+		},
+		'mce_buttons_2'      => static function () {
+			return array( 'undo', 'redo' );
+		},
+		'quicktags_settings' => static function ( $settings, $id ) use ( $editor_id ) {
+			return $id === $editor_id ? array( 'buttons' => 'strong,code,dfw' ) : $settings;
+		},
+	),
+);
+$editor_field   = new SiteOrigin_Widget_Field_TinyMCE( 'text', $editor_id, $editor_id, $editor_options );
+$check( $editor_field->mce_buttons( array( 'italic' ), $editor_id ) === array( 'bold', 'fullscreen' ), 'A widget can provide local toolbar callbacks.' );
+$check( $editor_field->mce_buttons_3( array( 'italic' ), $editor_id ) === null, 'Absent toolbar callbacks leave global defaults intact.' );
+$check(
+	$editor_field->mce_buttons_filter( array( 'italic', 'fullscreen', 'dfw' ), $editor_id ) === array(
+		'italic',
+		2 => 'dfw',
+	),
+	'Classic visual toolbar preserves custom controls and key order.'
+);
+$check( $editor_field->quicktags_settings( array( 'buttons' => 'strong,dfw,code,fullscreen' ), $editor_id ) === array( 'buttons' => 'strong,code' ), 'Popup editors omit full-screen controls in source mode.' );
+$wc_buttons  = array( 'old', '|', 'woocommerce_shortcodes' );
+$wpc_buttons = array( 'old', 'wpc_shortcodes_button', 'wpcfontAwesomeGlyphSelect' );
+$check( $editor_field->register_wc_shortcodes_button( array( 'old' ) ) === $wc_buttons && $editor_field->register_wc_shortcodes_button( $wc_buttons ) === $wc_buttons, 'WooCommerce Shortcodes buttons register once.' );
+$check( $editor_field->register_wpc_shortcodes_button( array( 'old' ) ) === $wpc_buttons && $editor_field->register_wpc_shortcodes_button( $wpc_buttons ) === $wpc_buttons, 'WP Canvas buttons register once.' );
+$local_plugins = array(
+	'woocommerce_shortcodes' => plugins_url( 'local/wc.js' ),
+	'wpc_shortcodes'         => plugins_url( 'local/canvas.js' ),
+	'wpc_font_awesome'       => plugins_url( 'local/icon.js' ),
+);
+$check( $editor_field->add_wc_shortcodes_plugin( $local_plugins ) === $local_plugins && $editor_field->add_wpc_shortcodes_plugin( $local_plugins ) === $local_plugins, 'The button adapters preserve user-specified plugin resources.' );
+add_filter( 'user_can_richedit', '__return_true' );
+$toolbar = \SiteOrigin\Widgets\RichEditor::settings( $editor_id, $editor_options );
+$check( $toolbar['toolbar1'] === 'bold' && $toolbar['toolbar2'] === 'undo,redo', 'The editor supports callbacks on individual rows.' );
+$check( \SiteOrigin\Widgets\RichEditor::quicktags( $editor_id, $editor_options ) === array( 'strong', 'code' ), 'The source toolbar supports local callbacks.' );
+$adjacent = \SiteOrigin\Widgets\RichEditor::settings( $editor_id . '-other', array() );
+$check( strpos( $adjacent['toolbar1'], 'italic' ) !== false && $adjacent['toolbar2'] !== 'undo,redo', 'A field callback affects its own editor only.' );
+remove_filter( 'user_can_richedit', '__return_true' );
+$check( contactform_fields_class_paths( array( 'local-contact-fields' ) ) === array( 'local-contact-fields' ), 'Contact field setup preserves extension paths.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

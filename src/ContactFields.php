@@ -41,7 +41,7 @@ abstract class SiteOrigin_Widget_ContactForm_Field_Base {
 		return (array) apply_filters( 'siteorigin_widgets_contact_field_attr', $attrs, $type, $options );
 	}
 
-	public static function display( $type, array $options ): string {
+	public static function register(): array {
 		$default  = 'SiteOrigin_Widget_ContactForm_Field_';
 		$prefixes = (array) apply_filters( 'siteorigin_widgets_contact_form_field_class_prefixes', array( $default ) );
 		$paths    = (array) apply_filters( 'siteorigin_widgets_contact_form_field_class_paths', array() );
@@ -50,10 +50,14 @@ abstract class SiteOrigin_Widget_ContactForm_Field_Base {
 			$loader->add_class_prefixes( $prefixes, 'contact' );
 			$loader->add_class_paths( $paths, 'contact' );
 		}
+		return array_unique( array_merge( $prefixes, array( $default ) ) );
+	}
+
+	public static function display( $type, array $options ): string {
 		$control = SiteOrigin_Widget_ContactForm_Field_Text::class;
 		if ( is_string( $type ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $type ) ) {
 			$suffix = str_replace( ' ', '_', ucwords( strtr( $type, '_-', '  ' ) ) );
-			foreach ( array_merge( $prefixes, array( $default ) ) as $prefix ) {
+			foreach ( self::register() as $prefix ) {
 				if ( ! is_string( $prefix ) || ! $prefix ) {
 					continue;
 				}
@@ -135,3 +139,10 @@ class SiteOrigin_Widget_ContactForm_Field_Radio extends SiteOrigin_Widget_Contac
 
 	const CONTROL = 'radio';
 }
+/** Retained for extensions registering their public control folders during init. */
+function contactform_fields_class_paths( $class_paths = array() ) {
+	SiteOrigin_Widget_ContactForm_Field_Base::register();
+	return $class_paths;
+}
+
+add_action( 'init', 'contactform_fields_class_paths', 10, 0 );

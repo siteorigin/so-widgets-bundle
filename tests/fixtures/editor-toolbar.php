@@ -65,3 +65,38 @@ add_filter(
 	},
 	30
 );
+if ( $toolbar_mode === 'restricted' ) {
+	add_filter(
+		'siteorigin_widgets_form_options_sow-editor',
+		static function ( $fields ) {
+			$fields['text']['media_buttons']     = false;
+			$fields['text']['mce_buttons']       = array( 'bold', 'fullscreen' );
+			$fields['text']['quicktags_buttons'] = array( 'strong', 'code', 'dfw' );
+			return $fields;
+		}
+	);
+}
+if ( $toolbar_mode === 'extension' ) {
+	add_filter(
+		'mce_external_plugins',
+		static function ( $plugins, $id ) {
+			if ( strpos( $id, 'widget-sow-editor-' ) === 0 ) {
+				$plugins['shore-extension'] = plugins_url( 'shore/toolbar.js' );
+			}
+			return $plugins;
+		},
+		10,
+		2
+	);
+	add_filter(
+		'mce_buttons',
+		static function ( $buttons, $id ) {
+			if ( strpos( $id, 'widget-sow-editor-' ) === 0 ) {
+				$buttons[] = 'shore-button';
+			}
+			return $buttons;
+		},
+		10,
+		2
+	);
+}
