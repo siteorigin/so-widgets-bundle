@@ -196,3 +196,8 @@ Paired Vantage measurements on 1.77.1 and the Classic mode build covered eleven 
 The Classic list renders articles in document order, with linked categories in the byline. The browser places each visible item in the shortest column as its content size becomes known. The list also responds to late image loads, tab reveals, newly appended articles and category filtering. Without ResizeObserver or scripting the cards form ordinary wrapping rows in the same reading order.
 
 Paired Vantage pages in 1.77.1 and Classic mode covered eleven records with one to six columns, sparse and complete settings, custom colors, small images and missing featured images. For both direct and block rendering at 1370, 781, 780 and 390 pixels, all 6,000 position and size comparisons agreed within one pixel. All 15,444 sampled font, line, alignment, margin, padding, border and color values matched.
+### Portfolio Blog template
+
+Classic keeps the selected number of columns, including on phones and short final rows. A named registered image size caps the thumbnail. Category captions, title, divider, border and fill appear together on hover. The same controls work with keyboard focus, including a link named after the post. A post with no available thumbnail preserves its old empty slot when skipping is disabled, revealing its label on focus. In Modern the label stays visible.
+
+Across the same eleven Classic records and four widths used for Masonry, 5,920 position and size observations were within one pixel of 1.77.1 and 19,240 sampled style values matched. Separate pointer and keyboard checks confirmed the original hover fill and border, visibility on focus and proper category filtering. The fade follows reduced-motion preferences.

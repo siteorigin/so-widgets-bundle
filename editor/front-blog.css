@@ -192,7 +192,9 @@
 	border-width: 0;
 	max-width: 3em;
 }
-.sow-blog-layout-portfolio .sow-blog-entry:has(.sow-entry-thumbnail) :is(h2, h3, h4, a) {
+.sow-blog-layout-portfolio:where(:not(.sow-blog-classic))
+	.sow-blog-entry:has(.sow-entry-thumbnail)
+	:is(h2, h3, h4, a) {
 	color: inherit;
 }
 .sow-blog a:hover {

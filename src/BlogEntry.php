@@ -33,7 +33,7 @@ final class BlogEntry {
 				'class'          => get_post_class( array_merge( $classes, $slugs ), $this->post->ID ),
 				'data-sow-terms' => implode( ' ', $slugs ),
 				'style'          => $styles + array(
-					'background-color' => in_array( $this->layout, array( 'standard', 'offset', 'masonry' ), true ) && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
+					'background-color' => in_array( $this->layout, array( 'standard', 'offset', 'masonry', 'portfolio' ), true ) && Context::legacy() ? '' : Css::color( $color['background'] ?? '' ),
 					'border-color'     => Css::color( $color['border'] ?? '' ),
 				),
 			),
@@ -41,14 +41,17 @@ final class BlogEntry {
 		);
 	}
 
-	private function image( bool $overlay = false ): string {
+	private function imageSize() {
 		$crop    = 'sow-blog-' . $this->layout;
 		$default = has_image_size( $crop ) ? $crop : 'full';
 		$size    = ImageSize::requested( $this->options, 'featured_image_size', $default );
 		if ( is_array( $size ) && ( ! $size[0] || ! $size[1] ) ) {
 			$size = ImageSize::proportional( get_post_thumbnail_id( $this->post ), $size, true );
 		}
-		return BlogParts::media( $this->options, $this->post, $overlay, $size, $this->design );
+		return $size;
+	}
+	private function image( bool $overlay = false ): string {
+		return BlogParts::media( $this->options, $this->post, $overlay, $this->imageSize(), $this->design );
 	}
 
 	private function body( array $settings, array $wrapper, int $space, $additional = null ): string {
@@ -151,27 +154,26 @@ final class BlogEntry {
 		);
 	}
 
-	public function portfolio(): string {
-		$media = $this->image();
-		if ( ! $media && ! empty( $this->options['featured_image_empty'] ) ) {
-			return '';
-		}
-		$style = $this->design['featured_image'] ?? array();
-		$copy  = Html::tag(
-			Html::heading( $this->options['tag'] ?? 'h2', 'h2' ),
-			array(
-				'class' => 'sow-entry-title',
-				'style' => self::typography( $style, 'post_title' ),
-			),
-			Html::link(
+	private function caption( array $style, bool $classic ): string {
+		$title = esc_html( get_the_title( $this->post ) );
+		if ( ! $classic ) {
+			$title = Html::link(
 				get_permalink( $this->post ),
-				esc_html( get_the_title( $this->post ) ),
+				$title,
 				false,
 				array(
 					'class' => 'sow-entry-link-overlay',
 					'rel'   => 'bookmark',
 				)
-			)
+			);
+		}
+		$copy = Html::tag(
+			Html::heading( $this->options['tag'] ?? 'h2', 'h2' ),
+			array(
+				'class' => 'sow-entry-title',
+				'style' => self::typography( $style, 'post_title' ),
+			),
+			$title
 		);
 		if ( ! empty( $this->options['categories'] ) && $this->terms ) {
 			$terms = apply_filters( 'siteorigin_widgets_blog_filter_categories_output', $this->terms, $this->options );
@@ -186,14 +188,74 @@ final class BlogEntry {
 					'sow-entry-divider',
 					'',
 					array(
-						'border-color'     => Css::color( $style['divider_border_color'] ?? '' ),
-						'border-top-width' => Css::length( $style['divider_border_thickness'] ?? '' ),
-						'margin-block'     => Css::length( $style['divider_border_margin'] ?? '' ),
+						'border-color' => Css::color( $style['divider_border_color'] ?? '' ),
+						( $classic ? 'border-width' : 'border-top-width' ) => Css::length( $style['divider_border_thickness'] ?? '' ),
+						'border-style' => $classic && Css::length( $style['divider_border_thickness'] ?? '' ) ? 'solid' : '',
+						'margin-block' => Css::length( $style['divider_border_margin'] ?? '' ),
 					)
 				);
 				$copy .= Html::wrap( 'sow-entry-project-type', implode( ', ', $names ), self::typography( $style, 'post_meta' ) );
 			}
 		}
+		return $copy;
+	}
+
+	/** Use a single named link covering the thumbnail, including the caption on hover. */
+	private function project( array $style ): string {
+		$size  = $this->imageSize();
+		$photo = BlogParts::photo( $this->options, $this->post, $size );
+		if ( ! $photo && ! empty( $this->options['featured_image_empty'] ) ) {
+			return '';
+		}
+		$width = Css::length( $this->options['_sow_image_size'] ?? '' );
+		if ( ! $width ) {
+			$registered = wp_get_additional_image_sizes();
+			$width      = is_array( $size ) ? absint( $size[0] ) : absint( $registered[ $size ]['width'] ?? 0 );
+			$width      = $width ? $width . 'px' : '';
+		}
+		$label     = wp_strip_all_tags( get_the_title( $this->post ) );
+		$link      = Html::link(
+			get_permalink( $this->post ),
+			'',
+			false,
+			array(
+				'class'      => 'sow-entry-link-overlay',
+				'rel'        => 'bookmark',
+				'aria-label' => $label !== '' ? $label : ( get_post_type_object( $this->post->post_type )->labels->view_item ?? __( 'View post', 'so-widgets-bundle' ) ),
+			)
+		);
+		$inside    = $link . Html::tag(
+			'span',
+			array(
+				'class'       => 'sow-entry-overlay',
+				'aria-hidden' => 'true',
+			),
+			''
+		);
+		$inside   .= Html::wrap( 'sow-entry-content', $this->caption( $style, true ) );
+		$thumbnail = Html::wrap(
+			'sow-entry-thumbnail' . ( $photo ? '' : ' sow-portfolio-empty' ),
+			$inside . $photo,
+			array(
+				'width'                 => $width,
+				'--sow-project-overlay' => Css::color( $style['hover_overlay_color'] ?? '' ),
+				'--sow-project-border'  => Css::color( $style['border_color'] ?? '' ),
+			)
+		);
+		$thumbnail = Values::text( apply_filters( 'siteorigin_widgets_blog_featured_image_markup', $thumbnail, $this->options, false, $size ) );
+		return $this->article( $thumbnail, array( 'sow-portfolio-item' ), array( 'border-color' => '' ) );
+	}
+
+	public function portfolio(): string {
+		$style = $this->design['featured_image'] ?? array();
+		if ( Context::legacy() ) {
+			return $this->project( $style );
+		}
+		$media = $this->image();
+		if ( ! $media && ! empty( $this->options['featured_image_empty'] ) ) {
+			return '';
+		}
+		$copy = $this->caption( $style, false );
 		$body = Html::wrap(
 			'sow-blog-copy sow-entry-overlay',
 			Html::wrap( 'sow-entry-content', $copy ),

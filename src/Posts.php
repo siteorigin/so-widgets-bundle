@@ -110,7 +110,7 @@ final class Posts {
 			}
 			$layout = $data['template'];
 			$title  = $title ? Html::wrap( 'sow-blog-title', $title ) : '';
-			$body   = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
+			$body   = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'], Context::legacy() && $layout === 'portfolio' );
 			$body  .= Html::wrap( 'sow-blog-posts', implode( '', $items ), BlogStyle::grid( $data ) );
 			$client = BlogClient::attributes( $data, $query );
 			$body  .= BlogPaging::navigation( $data['settings'], $query, $data, $client['data-hash'] !== '' );

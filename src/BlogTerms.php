@@ -149,7 +149,7 @@ final class BlogTerms {
 		) : array();
 	}
 
-	public static function menu( array $context, array $style ): string {
+	public static function menu( array $context, array $style, bool $classic = false ): string {
 		if ( empty( $context['filter_categories'] ) || empty( $context['terms'] ) || Context::amp() ) {
 			return '';
 		}
@@ -166,6 +166,9 @@ final class BlogTerms {
 		}
 		$html = '';
 		foreach ( array( '*' => __( 'All', 'so-widgets-bundle' ) ) + $entries as $term => $label ) {
+			if ( $classic && $html !== '' ) {
+				$html .= ' ';
+			}
 			$html .= Html::tag(
 				'button',
 				array(
@@ -177,11 +180,19 @@ final class BlogTerms {
 				esc_html( $label )
 			);
 		}
+		$type = Css::type( $style );
+		if ( $classic ) {
+			$controls = array();
+			foreach ( array( 'color', 'font-size', 'font-family', 'font-weight', 'font-style' ) as $key ) {
+				$controls[ '--sow-term-' . $key ] = $type[ $key ] ?? '';
+			}
+			$type = $controls;
+		}
 		return Html::wrap(
 			'sow-portfolio-filter-terms',
 			$html,
-			Css::type( $style ) + array(
-				'text-transform'        => Values::yes( $style['text_transform'] ?? false ) ? 'uppercase' : '',
+			$type + array(
+				( $classic ? '--sow-term-transform' : 'text-transform' ) => Values::yes( $style['text_transform'] ?? false ) ? 'uppercase' : '',
 				'--sow-selected-border' => Css::color( $style['selected_border_color'] ?? '' ),
 				'--sow-selected-width'  => Css::length( $style['selected_border_thickness'] ?? '' ),
 				'--sow-term-hover'      => Css::color( $style['color_hover'] ?? '' ),

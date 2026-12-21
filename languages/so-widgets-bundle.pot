@@ -242,6 +242,10 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
+#: src/BlogEntry.php:224
+msgid "View post"
+msgstr ""
+
 #: src/BlogPaging.php:217
 msgid "Previous page"
 msgstr ""
@@ -313,7 +317,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: src/BlogTerms.php:191
+#: src/BlogTerms.php:202
 msgid "Filter posts by category"
 msgstr ""
 
@@ -4137,7 +4141,7 @@ msgstr ""
 msgid "Slides"
 msgstr ""
 
-#: src/Video.php:205
+#: src/Video.php:210
 msgid "Video player"
 msgstr ""
 

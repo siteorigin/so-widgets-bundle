@@ -87,6 +87,48 @@ try {
 	};
 	add_filter( 'siteorigin_css_mode', $classic, 999 );
 	try {
+		$projects = array(
+			'template' => 'portfolio',
+			'posts'    => $layout_data['posts'],
+			'settings' => array(
+				'tag'                  => 'h4',
+				'columns'              => 3,
+				'categories'           => true,
+				'featured_image_size'  => array( 225, 165 ),
+				'featured_image_empty' => false,
+			),
+			'design'   => array(
+				'featured_image' => array(
+					'border_color'             => '#c4d7d8',
+					'hover_overlay_color'      => 'rgba(255,255,255,0.85)',
+					'divider_border_thickness' => '2px',
+				),
+			),
+		);
+		$project  = $archive->html( $projects );
+		$contains( $project, '--sow-blog-track:32.94%', 'Portfolio reserves the historic gutter even with fewer posts than columns.' );
+		$contains( $project, 'class="sow-entry-thumbnail" style="width:225px', 'An explicit crop limits the project preview width.' );
+		$contains( $project, '--sow-project-border:#c4d7d8', 'Portfolio restores the hover border.' );
+		$contains( $project, '--sow-project-overlay:rgba(', 'An explicit translucent project fill remains available.' );
+		$contains( $project, 'border-width:2px', 'The Portfolio divider draws both edges.' );
+		$contains( $project, 'class="sow-entry-link-overlay"', 'The project supplies a single linked overlay.' );
+		$contains( $project, 'aria-label="' . esc_attr( wp_strip_all_tags( get_the_title( $ids[0] ) ) ) . '"', 'A project link has the accessible name of its post.' );
+		$expect( substr_count( $project, '<a ' ) === 1 && strpos( $project, '<h4 class="sow-entry-title"><a ' ) === false, 'Portfolio avoids a duplicate title link inside the overlay.' );
+		$waterfall = $archive->html(
+			array(
+				'template' => 'masonry',
+				'posts'    => $layout_data['posts'],
+				'settings' => array(
+					'columns'        => 2,
+					'featured_image' => true,
+					'categories'     => true,
+				),
+			)
+		);
+		$contains( $waterfall, '--sow-blog-track:49%', 'Masonry leaves the saved two-column gutter.' );
+		$contains( $waterfall, 'sow-masonry-item', 'The original Masonry item selector is available.' );
+		$expect( strpos( $waterfall, 'sow-entry-categories' ) > strpos( $waterfall, 'sow-entry-meta' ), 'Classic Masonry categories remain in the byline instead of appearing on top of the image.' );
+
 		foreach ( array( 'standard', 'grid', 'alternate', 'offset', 'masonry' ) as $layout ) {
 			$source = array(
 				'template' => $layout,

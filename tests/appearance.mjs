@@ -453,6 +453,84 @@ async function compareWaterfall(preview, classic) {
 	});
 }
 
+async function comparePortfolio(preview, classic) {
+	const parent = preview.locator('#appearance-projects .sow-blog-layout-portfolio');
+	const list = parent.locator('.sow-blog-posts');
+	const cards = list.locator(':scope > article');
+	const button = parent.locator('.sow-portfolio-filter-terms button').first();
+	await preview.setViewportSize({ width: 1370, height: 850 });
+	await list.scrollIntoViewIfNeeded();
+	const first = cards.first();
+	await first
+		.locator('img')
+		.first()
+		.evaluate((image) => image.decode());
+	assert.equal(await cards.count(), 4);
+	assert.equal(await button.getAttribute('aria-pressed'), 'true');
+	const ratio = () =>
+		first.evaluate(
+			(node) =>
+				node.getBoundingClientRect().width /
+				node.parentElement.getBoundingClientRect().width,
+		);
+	if (classic) {
+		await preview.mouse.move(1, 1);
+		const link = first.locator('.sow-entry-link-overlay');
+		const content = first.locator('.sow-entry-content');
+		assert.equal(await first.locator('a').count(), 1);
+		assert.equal(await link.getAttribute('aria-label'), 'Trail North');
+		assert.equal(await content.evaluate((node) => getComputedStyle(node).visibility), 'hidden');
+		assert(Math.abs((await ratio()) - 0.3294) < 0.001);
+		await link.focus();
+		await content.waitFor({ state: 'visible' });
+		await first.evaluate((node) =>
+			Promise.all(
+				node.getAnimations({ subtree: true }).map((animation) => animation.finished),
+			),
+		);
+		const styles = await first.evaluate((node) => {
+			const css = (key) => getComputedStyle(node.querySelector(key));
+			const overlay = css('.sow-entry-overlay');
+			return [
+				overlay.borderTopWidth,
+				overlay.borderColor,
+				overlay.backgroundColor,
+				css('.sow-entry-title').fontSize,
+				css('.sow-entry-project-type').letterSpacing,
+				css('.sow-entry-divider').marginBottom,
+			];
+		});
+		assert.deepEqual(styles, [
+			'2px',
+			'rgb(41, 73, 58)',
+			'rgba(255, 255, 255, 0.9)',
+			'15px',
+			'1px',
+			'13px',
+		]);
+		const empty = cards.nth(1);
+		assert.equal(await empty.evaluate((node) => node.offsetHeight), 0);
+		await link.press('Tab');
+		assert.equal(
+			await empty.evaluate(
+				(node) => node.contains(document.activeElement) && node.offsetHeight > 0,
+			),
+			true,
+		);
+		await button.focus();
+	}
+	const cliff = parent.locator('button[data-sow-term$="-trail-0"]');
+	await cliff.focus();
+	await cliff.press('Space');
+	assert.equal(await cliff.getAttribute('aria-pressed'), 'true');
+	assert.equal(await list.locator('article:not([hidden])').count(), 1);
+	assert.equal(await cards.nth(1).getAttribute('hidden'), null);
+	await button.click();
+	assert.equal(await list.locator('article:not([hidden])').count(), 4);
+	await preview.setViewportSize({ width: 390, height: 844 });
+	assert(Math.abs((await ratio()) - (classic ? 0.3294 : 1)) < 0.001);
+}
+
 async function compareSplitPosts(preview, classic) {
 	const alternate = preview.locator('#appearance-alternate article.sow-blog-entry').first();
 	const offset = preview.locator('#appearance-offset article.sow-blog-entry').first();
@@ -880,6 +958,7 @@ export async function compareAppearance(preview, url, mode) {
 		await comparePageLinks(preview, mode === 'legacy');
 		await compareGrid(preview, mode === 'legacy');
 		await compareWaterfall(preview, mode === 'legacy');
+		await comparePortfolio(preview, mode === 'legacy');
 		await compareSplitPosts(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');

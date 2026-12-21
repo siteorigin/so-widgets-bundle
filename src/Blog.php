@@ -26,7 +26,7 @@ final class Blog {
 			return '';
 		}
 		$selector = 'sow-blog-size-' . sanitize_html_class( str_replace( '.', '-', $breakpoint ) );
-		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-responsive-track:1fr;--sow-blog-direction:column;--sow-blog-offset:1fr;--sow-blog-flow:block;--sow-blog-overflow:visible;--sow-blog-flex:none;--sow-blog-mobile-width:100%;--sow-blog-edge:-1px;--sow-blog-side-gap:15px}' );
+		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-responsive-track:1fr;--sow-blog-direction:column;--sow-blog-offset:1fr;--sow-blog-flow:block;--sow-blog-overflow:visible;--sow-blog-flex:none;--sow-blog-mobile-width:100%;--sow-blog-edge:-1px;--sow-blog-side-gap:15px;--sow-filter-gap:5px}' );
 		return ' sow-blog-custom ' . $selector;
 	}
 

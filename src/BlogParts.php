@@ -288,14 +288,20 @@ final class BlogParts {
 		return Values::text( apply_filters( 'siteorigin_widgets_blog_post_meta', implode( ' ', $items ), $settings ) );
 	}
 
-	public static function media( array $settings, \WP_Post $post, bool $categories, $size, array $design = array() ): string {
-		if ( empty( $settings['featured_image'] ) && ( $settings['template'] ?? '' ) !== 'portfolio' ) {
-			return '';
-		}
+	/** Share the thumbnail and the final provider fallback across all six layouts. */
+	public static function photo( array $settings, \WP_Post $post, $size ): string {
 		$photo = get_the_post_thumbnail( $post, $size );
 		if ( ! $photo ) {
 			$photo = Values::text( apply_filters( 'siteorigin_widgets_blog_featured_image_fallback', false, $settings, $post->ID ) );
 		}
+		return $photo;
+	}
+
+	public static function media( array $settings, \WP_Post $post, bool $categories, $size, array $design = array() ): string {
+		if ( empty( $settings['featured_image'] ) && ( $settings['template'] ?? '' ) !== 'portfolio' ) {
+			return '';
+		}
+		$photo = self::photo( $settings, $post, $size );
 		if ( ! $photo ) {
 			return '';
 		}

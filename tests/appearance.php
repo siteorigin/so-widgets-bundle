@@ -346,6 +346,38 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$add(
+		'blog',
+		'projects',
+		array(
+			'template' => 'portfolio',
+			'posts'    => 'posts_per_page=4&orderby=post__in&post__in=' . implode( ',', $articles ),
+			'settings' => array(
+				'columns'              => 3,
+				'featured_image_size'  => 'sow-blog-portfolio',
+				'featured_image_empty' => false,
+				'filter_categories'    => true,
+				'categories'           => true,
+				'tag'                  => 'h3',
+			),
+			'design'   => array(
+				'filter_categories' => array(
+					'selected_border_thickness' => '2px',
+					'selected_border_color'     => '#073958',
+					'font_size'                 => '11px',
+					'text_transform'            => true,
+				),
+				'featured_image'    => array(
+					'post_title_font_size'     => '15px',
+					'post_meta_font_size'      => '11px',
+					'border_color'             => '#29493a',
+					'hover_overlay_color'      => 'rgba(255,255,255,0.9)',
+					'divider_border_thickness' => '1px',
+					'divider_border_margin'    => '13px',
+				),
+			),
+		)
+	);
 	foreach ( array( 'offset', 'alternate' ) as $layout ) {
 		$add(
 			'blog',

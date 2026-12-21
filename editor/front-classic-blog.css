@@ -322,3 +322,150 @@
 	inset-inline-start: var(--sow-stack-x);
 	top: var(--sow-stack-y);
 }
+/* Portfolio keeps its chosen column count on small screens. Each row
+   starts below the tallest project, including its bottom gutter. */
+.sow-blog-classic.sow-blog-layout-portfolio > .sow-blog-posts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0;
+	margin: 0 calc(-3.5% / 3);
+}
+.sow-blog-classic.sow-blog-layout-portfolio > .sow-blog-posts > article.sow-portfolio-item {
+	display: block;
+	box-sizing: border-box;
+	width: var(--sow-blog-track, 100%);
+	margin: 0 0 30px;
+	padding: 0 calc(3.5% / 3);
+	overflow-wrap: break-word;
+	border: 0;
+}
+.sow-blog-classic.sow-blog-layout-portfolio .sow-portfolio-item > .sow-entry-thumbnail {
+	display: flex;
+	position: relative;
+	isolation: isolate;
+	align-items: center;
+	justify-content: center;
+	max-width: 100%;
+	text-align: center;
+	margin: 0;
+}
+.sow-blog-classic.sow-blog-layout-portfolio .sow-entry-thumbnail > img {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	margin: 0;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-link-overlay,
+.sow-blog-classic .sow-portfolio-item .sow-entry-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-link-overlay {
+	z-index: 1;
+	line-height: 0;
+	text-decoration: none;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-link-overlay:focus-visible {
+	outline: 2px solid var(--sow-project-border, currentColor);
+	outline-offset: -2px;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	position: absolute;
+	width: 100%;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-title {
+	width: 100%;
+	margin: 0 0 5px;
+	font-weight: 700;
+	line-height: normal;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-divider {
+	width: 30px;
+	border: none;
+	max-width: none;
+	box-sizing: content-box;
+}
+.sow-blog-classic .sow-portfolio-item .sow-entry-project-type {
+	width: 100%;
+	text-transform: uppercase;
+	font-weight: 600;
+	letter-spacing: 1px;
+	line-height: 1.7333;
+}
+.sow-blog-classic
+	.sow-portfolio-item
+	.sow-entry-thumbnail:is(:hover, :focus-within)
+	.sow-entry-overlay {
+	background-color: var(--sow-project-overlay, transparent);
+	inset: -2px;
+	border: 2px solid var(--sow-project-border, transparent);
+}
+.sow-blog-classic
+	.sow-portfolio-item
+	.sow-entry-thumbnail:is(:hover, :focus-within)
+	.sow-entry-content {
+	opacity: 1;
+	visibility: visible;
+}
+/* Historical empty slots remain in the grid when the user allowed posts
+   without pictures. Make that link and its title visible on keyboard focus. */
+.sow-blog-classic .sow-portfolio-item .sow-portfolio-empty:focus-within .sow-entry-content {
+	position: relative;
+	padding: 6px;
+}
+.sow-blog-classic.sow-blog-layout-portfolio > .sow-portfolio-filter-terms {
+	display: block;
+	margin: 0 0 25px;
+}
+.sow-blog-classic.sow-blog-layout-portfolio > .sow-portfolio-filter-terms button {
+	display: inline-block;
+	background: transparent;
+	border: 0;
+	border-block-end: var(--sow-selected-width) solid transparent;
+	box-shadow: none;
+	text-shadow: none;
+	padding: 0 0 6px;
+	margin: 0;
+	margin-inline-end: 34px;
+	margin-block-end: var(--sow-filter-gap, 0);
+	font-family: var(--sow-term-font-family, inherit);
+	font-size: var(--sow-term-font-size, 12px);
+	font-weight: var(--sow-term-font-weight, 600);
+	font-style: var(--sow-term-font-style, normal);
+	line-height: normal;
+	letter-spacing: 1px;
+	text-transform: var(--sow-term-transform, none);
+	color: var(--sow-term-color, inherit);
+}
+.sow-blog-classic.sow-blog-layout-portfolio
+	> .sow-portfolio-filter-terms
+	button[aria-pressed='true'] {
+	border-block-end-color: var(--sow-selected-border, currentColor);
+}
+.sow-blog-classic.sow-blog-layout-portfolio
+	> .sow-portfolio-filter-terms
+	button:is(:hover, :focus-visible) {
+	color: var(--sow-term-hover, var(--sow-term-color, inherit));
+}
+@media (prefers-reduced-motion: no-preference) {
+	.sow-blog-classic .sow-portfolio-item .sow-entry-content {
+		transition: opacity 0.3s;
+	}
+	.sow-blog-classic .sow-portfolio-item .sow-entry-overlay {
+		transition: background-color 0.3s;
+	}
+}
+@media (max-width: 780px) {
+	.sow-blog-classic.sow-blog-layout-portfolio:not(.sow-blog-custom) {
+		--sow-filter-gap: 5px;
+	}
+}

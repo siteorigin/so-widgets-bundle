@@ -161,6 +161,7 @@ final class BlogStyle {
 			'columns'                       => '_sow_columns',
 			'column_spacing'                => '_sow_space',
 			'column_width'                  => '_sow_track',
+			'image_size'                    => 'settings._sow_image_size',
 			'pagination_link_margin_offset' => 'design.pagination.link_margin_offset',
 		);
 		foreach ( self::groups( '' ) as $group => $fields ) {
