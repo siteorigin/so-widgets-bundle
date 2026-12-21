@@ -7,22 +7,40 @@ final class Assets {
 	private static $localized = false;
 
 	public static function register() {
-		$base = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
+		$base    = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
 		$version = SOW_BUNDLE_VERSION;
-		wp_register_style( 'sowb-front', $base . 'front.css', [], $version );
-		wp_register_style( 'sowb-editor', $base . 'editor.css', [ 'wp-components', 'sowb-front' ], $version );
-		wp_register_script( 'sowb-front', $base . 'front.js', [], $version, [ 'in_footer' => true, 'strategy' => 'defer' ] );
-		wp_register_script( 'sowb-lottie', $base . 'lottie.js', [ 'sowb-front' ], $version, [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		wp_register_style( 'sowb-front', $base . 'front.css', array(), $version );
+		wp_register_style( 'sowb-editor', $base . 'editor.css', array( 'wp-components', 'sowb-front' ), $version );
+		wp_register_script(
+			'sowb-front',
+			$base . 'front.js',
+			array(),
+			$version,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		wp_register_script(
+			'sowb-lottie',
+			$base . 'lottie.js',
+			array( 'sowb-front' ),
+			$version,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 		wp_register_script(
 			'sowb-editor',
 			$base . 'editor.js',
-			[ 'wp-element', 'wp-blocks', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-hooks', 'wp-dom-ready', 'wp-data' ],
+			array( 'wp-element', 'wp-blocks', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-hooks', 'wp-dom-ready', 'wp-data' ),
 			$version,
 			true
 		);
 		wp_set_script_translations( 'sowb-editor', 'so-widgets-bundle' );
-		add_action( 'admin_print_footer_scripts', [ self::class, 'data' ], 1 );
-		add_action( 'wp_print_footer_scripts', [ self::class, 'data' ], 1 );
+		add_action( 'admin_print_footer_scripts', array( self::class, 'data' ), 1 );
+		add_action( 'wp_print_footer_scripts', array( self::class, 'data' ), 1 );
 	}
 
 	public static function editor() {
@@ -45,7 +63,7 @@ final class Assets {
 
 	public static function frontend( string $slug ) {
 		wp_enqueue_style( 'sowb-front' );
-		if ( in_array( $slug, [ 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry' ], true ) ) {
+		if ( in_array( $slug, array( 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry' ), true ) ) {
 			wp_enqueue_script( 'sowb-front' );
 		}
 	}
@@ -56,42 +74,42 @@ final class Assets {
 			return;
 		}
 		self::$localized = true;
-		$active = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
-		$definitions = [];
+		$active          = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
+		$definitions     = array();
 		foreach ( Catalog::enrolled() as $class => $id ) {
 			$widget = Catalog::widget( $class );
 			if ( ! $widget ) {
 				continue;
 			}
-			$slug = Catalog::slug( $class );
-			$definitions[ $class ] = [
-				'name' => wp_strip_all_tags( $widget->name ),
-				'id' => $id,
-				'slug' => $slug ?: $id,
+			$slug                  = Catalog::slug( $class );
+			$definitions[ $class ] = array(
+				'name'        => wp_strip_all_tags( $widget->name ),
+				'id'          => $id,
+				'slug'        => $slug ?: $id,
 				'description' => wp_strip_all_tags( $widget->widget_options['description'] ?? '' ),
-				'active' => $slug === '' || ! empty( $active[ $slug ] ),
-				'blockName' => Catalog::block( $class ),
-				'icon' => Catalog::all()[ $slug ][3] ?? 'screenoptions',
-				'fields' => self::publicFields( $widget->form_options() ),
-				'defaults' => Legacy::upgrade( $slug, [] ),
-			];
+				'active'      => $slug === '' || ! empty( $active[ $slug ] ),
+				'blockName'   => Catalog::block( $class ),
+				'icon'        => Catalog::all()[ $slug ][3] ?? 'screenoptions',
+				'fields'      => self::publicFields( $widget->form_options() ),
+				'defaults'    => Legacy::upgrade( $slug, array() ),
+			);
 		}
-		$config = [
-			'widgets' => $definitions,
-			'media' => current_user_can( 'upload_files' ),
-			'postTypes' => wp_list_pluck( get_post_types( [ 'public' => true ], 'objects' ), 'label' ),
-			'images' => array_values( array_unique( array_merge( get_intermediate_image_sizes(), [ 'full' ] ) ) ),
-			'fonts' => array_keys( siteorigin_widgets_font_families() ),
-			'icons' => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
-			'families' => Icons::names(),
-			'editor' => did_action( 'enqueue_block_editor_assets' ) > 0,
-		];
+		$config = array(
+			'widgets'   => $definitions,
+			'media'     => current_user_can( 'upload_files' ),
+			'postTypes' => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
+			'images'    => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),
+			'fonts'     => array_keys( siteorigin_widgets_font_families() ),
+			'icons'     => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
+			'families'  => Icons::names(),
+			'editor'    => did_action( 'enqueue_block_editor_assets' ) > 0,
+		);
 		wp_add_inline_script( 'sowb-editor', 'window.sowbConfig=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 
-	public static function publicFields( array $schema ) : array {
-		$allowed = array_flip( [ 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'required', 'state_emitter', 'state_handler' ] );
-		$out = [];
+	public static function publicFields( array $schema ): array {
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'required', 'state_emitter', 'state_handler' ) );
+		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
 				continue;
@@ -101,7 +119,7 @@ final class Assets {
 				$out[ $key ]['fields'] = self::publicFields( $field['fields'] );
 			}
 			if ( isset( $field['label'] ) && is_string( $field['label'] ) ) {
-				$out[ $key ]['label'] = wp_strip_all_tags( translate( $field['label'], 'so-widgets-bundle' ) );
+				$out[ $key ]['label'] = wp_strip_all_tags( get_translations_for_domain( 'so-widgets-bundle' )->translate( $field['label'] ) );
 			}
 		}
 		return $out;

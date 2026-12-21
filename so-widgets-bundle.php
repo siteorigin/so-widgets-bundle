@@ -20,20 +20,22 @@ define( 'SOW_BUNDLE_DIR', __DIR__ . '/' );
 defined( 'SOW_BUNDLE_JS_SUFFIX' ) || define( 'SOW_BUNDLE_JS_SUFFIX', '' );
 defined( 'SITEORIGIN_WIDGETS_ICONS' ) || define( 'SITEORIGIN_WIDGETS_ICONS', true );
 
-spl_autoload_register( static function ( $class ) {
-	$prefix = 'SiteOrigin\\Widgets\\';
-	if ( strpos( $class, $prefix ) !== 0 ) {
-		return;
+spl_autoload_register(
+	static function ( $class ) {
+		$prefix = 'SiteOrigin\\Widgets\\';
+		if ( strpos( $class, $prefix ) !== 0 ) {
+			return;
+		}
+		$local = substr( $class, strlen( $prefix ) );
+		if ( ! preg_match( '/^[A-Za-z_][A-Za-z_0-9]*(?:\\\\[A-Za-z_][A-Za-z_0-9]*)*$/D', $local ) ) {
+			return;
+		}
+		$file = SOW_BUNDLE_DIR . 'src/' . str_replace( '\\', '/', $local ) . '.php';
+		if ( is_file( $file ) ) {
+			require_once $file;
+		}
 	}
-	$local = substr( $class, strlen( $prefix ) );
-	if ( ! preg_match( '/^[A-Za-z_][A-Za-z_0-9]*(?:\\\\[A-Za-z_][A-Za-z_0-9]*)*$/D', $local ) ) {
-		return;
-	}
-	$file = SOW_BUNDLE_DIR . 'src/' . str_replace( '\\', '/', $local ) . '.php';
-	if ( is_file( $file ) ) {
-		require_once $file;
-	}
-} );
+);
 
 require_once SOW_BUNDLE_DIR . 'src/functions.php';
 require_once SOW_BUNDLE_DIR . 'src/Widget.php';

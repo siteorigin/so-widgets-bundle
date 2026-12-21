@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** WordPress-facing registry for custom widgets written against the public API. */
 class SiteOrigin_Widgets_Widget_Manager {
-	private $items = [];
+	private $items = array();
 
 	public static function single() {
 		static $manager;
@@ -26,11 +26,11 @@ class SiteOrigin_Widgets_Widget_Manager {
 		if ( ! $class ) {
 			$class = 'SiteOrigin_Widget_' . str_replace( ' ', '', ucwords( strtr( $id, '-', ' ' ) ) ) . '_Widget';
 		}
-		$item = (object) [
-			'path' => wp_normalize_path( $path ),
-			'class' => $class,
+		$item               = (object) array(
+			'path'       => wp_normalize_path( $path ),
+			'class'      => $class,
 			'registered' => false,
-		];
+		);
 		$this->items[ $id ] = $item;
 		if ( did_action( 'widgets_init' ) ) {
 			$this->install( $item );
@@ -91,7 +91,7 @@ class SiteOrigin_Widgets_Widget_Manager {
 	}
 
 	public static function get_widget_instance( $class_or_hash ) {
-		$widgets = $GLOBALS['wp_widget_factory']->widgets ?? [];
+		$widgets = $GLOBALS['wp_widget_factory']->widgets ?? array();
 		if ( ! is_string( $class_or_hash ) || $class_or_hash === '' ) {
 			return false;
 		}
@@ -108,14 +108,14 @@ class SiteOrigin_Widgets_Widget_Manager {
 }
 
 class SiteOrigin_Widgets_Bundle {
-	public static $default_active_widgets = [
-		'button' => true,
-		'editor' => true,
-		'google-map' => true,
-		'image' => true,
+	public static $default_active_widgets = array(
+		'button'        => true,
+		'editor'        => true,
+		'google-map'    => true,
+		'image'         => true,
 		'post-carousel' => true,
-		'slider' => true,
-	];
+		'slider'        => true,
+	);
 
 	public static function single() {
 		static $bundle;
@@ -126,29 +126,29 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function __construct() {
-		add_action( 'after_setup_theme', [ $this, 'load_widget_plugins' ], 11 );
-		add_action( 'widgets_init', [ SiteOrigin_Widgets_Widget_Manager::single(), 'widgets_init' ], 10 );
-		add_action( 'init', [ Assets::class, 'register' ], 9 );
-		add_action( 'init', [ Blocks::class, 'register' ], 12 );
+		add_action( 'after_setup_theme', array( $this, 'load_widget_plugins' ), 11 );
+		add_action( 'widgets_init', array( SiteOrigin_Widgets_Widget_Manager::single(), 'widgets_init' ), 10 );
+		add_action( 'init', array( Assets::class, 'register' ), 9 );
+		add_action( 'init', array( Blocks::class, 'register' ), 12 );
 		add_action( 'init', 'siteorigin_widget_shortcode_register', 15 );
-		add_action( 'rest_api_init', [ Rest::class, 'routes' ] );
-		add_action( 'enqueue_block_editor_assets', [ Assets::class, 'editor' ] );
-		add_action( 'enqueue_block_assets', [ Assets::class, 'canvas' ] );
-		add_action( 'admin_enqueue_scripts', [ Admin::class, 'assets' ], 100 );
-		add_action( 'admin_menu', [ Admin::class, 'menu' ] );
-		add_action( 'admin_post_sowb_save', [ Admin::class, 'save' ] );
-		add_action( 'admin_init', [ $this, 'plugin_version_check' ] );
+		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
+		add_action( 'enqueue_block_editor_assets', array( Assets::class, 'editor' ) );
+		add_action( 'enqueue_block_assets', array( Assets::class, 'canvas' ) );
+		add_action( 'admin_enqueue_scripts', array( Admin::class, 'assets' ), 100 );
+		add_action( 'admin_menu', array( Admin::class, 'menu' ) );
+		add_action( 'admin_post_sowb_save', array( Admin::class, 'save' ) );
+		add_action( 'admin_init', array( $this, 'plugin_version_check' ) );
 		add_action( 'wp_footer', 'siteorigin_widget_print_styles', 5 );
-		add_filter( 'siteorigin_widgets_icon_families', [ Icons::class, 'register' ] );
+		add_filter( 'siteorigin_widgets_icon_families', array( Icons::class, 'register' ) );
 		add_filter( 'siteorigin_panels_cache_shortcode', 'siteorigin_widget_shortcode_panels_cache_shortcode', 10, 2 );
-		add_filter( 'siteorigin_panels_widget_object', [ $this, 'load_missing_widget' ], 10, 2 );
-		add_filter( 'siteorigin_panels_data', [ $this, 'load_missing_widgets' ] );
-		add_filter( 'siteorigin_panels_prebuilt_layout', [ $this, 'load_missing_widgets' ] );
-		add_filter( 'plugin_action_links_' . plugin_basename( SOW_BUNDLE_BASE_FILE ), [ $this, 'plugin_action_links' ] );
+		add_filter( 'siteorigin_panels_widget_object', array( $this, 'load_missing_widget' ), 10, 2 );
+		add_filter( 'siteorigin_panels_data', array( $this, 'load_missing_widgets' ) );
+		add_filter( 'siteorigin_panels_prebuilt_layout', array( $this, 'load_missing_widgets' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( SOW_BUNDLE_BASE_FILE ), array( $this, 'plugin_action_links' ) );
 	}
 
 	public function get_active_widgets( $filter = true ) {
-		$active = (array) get_option( 'siteorigin_widgets_active', [] );
+		$active = (array) get_option( 'siteorigin_widgets_active', array() );
 		foreach ( $active as $name => $value ) {
 			if ( preg_match( '/^so-([a-z-]+)-widget$/', $name, $hits ) ) {
 				$active[ $hits[1] ] = $active[ $hits[1] ] ?? $value;
@@ -160,11 +160,11 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function get_widget_folders() {
-		return (array) apply_filters( 'siteorigin_widgets_widget_folders', [ SOW_BUNDLE_DIR . 'widgets/' ] );
+		return (array) apply_filters( 'siteorigin_widgets_widget_folders', array( SOW_BUNDLE_DIR . 'widgets/' ) );
 	}
 
 	private function external_widgets() {
-		$found = [];
+		$found = array();
 		foreach ( $this->get_widget_folders() as $folder ) {
 			if ( ! is_string( $folder ) || ! is_dir( $folder ) ) {
 				continue;
@@ -181,20 +181,42 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function get_widgets_list() {
-		$active = $this->get_active_widgets();
-		$widgets = [];
+		$active  = $this->get_active_widgets();
+		$widgets = array();
 		foreach ( Catalog::all() as $slug => $item ) {
-			$path = SOW_BUNDLE_DIR . 'schema/' . $slug . '.json';
-			$widgets[ $path ] = [
-				'ID' => $slug, 'File' => $path, 'Active' => ! empty( $active[ $slug ] ),
-				'Name' => preg_replace( '/^SiteOrigin /', '', $item[2] ), 'Author' => 'SiteOrigin',
-				'AuthorURI' => 'https://siteorigin.com/', 'Description' => $item[2], 'HideActivate' => false,
-				'WidgetURI' => '', 'VideoURI' => '', 'Keywords' => '', 'Documentation' => 'https://siteorigin.com/widgets-bundle/' . $slug . '-widget/',
-			];
+			$path             = SOW_BUNDLE_DIR . 'schema/' . $slug . '.json';
+			$widgets[ $path ] = array(
+				'ID'            => $slug,
+				'File'          => $path,
+				'Active'        => ! empty( $active[ $slug ] ),
+				'Name'          => preg_replace( '/^SiteOrigin /', '', $item[2] ),
+				'Author'        => 'SiteOrigin',
+				'AuthorURI'     => 'https://siteorigin.com/',
+				'Description'   => $item[2],
+				'HideActivate'  => false,
+				'WidgetURI'     => '',
+				'VideoURI'      => '',
+				'Keywords'      => '',
+				'Documentation' => 'https://siteorigin.com/widgets-bundle/' . $slug . '-widget/',
+			);
 		}
 		foreach ( $this->external_widgets() as $slug => $file ) {
-			$widgets[ $file ] = [ 'ID' => $slug, 'File' => $file, 'Active' => ! empty( $active[ $slug ] ) ] +
-				get_file_data( $file, [ 'Name' => 'Widget Name', 'Author' => 'Author', 'Description' => 'Description', 'AuthorURI' => 'Author URI', 'Documentation' => 'Documentation', 'Keywords' => 'Keywords' ] );
+			$widgets[ $file ] = array(
+				'ID'     => $slug,
+				'File'   => $file,
+				'Active' => ! empty( $active[ $slug ] ),
+			) +
+				get_file_data(
+					$file,
+					array(
+						'Name'          => 'Widget Name',
+						'Author'        => 'Author',
+						'Description'   => 'Description',
+						'AuthorURI'     => 'Author URI',
+						'Documentation' => 'Documentation',
+						'Keywords'      => 'Keywords',
+					)
+				);
 		}
 		return $widgets;
 	}
@@ -226,7 +248,7 @@ class SiteOrigin_Widgets_Bundle {
 		if ( ! isset( Catalog::all()[ $id ] ) && ! isset( $this->external_widgets()[ $id ] ) ) {
 			return false;
 		}
-		$state = $this->get_active_widgets( false );
+		$state        = $this->get_active_widgets( false );
 		$state[ $id ] = $enabled;
 		update_option( 'siteorigin_widgets_active', $state );
 		wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
@@ -260,7 +282,7 @@ class SiteOrigin_Widgets_Bundle {
 
 	public function plugin_version_check() {
 		$option = 'siteorigin_widget_bundle_version';
-		$old = get_option( $option, '' );
+		$old    = get_option( $option, '' );
 		if ( current_user_can( 'manage_options' ) && apply_filters( 'siteorigin_widgets_is_new_version', version_compare( (string) $old, SOW_BUNDLE_VERSION, '<' ) ) ) {
 			update_option( $option, SOW_BUNDLE_VERSION );
 			do_action( 'siteorigin_widgets_version_update', SOW_BUNDLE_VERSION, $old );
@@ -272,8 +294,8 @@ class SiteOrigin_Widgets_Bundle {
 		return $links;
 	}
 
-	public function clear_widget_cache( $upgrader = null, $options = [] ) {
-		if ( ! in_array( $options['type'] ?? '', [ 'translation', 'core' ], true ) ) {
+	public function clear_widget_cache( $upgrader = null, $options = array() ) {
+		if ( ! in_array( $options['type'] ?? '', array( 'translation', 'core' ), true ) ) {
 			self::clear_file_cache( true );
 		}
 	}

@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** Small DOM vocabulary shared by the server renderers. */
 final class Html {
-	public static function attrs( array $attrs ) : string {
+	public static function attrs( array $attrs ): string {
 		$out = '';
 		foreach ( $attrs as $key => $value ) {
 			if ( ! preg_match( '/^[a-z][a-z0-9_:-]*$/iD', $key ) || stripos( $key, 'on' ) === 0 ) {
@@ -20,34 +20,41 @@ final class Html {
 			if ( $value === true ) {
 				$out .= ' ' . $key;
 			} elseif ( is_scalar( $value ) && (string) $value !== '' || $key === 'alt' && $value === '' ) {
-				$clean = in_array( $key, [ 'src', 'href', 'poster' ], true ) ? sow_esc_url( $value ) : esc_attr( $value );
-				$out .= ' ' . $key . '="' . $clean . '"';
+				$clean = in_array( $key, array( 'src', 'href', 'poster' ), true ) ? sow_esc_url( $value ) : esc_attr( $value );
+				$out  .= ' ' . $key . '="' . $clean . '"';
 			}
 		}
 		return $out;
 	}
 
-	public static function tag( string $tag, array $attributes, string $inside ) : string {
+	public static function tag( string $tag, array $attributes, string $inside ): string {
 		return '<' . $tag . self::attrs( $attributes ) . '>' . $inside . '</' . $tag . '>';
 	}
 
-	public static function wrap( string $classes, string $content, array $styles = [], array $attrs = [] ) : string {
-		return self::tag( 'div', [ 'class' => $classes, 'style' => $styles ] + $attrs, $content );
+	public static function wrap( string $classes, string $content, array $styles = array(), array $attrs = array() ): string {
+		return self::tag(
+			'div',
+			array(
+				'class' => $classes,
+				'style' => $styles,
+			) + $attrs,
+			$content
+		);
 	}
 
-	public static function heading( $tag, $fallback = 'h3' ) : string {
-		return Values::choices( $tag, [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ], $fallback );
+	public static function heading( $tag, $fallback = 'h3' ): string {
+		return Values::choices( $tag, array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ), $fallback );
 	}
 
-	public static function title( $text, array $args = [] ) : string {
+	public static function title( $text, array $args = array() ): string {
 		if ( ! is_scalar( $text ) || trim( (string) $text ) === '' ) {
 			return '';
 		}
-		$title = apply_filters( 'widget_title', $text, $args['instance'] ?? [], $args['id_base'] ?? '' );
+		$title = apply_filters( 'widget_title', $text, $args['instance'] ?? array(), $args['id_base'] ?? '' );
 		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . wp_kses_post( $title ) . ( $args['after_title'] ?? '</h3>' );
 	}
 
-	public static function rich( $content, $autop = false, $dynamic = true ) : string {
+	public static function rich( $content, $autop = false, $dynamic = true ): string {
 		$content = wp_kses_post( Values::text( $content ) );
 		if ( $autop ) {
 			$content = wpautop( $content );
@@ -55,7 +62,7 @@ final class Html {
 		return $dynamic ? do_shortcode( shortcode_unautop( $content ) ) : $content;
 	}
 
-	public static function url( $value ) : string {
+	public static function url( $value ): string {
 		$value = trim( Values::text( $value ) );
 		if ( preg_match( '/^post:\s*(\d+)$/', $value, $parts ) ) {
 			$value = get_permalink( (int) $parts[1] ) ?: '';
@@ -63,7 +70,7 @@ final class Html {
 		return sow_esc_url_raw( $value );
 	}
 
-	public static function link( $url, $label, $new = false, array $attrs = [] ) : string {
+	public static function link( $url, $label, $new = false, array $attrs = array() ): string {
 		$url = self::url( $url );
 		if ( $url === '' ) {
 			return $label;
@@ -71,22 +78,28 @@ final class Html {
 		$attrs['href'] = $url;
 		if ( $new ) {
 			$attrs['target'] = '_blank';
-			$attrs['rel'] = trim( ( $attrs['rel'] ?? '' ) . ' noopener noreferrer' );
+			$attrs['rel']    = trim( ( $attrs['rel'] ?? '' ) . ' noopener noreferrer' );
 		}
 		return self::tag( 'a', $attrs, $label );
 	}
 
-	public static function image( $id, $fallback, $size = 'full', array $attrs = [] ) : string {
+	public static function image( $id, $fallback, $size = 'full', array $attrs = array() ): string {
 		if ( is_numeric( $id ) && absint( $id ) > 0 ) {
 			$src = wp_get_attachment_image( absint( $id ), $size ?: 'full', false, $attrs );
 			if ( $src ) {
 				return $src;
 			}
 		}
-		$url = esc_url_raw( Values::text( $fallback ?: $id ), [ 'https', 'http' ] );
+		$url = esc_url_raw( Values::text( $fallback ?: $id ), array( 'https', 'http' ) );
 		if ( ! $url || is_numeric( $id ) && ! $fallback ) {
 			return '';
 		}
-		return '<img' . self::attrs( [ 'src' => $url ] + $attrs + [ 'alt' => '', 'loading' => 'lazy', 'decoding' => 'async' ] ) . '>';
+		return '<img' . self::attrs(
+			array( 'src' => $url ) + $attrs + array(
+				'alt'      => '',
+				'loading'  => 'lazy',
+				'decoding' => 'async',
+			)
+		) . '>';
 	}
 }

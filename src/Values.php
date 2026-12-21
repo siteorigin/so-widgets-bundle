@@ -10,19 +10,19 @@ defined( 'ABSPATH' ) || exit;
 final class Values {
 	const MAX_DEPTH = 24;
 
-	public static function text( $value ) : string {
+	public static function text( $value ): string {
 		return is_scalar( $value ) ? (string) $value : '';
 	}
 
-	public static function data( $value ) : array {
+	public static function data( $value ): array {
 		if ( is_string( $value ) && $value !== '' ) {
 			$value = json_decode( $value, true, 64 );
 		}
-		return is_array( $value ) ? $value : [];
+		return is_array( $value ) ? $value : array();
 	}
 
-	public static function yes( $value ) : bool {
-		return in_array( $value, [ true, 1, '1', 'on', 'true', 'yes', 'enabled' ], true );
+	public static function yes( $value ): bool {
+		return in_array( $value, array( true, 1, '1', 'on', 'true', 'yes', 'enabled' ), true );
 	}
 
 	public static function choices( $value, array $options, $default = '' ) {
@@ -33,7 +33,7 @@ final class Values {
 		return is_numeric( $value ) && is_finite( (float) $value ) ? min( $max, max( $min, $value + 0 ) ) : $default;
 	}
 
-	public static function children( array $field ) : array {
+	public static function children( array $field ): array {
 		if ( ( $field['type'] ?? '' ) === 'widget' && isset( $field['class'] ) ) {
 			$child = Catalog::widget( $field['class'] );
 			if ( $child ) {
@@ -41,16 +41,16 @@ final class Values {
 			}
 		}
 		if ( ( $field['type'] ?? '' ) === 'toggle' && ! empty( $field['fields'] ) ) {
-			return [ 'enabled' => [ 'type' => 'checkbox' ] ] + (array) $field['fields'];
+			return array( 'enabled' => array( 'type' => 'checkbox' ) ) + (array) $field['fields'];
 		}
-		return (array) ( $field['fields'] ?? [] );
+		return (array) ( $field['fields'] ?? array() );
 	}
 
 	/** Normalize container types before old instance migrations run. */
-	public static function containers( array $fields, $value, int $depth = 0 ) : array {
+	public static function containers( array $fields, $value, int $depth = 0 ): array {
 		$data = self::data( $value );
 		if ( $depth >= self::MAX_DEPTH ) {
-			return [];
+			return array();
 		}
 		foreach ( $fields as $name => $field ) {
 			if ( ! isset( $data[ $name ] ) || ! is_array( $field ) ) {
@@ -58,23 +58,23 @@ final class Values {
 			}
 			$kind = $field['type'] ?? '';
 			if ( $kind === 'repeater' ) {
-				$items = [];
+				$items = array();
 				foreach ( self::data( $data[ $name ] ) as $key => $item ) {
 					if ( is_array( $item ) ) {
 						$items[ $key ] = self::containers( self::children( $field ), $item, $depth + 1 );
 					}
 				}
 				$data[ $name ] = $items;
-			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
+			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$data[ $name ] = self::containers( self::children( $field ), $data[ $name ], $depth + 1 );
 			}
 		}
 		return $data;
 	}
 
-	public static function defaults( array $fields, $value, int $depth = 0 ) : array {
+	public static function defaults( array $fields, $value, int $depth = 0 ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
-			return [];
+			return array();
 		}
 		$data = self::data( $value );
 		foreach ( $fields as $name => $field ) {
@@ -82,22 +82,22 @@ final class Values {
 				continue;
 			}
 			$kind = $field['type'] ?? 'text';
-			$raw = $data[ $name ] ?? $field['default'] ?? '';
+			$raw  = $data[ $name ] ?? $field['default'] ?? '';
 			if ( $kind === 'repeater' ) {
-				$items = [];
+				$items = array();
 				foreach ( self::data( $raw ) as $key => $item ) {
 					if ( is_array( $item ) ) {
 						$items[ $key ] = self::defaults( self::children( $field ), $item, $depth + 1 );
 					}
 				}
 				$raw = $items;
-			} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
+			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$raw = self::defaults( self::children( $field ), $raw, $depth + 1 );
-			} elseif ( in_array( $kind, [ 'checkbox', 'toggle' ], true ) ) {
+			} elseif ( in_array( $kind, array( 'checkbox', 'toggle' ), true ) ) {
 				$raw = self::yes( $raw );
-			} elseif ( in_array( $kind, [ 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ], true ) || ! empty( $field['multiple'] ) ) {
+			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
-			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, [ 'posts', 'location', 'builder' ], true ) ) {
+			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, array( 'posts', 'location', 'builder' ), true ) ) {
 				$raw = '';
 			}
 			$data[ $name ] = $raw;
@@ -106,44 +106,44 @@ final class Values {
 	}
 
 	/** A field not in the active schema cannot write new data. */
-	public static function clean( array $fields, array $data, array $stored = [], int $depth = 0 ) : array {
+	public static function clean( array $fields, array $data, array $stored = array(), int $depth = 0 ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
-			return [];
+			return array();
 		}
-		$out = [];
+		$out = array();
 		foreach ( $fields as $name => $field ) {
 			if ( ! is_array( $field ) ) {
 				continue;
 			}
 			$kind = $field['type'] ?? 'text';
-			$old = $stored[ $name ] ?? null;
+			$old  = $stored[ $name ] ?? null;
 			if ( array_key_exists( $name, $data ) ) {
 				$value = $data[ $name ];
 				if ( $kind === 'repeater' ) {
-					$list = [];
+					$list = array();
 					foreach ( self::data( $value ) as $key => $row ) {
 						if ( is_array( $row ) ) {
-							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? [] ), $depth + 1 );
+							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1 );
 						}
 					}
 					$out[ $name ] = $list;
-				} elseif ( in_array( $kind, [ 'section', 'widget', 'tabs' ], true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
+				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1 );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}
 			}
 			if ( $kind === 'media' && isset( $data[ $name . '_fallback' ] ) ) {
-				$out[ $name . '_fallback' ] = esc_url_raw( self::text( $data[ $name . '_fallback' ] ), [ 'https', 'http' ] );
+				$out[ $name . '_fallback' ] = esc_url_raw( self::text( $data[ $name . '_fallback' ] ), array( 'https', 'http' ) );
 			}
 			if ( $kind === 'tinymce' && isset( $data[ $name . '_selected_editor' ] ) ) {
-				$out[ $name . '_selected_editor' ] = self::choices( $data[ $name . '_selected_editor' ], [ 'html', 'tinymce' ], 'tinymce' );
+				$out[ $name . '_selected_editor' ] = self::choices( $data[ $name . '_selected_editor' ], array( 'html', 'tinymce' ), 'tinymce' );
 			}
 		}
 		if ( isset( $data['_sow_plain_title'] ) ) {
 			$out['_sow_plain_title'] = self::yes( $data['_sow_plain_title'] );
 		}
-		foreach ( [ '_sow_form_id', 'so_field_container_state' ] as $key ) {
+		foreach ( array( '_sow_form_id', 'so_field_container_state' ) as $key ) {
 			if ( isset( $data[ $key ] ) ) {
 				$out[ $key ] = sanitize_text_field( self::text( $data[ $key ] ) );
 			}
@@ -162,9 +162,9 @@ final class Values {
 			return null;
 		}
 		if ( is_array( $value ) ) {
-			$clean = [];
+			$clean = array();
 			foreach ( $value as $key => $item ) {
-				if ( ! in_array( $key, [ '__proto__', 'prototype', 'constructor' ], true ) ) {
+				if ( ! in_array( $key, array( '__proto__', 'prototype', 'constructor' ), true ) ) {
 					$clean[ $key ] = self::safeTree( $item, $level + 1 );
 				}
 			}
@@ -174,11 +174,11 @@ final class Values {
 	}
 
 	public static function field( $value, array $field, $old = null ) {
-		$type = $field['type'] ?? 'text';
-		$text = self::text( $value );
-		$options = (array) ( $field['options'] ?? [] );
+		$type    = $field['type'] ?? 'text';
+		$text    = self::text( $value );
+		$options = (array) ( $field['options'] ?? array() );
 		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'multi-select' || $type === 'order' ) {
-			$result = [];
+			$result = array();
 			foreach ( (array) $value as $selection ) {
 				if ( is_scalar( $selection ) && ( ! $options || array_key_exists( $selection, $options ) ) ) {
 					$result[] = sanitize_text_field( (string) $selection );
@@ -196,7 +196,7 @@ final class Values {
 			case 'link':
 				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );
 			case 'media':
-				return is_numeric( $text ) ? absint( $text ) : esc_url_raw( $text, [ 'http', 'https' ] );
+				return is_numeric( $text ) ? absint( $text ) : esc_url_raw( $text, array( 'http', 'https' ) );
 			case 'icon':
 				return sanitize_html_class( $text );
 			case 'color':
@@ -228,10 +228,10 @@ final class Values {
 				return self::safeTree( $value );
 			case 'builder':
 				$layout = self::data( $value );
-				if ( class_exists( 'SiteOrigin_Panels_Admin' ) && is_callable( [ 'SiteOrigin_Panels_Admin', 'validate_layout_structure' ] ) ) {
+				if ( class_exists( 'SiteOrigin_Panels_Admin' ) && is_callable( array( 'SiteOrigin_Panels_Admin', 'validate_layout_structure' ) ) ) {
 					$layout = \SiteOrigin_Panels_Admin::validate_layout_structure( $layout );
 					if ( ! is_array( $layout ) ) {
-						return $old ?: [];
+						return $old ?: array();
 					}
 				}
 				$layout = self::safeTree( $layout );

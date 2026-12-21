@@ -4,9 +4,9 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Map {
-	public static function location( $stored ) : string {
+	public static function location( $stored ): string {
 		$place = Values::data( $stored );
-		foreach ( [ 'location', 'address', 'name' ] as $key ) {
+		foreach ( array( 'location', 'address', 'name' ) as $key ) {
 			if ( ! empty( $place[ $key ] ) ) {
 				return trim( Values::text( $place[ $key ] ), '() ' );
 			}
@@ -17,76 +17,106 @@ final class Map {
 		return Values::text( $stored );
 	}
 
-	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ) : string {
+	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
 		$settings = $data['settings'];
-		$config = $widget->get_global_settings();
-		$address = self::location( $data['map_center'] );
-		$url = $settings['destination_url'] ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
-		$caption = Html::link( $url, esc_html( $address ?: __( 'View map', 'so-widgets-bundle' ) ), $settings['new_window'] );
-		$image = Html::image( $settings['fallback_image'], $settings['fallback_image_fallback'] ?? '', $settings['fallback_image_size'], [ 'alt' => $address ] );
+		$config   = $widget->get_global_settings();
+		$address  = self::location( $data['map_center'] );
+		$url      = $settings['destination_url'] ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
+		$caption  = Html::link( $url, esc_html( $address ?: __( 'View map', 'so-widgets-bundle' ) ), $settings['new_window'] );
+		$image    = Html::image( $settings['fallback_image'], $settings['fallback_image_fallback'] ?? '', $settings['fallback_image_size'], array( 'alt' => $address ) );
 		$fallback = Html::wrap( 'sow-map-fallback', $image . $caption );
 		if ( $portable || $address === '' ) {
 			return $fallback;
 		}
-		$options = [
-			'address' => $address, 'zoom' => (int) Values::number( $settings['zoom'], 0, 21, 12 ),
-			'mobileZoom' => (int) Values::number( $settings['mobile_zoom'], 0, 21, 12 ),
-			'gestureHandling' => Values::choices( $settings['gesture_handling'], [ 'greedy', 'cooperative', 'none', 'auto' ], 'auto' ),
-			'disableUi' => $settings['disable_default_ui'], 'markerAtCenter' => $data['markers']['marker_at_center'],
-			'markerIcon' => Media::source( $data['markers']['marker_icon'], $data['markers']['marker_icon_fallback'] ?? '' ),
-			'markersDraggable' => $data['markers']['markers_draggable'], 'markerInfoDisplay' => $data['markers']['info_display'],
-			'markerInfoMultiple' => $data['markers']['info_multiple'], 'markerPositions' => [],
-			'breakpoint' => absint( $config['responsive_breakpoint'] ?? 780 ),
-			'mapId' => $settings['map_id'], 'static' => $settings['map_type'] === 'static',
-			'apiKey' => Values::text( $config['api_key'] ?? '' ),
-		];
+		$options = array(
+			'address'            => $address,
+			'zoom'               => (int) Values::number( $settings['zoom'], 0, 21, 12 ),
+			'mobileZoom'         => (int) Values::number( $settings['mobile_zoom'], 0, 21, 12 ),
+			'gestureHandling'    => Values::choices( $settings['gesture_handling'], array( 'greedy', 'cooperative', 'none', 'auto' ), 'auto' ),
+			'disableUi'          => $settings['disable_default_ui'],
+			'markerAtCenter'     => $data['markers']['marker_at_center'],
+			'markerIcon'         => Media::source( $data['markers']['marker_icon'], $data['markers']['marker_icon_fallback'] ?? '' ),
+			'markersDraggable'   => $data['markers']['markers_draggable'],
+			'markerInfoDisplay'  => $data['markers']['info_display'],
+			'markerInfoMultiple' => $data['markers']['info_multiple'],
+			'markerPositions'    => array(),
+			'breakpoint'         => absint( $config['responsive_breakpoint'] ?? 780 ),
+			'mapId'              => $settings['map_id'],
+			'static'             => $settings['map_type'] === 'static',
+			'apiKey'             => Values::text( $config['api_key'] ?? '' ),
+		);
 		foreach ( $data['markers']['marker_positions'] as $marker ) {
 			$location = self::location( $marker['place'] );
 			if ( $location !== '' ) {
-				$options['markerPositions'][] = [
-					'place' => $location, 'info' => wp_kses_post( $marker['info'] ),
+				$options['markerPositions'][] = array(
+					'place'        => $location,
+					'info'         => wp_kses_post( $marker['info'] ),
 					'infoMaxWidth' => absint( $marker['info_max_width'] ),
-					'icon' => Media::source( $marker['custom_marker_icon'], $marker['custom_marker_icon_fallback'] ?? '' ),
-				];
+					'icon'         => Media::source( $marker['custom_marker_icon'], $marker['custom_marker_icon_fallback'] ?? '' ),
+				);
 			}
 		}
 		$directions = $data['directions'];
 		if ( $directions['origin'] && $directions['destination'] ) {
-			$options['directions'] = [
-				'origin' => $directions['origin'], 'destination' => $directions['destination'],
-				'travelMode' => strtoupper( $directions['travel_mode'] ), 'avoidHighways' => $directions['avoid_highways'],
-				'avoidTolls' => $directions['avoid_tolls'], 'optimizeWaypoints' => $directions['optimize_waypoints'],
-				'waypoints' => $directions['waypoints'], 'preserveViewport' => $directions['preserve_viewport'],
-			];
+			$options['directions'] = array(
+				'origin'            => $directions['origin'],
+				'destination'       => $directions['destination'],
+				'travelMode'        => strtoupper( $directions['travel_mode'] ),
+				'avoidHighways'     => $directions['avoid_highways'],
+				'avoidTolls'        => $directions['avoid_tolls'],
+				'optimizeWaypoints' => $directions['optimize_waypoints'],
+				'waypoints'         => $directions['waypoints'],
+				'preserveViewport'  => $directions['preserve_viewport'],
+			);
 		}
 		$styles = $data['styles'];
 		if ( $styles['style_method'] === 'raw' || $styles['raw_json_map_styles'] ) {
 			$options['mapStyles'] = Values::data( $styles['raw_json_map_styles'] );
 		} elseif ( $styles['style_method'] !== 'normal' ) {
 			foreach ( $styles['custom_map_styles'] as $style ) {
-				$changes = [ [ 'visibility' => $style['visibility'] ? 'on' : 'off' ] ];
+				$changes = array( array( 'visibility' => $style['visibility'] ? 'on' : 'off' ) );
 				if ( $style['color'] ) {
-					$changes[] = [ 'color' => Css::color( $style['color'] ) ];
+					$changes[] = array( 'color' => Css::color( $style['color'] ) );
 				}
-				$options['mapStyles'][] = [ 'featureType' => $style['map_feature'], 'elementType' => $style['element_type'], 'stylers' => $changes ];
+				$options['mapStyles'][] = array(
+					'featureType' => $style['map_feature'],
+					'elementType' => $style['element_type'],
+					'stylers'     => $changes,
+				);
 			}
 		}
 		$consent = '';
 		if ( $options['apiKey'] !== '' && ! empty( $config['map_consent'] ) ) {
-			$design = $config['map_consent_design']['button'];
-			$consent = Html::wrap( 'sow-map-consent', wp_kses_post( $config['map_consent_notice'] ) . Html::tag( 'button', [
-				'type' => 'button', 'class' => 'sow-map-load', 'style' => [
-					'--sow-bg' => Css::color( $design['background'] ), '--sow-text' => Css::color( $design['color'] ),
-					'--sow-active-bg' => Css::color( $design['background_hover'] ), '--sow-active-text' => Css::color( $design['color_hover'] ),
-				],
-			], esc_html( $config['map_consent_btn_text'] ) ) );
+			$design  = $config['map_consent_design']['button'];
+			$consent = Html::wrap(
+				'sow-map-consent',
+				wp_kses_post( $config['map_consent_notice'] ) . Html::tag(
+					'button',
+					array(
+						'type'  => 'button',
+						'class' => 'sow-map-load',
+						'style' => array(
+							'--sow-bg'          => Css::color( $design['background'] ),
+							'--sow-text'        => Css::color( $design['color'] ),
+							'--sow-active-bg'   => Css::color( $design['background_hover'] ),
+							'--sow-active-text' => Css::color( $design['color_hover'] ),
+						),
+					),
+					esc_html( $config['map_consent_btn_text'] )
+				)
+			);
 		}
-		return Html::wrap( 'sow-google-map-canvas', $fallback . $consent, [
-			'height' => Css::length( $settings['height'] ) ?: '480px',
-			'width' => $options['static'] ? Css::length( $settings['width'] ) : '100%',
-		], [
-			'id' => wp_unique_id( 'map-canvas-' ),
-			'data-options' => wp_json_encode( $options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ),
-		] );
+		return Html::wrap(
+			'sow-google-map-canvas',
+			$fallback . $consent,
+			array(
+				'height' => Css::length( $settings['height'] ) ?: '480px',
+				'width'  => $options['static'] ? Css::length( $settings['width'] ) : '100%',
+			),
+			array(
+				'id'           => wp_unique_id( 'map-canvas-' ),
+				'data-options' => wp_json_encode( $options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ),
+			)
+		);
 	}
 }

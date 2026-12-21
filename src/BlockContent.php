@@ -8,11 +8,11 @@ defined( 'ABSPATH' ) || exit;
  * leaf widgets, leaving parent block delimiters and sibling blocks untouched.
  */
 final class BlockContent {
-	public static function tokens( string $content ) : \Generator {
-		$parser = new \WP_Block_Parser();
-		$parser->offset = 0;
+	public static function tokens( string $content ): \Generator {
+		$parser           = new \WP_Block_Parser();
+		$parser->offset   = 0;
 		$parser->document = $content;
-		$pending = null;
+		$pending          = null;
 		for ( ;; ) {
 			list( $kind, $name, $attrs, $start, $length ) = $parser->next_token();
 			if ( $kind === 'no-more-tokens' || ! $length || $start < $parser->offset ) {
@@ -41,11 +41,11 @@ final class BlockContent {
 	}
 
 	/** A stored counterpart may supply unchanged fields from a disabled add-on. */
-	private static function references( string $previous ) : array {
-		$refs = [];
+	private static function references( string $previous ): array {
+		$refs = array();
 		foreach ( self::tokens( $previous ) as $token ) {
-			$instance = $token['attrs']['widgetData'];
-			$class = $token['class'];
+			$instance                    = $token['attrs']['widgetData'];
+			$class                       = $token['class'];
 			$refs[ $class ]['ordered'][] = $instance;
 			$refs[ $class ]['same'][ self::key( $instance ) ] = $instance;
 			if ( ! empty( $instance['_sow_form_id'] ) && is_string( $instance['_sow_form_id'] ) ) {
@@ -55,32 +55,32 @@ final class BlockContent {
 		return $refs;
 	}
 
-	private static function key( array $value ) : string {
+	private static function key( array $value ): string {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
-	public static function save( string $content, string $previous, int $author ) : string {
-		$refs = self::references( $previous );
-		$seen = [];
-		$out = '';
+	public static function save( string $content, string $previous, int $author ): string {
+		$refs     = self::references( $previous );
+		$seen     = array();
+		$out      = '';
 		$position = 0;
 		foreach ( self::tokens( $content ) as $token ) {
-			$class = $token['class'];
+			$class  = $token['class'];
 			$widget = Catalog::widget( $class );
 			if ( ! $widget ) {
 				continue;
 			}
-			$attrs = $token['attrs'];
-			$input = $attrs['widgetData'];
-			$index = $seen[ $class ] ?? 0;
+			$attrs          = $token['attrs'];
+			$input          = $attrs['widgetData'];
+			$index          = $seen[ $class ] ?? 0;
 			$seen[ $class ] = $index + 1;
-			$form = Values::text( $input['_sow_form_id'] ?? '' );
-			$old = $refs[ $class ]['same'][ self::key( $input ) ] ??
+			$form           = Values::text( $input['_sow_form_id'] ?? '' );
+			$old            = $refs[ $class ]['same'][ self::key( $input ) ] ??
 				$refs[ $class ]['identified'][ $form ] ?? $refs[ $class ]['ordered'][ $index ] ?? null;
 			if ( $old === $input ) {
 				$instance = $input;
 			} else {
-				$instance = $widget->update( $input, $old ?: [] );
+				$instance = $widget->update( $input, $old ?: array() );
 				// A block uses the post revision for conflict detection. Do not
 				// generate a different timestamp on every serialization.
 				unset( $instance['_sow_form_timestamp'] );
@@ -88,17 +88,17 @@ final class BlockContent {
 					$instance['_sow_form_timestamp'] = $input['_sow_form_timestamp'];
 				}
 			}
-			$wrapper = Blocks::wrapper( $attrs );
-			$portable = $widget->html( $instance, $wrapper + [ 'sow_author' => $author ], true );
+			$wrapper  = Blocks::wrapper( $attrs );
+			$portable = $widget->html( $instance, $wrapper + array( 'sow_author' => $author ), true );
 			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );
 			$attrs['widgetClass'] = $class;
-			$attrs['widgetData'] = (object) $instance;
+			$attrs['widgetData']  = (object) $instance;
 			// v1 reads the optional cache. An empty cache restores dynamic rendering.
 			$attrs['widgetMarkup'] = '';
-			$attrs['widgetIcons'] = [];
-			$out .= substr( $content, $position, $token['start'] - $position );
-			$out .= get_comment_delimited_block_content( $token['name'], $attrs + $wrapper, $portable );
-			$position = $token['start'] + $token['length'];
+			$attrs['widgetIcons']  = array();
+			$out                  .= substr( $content, $position, $token['start'] - $position );
+			$out                  .= get_comment_delimited_block_content( $token['name'], $attrs + $wrapper, $portable );
+			$position              = $token['start'] + $token['length'];
 		}
 		return $out . substr( $content, $position );
 	}

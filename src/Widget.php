@@ -16,41 +16,53 @@ defined( 'ABSPATH' ) || exit;
  */
 abstract class SiteOrigin_Widget extends WP_Widget {
 	public static $css_expire = 604800;
-	protected $slug = '';
+	protected $slug           = '';
 	protected $widget_class;
 	protected $base_folder;
 	protected $form_options;
-	protected $fields = [];
-	protected $field_ids = [];
-	protected $frontend_styles = [];
-	protected $frontend_scripts = [];
-	protected $generated_css = [];
+	protected $fields           = array();
+	protected $field_ids        = array();
+	protected $frontend_styles  = array();
+	protected $frontend_scripts = array();
+	protected $generated_css    = array();
 	protected $instance_storage;
 	protected $current_instance;
 
-	public function __construct( $id, $name, $widget_options = [], $control_options = [], $form_options = [], $base_folder = false ) {
+	public function __construct( $id, $name, $widget_options = array(), $control_options = array(), $form_options = array(), $base_folder = false ) {
 		$this->widget_class = $this->widget_class ?: get_class( $this );
 		$this->form_options = $form_options;
-		$this->base_folder = $base_folder;
-		parent::__construct( $id, $name, (array) $widget_options + [ 'has_preview' => true ], (array) $control_options + [ 'width' => 580 ] );
+		$this->base_folder  = $base_folder;
+		parent::__construct( $id, $name, (array) $widget_options + array( 'has_preview' => true ), (array) $control_options + array( 'width' => 580 ) );
 		$this->initialize();
 		do_action( 'siteorigin_widgets_initialize_widget_' . $this->id_base, $this );
 	}
 
 	public function initialize() {}
-	public function get_widget_form() { return $this->form_options; }
-	public function modify_form( $form ) { return $form; }
-	public function modify_child_widget_form( $child_widget_form, $child_widget ) { return $child_widget_form; }
-	public function modify_instance( $instance ) { return $instance; }
-	public function modify_stored_instance( $instance ) { return $instance; }
-	public function get_template_name( $instance ) { return 'default'; }
-	public function get_template_dir( $instance ) { return 'tpl'; }
-	public function get_template_variables( $instance, $args ) { return []; }
-	public function get_style_name( $instance ) { return 'default'; }
-	public function get_less_variables( $instance ) { return []; }
-	public function get_javascript_variables() { return []; }
+	public function get_widget_form() {
+		return $this->form_options; }
+	public function modify_form( $form ) {
+		return $form; }
+	public function modify_child_widget_form( $child_widget_form, $child_widget ) {
+		return $child_widget_form; }
+	public function modify_instance( $instance ) {
+		return $instance; }
+	public function modify_stored_instance( $instance ) {
+		return $instance; }
+	public function get_template_name( $instance ) {
+		return 'default'; }
+	public function get_template_dir( $instance ) {
+		return 'tpl'; }
+	public function get_template_variables( $instance, $args ) {
+		return array(); }
+	public function get_style_name( $instance ) {
+		return 'default'; }
+	public function get_less_variables( $instance ) {
+		return array(); }
+	public function get_javascript_variables() {
+		return array(); }
 	public function enqueue_admin_scripts() {}
-	public function show_preview_button() { return apply_filters( 'siteorigin_widgets_form_show_preview_button', ! empty( $this->widget_options['has_preview'] ), $this ); }
+	public function show_preview_button() {
+		return apply_filters( 'siteorigin_widgets_form_show_preview_button', ! empty( $this->widget_options['has_preview'] ), $this ); }
 
 	public function form_options( $parent = false ) {
 		$schema = $this->modify_form( $this->form_options ?: $this->get_widget_form() );
@@ -64,7 +76,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( $form_type === 'widget' ) {
 			return $this->form_options();
 		}
-		$fields = is_callable( [ $this, 'get_settings_form' ] ) ? $this->get_settings_form() : [];
+		$fields = is_callable( array( $this, 'get_settings_form' ) ) ? $this->get_settings_form() : array();
 		return $this->filters( 'settings_form', $fields );
 	}
 
@@ -73,13 +85,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	private function filters( $hook, $value ) {
-		$base = 'siteorigin_widgets_' . $hook;
+		$base  = 'siteorigin_widgets_' . $hook;
 		$value = apply_filters( $base, $value, $this );
 		return (array) apply_filters( $base . '_' . $this->id_base, $value, $this );
 	}
 
 	public function get_global_settings( $key = null ) {
-		$saved = get_option( 'so_widget_settings[' . $this->widget_class . ']', [] );
+		$saved    = get_option( 'so_widget_settings[' . $this->widget_class . ']', array() );
 		$settings = $this->add_defaults( $this->get_form( 'settings' ), $saved );
 		return $key === null ? $settings : ( $settings[ $key ] ?? null );
 	}
@@ -91,7 +103,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		return $items;
 	}
 
-	public function add_defaults( $form, $instance = [], $level = 0 ) {
+	public function add_defaults( $form, $instance = array(), $level = 0 ) {
 		return Values::defaults( (array) $form, $instance, $level );
 	}
 
@@ -106,7 +118,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function update_without_saving( $instance ) {
-		return $this->update( $instance, [] );
+		return $this->update( $instance, array() );
 	}
 
 	public function update( $new_instance, $old_instance, $form_type = 'widget' ) {
@@ -122,10 +134,10 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			return $old;
 		}
 		$fields = $this->get_form( $form_type );
-		$data = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
-		$clean = Values::clean( $fields, $data, $old );
-		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
-		$clean = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
+		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
+		$clean  = Values::clean( $fields, $data, $old );
+		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance', $clean, $fields, $this );
+		$clean  = apply_filters( 'siteorigin_widgets_sanitize_instance_' . $this->id_base, $clean, $fields, $this );
 		if ( ! is_array( $clean ) ) {
 			return $old;
 		}
@@ -133,7 +145,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			if ( isset( $old['_sow_form_timestamp'] ) ) {
 				$clean['_sow_form_timestamp'] = $old['_sow_form_timestamp'];
 			}
-			if ( $clean != $old ) {
+			if ( $clean !== $old ) {
 				$clean['_sow_form_timestamp'] = (int) round( microtime( true ) * 1000 );
 			}
 		}
@@ -143,16 +155,16 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	public function form( $instance, $form_type = 'widget' ) {
 		$this->enqueue_scripts( $form_type );
 		$fields = $this->get_form( $form_type );
-		$input = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
-		$input = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
+		$input  = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
+		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
 		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '">';
 		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 		return '';
 	}
 
-	public function so_get_field_name( $field_name, $container = [] ) {
-		$parts = [];
+	public function so_get_field_name( $field_name, $container = array() ) {
+		$parts = array();
 		foreach ( $container as $item ) {
 			$parts[] = $item['name'];
 			if ( ( $item['type'] ?? '' ) === 'repeater' ) {
@@ -160,13 +172,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 		}
 		$parts[] = $field_name;
-		$name = $this->get_field_name( implode( '][', $parts ) );
-		$name = apply_filters( 'siteorigin_widgets_get_field_name', $name );
+		$name    = $this->get_field_name( implode( '][', $parts ) );
+		$name    = apply_filters( 'siteorigin_widgets_get_field_name', $name );
 		return apply_filters( 'siteorigin_widgets_get_field_name_' . $this->id_base, $name );
 	}
 
-	public function so_get_field_id( $field_name, $container = [], $is_template = false ) {
-		$keys = wp_list_pluck( $container, 'name' );
+	public function so_get_field_id( $field_name, $container = array(), $is_template = false ) {
+		$keys   = wp_list_pluck( $container, 'name' );
 		$keys[] = $field_name;
 		return $this->get_field_id( implode( '-', $keys ) ) . ( $is_template ? '-_id_' : '' );
 	}
@@ -176,40 +188,45 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	/** Render without mutating the source widget, its saved data or the current query. */
-	public function html( $instance, $args = [], $portable = false ) {
+	public function html( $instance, $args = array(), $portable = false ) {
 		static $depth = 0;
 		if ( $depth >= 16 ) {
 			return '';
 		}
-		$depth++;
+		++$depth;
 		try {
-			$fields = $this->form_options();
-			$data = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
-			$data = $this->add_defaults( $fields, $data );
-			$args = (array) $args + [ 'before_widget' => '', 'after_widget' => '', 'before_title' => '<h3 class="widget-title">', 'after_title' => '</h3>' ];
+			$fields           = $this->form_options();
+			$data             = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
+			$data             = $this->add_defaults( $fields, $data );
+			$args             = (array) $args + array(
+				'before_widget' => '',
+				'after_widget'  => '',
+				'before_title'  => '<h3 class="widget-title">',
+				'after_title'   => '</h3>',
+			);
 			$args['instance'] = $data;
-			$args['id_base'] = $this->id_base;
-			$context = $this->get_template_variables( $data, $args );
-			$context = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			$args['id_base']  = $this->id_base;
+			$context          = $this->get_template_variables( $data, $args );
+			$context          = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
 			if ( ! $portable ) {
 				$this->enqueue_frontend_scripts( $data );
 			}
 			$style = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
-			$body = $this->body( $data, $args, $context, $style, $portable );
-			$body = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
-			$body = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
+			$body  = $this->body( $data, $args, $context, $style, $portable );
+			$body  = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
+			$body  = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
 			if ( $portable ) {
 				return Render::portable( $body );
 			}
-			$classes = [ 'so-widget-' . $this->id_base, 'so-widget-' . $style ];
+			$classes = array( 'so-widget-' . $this->id_base, 'so-widget-' . $style );
 			if ( ! empty( $args['className'] ) ) {
 				$classes = array_merge( $classes, preg_split( '/\s+/', Values::text( $args['className'] ) ) );
 			}
-			$attrs = [
-				'id' => apply_filters( 'siteorigin_widgets_wrapper_id_' . $this->id_base, $args['anchor'] ?? '', $data, $this ),
+			$attrs = array(
+				'id'    => apply_filters( 'siteorigin_widgets_wrapper_id_' . $this->id_base, $args['anchor'] ?? '', $data, $this ),
 				'class' => (array) apply_filters( 'siteorigin_widgets_wrapper_classes_' . $this->id_base, $classes, $data, $this ),
-			];
-			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, [], $data, $this ) as $name => $value ) {
+			);
+			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, array(), $data, $this ) as $name => $value ) {
 				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value ) : $value;
 			}
 			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );
@@ -218,7 +235,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			do_action( 'siteorigin_widgets_after_widget_' . $this->id_base, $data, $this );
 			return $html;
 		} finally {
-			$depth--;
+			--$depth;
 		}
 	}
 
@@ -230,7 +247,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			return $this->get_html_content( $instance, $args, $template_vars, $css_name );
 		}
 		$root = $this->base_folder ?: siteorigin_widget_get_plugin_dir_path( $this->id_base );
-		$dir = $this->get_template_dir( $instance );
+		$dir  = $this->get_template_dir( $instance );
 		$base = $this->get_template_name( $instance );
 		if ( ! $root || ! is_string( $dir ) || ! is_string( $base ) || ! preg_match( '~^[\w/-]+$~D', $dir . '/' . $base ) ) {
 			return '';
@@ -240,6 +257,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( ! is_string( $file ) || ! is_file( $file ) || pathinfo( $file, PATHINFO_EXTENSION ) !== 'php' ) {
 			return '';
 		}
+		// phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Third-party templates expect named local variables. EXTR_SKIP protects the resolved file and context.
 		extract( $template_vars, EXTR_SKIP );
 		ob_start();
 		try {
@@ -252,7 +270,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 
 	public function sub_widget( $class, $args, $instance, $return = false ) {
 		$widget = Catalog::widget( $class );
-		$html = $widget ? $widget->html( $instance, $args ) : '';
+		$html   = $widget ? $widget->html( $instance, $args ) : '';
 		if ( $return ) {
 			return $html;
 		}
@@ -261,12 +279,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 
 	public function get_style_hash( $instance ) {
 		$custom = apply_filters( 'siteorigin_widgets_widget_style_hash', '', $this );
-		$vars = method_exists( $this, 'get_style_hash_variables' ) ? $this->get_style_hash_variables( $instance ) : $this->get_less_variables( $instance );
+		$vars   = method_exists( $this, 'get_style_hash_variables' ) ? $this->get_style_hash_variables( $instance ) : $this->get_less_variables( $instance );
 		return $custom ?: substr( md5( wp_json_encode( $vars ) . ( $this->version ?? '' ) ), 0, 12 );
 	}
 
 	public function generate_and_enqueue_instance_styles( $instance ) {
-		$css = $this->get_instance_css( $instance );
+		$css  = $this->get_instance_css( $instance );
 		$name = $this->id_base . '-' . $this->get_style_name( $instance );
 		if ( $css ) {
 			$name .= '-' . $this->get_style_hash( $instance );
@@ -317,7 +335,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$this->enqueue_admin_scripts();
 	}
 
-	public function is_preview( $instance = [] ) {
+	public function is_preview( $instance = array() ) {
 		return apply_filters( 'siteorigin_widgets_is_preview', is_preview() || is_customize_preview() || ! empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ), $this );
 	}
 

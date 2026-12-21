@@ -6,16 +6,16 @@ defined( 'ABSPATH' ) || exit;
 final class Admin {
 	const PAGE = 'so-widgets-plugins';
 
-	private static function permission() : string {
+	private static function permission(): string {
 		return apply_filters( 'siteorigin_widgets_admin_menu_capability', 'manage_options' );
 	}
 
 	public static function menu() {
-		add_plugins_page( __( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ), __( 'SiteOrigin Widgets', 'so-widgets-bundle' ), self::permission(), self::PAGE, [ self::class, 'page' ] );
+		add_plugins_page( __( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ), __( 'SiteOrigin Widgets', 'so-widgets-bundle' ), self::permission(), self::PAGE, array( self::class, 'page' ) );
 	}
 
 	public static function assets( $page ) {
-		if ( wp_script_is( 'sowb-editor', 'enqueued' ) || in_array( $page, [ 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ], true ) ) {
+		if ( wp_script_is( 'sowb-editor', 'enqueued' ) || in_array( $page, array( 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ), true ) ) {
 			Assets::editor();
 		}
 	}
@@ -24,10 +24,10 @@ final class Admin {
 		if ( ! current_user_can( self::permission() ) ) {
 			return;
 		}
-		$bundle = \SiteOrigin_Widgets_Bundle::single();
-		$items = $bundle->get_widgets_list();
+		$bundle   = \SiteOrigin_Widgets_Bundle::single();
+		$items    = $bundle->get_widgets_list();
 		$selected = sanitize_key( wp_unslash( $_GET['widget'] ?? '' ) );
-		$widget = $selected ? Catalog::widget( $selected ) : null;
+		$widget   = $selected ? Catalog::widget( $selected ) : null;
 		echo '<div class="wrap sowb-admin">';
 		echo '<h1>' . esc_html__( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ) . '</h1>';
 		if ( isset( $_GET['saved'] ) ) {
@@ -51,13 +51,19 @@ final class Admin {
 			submit_button( __( 'Save changes', 'so-widgets-bundle' ), 'primary', 'submit', false );
 			echo '</div><div class="sowb-admin-grid">';
 			foreach ( $items as $item ) {
-				$slug = $item['ID'];
+				$slug   = $item['ID'];
 				$object = Catalog::widget( $slug );
-				$icon = Catalog::all()[ $slug ][3] ?? 'screenoptions';
+				$icon   = Catalog::all()[ $slug ][3] ?? 'screenoptions';
 				echo '<article><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
 				echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
 				if ( $object && $object->has_form( 'settings' ) ) {
-					$url = add_query_arg( [ 'page' => self::PAGE, 'widget' => $slug ], admin_url( 'plugins.php' ) );
+					$url = add_query_arg(
+						array(
+							'page'   => self::PAGE,
+							'widget' => $slug,
+						),
+						admin_url( 'plugins.php' )
+					);
 					echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'so-widgets-bundle' ) . '</a>';
 				}
 				echo '</article>';
@@ -70,25 +76,28 @@ final class Admin {
 
 	public static function save() {
 		if ( ! current_user_can( self::permission() ) ) {
-			wp_die( esc_html__( 'You cannot manage these settings.', 'so-widgets-bundle' ), '', [ 'response' => 403 ] );
+			wp_die( esc_html__( 'You cannot manage these settings.', 'so-widgets-bundle' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sowb_save' );
-		$target = [ 'page' => self::PAGE, 'saved' => 1 ];
+		$target = array(
+			'page'  => self::PAGE,
+			'saved' => 1,
+		);
 		if ( isset( $_POST['widget'] ) ) {
 			$selected = sanitize_key( wp_unslash( $_POST['widget'] ) );
-			$widget = Catalog::widget( $selected );
+			$widget   = Catalog::widget( $selected );
 			$settings = json_decode( wp_unslash( Values::text( $_POST['settings'] ?? '' ) ), true, 64 );
 			if ( ! $widget || ! $widget->has_form( 'settings' ) || ! is_array( $settings ) ) {
-				wp_die( esc_html__( 'Invalid widget settings.', 'so-widgets-bundle' ), '', [ 'response' => 400 ] );
+				wp_die( esc_html__( 'Invalid widget settings.', 'so-widgets-bundle' ), '', array( 'response' => 400 ) );
 			}
 			$target['widget'] = $selected;
 			$widget->save_global_settings( $settings );
 		} else {
-			$bundle = \SiteOrigin_Widgets_Bundle::single();
-			$active = $bundle->get_active_widgets( false );
-			$checked = array_map( 'sanitize_key', (array) wp_unslash( $_POST['active'] ?? [] ) );
+			$bundle  = \SiteOrigin_Widgets_Bundle::single();
+			$active  = $bundle->get_active_widgets( false );
+			$checked = array_map( 'sanitize_key', (array) wp_unslash( $_POST['active'] ?? array() ) );
 			foreach ( $bundle->get_widgets_list() as $widget ) {
-				$slug = $widget['ID'];
+				$slug            = $widget['ID'];
 				$active[ $slug ] = in_array( $slug, $checked, true );
 			}
 			update_option( 'siteorigin_widgets_active', $active );

@@ -35,19 +35,19 @@ function siteorigin_widgets_can_render_builder_field() {
 
 function siteorigin_widgets_render_fallback( $class, $instance ) {
 	$widget = Catalog::widget( $class );
-	return $widget ? $widget->html( $instance, [], true ) : '';
+	return $widget ? $widget->html( $instance, array(), true ) : '';
 }
 
 function siteorigin_widgets_array_insert( &$array, $position, $insert ) {
-	$at = is_int( $position ) ? $position : array_search( $position, array_keys( $array ), true );
-	$at = false === $at ? 0 : $at;
+	$at    = is_int( $position ) ? $position : array_search( $position, array_keys( $array ), true );
+	$at    = false === $at ? 0 : $at;
 	$array = array_merge( array_slice( $array, 0, $at ), $insert, array_slice( $array, $at ) );
 }
 
 function siteorigin_widgets_underscores_to_camel_case( $array ) {
-	$result = [];
+	$result = array();
 	foreach ( (array) $array as $key => $value ) {
-		$name = preg_replace_callback( '/_(\w)/', 'siteorigin_widgets_match_to_upper', $key );
+		$name            = preg_replace_callback( '/_(\w)/', 'siteorigin_widgets_match_to_upper', $key );
 		$result[ $name ] = is_array( $value ) ? siteorigin_widgets_underscores_to_camel_case( $value ) : $value;
 	}
 	return $result;
@@ -57,8 +57,8 @@ function siteorigin_widgets_match_to_upper( $matches ) {
 	return strtoupper( $matches[1] );
 }
 
-function siteorigin_widget_valid_tag( $tag, $fallback = null, $valid_tags = [] ) {
-	return Values::choices( $tag, $valid_tags ?: [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ], $fallback );
+function siteorigin_widget_valid_tag( $tag, $fallback = null, $valid_tags = array() ) {
+	return Values::choices( $tag, $valid_tags ?: array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' ), $fallback );
 }
 
 function siteorigin_sanitize_attribute_key( $attr ) {
@@ -75,7 +75,7 @@ function siteorigin_widget_print_styles() {
 }
 
 function sow_get_allowed_esc_url_protocols() {
-	return apply_filters( 'siteorigin_esc_url_protocols', array_unique( array_merge( wp_allowed_protocols(), [ 'skype', 'steam' ] ) ) );
+	return apply_filters( 'siteorigin_esc_url_protocols', array_unique( array_merge( wp_allowed_protocols(), array( 'skype', 'steam' ) ) ) );
 }
 
 function sow_esc_url_raw( $url ) {
@@ -91,14 +91,23 @@ function sow_esc_attr( $text, $quote_style = ENT_QUOTES, $charset = false, $doub
 }
 
 function siteorigin_widgets_get_image_sizes() {
-	return array_merge( wp_get_registered_image_subsizes(), [ 'full' => [ 'width' => 0, 'height' => 0, 'crop' => false ] ] );
+	return array_merge(
+		wp_get_registered_image_subsizes(),
+		array(
+			'full' => array(
+				'width'  => 0,
+				'height' => 0,
+				'crop'   => false,
+			),
+		)
+	);
 }
 
 function siteorigin_widgets_get_image_size( $size ) {
 	return siteorigin_widgets_get_image_sizes()[ $size ] ?? false;
 }
 
-function siteorigin_widgets_get_attachment_image_src( $attachment, $size = 'full', $fallback = false, $fallback_size = [] ) {
+function siteorigin_widgets_get_attachment_image_src( $attachment, $size = 'full', $fallback = false, $fallback_size = array() ) {
 	if ( is_numeric( $attachment ) ) {
 		$image = wp_get_attachment_image_src( absint( $attachment ), $size ?: 'full' );
 		if ( $image ) {
@@ -107,11 +116,11 @@ function siteorigin_widgets_get_attachment_image_src( $attachment, $size = 'full
 	} elseif ( ! $fallback ) {
 		$fallback = $attachment;
 	}
-	$url = esc_url_raw( Values::text( $fallback ), [ 'http', 'https' ] );
-	return $url ? [ $url, absint( $fallback_size[0] ?? 0 ), absint( $fallback_size[1] ?? 0 ), false ] : false;
+	$url = esc_url_raw( Values::text( $fallback ), array( 'http', 'https' ) );
+	return $url ? array( $url, absint( $fallback_size[0] ?? 0 ), absint( $fallback_size[1] ?? 0 ), false ) : false;
 }
 
-function siteorigin_widgets_get_attachment_image( $attachment, $size, $fallback, $atts = [] ) {
+function siteorigin_widgets_get_attachment_image( $attachment, $size, $fallback, $atts = array() ) {
 	return Html::image( $attachment, $fallback, $size, $atts );
 }
 
@@ -120,18 +129,21 @@ function siteorigin_widget_get_icon( $icon_value, $icon_styles = false, $title =
 }
 
 function siteorigin_widgets_font_families() {
-	return apply_filters( 'siteorigin_widgets_font_families', [
-		'Arial' => 'Arial, Helvetica, sans-serif',
-		'Georgia' => 'Georgia, serif',
-		'Courier New' => 'Courier New, monospace',
-		'Helvetica Neue' => 'Helvetica Neue, Helvetica, Arial, sans-serif',
-		'Lucida Grande' => 'Lucida Grande, Verdana, sans-serif',
-		'Times New Roman' => 'Times New Roman, Times, serif',
-	] );
+	return apply_filters(
+		'siteorigin_widgets_font_families',
+		array(
+			'Arial'           => 'Arial, Helvetica, sans-serif',
+			'Georgia'         => 'Georgia, serif',
+			'Courier New'     => 'Courier New, monospace',
+			'Helvetica Neue'  => 'Helvetica Neue, Helvetica, Arial, sans-serif',
+			'Lucida Grande'   => 'Lucida Grande, Verdana, sans-serif',
+			'Times New Roman' => 'Times New Roman, Times, serif',
+		)
+	);
 }
 
 function siteorigin_widgets_fonts_google_webfonts() {
-	return apply_filters( 'siteorigin_widgets_google_webfonts', [] );
+	return apply_filters( 'siteorigin_widgets_google_webfonts', array() );
 }
 
 function siteorigin_widgets_is_google_webfont( $font_value ) {
@@ -140,22 +152,22 @@ function siteorigin_widgets_is_google_webfont( $font_value ) {
 }
 
 function siteorigin_widget_get_font( $font_value ) {
-	$text = trim( Values::text( $font_value ) );
+	$text                 = trim( Values::text( $font_value ) );
 	list( $name, $style ) = array_pad( explode( ':', $text, 2 ), 2, '' );
 	if ( $name === 'default' || ! preg_match( '/^[\pL\pN .\-]+$/uD', $name ) ) {
-		return [ 'family' => 'default' ];
+		return array( 'family' => 'default' );
 	}
-	$font = [ 'family' => siteorigin_widgets_font_families()[ $name ] ?? $name ];
+	$font = array( 'family' => siteorigin_widgets_font_families()[ $name ] ?? $name );
 	if ( preg_match( '/^([1-9]00)?(italic)?$/', $style, $matches ) && $style !== '' ) {
-		$font['weight'] = $style;
+		$font['weight']     = $style;
 		$font['weight_raw'] = $matches[1] ?? '';
-		$font['style'] = $matches[2] ?? '';
+		$font['style']      = $matches[2] ?? '';
 	}
 	return apply_filters( 'siteorigin_widgets_font', $font, $font_value );
 }
 
 function siteorigin_widgets_get_measurements_list() {
-	return apply_filters( 'siteorigin_widgets_measurements', [ 'px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'pc', 'ex', 'cm', 'mm', 'in' ] );
+	return apply_filters( 'siteorigin_widgets_measurements', array( 'px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'pc', 'ex', 'cm', 'mm', 'in' ) );
 }
 
 function siteorigin_widget_post_selector_process_query( $query, $exclude_current = true ) {
@@ -163,11 +175,11 @@ function siteorigin_widget_post_selector_process_query( $query, $exclude_current
 }
 
 function siteorigin_widget_post_selector_all_post_types() {
-	return get_post_types( [ 'public' => true ], 'objects' );
+	return get_post_types( array( 'public' => true ), 'objects' );
 }
 
-function siteorigin_widget_post_selector_count_posts( $query ) : int {
-	return (int) ( new WP_Query( Queries::args( $query ) + [ 'fields' => 'ids' ] ) )->found_posts;
+function siteorigin_widget_post_selector_count_posts( $query ): int {
+	return (int) ( new WP_Query( Queries::args( $query ) + array( 'fields' => 'ids' ) ) )->found_posts;
 }
 
 function siteorigin_widget_shortcode_register() {
@@ -181,17 +193,17 @@ function siteorigin_widget_shortcode_panels_cache_shortcode( $shortcode, $widget
 }
 
 function siteorigin_widget_shortcode( $attr, $content = '' ) {
-	$name = html_entity_decode( Values::text( $attr['class'] ?? '' ), ENT_QUOTES, 'UTF-8' );
+	$name   = html_entity_decode( Values::text( $attr['class'] ?? '' ), ENT_QUOTES, 'UTF-8' );
 	$widget = Catalog::widget( $name );
 	if ( ! $widget || ! is_string( $content ) ) {
 		return '';
 	}
-	$parser = new WP_HTML_Tag_Processor( $content );
-	$raw = $parser->next_tag() ? $parser->get_attribute( 'value' ) : $content;
-	$data = Values::data( $raw );
+	$parser   = new WP_HTML_Tag_Processor( $content );
+	$raw      = $parser->next_tag() ? $parser->get_attribute( 'value' ) : $content;
+	$data     = Values::data( $raw );
 	$instance = $widget->update_without_saving( $data['instance'] ?? $data );
 	return $widget->html( $instance );
 }
 function siteorigin_widget_post_selector_sanitize_relations( $clauses, $type, $depth = 0 ) {
-	return is_array( $clauses ) ? Queries::relations( $clauses, Values::text( $type ), (int) $depth ) : [];
+	return is_array( $clauses ) ? Queries::relations( $clauses, Values::text( $type ), (int) $depth ) : array();
 }

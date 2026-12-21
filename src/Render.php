@@ -5,11 +5,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** A widget render has an isolated context, even in nested widget trees. */
 final class Render {
-	public static function body( string $slug, array $data, array $args, bool $portable, \SiteOrigin_Widget $widget ) : string {
+	public static function body( string $slug, array $data, array $args, bool $portable, \SiteOrigin_Widget $widget ): string {
 		switch ( $slug ) {
 			case 'editor':
 				$title = Html::title( $data['title'], $args );
-				$body = Html::rich( $data['text'], $data['autop'], ! $portable );
+				$body  = Html::rich( $data['text'], $data['autop'], ! $portable );
 				return $title . Html::wrap( 'siteorigin-widget-tinymce textwidget', $body );
 			case 'headline':
 				return Content::headline( $data );
@@ -66,18 +66,18 @@ final class Render {
 	}
 
 	/** Save the readable subset. Do not make contact forms, embeds or shortcodes live in fallback HTML. */
-	public static function portable( string $body ) : string {
-		$html = wp_kses_post( $body );
+	public static function portable( string $body ): string {
+		$html      = wp_kses_post( $body );
 		$processor = new \WP_HTML_Tag_Processor( $html );
 		while ( $processor->next_tag() ) {
-			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? [] as $key ) {
+			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? array() as $key ) {
 				$processor->remove_attribute( $key );
 			}
-			foreach ( [ 'hidden', 'tabindex', 'aria-hidden', 'aria-controls', 'aria-selected', 'aria-expanded' ] as $key ) {
+			foreach ( array( 'hidden', 'tabindex', 'aria-hidden', 'aria-controls', 'aria-selected', 'aria-expanded' ) as $key ) {
 				$processor->remove_attribute( $key );
 			}
 		}
 		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
-		return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $html );
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $html );
 	}
 }

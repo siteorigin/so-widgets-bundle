@@ -16,11 +16,11 @@ final class Legacy {
 		}
 	}
 
-	public static function upgrade( string $slug, array $data ) : array {
+	public static function upgrade( string $slug, array $data ): array {
 		switch ( $slug ) {
 			case 'button':
-				foreach ( [ 'design', 'button_icon', 'attributes' ] as $section ) {
-					$group = $data[ $section ] ?? [];
+				foreach ( array( 'design', 'button_icon', 'attributes' ) as $section ) {
+					$group = $data[ $section ] ?? array();
 					self::pair( $group, $data, array_keys( Catalog::schema( $slug )[ $section ]['fields'] ) );
 					if ( $group ) {
 						$data[ $section ] = $group;
@@ -29,7 +29,7 @@ final class Legacy {
 				if ( isset( $data['design']['align'] ) && empty( $data['design']['mobile_align'] ) ) {
 					$data['design']['mobile_align'] = $data['design']['align'];
 				}
-				foreach ( [ 'font_size', 'padding' ] as $setting ) {
+				foreach ( array( 'font_size', 'padding' ) as $setting ) {
 					if ( is_numeric( $data['design'][ $setting ] ?? '' ) ) {
 						$data['design'][ $setting ] .= 'em';
 					}
@@ -38,12 +38,12 @@ final class Legacy {
 			case 'slider':
 			case 'hero':
 			case 'layout-slider':
-				$group = $data['controls'] ?? [];
-				self::pair( $group, $data, [ 'speed', 'timeout', 'nav_color_hex', 'nav_style', 'nav_size' ] );
+				$group = $data['controls'] ?? array();
+				self::pair( $group, $data, array( 'speed', 'timeout', 'nav_color_hex', 'nav_style', 'nav_size' ) );
 				if ( $group ) {
 					$data['controls'] = $group;
 				}
-				foreach ( [ 'heading_shadow', 'text_shadow' ] as $shadow ) {
+				foreach ( array( 'heading_shadow', 'text_shadow' ) as $shadow ) {
 					$opacity = $data['design'][ $shadow ] ?? null;
 					if ( is_numeric( $opacity ) && $opacity > 0 && $opacity < 1 ) {
 						$data['design'][ $shadow ] = round( 100 * $opacity );
@@ -59,9 +59,9 @@ final class Legacy {
 				}
 				break;
 			case 'cta':
-				$design = $data['design'] ?? [];
-				$colors = $design['colors'] ?? [];
-				self::pair( $colors, $design, [ 'background_color', 'title_color', 'subtitle_color', 'border_color' ] );
+				$design = $data['design'] ?? array();
+				$colors = $design['colors'] ?? array();
+				self::pair( $colors, $design, array( 'background_color', 'title_color', 'subtitle_color', 'border_color' ) );
 				if ( $colors ) {
 					$data['design']['colors'] = $colors;
 				}
@@ -76,17 +76,17 @@ final class Legacy {
 				break;
 			case 'video':
 				if ( empty( $data['video']['self_sources'] ) && ( isset( $data['video']['self_video'] ) || isset( $data['video']['self_video_fallback'] ) ) ) {
-					$data['video']['self_sources'] = [ array_intersect_key( $data['video'], array_flip( [ 'self_video', 'self_video_fallback' ] ) ) ];
+					$data['video']['self_sources'] = array( array_intersect_key( $data['video'], array_flip( array( 'self_video', 'self_video_fallback' ) ) ) );
 				}
 				break;
 			case 'image-grid':
 				if ( isset( $data['display']['spacing'] ) && empty( $data['display']['padding'] ) ) {
-					$gap = Css::length( $data['display']['spacing'] ) ?: '0';
+					$gap                        = Css::length( $data['display']['spacing'] ) ?: '0';
 					$data['display']['padding'] = '0 ' . $gap . ' ' . $gap;
 				}
 				break;
 			case 'simple-masonry':
-				foreach ( [ 'mobile', 'tablet', 'desktop' ] as $device ) {
+				foreach ( array( 'mobile', 'tablet', 'desktop' ) as $device ) {
 					if ( isset( $data[ $device . '_layout' ] ) && ! isset( $data['layout'][ $device ] ) ) {
 						$data['layout'][ $device ] = Values::data( $data[ $device . '_layout' ] );
 					}
@@ -99,36 +99,42 @@ final class Legacy {
 				if ( isset( $data['loop_posts'] ) && ! isset( $data['carousel_settings']['loop'] ) ) {
 					$data['carousel_settings']['loop'] = $data['loop_posts'];
 				}
-				foreach ( [ 'thumbnail', 'navigation' ] as $name ) {
-					$group = $data['design'][ $name ] ?? [];
-					self::pair( $group, $data['design'] ?? [], array_keys( Catalog::schema( $slug )['design']['fields'][ $name ]['fields'] ) );
+				foreach ( array( 'thumbnail', 'navigation' ) as $name ) {
+					$group = $data['design'][ $name ] ?? array();
+					self::pair( $group, $data['design'] ?? array(), array_keys( Catalog::schema( $slug )['design']['fields'][ $name ]['fields'] ) );
 					if ( $group ) {
 						$data['design'][ $name ] = $group;
 					}
 				}
 				break;
 			case 'headline':
-				foreach ( [ 'headline', 'sub_headline', 'divider' ] as $key ) {
+				foreach ( array( 'headline', 'sub_headline', 'divider' ) as $key ) {
 					if ( isset( $data[ $key ]['align'] ) && empty( $data[ $key ]['mobile_align'] ) ) {
 						$data[ $key ]['mobile_align'] = $data[ $key ]['align'];
 					}
 				}
 				if ( isset( $data['divider']['weight'] ) && ! isset( $data['divider']['thickness'] ) ) {
-					$data['divider']['thickness'] = [ 'medium' => 3, 'thick' => 5 ][ Values::text( $data['divider']['weight'] ) ] ?? 1;
+					$data['divider']['thickness'] = array(
+						'medium' => 3,
+						'thick'  => 5,
+					)[ Values::text( $data['divider']['weight'] ) ] ?? 1;
 				}
 				if ( isset( $data['divider']['side_margin'] ) && empty( $data['divider']['width'] ) ) {
-					$side = (float) $data['divider']['side_margin'];
-					$px = ( $data['divider']['side_margin_unit'] ?? '' ) === 'px';
+					$side                     = (float) $data['divider']['side_margin'];
+					$px                       = ( $data['divider']['side_margin_unit'] ?? '' ) === 'px';
 					$data['divider']['width'] = max( 0, ( $px ? ( $GLOBALS['content_width'] ?? 960 ) : 100 ) - 2 * $side ) . ( $px ? 'px' : '%' );
 				}
 				break;
 			case 'price-table':
-				$placement = [
-					'header_text_color' => 'header.color', 'featured_header_text_color' => 'header.featured_color',
-					'header_color' => 'header.background_color', 'featured_header_color' => 'header.featured_background_color',
-					'feature_text_color' => 'feature.color', 'button_color' => 'button.background_color',
-					'featured_button_color' => 'button.featured_background_color',
-				];
+				$placement = array(
+					'header_text_color'          => 'header.color',
+					'featured_header_text_color' => 'header.featured_color',
+					'header_color'               => 'header.background_color',
+					'featured_header_color'      => 'header.featured_background_color',
+					'feature_text_color'         => 'feature.color',
+					'button_color'               => 'button.background_color',
+					'featured_button_color'      => 'button.featured_background_color',
+				);
 				foreach ( $placement as $key => $path ) {
 					list( $section, $property ) = explode( '.', $path );
 					if ( isset( $data[ $key ] ) && ! isset( $data['design'][ $section ][ $property ] ) ) {
@@ -138,8 +144,8 @@ final class Legacy {
 				if ( isset( $data['theme'] ) && empty( $data['design']['theme'] ) ) {
 					$data['design']['theme'] = $data['theme'];
 				}
-				foreach ( $data['columns'] ?? [] as $i => $column ) {
-					foreach ( $column['features'] ?? [] as $j => $feature ) {
+				foreach ( $data['columns'] ?? array() as $i => $column ) {
+					foreach ( $column['features'] ?? array() as $j => $feature ) {
 						if ( ! empty( $feature['icon'] ) && empty( $feature['icon_new'] ) ) {
 							$data['columns'][ $i ]['features'][ $j ]['icon_new'] = 'fontawesome-' . Values::text( $feature['icon'] );
 						}
@@ -147,21 +153,38 @@ final class Legacy {
 				}
 				break;
 			case 'social-media-buttons':
-				foreach ( $data['networks'] ?? [] as $i => $network ) {
-					$name = Values::text( $network['name'] ?? '' );
-					$data['networks'][ $i ]['name'] = [ 'twitter' => 'x-twitter', 'email' => 'envelope', 'tripadvisor' => 'suitcase', 'google-plus' => 'google' ][ $name ] ?? $name;
+				foreach ( $data['networks'] ?? array() as $i => $network ) {
+					$name                           = Values::text( $network['name'] ?? '' );
+					$data['networks'][ $i ]['name'] = array(
+						'twitter'     => 'x-twitter',
+						'email'       => 'envelope',
+						'tripadvisor' => 'suitcase',
+						'google-plus' => 'google',
+					)[ $name ] ?? $name;
 				}
 				break;
 			case 'contact':
 				if ( ! isset( $data['fields'] ) ) {
-					$data['fields'] = [
-						[ 'type' => 'name', 'label' => __( 'Your name', 'so-widgets-bundle' ), 'required' => [ 'required' => true ] ],
-						[ 'type' => 'email', 'label' => __( 'Email address', 'so-widgets-bundle' ), 'required' => [ 'required' => true ] ],
-						[ 'type' => 'textarea', 'label' => __( 'Message', 'so-widgets-bundle' ), 'required' => [ 'required' => true ] ],
-					];
+					$data['fields'] = array(
+						array(
+							'type'     => 'name',
+							'label'    => __( 'Your name', 'so-widgets-bundle' ),
+							'required' => array( 'required' => true ),
+						),
+						array(
+							'type'     => 'email',
+							'label'    => __( 'Email address', 'so-widgets-bundle' ),
+							'required' => array( 'required' => true ),
+						),
+						array(
+							'type'     => 'textarea',
+							'label'    => __( 'Message', 'so-widgets-bundle' ),
+							'required' => array( 'required' => true ),
+						),
+					);
 				}
 				if ( isset( $data['design']['fields']['margin'] ) && empty( $data['design']['fields']['multi_margin'] ) ) {
-					$px = (int) $data['design']['fields']['margin'];
+					$px                                       = (int) $data['design']['fields']['margin'];
 					$data['design']['fields']['multi_margin'] = sprintf( '%dpx %dpx %dpx', $px, $px, $px + 15 );
 				}
 				if ( ( $data['spam']['recaptcha']['use_captcha'] ?? false ) === true ) {

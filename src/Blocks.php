@@ -4,14 +4,14 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Blocks {
-	const LEGACY = 'sowb/widget-block';
-	private static $map = [];
+	const LEGACY        = 'sowb/widget-block';
+	private static $map = array();
 
 	public static function register() {
 		$active = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
 		foreach ( Catalog::enrolled() as $class => $id ) {
-			$slug = Catalog::slug( $class );
-			$name = Catalog::block( $class );
+			$slug   = Catalog::slug( $class );
+			$name   = Catalog::block( $class );
 			$widget = Catalog::widget( $class );
 			if ( ! $widget || ! preg_match( '~^sowb/[a-z0-9-]+$~D', $name ) ) {
 				continue;
@@ -20,45 +20,60 @@ final class Blocks {
 			self::define( $name, $widget->name, ! $slug || ! empty( $active[ $slug ] ) );
 		}
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
-		add_filter( 'block_categories_all', [ self::class, 'categories' ] );
-		add_filter( 'wp_insert_post_data', [ self::class, 'save' ], 18, 2 );
-		add_filter( 'pre_update_option_widget_block', [ self::class, 'saveArea' ], 18, 2 );
+		add_filter( 'block_categories_all', array( self::class, 'categories' ) );
+		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 2 );
+		add_filter( 'pre_update_option_widget_block', array( self::class, 'saveArea' ), 18, 2 );
 	}
 
 	private static function define( string $name, string $title, bool $insert ) {
 		if ( \WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
 			return;
 		}
-		register_block_type( $name, [
-			'api_version' => 3,
-			'uses_context' => [ 'postId', 'postType' ],
-			'title' => $title,
-			'category' => 'siteorigin',
-			'supports' => [ 'html' => false, 'anchor' => true, 'customClassName' => true, 'inserter' => $insert, 'align' => [ 'full', 'wide' ] ],
-			'attributes' => [
-				'widgetClass' => [ 'type' => 'string' ],
-				'widgetData' => [ 'type' => 'object' ],
-				'widgetMarkup' => [ 'type' => 'string' ],
-				'widgetNotFound' => [ 'type' => 'boolean' ],
-				'widgetIcons' => [ 'type' => 'array' ],
-				'anchor' => [ 'type' => 'string' ],
-				'className' => [ 'type' => 'string' ],
-				'align' => [ 'type' => 'string' ],
-				'sowVersion' => [ 'type' => 'number' ],
-				'fallback' => [ 'type' => 'string', 'source' => 'html' ],
-			],
-			'render_callback' => [ self::class, 'render' ],
-		] );
+		register_block_type(
+			$name,
+			array(
+				'api_version'     => 3,
+				'uses_context'    => array( 'postId', 'postType' ),
+				'title'           => $title,
+				'category'        => 'siteorigin',
+				'supports'        => array(
+					'html'            => false,
+					'anchor'          => true,
+					'customClassName' => true,
+					'inserter'        => $insert,
+					'align'           => array( 'full', 'wide' ),
+				),
+				'attributes'      => array(
+					'widgetClass'    => array( 'type' => 'string' ),
+					'widgetData'     => array( 'type' => 'object' ),
+					'widgetMarkup'   => array( 'type' => 'string' ),
+					'widgetNotFound' => array( 'type' => 'boolean' ),
+					'widgetIcons'    => array( 'type' => 'array' ),
+					'anchor'         => array( 'type' => 'string' ),
+					'className'      => array( 'type' => 'string' ),
+					'align'          => array( 'type' => 'string' ),
+					'sowVersion'     => array( 'type' => 'number' ),
+					'fallback'       => array(
+						'type'   => 'string',
+						'source' => 'html',
+					),
+				),
+				'render_callback' => array( self::class, 'render' ),
+			)
+		);
 	}
 
 	public static function categories( $categories ) {
 		if ( ! in_array( 'siteorigin', wp_list_pluck( $categories, 'slug' ), true ) ) {
-			$categories[] = [ 'slug' => 'siteorigin', 'title' => __( 'SiteOrigin', 'so-widgets-bundle' ) ];
+			$categories[] = array(
+				'slug'  => 'siteorigin',
+				'title' => __( 'SiteOrigin', 'so-widgets-bundle' ),
+			);
 		}
 		return $categories;
 	}
 
-	public static function resolve( string $name, array $attributes ) : string {
+	public static function resolve( string $name, array $attributes ): string {
 		if ( $name !== self::LEGACY ) {
 			return self::$map[ $name ] ?? '';
 		}
@@ -66,8 +81,8 @@ final class Blocks {
 		return in_array( $declared, self::$map, true ) ? $declared : '';
 	}
 
-	public static function wrapper( array $attrs ) : array {
-		$args = [];
+	public static function wrapper( array $attrs ): array {
+		$args   = array();
 		$anchor = Values::text( $attrs['anchor'] ?? '' );
 		if ( preg_match( '/^[\pL\pN_.:-]+$/uD', $anchor ) ) {
 			$args['anchor'] = $anchor;
@@ -76,27 +91,28 @@ final class Blocks {
 		if ( preg_match( '/^[\pL\pN_ -]+$/uD', $classes ) ) {
 			$args['className'] = $classes;
 		}
-		if ( in_array( $attrs['align'] ?? '', [ 'wide', 'full' ], true ) ) {
+		if ( in_array( $attrs['align'] ?? '', array( 'wide', 'full' ), true ) ) {
 			$args['align'] = $attrs['align'];
 		}
 		return $args;
 	}
 
 	public static function render( $attrs, $content, $block ) {
-		$class = self::resolve( $block->name, $attrs );
+		$class  = self::resolve( $block->name, $attrs );
 		$widget = $class ? Catalog::widget( $class ) : null;
 		if ( ! $widget ) {
 			return wp_kses_post( $content );
 		}
-		$data = Values::data( $attrs['widgetData'] ?? [] );
+		$data = Values::data( $attrs['widgetData'] ?? array() );
 		$args = self::wrapper( $attrs );
 		if ( isset( $args['align'] ) ) {
 			$args['className'] = trim( ( $args['className'] ?? '' ) . ' align' . $args['align'] );
 		}
 		if ( ! empty( $data['_sow_plain_title'] ) && doing_filter( 'widget_block_content' ) ) {
-			$args['before_title'] = $args['after_title'] = '';
+			$args['before_title'] = '';
+			$args['after_title']  = '';
 		}
-		$previous = $GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] ?? null;
+		$previous                                  = $GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] ?? null;
 		$GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] = true;
 		try {
 			return $widget->html( $data, $args );
@@ -113,11 +129,11 @@ final class Blocks {
 		if ( empty( $post['post_content'] ) || strpos( $post['post_content'], 'wp:sowb/' ) === false ) {
 			return $post;
 		}
-		$id = absint( $input['ID'] ?? 0 );
-		$stored = $id ? get_post( $id ) : null;
+		$id       = absint( $input['ID'] ?? 0 );
+		$stored   = $id ? get_post( $id ) : null;
 		$previous = $stored ? $stored->post_content : '';
-		$author = absint( $post['post_author'] ?? 0 );
-		$active = $GLOBALS['post'] ?? null;
+		$author   = absint( $post['post_author'] ?? 0 );
+		$active   = $GLOBALS['post'] ?? null;
 		if ( $stored ) {
 			$GLOBALS['post'] = $stored;
 		}
@@ -129,7 +145,7 @@ final class Blocks {
 		return $post;
 	}
 
-	public static function saveArea( $instances, $old = [] ) {
+	public static function saveArea( $instances, $old = array() ) {
 		if ( ! is_array( $instances ) ) {
 			return $instances;
 		}
@@ -141,7 +157,7 @@ final class Blocks {
 		return $instances;
 	}
 
-	public static function rewrite( string $content, string $previous = '', int $author = 0 ) : string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0 ): string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
