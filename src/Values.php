@@ -311,6 +311,9 @@ final class Values {
 			case 'image_radio':
 			case 'presets':
 			case 'select':
+				if ( ! empty( $field['allow_missing_taxonomy'] ) && Terms::missing( $text, $options ) ) {
+					return $text;
+				}
 				if ( $options && ! array_key_exists( $text, $options ) && $old !== $text ) {
 					return $field['default'] ?? '';
 				}

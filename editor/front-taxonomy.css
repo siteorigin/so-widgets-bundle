@@ -1,6 +1,27 @@
-.sow-taxonomy a {
+.sow-taxonomy-classic .sow-taxonomy-label {
+	display: inline-block;
+	margin-inline-end: 0.5em;
+}
+.sow-taxonomy-modern a:not(.so-taxonomy-button),
+.sow-taxonomy-color a.so-taxonomy-link {
 	color: var(--sow-term-color, inherit);
 }
-.sow-taxonomy a:hover {
+.sow-taxonomy-modern a:not(.so-taxonomy-button):is(:hover, :focus-visible),
+.sow-taxonomy-hover a.so-taxonomy-link:is(:hover, :focus-visible) {
 	color: var(--sow-link-hover, currentColor);
+}
+.sow-taxonomy a.so-taxonomy-button {
+	display: inline-block;
+	margin-block: 1em 0.5em;
+	margin-inline-end: 0.5em;
+	padding: 0.65em 1em;
+	color: #fff;
+	background-color: var(--sow-term-color, #b0b0b0);
+	font-size: 0.9em;
+	line-height: 1;
+	text-decoration: none;
+}
+.sow-taxonomy a.so-taxonomy-button:is(:hover, :focus-visible) {
+	background-color: var(--sow-link-hover, #cdcdcd);
+	text-decoration: none;
 }

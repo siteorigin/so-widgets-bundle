@@ -5,8 +5,8 @@ use SiteOrigin\Widgets\Catalog;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 return ( static function ( int $media, array $articles ) {
-	$page    = '';
-	$add     = static function ( string $slug, string $name, array $values ) use ( &$page ) {
+	$page  = '';
+	$add   = static function ( string $slug, string $name, array $values ) use ( &$page ) {
 		$class = get_class( Catalog::widget( $slug ) );
 		$attrs = array(
 			'widgetClass' => $class,
@@ -15,6 +15,17 @@ return ( static function ( int $media, array $articles ) {
 		);
 		$page .= get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' ) . "\n\n";
 	};
+	$topic = array(
+		'taxonomy'    => 'category',
+		'label'       => 'Destinations',
+		'color'       => '#346529',
+		'hover_color' => '#9e4022',
+		'new_window'  => true,
+	);
+	foreach ( array( 'link', 'button', 'text' ) as $format ) {
+		$add( 'taxonomy', 'terms-' . $format, array( 'display_format' => $format ) + $topic );
+	}
+	$add( 'taxonomy', 'terms-plain', array( 'taxonomy' => 'category' ) );
 	$review  = array(
 		'name'       => 'Kei Ridge',
 		'location'   => 'West Peak',

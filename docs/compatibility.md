@@ -205,6 +205,14 @@ Classic retains the original split between square portraits and rounded frames, 
 
 The 1.77.1 theme method `testimonial_user_image()` still returns a circular background frame when requested. The live widget uses a real image with alternative text in the same frame. That allows the portrait to survive deactivation. When a URL is present, Classic links the location and also links the name and portrait if a portrait source was configured. Modern uses the separate name and image checkboxes. Empty attributions never create empty links. Quote text supports formatting and reproduces literal shortcode examples without running them.
 
+## Taxonomy
+
+The Taxonomy widget now uses the registered public taxonomies for its selector and its rendered terms. It preserves an unavailable saved key when editing another field. If a taxonomy is missing, its title and label remain and no categories are substituted. Re-registering that taxonomy restores the terms. Older versions also listed internal WordPress registrations such as navigation menus. Those are excluded.
+
+If a site intentionally displays terms from a registered custom taxonomy whose `public` flag is false, a trusted theme or site plugin can add its name to the `siteorigin_widgets_taxonomy_names` filter. This makes those terms available for front-end display and in the widget selector. It does not change the registration in WordPress.
+
+Classic retains the original spacing and the `so-taxonomy-link`, `so-taxonomy-button` and `so-taxonomy-text` item classes. The label uses a span with the same `sow-taxonomy-label` class because it has no associated form control. Term links opening a new window keep `tag`, `noopener` and `noreferrer` together. Custom templates can select the source via the original `taxonomy_name` variable. The Author Box and Taxonomy widgets omit the context-free legacy preview button.
+
 ## Classic and Modern styles
 
 The site-wide style choice never rewrites a saved widget. The original presentation depends on which settings exist. The original native block and direct widget paths interpreted missing controls differently. In Classic a sparse native Button uses Atom and inherits alignment. Page Builder and sidebar buttons without a design use the original centered Flat default with hover enabled. Both paths honor a saved theme. New buttons have Flat in the editor. A saved number like `0.2` for a pre-measurement corner radius uses em in Classic. If a widget combines a complete dimension such as `1em` with a conflicting separate `font_size_unit` of `px`, the complete dimension takes precedence. The 1.77.1 helper that generated this contradictory pair could render one-pixel labels.

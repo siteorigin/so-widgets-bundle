@@ -1,5 +1,53 @@
 import assert from 'node:assert/strict';
 
+async function compareTaxonomy(preview, classic) {
+	const terms = (type) => preview.locator('#appearance-terms-' + type + ' .sow-taxonomy');
+	const style = (target, key) => target.evaluate((el, key) => getComputedStyle(el)[key], key);
+	await preview.setViewportSize({ width: 1080, height: 820 });
+	const links = terms('link').locator('a.so-taxonomy-link');
+	const buttons = terms('button').locator('a.so-taxonomy-button');
+	const list = terms('text');
+	for (const items of [links, buttons]) {
+		assert.equal(await items.count(), 3);
+		const anchor = items.first();
+		assert.match(await anchor.getAttribute('href'), /(?:trail-|cat=)/);
+		assert.equal(await anchor.getAttribute('target'), '_blank');
+		assert.deepEqual((await anchor.getAttribute('rel')).split(/\s+/).sort(), [
+			'noopener',
+			'noreferrer',
+			'tag',
+		]);
+	}
+	assert.equal(
+		await terms('button').locator('.sow-taxonomy-label').textContent(),
+		'Destinations',
+	);
+	assert.equal(await style(buttons.first(), 'backgroundColor'), 'rgb(52, 101, 41)');
+	assert.equal(await style(links.first(), 'color'), 'rgb(52, 101, 41)');
+	await buttons.first().hover();
+	await preview.waitForFunction(
+		() =>
+			getComputedStyle(document.querySelector('#appearance-terms-button a'))
+				.backgroundColor === 'rgb(158, 64, 34)',
+	);
+	await links.first().hover();
+	await preview.waitForFunction(
+		() =>
+			getComputedStyle(document.querySelector('#appearance-terms-link a')).color ===
+			'rgb(158, 64, 34)',
+	);
+	assert.equal(await list.locator('a').count(), 0);
+	assert.equal(await list.locator('span.so-taxonomy-text').count(), 3);
+	assert.equal(await list.locator('p').count(), classic ? 1 : 0);
+	assert.equal((await list.textContent()).includes(', '), !classic);
+	assert.equal(await terms('plain').locator('a').count(), 3);
+	await preview.setViewportSize({ width: 390, height: 820 });
+	assert.equal(
+		await terms('button').evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+		true,
+	);
+}
+
 async function compareTestimonials(preview, classic) {
 	const sparse = preview.locator('#appearance-reviews-sparse');
 	const reviews = preview.locator('#appearance-reviews');
@@ -1413,6 +1461,8 @@ export async function compareAppearance(preview, url, mode) {
 	try {
 		await preview.goto(url);
 		await preview.evaluate(() => document.fonts.ready);
+		await compareTaxonomy(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
 		await compareTestimonials(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await comparePrices(preview, mode === 'legacy');

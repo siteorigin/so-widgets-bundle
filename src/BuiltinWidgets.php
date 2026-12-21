@@ -25,6 +25,10 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 			'description'           => SiteOrigin\Widgets\Description::get( $slug ),
 			'show_instance_in_rest' => false,
 		);
+		if ( in_array( $slug, array( 'author-box', 'taxonomy' ), true ) ) {
+			// These previews depend on the current post's author or terms.
+			$options['has_preview'] = false;
+		}
 		// Do not present a repeater item or a nested author title as the title
 		// of the entire widget in a Page Builder row.
 		if ( in_array( $slug, array( 'author-box', 'blog', 'button-grid', 'features', 'hero', 'layout-slider', 'recent-posts', 'slider' ), true ) ) {

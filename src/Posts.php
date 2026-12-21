@@ -261,24 +261,6 @@ final class Posts {
 	}
 
 	public static function taxonomy( array $data, array $args, bool $portable ): string {
-		$taxonomy = get_taxonomy( $data['taxonomy'] ?: 'category' );
-		$terms    = $taxonomy && $taxonomy->public ? get_the_terms( get_the_ID(), $taxonomy->name ) : array();
-		$content  = array();
-		if ( is_array( $terms ) ) {
-			foreach ( $terms as $term ) {
-				$url       = get_term_link( $term );
-				$label     = esc_html( $term->name );
-				$content[] = $data['display_format'] === 'text' || is_wp_error( $url ) ? $label : Html::link( $url, $label, $data['new_window'] );
-			}
-		}
-		$label = $data['label'] ? esc_html( $data['label'] ) . ' ' : '';
-		return Html::title( $data['title'], $args ) . Html::wrap(
-			'sow-taxonomy so-taxonomy-' . sanitize_key( $data['display_format'] ),
-			$label . implode( ', ', $content ),
-			array(
-				'--sow-term-color' => Css::color( $data['color'] ),
-				'--sow-link-hover' => Css::color( $data['hover_color'] ),
-			)
-		);
+		return Terms::render( $data, $args );
 	}
 }

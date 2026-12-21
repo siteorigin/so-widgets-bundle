@@ -202,12 +202,14 @@ foreach ( $articles as $place ) {
 	);
 }
 set_post_thumbnail( $article_ids[0], $media );
+$path_terms = array();
 foreach ( $paths as $index => $path ) {
 	$term = wp_insert_term( $path . ' ' . $session, 'category', array( 'slug' => $prefix . 'trail-' . $index ) );
 	if ( is_wp_error( $term ) ) {
 		WP_CLI::error( 'Could not prepare portfolio filters.' );
 	}
 	add_term_meta( $term['term_id'], '_sowb_browser_test', $session, true );
+	$path_terms[] = (int) $term['term_id'];
 	wp_set_post_terms( $article_ids[ $index + 1 ], array( (int) $term['term_id'] ), 'category', true );
 }
 $items['sow-recent-posts']['recent_query']                       = 'post__in=' . $article_ids[0] . '&posts_per_page=1';
@@ -975,6 +977,12 @@ foreach ( $contents as $mode => $content ) {
 	$key  = wp_insert_post( wp_slash( $page ), true );
 	if ( is_wp_error( $key ) ) {
 		WP_CLI::error( $key->get_error_message() );
+	}
+	if ( 'appearance' === $mode ) {
+		$assigned = wp_set_object_terms( $key, $path_terms, 'category' );
+		if ( is_wp_error( $assigned ) ) {
+			WP_CLI::error( $assigned->get_error_message() );
+		}
 	}
 	$posts[ $mode ] = array(
 		'id'  => $key,

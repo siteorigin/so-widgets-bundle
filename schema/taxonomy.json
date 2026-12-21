@@ -10,7 +10,8 @@
     },
     "label": {
       "type": "text",
-      "label": "Label"
+      "label": "Label",
+      "allow_html": true
     },
     "display_format": {
       "type": "select",

@@ -1045,6 +1045,105 @@ try {
 			)
 		);
 	}
+	// 9e13b65e, 44ed381b and f64e5cd8. A taxonomy can disappear when
+	// switching themes. Preserve its selector without borrowing categories.
+	$term_widget = $widget( 'taxonomy' );
+	$expect( ! $term_widget->show_preview_button() && ! $widget( 'author-box' )->show_preview_button(), 'Widgets depending on a post omit the context-free preview button.' );
+	$term_type       = 'wb_h_' . substr( wp_generate_uuid4(), 0, 8 );
+	$term_ids        = array();
+	$names           = array( 'Coast', 'Estuary & hills' );
+	$stored          = array(
+		'title'          => 'Explore',
+		'taxonomy'       => $term_type,
+		'label'          => '<b>Route</b>',
+		'display_format' => 'button',
+		'new_window'     => true,
+	);
+	$register        = static function ( $public ) use ( $term_type ) {
+		register_taxonomy(
+			$term_type,
+			'post',
+			array(
+				'label'   => 'Routes',
+				'public'  => $public,
+				'rewrite' => false,
+			)
+		);
+	};
+	$expose          = static function ( $available ) use ( $term_type ) {
+		$available[] = $term_type;
+		$available[] = 'nav_menu';
+		return $available;
+	};
+	$replace         = static function ( $vars ) use ( $term_type ) {
+		$vars['taxonomy_name']  = $term_type;
+		$vars['display_format'] = 'text';
+		return $vars;
+	};
+	$override        = static function () {
+		return 'legacy';
+	};
+	$before_terms    = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = get_post( $ids[0] );
+	add_filter( 'siteorigin_css_mode', $override, 99 );
+	try {
+		$register( true );
+		foreach ( $names as $caption ) {
+			$term = wp_insert_term( $caption, $term_type );
+			$expect( ! is_wp_error( $term ), 'Add a disposable route term.' );
+			$term_ids[] = (int) $term['term_id'];
+		}
+		wp_set_object_terms( $ids[0], $term_ids, $term_type );
+		$choice = $term_widget->form_options()['taxonomy']['options'];
+		$expect( isset( $choice[ $term_type ] ) && ! isset( $choice['nav_menu'] ), 'The taxonomy selector observes live public registrations.' );
+		$vars = $term_widget->get_template_variables( $stored, array() );
+		$expect( $vars['taxonomy_name'] === $term_type && ! isset( $vars['taxonomy'] ), 'Template extensions use the public taxonomy_name variable.' );
+		$saved_labels = $term_widget->update_without_saving( $stored );
+		$expect( $saved_labels['label'] === '<b>Route</b>', 'Keep the text of a formatted label through editing.' );
+		$view = $term_widget->html( $stored );
+		foreach ( array( 'so-taxonomy-button', 'Estuary &amp; hills', '&lt;b&gt;Route&lt;/b&gt;', 'rel="tag noopener noreferrer"', 'target="_blank"' ) as $fragment ) {
+			$contains( $view, $fragment, 'A taxonomy button honors ' . $fragment );
+		}
+		$expect( 2 === substr_count( $view, 'href=' ) && 2 === substr_count( $view, 'rel=' ), 'Each taxonomy anchor has a single relationship attribute.' );
+		$expect( false === strpos( $view, '</a>,' ), 'Classic term buttons use their original spacing.' );
+		$expect( false === strpos( $term_widget->html( array() ), 'href=' ), 'An unset taxonomy does not borrow the default category.' );
+		add_filter( 'siteorigin_widgets_template_variables_sow-taxonomy', $replace );
+		$view = $term_widget->html( array( 'taxonomy' => 'post_tag' ) );
+		remove_filter( 'siteorigin_widgets_template_variables_sow-taxonomy', $replace );
+		$contains( $view, '<p><span class="so-taxonomy-text">Coast</span>', 'A filtered text list retains its paragraph and terms.' );
+		$expect( false === strpos( $view, 'href=' ), 'The text format does not create links.' );
+		unregister_taxonomy( $term_type );
+		$view = $term_widget->html( $stored );
+		$expect( false === strpos( $view, 'href=' ) && false !== strpos( $view, 'Explore' ) && false !== strpos( $view, 'Route' ), 'An unavailable taxonomy keeps its title and label.' );
+		$edited = $term_widget->update_without_saving( $stored );
+		$expect( $edited['taxonomy'] === $term_type, 'Preserve the unavailable selector when rendering an edit form.' );
+		$edited['label'] = 'Walking routes';
+		$reopen          = $term_widget->update( $edited, $stored );
+		$expect( $reopen['taxonomy'] === $term_type && 'Walking routes' === $reopen['label'], 'An unrelated label edit retains the taxonomy name.' );
+		$register( true );
+		$contains( $term_widget->html( $reopen ), 'Estuary &amp; hills', 'Restoring a missing taxonomy restores its original terms.' );
+		unregister_taxonomy( $term_type );
+		$register( false );
+		$expect( false === strpos( $term_widget->html( $reopen ), 'Estuary' ), 'A registration no longer marked public is omitted.' );
+		$restricted_form = $term_widget->update_without_saving( $reopen );
+		$expect( $restricted_form['taxonomy'] === $term_type, 'Temporarily private selections survive a preview round trip.' );
+		add_filter( 'siteorigin_widgets_taxonomy_names', $expose );
+		$choice = $term_widget->form_options()['taxonomy']['options'];
+		$expect( isset( $choice[ $term_type ] ) && ! isset( $choice['nav_menu'] ), 'A site can approve a specific custom taxonomy.' );
+		$contains( $term_widget->html( $reopen ), 'Estuary &amp; hills', 'The approved custom registration is available to the same renderer.' );
+	} finally {
+		$GLOBALS['post'] = $before_terms;
+		remove_filter( 'siteorigin_widgets_taxonomy_names', $expose );
+		remove_filter( 'siteorigin_widgets_template_variables_sow-taxonomy', $replace );
+		remove_filter( 'siteorigin_css_mode', $override, 99 );
+		if ( ! taxonomy_exists( $term_type ) ) {
+			$register( false );
+		}
+		foreach ( $term_ids as $term_id ) {
+			wp_delete_term( $term_id, $term_type );
+		}
+		unregister_taxonomy( $term_type );
+	}
 	$settings = array(
 		'post__in'       => $ids,
 		'posts_per_page' => 2,

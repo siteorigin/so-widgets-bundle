@@ -122,7 +122,8 @@ final class Catalog {
 			$fields['image_shape']['fields']['shape']['default'] = 'circle';
 		}
 		if ( $slug === 'taxonomy' && $set === 'fields' ) {
-			$fields['taxonomy']['options'] = wp_list_pluck( get_taxonomies( array( 'public' => true ), 'objects' ), 'label' );
+			$fields['taxonomy']['options']                = Terms::choices();
+			$fields['taxonomy']['allow_missing_taxonomy'] = true;
 		}
 		return $fields;
 	}

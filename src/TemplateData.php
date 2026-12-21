@@ -23,6 +23,8 @@ final class TemplateData {
 
 	public static function export( string $slug, array $data, array $args ): array {
 		switch ( $slug ) {
+			case 'taxonomy':
+				return Terms::template( $data );
 			case 'blog':
 				return Blog::template( $data );
 			case 'recent-posts':
@@ -81,7 +83,6 @@ final class TemplateData {
 			'lottie-player' => array( 'file', 'url', 'new_window' ),
 			'slider'        => array( 'controls', 'frames' ),
 			'testimonial'   => array( 'testimonials', 'settings', 'design' ),
-			'taxonomy'      => array( 'title', 'label', 'display_format', 'new_window' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
@@ -121,6 +122,9 @@ final class TemplateData {
 			}
 			$data['order'] = $vars['order'] ?? $data['order'];
 			return $data;
+		}
+		if ( $slug === 'taxonomy' && isset( $vars['taxonomy_name'] ) ) {
+			$data['taxonomy'] = Values::text( $vars['taxonomy_name'] );
 		}
 		if ( $slug === 'price-table' ) {
 			$data['_sow_table'] = array_intersect_key(
