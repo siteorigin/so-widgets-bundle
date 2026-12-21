@@ -275,3 +275,28 @@ test('term chips preserve inherited taxonomy names and manual order', () => {
 	assert.deepEqual(queryItems(['4', 2, '4', '', 9]), ['4', '2', '9']);
 	assert.deepEqual(queryItems(' 9,4,3,9 '), ['9', '4', '3']);
 });
+test('network defaults follow a new selection, preserving custom links, colors and deliberate blanks', () => {
+	const name = ['networks', 0, 'name'];
+	const settings = {
+		type: 'select',
+		preserve_custom: true,
+		presets: {
+			phone: { url: 'tel:', icon_color: '#fff', button_color: '#99e5aa' },
+			website: { url: 'https://example.org/', icon_color: '#333', button_color: '#fff' },
+		},
+	};
+	const start = { networks: [{}, { name: 'phone', url: 'tel:+123' }] };
+	const selected = applyPreset(start, name, settings, 'phone');
+	assert.deepEqual(selected.networks[0], { name: 'phone', ...settings.presets.phone });
+	selected.networks[0].button_color = '';
+	selected.networks[0].url = 'https://example.org/route/';
+	const changed = applyPreset(selected, name, settings, 'website');
+	assert.deepEqual(changed.networks[0], {
+		name: 'website',
+		url: 'https://example.org/route/',
+		icon_color: '#333',
+		button_color: '',
+	});
+	assert.equal(changed.networks[1], start.networks[1]);
+	assert.equal(selected.networks[0].name, 'phone');
+});

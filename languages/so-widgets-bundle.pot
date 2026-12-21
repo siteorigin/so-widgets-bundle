@@ -261,7 +261,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:330
+#: src/Bundle.php:344
 msgid "Manage widgets"
 msgstr ""
 

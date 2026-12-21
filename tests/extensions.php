@@ -1528,4 +1528,21 @@ foreach ( $contracts['classes'] as $legacy_class => $signatures ) {
 foreach ( $contracts['functions'] as $signature ) {
 	$verify_signature( $signature );
 }
+
+$social         = Catalog::widget( 'social-media-buttons' );
+$networks       = $social->get_javascript_variables()['networks'];
+$network_fields = \SiteOrigin\Widgets\Assets::publicFields( $social->form_options(), $social );
+$network_name   = $network_fields['networks']['fields']['name'];
+$check( count( $networks ) === 60 && array_keys( $networks ) === array_keys( $network_name['options'] ), 'The public network registry follows localized option order.' );
+$check( $networks['rss']['base_url'] === get_feed_link( 'rss' ) && $networks['phone']['base_url'] === 'tel:' && $networks['envelope']['base_url'] === 'mailto:', 'Feed and contact destinations use the matching scheme.' );
+$check( $network_name['preserve_custom'] && $network_name['presets']['bluesky']['button_color'] === '#0886fe', 'Editing a social network offers its colors without losing custom values.' );
+foreach ( $networks as $key => $settings ) {
+	$check(
+		$settings['label'] === $network_name['options'][ $key ] &&
+		$network_name['presets'][ $key ]['url'] === $settings['base_url'] &&
+		$network_name['presets'][ $key ]['icon_color'] === $settings['icon_color'] &&
+		$network_name['presets'][ $key ]['button_color'] === $settings['button_color'],
+		'Built-in network form and profile metadata agree for ' . $key
+	);
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

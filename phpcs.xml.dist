@@ -3,6 +3,8 @@
 	<description>WordPress core formatting for the plugin, tooling and PHP tests.</description>
 	<file>so-widgets-bundle.php</file>
 	<file>src</file>
+	<file>base</file>
+	<file>widgets</file>
 	<file>tests</file>
 	<file>tools</file>
 	<arg name="extensions" value="php"/>

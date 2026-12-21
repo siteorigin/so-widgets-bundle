@@ -92,4 +92,33 @@ if ( (int) wp_count_posts( 'page' )->publish >= 4 && ! is_admin() ) {
 	$next = SiteOrigin\Widgets\CarouselPages::page( $query['instance_hash'] ?? '', 2 );
 	$expect( substr_count( $next['html'] ?? '', 'sow-carousel-item-inner' ) === 2, 'The second page preserves the extension template and page size.' );
 }
+
+$profile_networks = static function () {
+	return array(
+		'widget' => array(
+			'settings' => array(
+				'social_media_buttons'        => true,
+				'social_media_buttons_widget' => array(
+					'networks'        => array(
+						array( 'name' => 'bluesky' ),
+						array( 'name' => 'gitlab' ),
+					),
+					'custom_networks' => array(),
+				),
+			),
+		),
+	);
+};
+$settings_hook    = 'pre_option_so_premium_addon_settings[plugin/author-box]';
+add_filter( $settings_hook, $profile_networks );
+ob_start();
+try {
+	$author = SiteOrigin_Premium::single()->load_addon( 'plugin/author-box' );
+	$author->add_social_media_to_profile( wp_get_current_user() );
+	$profile = ob_get_contents();
+} finally {
+	ob_end_clean();
+	remove_filter( $settings_hook, $profile_networks );
+}
+$expect( strpos( $profile, 'Bluesky' ) !== false && strpos( $profile, 'GitLab' ) !== false, 'Premium profile labels use the current Social Media Buttons registry.' );
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );

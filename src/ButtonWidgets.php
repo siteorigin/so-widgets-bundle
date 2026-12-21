@@ -201,8 +201,39 @@ class SiteOrigin_Widget_Cta_Widget extends SiteOrigin_Bundled_Widget {
 	}
 }
 class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Widget {
+	public static function network_defaults() {
+		static $defaults;
+		if ( $defaults === null ) {
+			$defaults = json_decode( file_get_contents( SOW_BUNDLE_DIR . 'widgets/social-media-buttons/data/defaults.json' ), true );
+		}
+		$names    = SiteOrigin\Widgets\Catalog::schema( 'social-media-buttons' )['networks']['fields']['name']['options'];
+		$networks = array();
+		foreach ( $names as $slug => $label ) {
+			if ( isset( $defaults[ $slug ] ) ) {
+				$networks[ $slug ] = array( 'label' => $label ) + $defaults[ $slug ];
+			}
+		}
+		$networks['rss']['base_url'] = get_feed_link( 'rss' );
+		return $networks;
+	}
+
+	public function get_javascript_variables() {
+		return array( 'networks' => self::network_defaults() );
+	}
+
 	public function get_widget_form() {
-		return (array) apply_filters( 'sow_social_media_buttons_form_options', parent::get_widget_form() );
+		$form    = parent::get_widget_form();
+		$choices = array();
+		foreach ( $this->get_javascript_variables()['networks'] as $id => $info ) {
+			$choices[ $id ] = array(
+				'url'          => $info['base_url'],
+				'icon_color'   => $info['icon_color'],
+				'button_color' => $info['button_color'],
+			);
+		}
+		$form['networks']['fields']['name']['presets']         = $choices;
+		$form['networks']['fields']['name']['preserve_custom'] = true;
+		return (array) apply_filters( 'sow_social_media_buttons_form_options', $form );
 	}
 
 	public function get_style_name( $instance ) {

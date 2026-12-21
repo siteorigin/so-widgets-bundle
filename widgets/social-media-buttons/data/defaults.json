@@ -1,0 +1,301 @@
+{
+	"facebook": {
+		"base_url": "https://www.facebook.com/",
+		"icon_color": "#fff",
+		"button_color": "#3a5795"
+	},
+	"x-twitter": {
+		"base_url": "https://twitter.com/",
+		"icon_color": "#fff",
+		"button_color": "#000"
+	},
+	"rss": {
+		"icon_color": "#fff",
+		"button_color": "#faa21b"
+	},
+	"envelope": {
+		"base_url": "mailto:",
+		"icon_color": "#ffffff",
+		"button_color": "#4682b4"
+	},
+	"phone": {
+		"base_url": "tel:",
+		"icon_color": "#ffffff",
+		"button_color": "#99e5aa"
+	},
+	"snapchat": {
+		"base_url": "https://www.snapchat.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#fffc00"
+	},
+	"square-snapchat": {
+		"base_url": "https://www.snapchat.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#fffc00"
+	},
+	"skype": {
+		"base_url": "https://skype.com/",
+		"icon_color": "#f5faff",
+		"button_color": "#00adf0"
+	},
+	"linkedin": {
+		"base_url": "https://www.linkedin.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#0177b4"
+	},
+	"pinterest": {
+		"base_url": "https://www.pinterest.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#db7c83"
+	},
+	"tumblr": {
+		"base_url": "https://www.tumblr.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#36465d"
+	},
+	"instagram": {
+		"base_url": "https://instagram.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#405DE6"
+	},
+	"vk": {
+		"base_url": "https://vk.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#537599"
+	},
+	"flickr": {
+		"base_url": "https://www.flickr.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#d40057"
+	},
+	"500px": {
+		"base_url": "https://500px.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#292929"
+	},
+	"angellist": {
+		"base_url": "https://angel.co/",
+		"icon_color": "#ffffff",
+		"button_color": "#2a2929"
+	},
+	"bandcamp": {
+		"base_url": "https://bandcamp.com/",
+		"icon_color": "#1da0c3",
+		"button_color": "#ffffff"
+	},
+	"behance": {
+		"base_url": "https://www.behance.net/",
+		"icon_color": "#ffffff",
+		"button_color": "#333333"
+	},
+	"bitbucket": {
+		"base_url": "https://bitbucket.org/",
+		"icon_color": "#ffffff",
+		"button_color": "#205081"
+	},
+	"blogger-b": {
+		"base_url": "https://www.blogger.com/",
+		"icon_color": "#f1f1f1",
+		"button_color": "#ff5722"
+	},
+	"bluesky": {
+		"base_url": "https://bsky.social/",
+		"icon_color": "#ffffff",
+		"button_color": "#0886fe"
+	},
+	"codepen": {
+		"base_url": "https://codepen.io/",
+		"icon_color": "#FFFFFF",
+		"button_color": "#2A2A2A"
+	},
+	"delicious": {
+		"base_url": "https://delicious.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#58acfd"
+	},
+	"deviantart": {
+		"base_url": "https://www.deviantart.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#b2c01c"
+	},
+	"discord": {
+		"base_url": "https://discord.gg/",
+		"icon_color": "#ffffff",
+		"button_color": "#7289da"
+	},
+	"dribbble": {
+		"base_url": "https://dribbble.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#f26798"
+	},
+	"dropbox": {
+		"base_url": "https://www.dropbox.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#1388e6"
+	},
+	"github": {
+		"base_url": "https://github.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#202021"
+	},
+	"gitlab": {
+		"base_url": "https://gitlab.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#fc6d26"
+	},
+	"goodreads-g": {
+		"base_url": "https://goodreads.com/",
+		"icon_color": "#372213",
+		"button_color": "#e2e0d1"
+	},
+	"google": {
+		"base_url": "https://google.com/",
+		"icon_color": "#4285F4",
+		"button_color": "#FFFFFF"
+	},
+	"hacker-news": {
+		"base_url": "https://news.ycombinator.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#ff6600"
+	},
+	"imdb": {
+		"base_url": "https://www.imdb.com/",
+		"icon_color": "#f3ce13",
+		"button_color": "#000"
+	},
+	"jsfiddle": {
+		"base_url": "https://jsfiddle.net/",
+		"icon_color": "#ffffff",
+		"button_color": "#4679bd"
+	},
+	"lastfm": {
+		"base_url": "https://www.last.fm/",
+		"icon_color": "#ffffff",
+		"button_color": "#c02c0c"
+	},
+	"patreon": {
+		"base_url": "https://www.patreon.com/",
+		"icon_color": "#e26058",
+		"button_color": "#ffffff"
+	},
+	"reddit": {
+		"base_url": "https://www.reddit.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#cee3f8"
+	},
+	"slack": {
+		"base_url": "https://www.slack.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#4d394b"
+	},
+	"slideshare": {
+		"base_url": "https://www.slideshare.net/",
+		"icon_color": "#ffffff",
+		"button_color": "#00a8aa"
+	},
+	"soundcloud": {
+		"base_url": "https://soundcloud.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#fe4600"
+	},
+	"spotify": {
+		"base_url": "https://www.spotify.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#7bb72f"
+	},
+	"stack-exchange": {
+		"base_url": "https://stackexchange.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#245598"
+	},
+	"stack-overflow": {
+		"base_url": "https://stackoverflow.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#f57920"
+	},
+	"steam": {
+		"base_url": "https://steamcommunity.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#171a21"
+	},
+	"strava": {
+		"base_url": "https://www.strava.com/athletes/",
+		"icon_color": "#ffffff",
+		"button_color": "#fc4c02"
+	},
+	"telegram-plane": {
+		"base_url": "https://t.me/",
+		"icon_color": "#ffffff",
+		"button_color": "#27a7e5"
+	},
+	"threads": {
+		"base_url": "https://www.threads.net/@",
+		"icon_color": "#000",
+		"button_color": "#fff"
+	},
+	"tiktok": {
+		"base_url": "https://www.tiktok.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#000"
+	},
+	"trello": {
+		"base_url": "https://trello.com/",
+		"icon_color": "#FFFFFF",
+		"button_color": "#0E74AF"
+	},
+	"suitcase": {
+		"base_url": "https://www.tripadvisor.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#589442"
+	},
+	"twitch": {
+		"base_url": "https://www.twitch.tv/",
+		"icon_color": "#ffffff",
+		"button_color": "#6542a6"
+	},
+	"twitter-classic": {
+		"base_url": "https://twitter.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#78bdf1"
+	},
+	"viber": {
+		"base_url": "https://www.viber.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#574e92"
+	},
+	"vimeo-square": {
+		"base_url": "https://vimeo.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#5bc8ff"
+	},
+	"whatsapp": {
+		"base_url": "https://www.whatsapp.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#25d366"
+	},
+	"wordpress": {
+		"base_url": "https://wordpress.org/",
+		"icon_color": "#797979",
+		"button_color": "#222222"
+	},
+	"xing": {
+		"base_url": "https://www.xing.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#00605e"
+	},
+	"yahoo": {
+		"base_url": "https://yahoo.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#4101af"
+	},
+	"yelp": {
+		"base_url": "https://www.yelp.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#b4282e"
+	},
+	"youtube": {
+		"base_url": "https://www.youtube.com/",
+		"icon_color": "#ffffff",
+		"button_color": "#cf3427"
+	}
+}

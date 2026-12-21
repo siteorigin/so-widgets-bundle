@@ -22,7 +22,7 @@
     "check": "phpcs -s",
     "post-install-cmd": ["@php tools/scoped-markdown.php"],
     "post-update-cmd": ["@php tools/scoped-markdown.php"],
-    "check:php": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 7.0- --extensions=php src so-widgets-bundle.php"
+    "check:php": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 7.0- --extensions=php src base widgets so-widgets-bundle.php"
   },
   "require": {
     "erusev/parsedown": "~1.8.0"

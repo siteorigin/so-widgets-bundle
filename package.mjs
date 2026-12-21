@@ -32,6 +32,7 @@ const files = [
 ];
 const allowed = {
 	base: /\.php$/,
+	widgets: /\.(?:php|json)$/,
 	assets: /\.(?:js|css|svg|woff2?|txt|json)$/,
 	src: /\.php$/,
 	schema: /\.json$/,
@@ -57,6 +58,8 @@ for (const file of [
 	'assets/front.css',
 	'assets/lottie.js',
 	'assets/lottie-license.txt',
+	'widgets/social-media-buttons/data/networks.php',
+	'widgets/social-media-buttons/data/defaults.json',
 ]) {
 	assert(files.includes(file), 'Missing asset ' + file);
 }

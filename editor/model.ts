@@ -49,6 +49,7 @@ export type Definition = {
 	values?: Record<string, Instance>;
 	default_preset?: string;
 	preset_scope?: 'widget' | 'siblings';
+	preserve_custom?: boolean;
 	repeater?: { field: string; setting: string };
 	state_emitter?: unknown;
 	state_handler?: unknown;
@@ -213,6 +214,17 @@ export function applyPreset(root: Instance, path: Row, field: Definition, key: s
 	const scope = field.preset_scope || (option.values ? 'widget' : 'siblings');
 	const parent = scope === 'widget' ? [] : path.slice(0, -1);
 	const target = record(get(root, parent));
+	// Switching networks should retain a custom link or brand color. Update only
+	// untouched defaults and controls omitted from a new row.
+	if (field.preserve_custom) {
+		const previous = record(field.presets?.[scalar(get(root, path))]);
+		const untouched: Instance = {};
+		for (const [name, next] of Object.entries(changes)) {
+			if (target[name] === undefined || target[name] === previous[name])
+				untouched[name] = next;
+		}
+		return set(set(root, parent, merge(target, untouched)), path, key);
+	}
 	return set(set(root, parent, merge(target, changes)), path, key);
 }
 

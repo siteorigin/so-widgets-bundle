@@ -66,14 +66,28 @@ class SiteOrigin_Widgets_Widget_Manager {
 		return $this->items[ $id ]->path ?? $this->items[ $alt ]->path ?? false;
 	}
 
-	public function get_plugin_dir_path( $id ) {
+	/** Built-in schemas are registered separately from public theme resources. */
+	private function resource_folder( $id, $url ) {
 		$file = $this->get_plugin_path( $id );
-		return $file ? plugin_dir_path( $file ) : false;
+		if ( ! $file ) {
+			return false;
+		}
+		$slug = Catalog::slug( $id );
+		if ( $slug && $file === wp_normalize_path( SOW_BUNDLE_DIR . 'schema/' . $slug . '.json' ) ) {
+			$directory = 'widgets/' . $slug . '/';
+			if ( is_dir( SOW_BUNDLE_DIR . $directory ) ) {
+				return $url ? siteorigin_widgets_url( $directory ) : SOW_BUNDLE_DIR . $directory;
+			}
+		}
+		return $url ? plugin_dir_url( $file ) : plugin_dir_path( $file );
+	}
+
+	public function get_plugin_dir_path( $id ) {
+		return $this->resource_folder( $id, false );
 	}
 
 	public function get_plugin_dir_url( $id ) {
-		$file = $this->get_plugin_path( $id );
-		return $file ? plugin_dir_url( $file ) : false;
+		return $this->resource_folder( $id, true );
 	}
 
 	public function get_widget_filename( $id ) {
