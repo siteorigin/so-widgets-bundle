@@ -703,6 +703,33 @@ async function preferences() {
 		const form = page.locator('.sowb-admin form');
 		const installer = form.locator('input.installer_status[type=checkbox]');
 		assert.equal(await installer.count(), before.visible ? 1 : 0);
+		const cssChoice = form.locator('select[name=siteorigin_css_mode]');
+		assert.equal(await cssChoice.count(), before.css_control ? 1 : 0);
+		if (before.css_control) {
+			assert.equal(await cssChoice.inputValue(), before.css_choice);
+			const preview = await context.newPage();
+			try {
+				for (const mode of ['legacy', 'modern', before.css_choice]) {
+					await cssChoice.selectOption(mode);
+					await form.locator('.sowb-admin-actions input[type=submit]').click();
+					await page.waitForURL(/saved=1/);
+					await page.reload();
+					assert.equal(await cssChoice.inputValue(), mode);
+					if (mode === 'auto') continue;
+					await preview.goto(fixtures.posts.upgrade.url);
+					const sample = preview.locator('.so-widget-sow-button').first();
+					assert.equal(
+						await sample.evaluate((el) => el.classList.contains('sowb-legacy')),
+						mode === 'legacy',
+					);
+				}
+			} finally {
+				await preview.close();
+			}
+			console.log(
+				'Switched site styles, confirmed the public result and restored the original choice.',
+			);
+		}
 		await fontSettings(form, before.fonts);
 		await typography();
 		if (!before.visible) return;

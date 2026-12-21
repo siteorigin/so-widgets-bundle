@@ -256,6 +256,7 @@ export async function matrix(context) {
 						'style-variables',
 						'contact-options',
 						'fonts',
+						'css-mode',
 						'wordpress',
 						'history',
 						'extensions',
@@ -298,6 +299,7 @@ export async function matrix(context) {
 						);
 						wp('eval', 'if (!is_multisite()) WP_CLI::error("Expected multisite.");');
 						wp('eval-file', join(directory, 'tests/fonts.php'));
+						wp('eval-file', join(directory, 'tests/css-mode.php'), 'network');
 					}
 					const log = join(sandbox, 'wordpress.log');
 					if (existsSync(log)) {

@@ -35,7 +35,7 @@ if ( $action === 'bakery' ) {
 	);
 	return;
 }
-$snapshot_keys = array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts' );
+$snapshot_keys = array( 'siteorigin_widgets_active', 'siteorigin_installer', 'siteorigin_widgets_load_google_fonts', 'siteorigin_css_mode' );
 $breakpoints   = array();
 foreach ( array( 'headline', 'author-box', 'features' ) as $module ) {
 	if ( Catalog::widget( $module ) ) {
@@ -66,9 +66,11 @@ if ( $action === 'settings' ) {
 	}
 	echo wp_json_encode(
 		array(
-			'visible' => ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ),
-			'enabled' => (bool) get_option( 'siteorigin_installer', true ),
-			'fonts'   => siteorigin_widgets_can_load_google_fonts(),
+			'visible'     => ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ),
+			'enabled'     => (bool) get_option( 'siteorigin_installer', true ),
+			'fonts'       => siteorigin_widgets_can_load_google_fonts(),
+			'css_control' => ! function_exists( 'siteorigin_panels_css_mode' ),
+			'css_choice'  => SiteOrigin\Widgets\CssMode::preference() ?: 'auto',
 		)
 	);
 	return;

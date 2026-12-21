@@ -91,6 +91,9 @@ final class Admin {
 					: __( 'Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections.', 'so-widgets-bundle' );
 				echo '<p class="description">' . esc_html( $explanation ) . '</p>';
 			}
+			if ( CssMode::editable() ) {
+				CssMode::control();
+			}
 			if ( self::showInstaller() ) {
 				echo '<p><input type="hidden" name="installer_status" value="0">';
 				echo '<label><input class="installer_status" type="checkbox" name="installer_status" value="1" ' .
@@ -134,6 +137,7 @@ final class Admin {
 			if ( current_user_can( 'manage_options' ) && ! Fonts::networkDisabled() && in_array( $_POST['load_google_fonts'] ?? null, array( '0', '1' ), true ) ) {
 				update_option( Fonts::OPTION, $_POST['load_google_fonts'] );
 			}
+			CssMode::save( $_POST['siteorigin_css_mode'] ?? null );
 			// Older forms did not submit the shared preference with the widget list.
 			if ( self::showInstaller() && in_array( $_POST['installer_status'] ?? null, array( '0', '1' ), true ) ) {
 				update_option( 'siteorigin_installer', $_POST['installer_status'] === '1' ? '1' : '' );

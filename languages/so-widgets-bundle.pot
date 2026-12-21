@@ -164,15 +164,15 @@ msgstr ""
 msgid "Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections."
 msgstr ""
 
-#: src/Admin.php:99
+#: src/Admin.php:102
 msgid "Enable SiteOrigin Installer"
 msgstr ""
 
-#: src/Admin.php:108
+#: src/Admin.php:111
 msgid "You cannot manage these settings."
 msgstr ""
 
-#: src/Admin.php:120
+#: src/Admin.php:123
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -277,7 +277,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:346
+#: src/Bundle.php:348
 msgid "Manage widgets"
 msgstr ""
 
@@ -507,6 +507,28 @@ msgstr ""
 msgid "%1$s on %2$s"
 msgstr ""
 
+#: src/CssMode.php:78
+msgid "Classic"
+msgstr ""
+
+#: src/CssMode.php:79
+msgid "Modern"
+msgstr ""
+
+#. translators: %s is the default appearance, Classic or Modern.
+#: src/CssMode.php:84
+#, php-format
+msgid "Automatic (%s)"
+msgstr ""
+
+#: src/CssMode.php:86
+msgid "SiteOrigin styles"
+msgstr ""
+
+#: src/CssMode.php:92
+msgid "Classic keeps the appearance of earlier SiteOrigin releases. Switch styles at any time without changing your saved content."
+msgstr ""
+
 #: src/Description.php:10
 msgid "Group answers or instructions into expandable sections."
 msgstr ""
@@ -619,7 +641,7 @@ msgstr ""
 msgid "Play a video from the media library or a supported video site."
 msgstr ""
 
-#: src/functions.php:281
+#: src/functions.php:286
 msgid "Reload this page to see more posts."
 msgstr ""
 
@@ -3989,7 +4011,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:543
+#: src/Widget.php:547
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

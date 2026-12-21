@@ -10,6 +10,11 @@ use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
 
+/** Site-wide style choice, including Page Builder's scoped previews. */
+function siteorigin_widgets_css_mode(): string {
+	return SiteOrigin\Widgets\CssMode::current();
+}
+
 function siteorigin_widget_register( $id, $path, $class = false ) {
 	return SiteOrigin_Widgets_Widget_Manager::single()->register( $id, $path, $class );
 }

@@ -1,0 +1,149 @@
+<?php
+/** Run on an isolated WordPress site, optionally after network conversion. */
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Context;
+use SiteOrigin\Widgets\CssMode;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+if ( ! current_user_can( 'manage_options' ) || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) ) {
+	WP_CLI::error( 'Use a local disposable site with an administrator.' );
+}
+$checks = 0;
+$expect = static function ( $condition, $message ) use ( &$checks ) {
+	if ( ! $condition ) {
+		throw new RuntimeException( $message );
+	}
+	++$checks;
+};
+$stored = array();
+foreach ( array( CssMode::OPTION, CssMode::MARKER ) as $option ) {
+	$stored[ $option ] = get_option( $option, null );
+}
+$installed = '2.0.0';
+$report    = static function () use ( &$installed ) {
+	return $installed;
+};
+$version   = 'pre_option_siteorigin_widget_bundle_version';
+$choice    = static function () {
+	return 'modern';
+};
+$widget    = Catalog::widget( 'button' );
+$instance  = array(
+	'text' => 'Read the notes',
+	'url'  => '/notes/',
+);
+$render    = static function ( $portable = false ) use ( $widget, $instance ) {
+	return $widget->html( $instance, array(), $portable );
+};
+$legacy    = static function ( $html ) {
+	return strpos( $html, 'sowb-legacy' ) !== false;
+};
+$owner     = get_current_user_id();
+$clears    = 0;
+$record    = static function () use ( &$clears ) {
+	++$clears;
+};
+add_action( 'siteorigin_widgets_stylesheet_cleared', $record );
+add_filter( $version, $report );
+try {
+	delete_option( CssMode::OPTION );
+	delete_option( CssMode::MARKER );
+	$activation = 'activate_' . plugin_basename( SOW_BUNDLE_BASE_FILE );
+	$expect( false !== has_action( $activation, array( CssMode::class, 'discover' ) ), 'Activation checks for an older release.' );
+	CssMode::discover();
+	$expect( get_option( CssMode::MARKER, null ) === null && get_option( CssMode::OPTION, null ) === null, 'Fresh installs leave both settings absent.' );
+	$expect( siteorigin_widgets_css_mode() === 'modern' && ! $legacy( $render() ), 'A fresh site starts with modern styles.' );
+	$static    = $render( true );
+	$installed = '1.77.1';
+	CssMode::discover();
+	$expect( get_option( CssMode::MARKER ) && get_option( CssMode::OPTION, null ) === null, 'Replacing the files preserves a release site without choosing a mode for its owner.' );
+	$expect( siteorigin_widgets_css_mode() === 'legacy' && $legacy( $render() ), 'Previously installed sites preserve their original presentation.' );
+	$before = $clears;
+	CssMode::discover();
+	$expect( $before === $clears, 'Repeated discovery cannot invalidate page caches.' );
+	$installed = '2.0.0';
+	$expect( siteorigin_widgets_css_mode() === 'legacy', 'An upgraded site remains on classic styles after the version check.' );
+	$expect( $render( true ) === $static, 'Portable content is independent of the style preference.' );
+	$hits = 0;
+	$only = static function ( $mode ) use ( &$hits ) {
+		++$hits;
+		return $mode;
+	};
+	add_filter( 'siteorigin_css_mode', $only );
+	try {
+		$expect( siteorigin_widgets_css_mode() === 'legacy' && $hits === 1, 'The shared filter runs exactly once per lookup, even with Page Builder.' );
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $only );
+	}
+	add_filter( 'siteorigin_css_mode', $choice, 999 );
+	try {
+		$expect( ! $legacy( Context::preview( $render ) ), 'An isolated preview can show modern styles.' );
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $choice, 999 );
+	}
+	$expect( $legacy( $render() ) && ! get_option( CssMode::OPTION ) && $clears === $before, 'The preview left the next render and shared preferences unchanged.' );
+	$expect( CssMode::editable() === ! function_exists( 'siteorigin_panels_css_mode' ), 'One active plugin supplies the style selector.' );
+	wp_set_current_user( 0 );
+	CssMode::save( 'modern' );
+	wp_set_current_user( $owner );
+	$expect( ! get_option( CssMode::OPTION ) && ! CssMode::preference(), 'Widget access does not authorize a site-wide style change.' );
+	if ( CssMode::editable() ) {
+		CssMode::save( 'modern' );
+	} else {
+		update_option( CssMode::OPTION, 'modern' );
+		CssMode::save( 'legacy' );
+	}
+	$expect( 'modern' === siteorigin_widgets_css_mode() && ! $legacy( $render() ) && $clears > $before, 'An explicit choice takes effect immediately and invalidates page caches.' );
+	$installed = '1.77.1';
+	CssMode::discover();
+	$expect( 'modern' === siteorigin_widgets_css_mode(), 'Reinstalling the release and upgrading again preserves an explicit choice.' );
+	$before = $clears;
+	update_option( CssMode::OPTION, 'legacy' );
+	$expect( $legacy( $render() ) && $clears > $before, 'Changing the option restores classic styles immediately.' );
+	CssMode::save( array( 'modern' ) );
+	CssMode::save( null );
+	$expect( 'legacy' === CssMode::preference(), 'Missing or malformed settings do not clear the site preference.' );
+	$before = $clears;
+	delete_option( CssMode::OPTION );
+	$expect( $legacy( $render() ) && $clears > $before, 'Clearing the choice uses the existing upgrade marker.' );
+	if ( is_multisite() && in_array( 'network', $args ?? array(), true ) ) {
+		remove_filter( $version, $report );
+		$network = get_network();
+		$id      = wpmu_create_blog( $network->domain, trailingslashit( $network->path ) . 'sowb-css-' . strtolower( wp_generate_password( 8, false ) ) . '/', 'Styles', $owner, array(), (int) $network->id );
+		if ( is_wp_error( $id ) ) {
+			throw new RuntimeException( $id->get_error_message() );
+		}
+		try {
+			switch_to_blog( $id );
+			try {
+				$expect( siteorigin_widgets_css_mode() === 'modern' && ! $legacy( $render() ), 'A fresh subsite has an independent default.' );
+				update_option( 'siteorigin_widget_bundle_version', '1.77.1' );
+			} finally {
+				restore_current_blog();
+			}
+			switch_to_blog( $id );
+			try {
+				$expect( get_option( CssMode::MARKER ) && $legacy( $render() ), 'Switching to an older subsite recognizes its own installation.' );
+				update_option( CssMode::OPTION, 'modern' );
+				$expect( ! $legacy( $render() ), 'The new subsite may make its own choice.' );
+			} finally {
+				restore_current_blog();
+			}
+			$expect( $legacy( $render() ) && ! CssMode::preference(), 'Restoring the original blog restores the original mode.' );
+		} finally {
+			wp_delete_site( $id );
+		}
+	}
+} finally {
+	wp_set_current_user( $owner );
+	remove_filter( $version, $report );
+	remove_action( 'siteorigin_widgets_stylesheet_cleared', $record );
+	foreach ( $stored as $option => $value ) {
+		if ( $value === null ) {
+			delete_option( $option );
+		} else {
+			update_option( $option, $value );
+		}
+	}
+}
+WP_CLI::success( $checks . ' CSS preference, upgrade and preview checks.' );

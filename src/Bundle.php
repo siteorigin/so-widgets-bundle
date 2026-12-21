@@ -146,6 +146,7 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function __construct() {
+		SiteOrigin\Widgets\CssMode::register();
 		$this->register_admin_actions();
 		SiteOrigin\Widgets\LottieFiles::register();
 		add_action( 'siteorigin_widgets_version_update', array( $this, 'handle_update' ), 10, 2 );
@@ -336,6 +337,7 @@ class SiteOrigin_Widgets_Bundle {
 		$option = 'siteorigin_widget_bundle_version';
 		$old    = get_option( $option, '' );
 		if ( current_user_can( 'manage_options' ) && apply_filters( 'siteorigin_widgets_is_new_version', version_compare( (string) $old, SOW_BUNDLE_VERSION, '<' ) ) ) {
+			SiteOrigin\Widgets\CssMode::discover();
 			SiteOrigin\Widgets\Fonts::migrate( $old );
 			update_option( $option, SOW_BUNDLE_VERSION );
 			do_action( 'siteorigin_widgets_version_update', SOW_BUNDLE_VERSION, $old );

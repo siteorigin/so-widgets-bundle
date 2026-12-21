@@ -5,18 +5,26 @@ defined( 'ABSPATH' ) || exit;
 
 /** Keep rendering context local to a widget, including nested widgets and previews. */
 final class Context {
+	private static $legacy   = array();
 	private static $stack    = array();
 	private static $portable = array();
 	private static $previews = 0;
 
 	public static function enter( \SiteOrigin_Widget $widget, bool $portable = false ) {
+		self::$legacy[]   = ! $portable && 'legacy' === CssMode::current();
 		self::$stack[]    = $widget;
 		self::$portable[] = $portable;
 	}
 
 	public static function leave() {
+		array_pop( self::$legacy );
 		array_pop( self::$stack );
 		array_pop( self::$portable );
+	}
+
+	/** A preview's filtered mode belongs to its own render, even inside another widget. */
+	public static function legacy(): bool {
+		return self::$legacy ? end( self::$legacy ) : 'legacy' === CssMode::current();
 	}
 
 	public static function portable(): bool {
@@ -42,7 +50,7 @@ final class Context {
 
 	public static function isPreview(): bool {
 		$widget = self::active();
-		return self::$previews > 0 || ( $widget && $widget->is_preview() );
+		return self::$previews > 0 || ( function_exists( 'siteorigin_panels_is_css_preview' ) && siteorigin_panels_is_css_preview() ) || ( $widget && $widget->is_preview() );
 	}
 
 	/** Every invocation owns a distinct filter so an outer preview stays intact. */

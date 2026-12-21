@@ -315,6 +315,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 			$wrapper = $this->wrapper_defaults( $data );
 			$classes = array_merge( array( 'so-widget-' . $this->id_base, 'so-widget-' . $style ), $wrapper['classes'] );
+			if ( $this->slug && Context::legacy() ) {
+				$classes[] = 'sowb-legacy';
+			}
 			if ( ! empty( $args['className'] ) ) {
 				$classes = array_merge( $classes, preg_split( '/\s+/', Values::text( $args['className'] ) ) );
 			}
@@ -488,7 +491,8 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function is_preview( $instance = array() ) {
-		return apply_filters( 'siteorigin_widgets_is_preview', is_preview() || is_customize_preview() || ! empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ), $this );
+		$scoped = function_exists( 'siteorigin_panels_is_css_preview' ) && siteorigin_panels_is_css_preview();
+		return apply_filters( 'siteorigin_widgets_is_preview', $scoped || is_preview() || is_customize_preview() || ! empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ), $this );
 	}
 
 	public static function clear_file_cache( $force_delete = false ) {
