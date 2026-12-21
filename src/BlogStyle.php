@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class BlogStyle {
 	private static function font( array $source, string $prefix, string $name = 'font' ): array {
-		if ( empty( $source[ $name ] ) || $source[ $name ] === 'default' ) {
+		if ( empty( $source[ $name ] ) ) {
 			return array();
 		}
 		$font   = siteorigin_widget_get_font( $source[ $name ] );
@@ -28,7 +28,13 @@ final class BlogStyle {
 				$output += self::font( $source, $prefix );
 				continue;
 			}
-			$value = Values::text( $source[ $name ] ?? '' );
+			$value = ! empty( $source[ $name ] ) && is_scalar( $source[ $name ] ) ? $source[ $name ] : '';
+			// The original numeric radius gained a px suffix before the pagination
+			// hash was calculated. Preserve that signature here. Rendering reads
+			// the separate, validated setting so a unit is never appended twice.
+			if ( 'pagination' === $prefix && 'border_radius' === $name && '' !== $value ) {
+				$value .= 'px';
+			}
 			if ( $name === 'text_transform' ) {
 				$value = Values::yes( $source[ $name ] ?? false ) ? 'uppercase' : '';
 			}

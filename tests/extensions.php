@@ -1595,6 +1595,54 @@ try {
 		$check( $blog_widget->get_style_name( $style ) === $layout, 'The style helper identifies the ' . $layout . ' template.' );
 		$check( $blog_widget->get_style_hash( $style ) === $style_id, 'Previously generated ' . $layout . ' pagination identifiers must be readable.' );
 	}
+	// Numeric style choices are part of the old query string. These were
+	// observed on a fresh release installation with three style profiles.
+	$variants  = array(
+		array(
+			'title'      => array( 'font' => 'Georgia' ),
+			'pagination' => array( 'border_radius' => 7 ),
+		),
+		array(
+			'title'      => array( 'font' => 'default' ),
+			'meta'       => array( 'font' => 'default' ),
+			'pagination' => array(
+				'link_margin'   => 0,
+				'border_radius' => 0,
+			),
+		),
+		array(
+			'title'      => array(
+				'font'      => 'Lato:700italic',
+				'font_size' => 23,
+			),
+			'pagination' => array(
+				'link_margin'   => 12,
+				'border_radius' => 12,
+			),
+		),
+	);
+	$bookmarks = array(
+		'standard'  => array( 'dc2cacae7156', 'd1007da4488c', 'f89657103c76' ),
+		'grid'      => array( '9de22ba8fb78', '95551c59a2cd', '19408376cf89' ),
+		'alternate' => array( 'dc2cacae7156', 'd1007da4488c', 'f89657103c76' ),
+		'offset'    => array( 'e764901aae42', '2291c4aebdf5', '6cbbaeb06f2c' ),
+		'masonry'   => array( '2e9f4b4b72f1', '42e80f42e1a2', '06e4ea0ca600' ),
+		'portfolio' => array( '09dc8a9fe3cd', '2f4ef1df9e4c', 'c537b376dcec' ),
+	);
+	foreach ( $bookmarks as $layout => $known ) {
+		foreach ( $variants as $index => $design ) {
+			$input = array(
+				'template' => $layout,
+				'settings' => array(
+					'columns'           => 3,
+					'filter_categories' => true,
+				),
+				'design'   => $design,
+			);
+			$data  = $blog_widget->add_defaults( $blog_widget->get_widget_form(), $input );
+			$check( $blog_widget->get_style_hash( $data ) === $known[ $index ], 'Old pagination bookmark for ' . $layout . ' numeric profile ' . $index );
+		}
+	}
 	$style['template']                = 'grid';
 	$style['design']['title']['font'] = 'Lato:700italic';
 	$variables                        = $blog_widget->get_less_variables( $style );

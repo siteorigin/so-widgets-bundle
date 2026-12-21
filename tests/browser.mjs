@@ -1217,6 +1217,15 @@ async function run() {
 		[1, 1],
 	);
 	assert.notEqual(pageKeys[0][0], pageKeys[1][0]);
+	// The release used a style key shared by duplicate listings. Its old URL
+	// still opens both, while each new link addresses a single listing.
+	const previousKey = pageKeys[0][0].match(/^sow-[a-f0-9]{12}(?=-)/)?.[0];
+	assert.ok(previousKey, pageKeys[0][0]);
+	const previousUrl = new URL(archiveUrl);
+	previousUrl.searchParams.set(previousKey, '2');
+	await front.goto(previousUrl.href);
+	assert.deepEqual(await archiveIndexes(), [second, second]);
+	await front.goto(archiveUrl.href);
 	assert.equal(
 		await archives
 			.first()
