@@ -136,6 +136,31 @@ foreach ( $articles as $place ) {
 		)
 	);
 }
+set_post_thumbnail( $article_ids[0], $media );
+$items['sow-recent-posts']['recent_query']                       = 'post__in=' . $article_ids[0] . '&posts_per_page=1';
+$items['sow-recent-posts']['recent_settings']                    = array(
+	'new_window'     => true,
+	'post_content'   => 'excerpt',
+	'read_more'      => true,
+	'read_more_text' => 'See the trail',
+);
+$items['sow-recent-posts']['recent_design']                      = array(
+	'list_style'     => array(
+		'icon'     => 'image',
+		'image'    => $media,
+		'max_size' => '22px',
+		'indent'   => '13px',
+	),
+	'featured_image' => array(
+		'placement' => 'below',
+		'gutter'    => '11px',
+	),
+	'read_more'      => array(
+		'color'       => '#334455',
+		'color_hover' => '#335599',
+		'top_margin'  => '9px',
+	),
+);
 $items['sow-layout-slider']['controls']                          = array(
 	'autoplay' => false,
 	'speed'    => 0,

@@ -23,6 +23,8 @@ final class TemplateData {
 
 	public static function export( string $slug, array $data, array $args ): array {
 		switch ( $slug ) {
+			case 'recent-posts':
+				return RecentPosts::template( $data );
 			case 'video':
 				return Media::videoArgs( $data, ! empty( $args['sow_portable'] ) );
 			case 'accordion':
@@ -95,6 +97,14 @@ final class TemplateData {
 	}
 
 	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( $slug === 'recent-posts' ) {
+			if ( ( $vars['query'] ?? null ) instanceof \WP_Query ) {
+				$data['_sow_recent_query'] = $vars['query'];
+			}
+			if ( isset( $vars['settings'] ) && is_array( $vars['settings'] ) ) {
+				$data['recent_settings'] = $vars['settings'] + $data['recent_settings'];
+			}
+		}
 		if ( $slug === 'video' ) {
 			$data['_sow_video'] = $vars;
 		}

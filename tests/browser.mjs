@@ -566,9 +566,9 @@ async function run() {
 	assert.equal(await reopenedQuery.getByLabel('Start amount').inputValue(), '2');
 	await close();
 	await expand('recent-posts');
-	const recent = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
-	await recent.getByLabel('Number of posts').waitFor();
-	assert.equal(await recent.getByLabel('Include posts').count(), 0);
+	const recentQuery = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
+	await recentQuery.getByLabel('Number of posts').waitFor();
+	assert.equal(await recentQuery.getByLabel('Include posts').count(), 0);
 	await close();
 	await expand('post-carousel');
 	const carouselQuery = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
@@ -803,6 +803,31 @@ async function run() {
 	await front.locator('#sowb-advanced-marker').evaluate((node) => node.remove());
 	await front.waitForFunction(() => document.body.dataset.sowbDetached === 'yes');
 	console.log('Verified the Lottie player and a local Maps extension fixture.');
+	const recent = front.locator('ul.sow-recent-posts .sow-recent-posts-item');
+	await recent.scrollIntoViewIfNeeded();
+	assert.equal(await recent.count(), 1);
+	assert.equal(await recent.locator('.sow-recent-posts-title a').innerText(), 'Trail North');
+	const indicator = recent.locator('.sow-recent-posts-indicator');
+	assert.equal(await indicator.locator('img').getAttribute('alt'), '');
+	assert.equal(await indicator.evaluate((el) => getComputedStyle(el).maxWidth), '22px');
+	assert.equal(await indicator.evaluate((el) => getComputedStyle(el).marginInlineEnd), '13px');
+	const thumb = recent.locator('.sow-recent-posts-thumbnail');
+	const text = recent.locator('.sow-recent-posts-item-hgroup');
+	const thumbnailBounds = await thumb.boundingBox();
+	const copyBounds = await text.boundingBox();
+	assert.equal(Math.round(thumbnailBounds.y - copyBounds.y - copyBounds.height), 11);
+	const follow = recent.getByRole('link', { name: 'See the trail' });
+	assert.equal(await follow.getAttribute('target'), '_blank');
+	assert.equal(await follow.evaluate((el) => getComputedStyle(el).color), 'rgb(51, 68, 85)');
+	await follow.hover();
+	await front.waitForFunction(
+		() =>
+			getComputedStyle(document.querySelector('.sow-recent-posts-read-more')).color ===
+			'rgb(51, 85, 153)',
+	);
+	console.log(
+		'Verified the custom list indicator, below-text thumbnail, gutter, and hover styling of a Recent Posts link.',
+	);
 	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
 	const more = carousel.getByRole('button', { name: 'Load more posts' });
 	await carousel.scrollIntoViewIfNeeded();

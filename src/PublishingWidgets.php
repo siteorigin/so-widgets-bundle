@@ -27,6 +27,26 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 }
 
 class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {
+	public static function featured_image( $settings ) {
+		\SiteOrigin\Widgets\RecentPosts::current( 'featured_image', $settings );
+	}
+
+	public static function post_title( $settings ) {
+		\SiteOrigin\Widgets\RecentPosts::current( 'post_title', $settings );
+	}
+
+	public static function post_date( $settings ) {
+		\SiteOrigin\Widgets\RecentPosts::current( 'date', $settings );
+	}
+
+	public static function content( $settings ) {
+		\SiteOrigin\Widgets\RecentPosts::current( 'post_content', $settings );
+	}
+
+	public static function read_more( $settings ) {
+		\SiteOrigin\Widgets\RecentPosts::current( 'read_more', $settings );
+	}
+
 	public function register_image_size() {
 		add_image_size( 'sow-recent-post', 216, 216, array( 'center', 'center' ) );
 	}

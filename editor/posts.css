@@ -89,8 +89,59 @@ ul.sow-recent-posts {
 	padding: 0;
 }
 .sow-recent-posts-item {
+	display: flex;
+	align-items: flex-start;
 	margin: 0;
+	line-height: normal;
 }
+.sow-recent-posts-item-inner {
+	flex: 1;
+	min-width: 0;
+}
+.sow-recent-posts-item-inner[data-placement='below'] {
+	flex-direction: column-reverse;
+}
+.sow-recent-posts-indicator {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	min-height: 1.3em;
+}
+.sow-recent-posts-indicator img {
+	max-width: 100%;
+	height: auto;
+}
+.sow-recent-posts-indicator:not([data-icon='image'])::before {
+	content: '';
+	display: block;
+	box-sizing: border-box;
+	width: 0.4em;
+	height: 0.4em;
+	border-radius: 50%;
+	background: currentColor;
+}
+.sow-recent-posts-indicator[data-icon='square']::before {
+	border-radius: 0;
+}
+.sow-recent-posts-indicator[data-icon='circle']::before {
+	background: transparent;
+	border: 1px solid;
+}
+.sow-recent-posts-date .updated {
+	display: none;
+}
+.sow-recent-posts-read-more {
+	display: inline-block;
+	color: var(--sow-link-color, inherit);
+}
+.sow-recent-posts-title a {
+	color: inherit;
+}
+.sow-recent-posts-title a:is(:hover, :focus),
+.sow-recent-posts-read-more:is(:hover, :focus) {
+	color: var(--sow-link-hover, currentColor);
+}
+
 .sow-recent-posts-item-inner,
 .sow-author-box {
 	display: flex;

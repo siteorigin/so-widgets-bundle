@@ -449,7 +449,7 @@ try {
 	);
 	$expect( $fired === $stops, 'Author extension positions execute in order.' );
 	$expect( substr_count( $author, 'Contributor note' ) === count( $stops ), 'Echoed author content stays inside the widget.' );
-	$sample   = wp_insert_post(
+	$sample      = wp_insert_post(
 		array(
 			'post_title'   => 'A walk through the wetlands',
 			'post_content' => 'Kingfishers visit every spring.',
@@ -458,6 +458,87 @@ try {
 			'post_type'    => 'post',
 		)
 	);
+	$recent_data = array(
+		'title'           => 'Birdwatching',
+		'recent_settings' => array(
+			'featured_image'     => true,
+			'post_title'         => true,
+			'tag'                => 'h4',
+			'new_window'         => true,
+			'date'               => true,
+			'date_output_format' => 'Y-m-d',
+			'post_content'       => 'excerpt',
+			'excerpt_length'     => 1,
+			'read_more'          => true,
+			'read_more_text'     => 'Continue to the guide',
+		),
+		'recent_design'   => array(
+			'list_style'     => array(
+				'icon'   => 'circle',
+				'indent' => '11px',
+			),
+			'featured_image' => array(
+				'placement' => 'below',
+				'gutter'    => '17px',
+			),
+			'read_more'      => array( 'top_margin' => '9px' ),
+		),
+		'recent_query'    => array( 'post__in' => array( $sample ) ),
+	);
+	$callbacks   = array( 'title_before', 'loop_before', 'item_start', 'item_end', 'loop_after' );
+	$events      = array();
+	$recent_hook = static function ( $data ) use ( &$events, $expect, $sample ) {
+		$name     = substr( current_filter(), strlen( 'siteorigin_widgets_recent_posts_' ) );
+		$events[] = $name;
+		$expect( $data['title'] === 'Birdwatching', 'Each Recent Posts action receives the widget instance.' );
+		if ( strpos( $name, 'item_' ) === 0 ) {
+			$expect( get_the_ID() === $sample, 'Each Recent Posts item action receives the current post context.' );
+		}
+		echo '<span>Observed ' . esc_html( $name ) . '</span>';
+	};
+	foreach ( $callbacks as $name ) {
+		add_action( 'siteorigin_widgets_recent_posts_' . $name, $recent_hook );
+	}
+	try {
+		$listing = $widget( 'recent-posts' )->html( $recent_data );
+		$expect( $events === $callbacks && substr_count( $listing, 'Observed ' ) === count( $events ), 'All five Recent Posts actions run in template order.' );
+		$contains( $listing, '<h4 class="sow-recent-posts-title"', 'The chosen recent post heading tag is used.' );
+		$contains( $listing, 'Our bird guide', 'A manual Recent Posts excerpt is retained in full.' );
+		$contains( $listing, '>' . get_the_date( 'Y-m-d', $sample ) . '</time>', 'Recent Posts uses the requested date format.' );
+		$contains( $listing, 'sow-recent-posts-read-more', 'The template retains the theme read-more class.' );
+		$contains( $listing, 'margin-top:9px', 'Read-more spacing is applied to its own link.' );
+		$contains( $listing, 'data-icon="circle"', 'List indicator type is rendered.' );
+		$contains( $listing, 'margin-inline-end:11px', 'List indicator indentation follows the text direction.' );
+		$contains( $listing, 'gap:17px', 'Image spacing is available above and below the text.' );
+		$expect( substr_count( $listing, 'target="_blank"' ) === 2 && substr_count( $listing, 'noopener noreferrer' ) === 2, 'Post title and read-more links use new-window settings.' );
+		$expect( strpos( $listing, 'sow-recent-posts-thumbnail' ) === false, 'No empty thumbnail container is printed.' );
+		$static = $widget( 'recent-posts' )->html( $recent_data, array(), true );
+		$expect( strpos( $static, 'Observed ' ) === false && $events === $callbacks, 'Portable lists do not call live presentation hooks.' );
+	} finally {
+		foreach ( $callbacks as $name ) {
+			remove_action( 'siteorigin_widgets_recent_posts_' . $name, $recent_hook );
+		}
+	}
+	$recent_vars = $widget( 'recent-posts' )->get_template_variables( $recent_data, array() );
+	$expect( $recent_vars['query'] instanceof WP_Query && $recent_vars['settings'] === $recent_data['recent_settings'], 'Recent Posts exposes the live query and settings to template filters.' );
+	$legacy_parts = SiteOrigin\Widgets\Posts::withPost(
+		$recent_vars['query'],
+		get_post( $sample ),
+		static function () use ( $recent_vars ) {
+			ob_start();
+			try {
+				foreach ( array( 'featured_image', 'post_title', 'post_date', 'content', 'read_more' ) as $method ) {
+					call_user_func( array( SiteOrigin_Widget_Recent_Posts_Widget::class, $method ), $recent_vars['settings'] );
+				}
+				return ob_get_contents();
+			} finally {
+				ob_end_clean();
+			}
+		}
+	);
+	$contains( $legacy_parts, 'Our bird guide', 'A theme loop can render the current manual excerpt.' );
+	$contains( $legacy_parts, 'Continue to the guide', 'A custom loop retains its own link label.' );
+	$contains( $legacy_parts, 'sow-recent-posts-date', 'Custom loops retain the date markup.' );
 	$settings = array(
 		'date'                => true,
 		'date_output_format'  => 'Y',
@@ -503,6 +584,8 @@ try {
 				'post_password' => wp_generate_password( 18, false ),
 			)
 		);
+		$expect( strpos( $widget( 'recent-posts' )->html( $recent_data ), 'Our bird guide' ) === false, 'Recent Posts excludes password protected content.' );
+		$expect( strpos( $widget( 'recent-posts' )->html( $recent_data, array(), true ), 'wetlands' ) === false, 'Portable Recent Posts lists omit protected posts.' );
 		$protected = $widget( 'blog' )->html( $instance );
 		$expect( count( $received ) === 2 && strpos( $protected, 'Kingfishers' ) === false, 'Protected bodies never reach visibility providers without the post password.' );
 		$portable = $widget( 'blog' )->html( $instance, array(), true );

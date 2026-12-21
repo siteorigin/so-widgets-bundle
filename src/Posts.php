@@ -42,8 +42,8 @@ final class Posts {
 		}
 		self::$rendering = true;
 		try {
-			$prepared = $data['_sow_carousel_query'] ?? null;
-			unset( $data['_sow_carousel_query'] );
+			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? null;
+			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'] );
 			$vars = $prepared instanceof \WP_Query ? $prepared->query : Queries::args( $data['recent_query'] ?? $data['posts'] );
 			if ( $slug === 'blog' ) {
 				$vars['paged'] = max( 1, absint( get_query_var( 'paged' ) ), absint( get_query_var( 'page' ) ) );
@@ -51,9 +51,13 @@ final class Posts {
 			} else {
 				$vars['no_found_rows'] = true;
 			}
-			$query  = $slug === 'post-carousel' ? ( $prepared instanceof \WP_Query ? $prepared : CarouselPages::query( $vars ) ) : new \WP_Query( $vars );
+			$query  = $prepared instanceof \WP_Query ? $prepared : ( $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars ) );
 			$before = $slug === 'blog' && ! $portable ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
-			$items  = array();
+			if ( $slug === 'recent-posts' && ! $portable ) {
+				$title  = Html::action( 'siteorigin_widgets_recent_posts_title_before', $data ) . $title;
+				$before = Html::action( 'siteorigin_widgets_recent_posts_loop_before', $data );
+			}
+			$items = array();
 			foreach ( $query->posts as $post ) {
 				if ( ! Queries::visible( $post ) || $portable && $post->post_password !== '' ) {
 					continue;
@@ -69,7 +73,7 @@ final class Posts {
 						if ( $slug === 'blog' ) {
 							return self::entry( $data, $post );
 						}
-						return $slug === 'recent-posts' ? self::recent( $data, $post ) : self::slide( $data, $post );
+						return $slug === 'recent-posts' ? RecentPosts::row( $data, $post ) : self::slide( $data, $post );
 					}
 				);
 			}
@@ -77,7 +81,7 @@ final class Posts {
 				return $title . ( $items ? Html::tag( 'ul', array(), implode( '', $items ) ) : '' );
 			}
 			if ( $slug === 'recent-posts' ) {
-				return $title . Html::tag( 'ul', array( 'class' => 'sow-recent-posts' ), implode( '', $items ) );
+				return $title . $before . Html::tag( 'ul', array( 'class' => 'sow-recent-posts' ), implode( '', $items ) ) . Html::action( 'siteorigin_widgets_recent_posts_loop_after', $data );
 			}
 			if ( $slug === 'post-carousel' ) {
 				$args['sow_more'] = CarouselPages::source( $data, $vars, $query );
@@ -113,86 +117,6 @@ final class Posts {
 		}
 		$source = $manual ?: strip_shortcodes( $post->post_content );
 		return esc_html( wp_trim_words( wp_strip_all_tags( $source ), $length, $end ) );
-	}
-
-	private static function recent( array $data, $post ): string {
-		$options   = $data['recent_settings'];
-		$design    = $data['recent_design'];
-		$thumbnail = $design['featured_image'];
-		$url       = get_permalink( $post );
-		$new       = $options['new_window'];
-		$media     = '';
-		if ( $options['featured_image'] && has_post_thumbnail( $post ) ) {
-			$src   = get_the_post_thumbnail( $post, has_image_size( 'sow-recent-post' ) ? 'sow-recent-post' : 'thumbnail' );
-			$media = Html::link(
-				$url,
-				$src,
-				$new,
-				array(
-					'class'      => 'sow-recent-posts-thumbnail',
-					'aria-label' => get_the_title( $post ),
-					'style'      => array(
-						'max-width'    => Css::length( $thumbnail['max_width'] ),
-						'padding'      => Css::length( $thumbnail['padding'] ),
-						'border-color' => Css::color( $thumbnail['border_color'] ),
-						'border-width' => Css::length( $thumbnail['border_thickness'] ),
-						'border-style' => Css::keyword( $thumbnail['border_style'], array( 'none', 'solid', 'dotted', 'dashed', 'double', 'groove', 'ridge', 'inset', 'outset' ) ),
-					),
-				)
-			);
-			$media = apply_filters( 'siteorigin_widgets_recent_posts_featured_image_markup', $media, $options );
-		}
-		$text = '';
-		if ( $options['post_title'] ) {
-			$text .= Html::tag(
-				Html::heading( $options['tag'] ),
-				array(
-					'class' => 'sow-recent-posts-title',
-					'style' => Css::type( $design['title'] ),
-				),
-				Html::link( $url, esc_html( get_the_title( $post ) ), $new )
-			);
-		}
-		if ( $options['date'] ) {
-			$text .= Html::tag(
-				'time',
-				array(
-					'datetime' => get_the_date( 'c', $post ),
-					'style'    => Css::type( $design['date'] ),
-				),
-				esc_html( get_the_date( self::dateFormat( $options ), $post ) )
-			);
-		}
-		if ( $options['post_content'] === 'excerpt' ) {
-			$text .= Html::wrap( 'sow-recent-posts-excerpt', self::excerpt( $post, (int) $options['excerpt_length'], $options['excerpt_trim'] ), Css::type( $design['excerpt'] ) );
-		}
-		if ( $options['read_more'] ) {
-			$text .= Html::link(
-				$url,
-				esc_html( $options['read_more_text'] ),
-				$new,
-				array(
-					'class' => 'sow-read-more',
-					'style' => Css::type( $design['read_more'] ),
-				)
-			);
-		}
-		$row = Html::wrap(
-			'sow-recent-posts-item-inner',
-			$media . Html::wrap( 'sow-recent-posts-item-hgroup', $text ),
-			array(
-				'gap' => Css::length( $thumbnail['gutter'] ),
-			),
-			array( 'data-placement' => $thumbnail['placement'] )
-		);
-		return Html::tag(
-			'li',
-			array(
-				'class' => 'sow-recent-posts-item',
-				'style' => array( 'margin-bottom' => Css::length( $design['post']['bottom_margin'] ) ),
-			),
-			$row
-		);
 	}
 
 	public static function slide( array $data, $post ): string {
