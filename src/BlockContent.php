@@ -9,6 +9,15 @@ defined( 'ABSPATH' ) || exit;
  */
 final class BlockContent {
 	public static function tokens( string $content ): \Generator {
+		yield from self::leaves( $content, false );
+	}
+
+	/** Keep unrelated siblings byte-for-byte intact during search analysis. */
+	public static function referencesIn( string $content ): \Generator {
+		yield from self::leaves( $content, true );
+	}
+
+	private static function leaves( string $content, bool $references ): \Generator {
 		$parser           = new \WP_Block_Parser();
 		$parser->offset   = 0;
 		$parser->document = $content;
@@ -38,14 +47,25 @@ final class BlockContent {
 				$parents[]   = $conditional;
 				$conditional = $conditional || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
 			}
-			if ( strpos( $name, 'sowb/' ) !== 0 || ! is_array( $attrs ) ) {
+			if ( ! is_array( $attrs ) ) {
 				continue;
 			}
-			$class = Blocks::resolve( $name, $attrs );
-			if ( ! $class || ! isset( $attrs['widgetData'] ) || ! is_array( $attrs['widgetData'] ) ) {
-				continue;
+			if ( $references ) {
+				if ( 'core/block' !== $name ) {
+					continue;
+				}
+				$widget          = compact( 'name', 'attrs', 'start', 'length', 'conditional' );
+				$widget['depth'] = count( $parents );
+			} else {
+				if ( strpos( $name, 'sowb/' ) !== 0 ) {
+					continue;
+				}
+				$class = Blocks::resolve( $name, $attrs );
+				if ( ! $class || ! isset( $attrs['widgetData'] ) || ! is_array( $attrs['widgetData'] ) ) {
+					continue;
+				}
+				$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
 			}
-			$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
 			if ( $kind === 'void-block' ) {
 				yield $widget;
 			} elseif ( $kind === 'block-opener' ) {

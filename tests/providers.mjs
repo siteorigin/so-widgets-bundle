@@ -402,6 +402,19 @@ async function checkSitemap(fixture) {
 			!images.some((src) => src.includes('/images/media/audio.png')),
 			name + ' contains an old or restricted image.',
 		);
+		if (name === 'synced' || name === 'mixed-synced') {
+			assert.equal(
+				images.filter((src) => src.endsWith('/images/media/video.png')).length,
+				1,
+				'Keep the native image from a synced pattern.',
+			);
+			if (name === 'mixed-synced')
+				assert.equal(
+					images.filter((src) => src.endsWith('/images/media/archive.png')).length,
+					1,
+					'Keep Page Builder images in mixed synced patterns.',
+				);
+		}
 		if (name === 'variants') {
 			// AIOSEO 5.0.7 HTML-escapes this separator inside its CDATA wrapper.
 			const query = provider === 'aioseo' ? 'lang=en&amp;view=narrow' : 'lang=en&view=narrow';

@@ -80,7 +80,7 @@ if ( $mode === 'refresh' && $provider === 'woo' ) {
 if ( $mode === 'cleanup' ) {
 	$matches = get_posts(
 		array(
-			'post_type'      => 'page',
+			'post_type'      => array( 'page', 'wp_block' ),
 			'post_status'    => 'any',
 			'posts_per_page' => 20,
 			'lang'           => '',

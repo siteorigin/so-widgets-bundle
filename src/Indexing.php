@@ -33,7 +33,7 @@ final class Indexing {
 	}
 
 	public static function content( $source, $post = null ) {
-		if ( self::$running || ! is_string( $source ) || strpos( $source, 'wp:sowb/' ) === false ) {
+		if ( self::$running || ! is_string( $source ) || ! IndexPatterns::possible( $source ) ) {
 			return $source;
 		}
 		$page = $post instanceof \WP_Post ? $post : ( is_numeric( $post ) && $post > 0 ? get_post( $post ) : null );
@@ -45,6 +45,7 @@ final class Indexing {
 		try {
 			return Context::preview(
 				static function () use ( $source, $page, $restricted ) {
+					$source   = IndexPatterns::view( $source, $restricted )->body;
 					$result   = '';
 					$position = 0;
 					foreach ( BlockContent::tokens( $source ) as $token ) {
@@ -129,7 +130,7 @@ final class Indexing {
 	}
 
 	private static function applies( $post ): bool {
-		return $post instanceof \WP_Post && strpos( $post->post_content, 'wp:sowb/' ) !== false;
+		return $post instanceof \WP_Post && IndexPatterns::possible( $post->post_content );
 	}
 
 	/**
@@ -142,15 +143,18 @@ final class Indexing {
 		$restricted = $page->post_password !== '' || ! is_post_publicly_viewable( $page ) ||
 			Audience::document( (int) $page->ID ) || ( function_exists( 'siteorigin_panels_render' ) && get_post_meta( $page->ID, 'panels_data', true ) );
 		if ( self::$running || ( $restricted && ! $reconcile ) ) {
-			return array( array(), array() );
+			return array( array(), array(), array() );
 		}
 		self::$running = true;
 		try {
 			return Context::preview(
 				static function () use ( $page, $restricted, $reconcile ) {
-					$visible  = array();
+					$view = IndexPatterns::view( $page->post_content, $restricted, $reconcile );
+					// Static siblings are in the referenced wp_block, outside the
+					// page a provider scanned. Add them just once with its widgets.
+					$visible  = $restricted ? array() : self::sources( $view->siblings );
 					$withheld = array();
-					foreach ( BlockContent::tokens( $page->post_content ) as $token ) {
+					foreach ( $view->tokens() as $token ) {
 						$hidden = $restricted || $token['conditional'] || Audience::restricted( $token['attrs'] );
 						if ( ( $hidden && ! $reconcile ) || ! Catalog::slug( $token['class'] ) ) {
 							continue;
@@ -168,7 +172,8 @@ final class Indexing {
 							$visible += self::sources( $html );
 						}
 					}
-					return array( $visible, $withheld );
+					$native = $reconcile ? self::sources( self::withoutWidgets( $view->body ) ) : array();
+					return array( $visible, $withheld, $native );
 				},
 				(int) $page->ID
 			);
@@ -242,12 +247,12 @@ final class Indexing {
 		if ( ! self::applies( $page ) ) {
 			return $xml;
 		}
-		$start                    = strrpos( $xml, '<url>' );
-		$offset                   = $start === false ? 0 : $start;
-		$current                  = substr( $xml, $offset );
-		list( $visible, $hidden ) = self::collect( $page, true );
-		$native                   = self::aliases( self::sources( self::withoutWidgets( $page->post_content ) ) );
-		$wanted                   = array();
+		$start                             = strrpos( $xml, '<url>' );
+		$offset                            = $start === false ? 0 : $start;
+		$current                           = substr( $xml, $offset );
+		list( $visible, $hidden, $native ) = self::collect( $page, true );
+		$native                            = self::aliases( $native );
+		$wanted                            = array();
 		foreach ( $visible as $image => $_ ) {
 			$url = self::url( apply_filters( 'seopress_sitemaps_single_img_url', $image ) );
 			if ( $url ) {
@@ -311,8 +316,8 @@ final class Indexing {
 		foreach ( array_chunk( array_keys( $keys ), 250 ) as $ids ) {
 			$selected = $wpdb->get_col(
 				$wpdb->prepare(
-					"SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_content LIKE %s',
-					array_merge( $ids, array( '%wp:sowb/%' ) )
+					"SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s)',
+					array_merge( $ids, array( '%wp:sowb/%', '%wp:block %', '%wp:core/block %' ) )
 				)
 			);
 			if ( ! $selected ) {
@@ -324,12 +329,12 @@ final class Indexing {
 				if ( ! self::applies( $page ) ) {
 					continue;
 				}
-				$key                      = $keys[ $id ];
-				list( $visible, $hidden ) = self::collect( $page, true );
-				$native                   = self::aliases( self::sources( self::withoutWidgets( $page->post_content ) ) );
-				$owned                    = array_diff_key( self::aliases( $visible + $hidden ), $native );
-				$output                   = array();
-				$seen                     = array();
+				$key                               = $keys[ $id ];
+				list( $visible, $hidden, $native ) = self::collect( $page, true );
+				$native                            = self::aliases( $native );
+				$owned                             = array_diff_key( self::aliases( $visible + $hidden ), $native );
+				$output                            = array();
+				$seen                              = array();
 				foreach ( $entries[ $key ]['images'] as $item ) {
 					$image = (array) $item;
 					$url   = self::url( $image['image:loc'] ?? null );
@@ -356,11 +361,11 @@ final class Indexing {
 		if ( ! is_array( $images ) || ! self::applies( $page ) ) {
 			return $images;
 		}
-		$reconcile                    = $images && current_filter() === 'aioseo_sitemap_images';
-		list( $remaining, $withheld ) = self::collect( $page, $reconcile );
+		$reconcile                             = $images && current_filter() === 'aioseo_sitemap_images';
+		list( $remaining, $withheld, $native ) = self::collect( $page, $reconcile );
 		if ( $reconcile ) {
 			// A published use of the very same file takes precedence.
-			$withheld = array_diff_key( $withheld, $remaining, self::sources( self::withoutWidgets( $page->post_content ) ) );
+			$withheld = array_diff_key( $withheld, $remaining, $native );
 		}
 		foreach ( $images as $key => $item ) {
 			$url = self::url( $item );

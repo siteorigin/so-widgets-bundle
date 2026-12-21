@@ -1818,4 +1818,5 @@ if ( function_exists( 'simplexml_load_file' ) ) {
 	require __DIR__ . '/fixtures/wpml-checks.php';
 }
 require __DIR__ . '/fixtures/indexing.php';
+require __DIR__ . '/fixtures/pattern-index.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

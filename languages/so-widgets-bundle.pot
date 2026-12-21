@@ -256,7 +256,7 @@ msgid "Pagination"
 msgstr ""
 
 #: src/BlogParts.php:11
-#: src/RecentPosts.php:105
+#: src/RecentPosts.php:120
 #: src/SchemaText.php:275
 msgid "Continue reading"
 msgstr ""
@@ -510,13 +510,13 @@ msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:275
+#: src/Content.php:278
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:277
+#: src/Content.php:280
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -851,18 +851,18 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:215
+#: src/Posts.php:225
 msgid "View all posts"
 msgstr ""
 
 #. translators: %s is the post publication date.
-#: src/RecentPosts.php:75
+#: src/RecentPosts.php:90
 #, php-format
 msgid "Published on %s"
 msgstr ""
 
 #. translators: %s is the latest modification date.
-#: src/RecentPosts.php:85
+#: src/RecentPosts.php:100
 #, php-format
 msgid "Last updated on %s"
 msgstr ""
