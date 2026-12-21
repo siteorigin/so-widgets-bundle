@@ -40,3 +40,11 @@ This review used the local develop branch through the 1.77.1 release. The refere
 | 7a858285, d9e27810, 375946f6, 61eb0a95 | Existing author headings, linked testimonial colors, Skype links and video poster behavior have intentional defaults. | Author and quote styles remain local, Skype uses the Microsoft symbol, and the video end behavior remains opt-in through the existing filter. The history suite checks poster signaling. |
 
 The automated suites exercise these contracts on test data. Visual equivalence across every theme, the full range of third-party add-ons and live external provider accounts still require release testing.
+## Extensions and other editors
+
+| Earlier changes | Why the behavior matters | Version 2 and its checks |
+| --- | --- | --- |
+| a4e95a23, 5854ec44, d7d3240d, 8ebb8ca3 | External editors need recoverable errors, non-saving previews and a separate migration permission check. | The v1 forms, previews and permission routes remain available. The extension suite covers editor and anonymous requests, malformed values, missing widgets, nested previews and exception recovery. |
+| 2b409637 | A block editor conversion left old Page Builder metadata that could replace an author's new widget blocks. | Compatibility with Page Builder 2 bypasses the old content filter for WB-only documents. Page Builder 3 owns the explicit choice of editor for mixed documents. WB preserves layout metadata on REST saves. |
+| 1e91630e, af5f23ed, 529c35e0 | A change in cleaning rules invalidates cached assumptions. Cache extensions need to purge the page that owns a particular legacy stylesheet. | The signal includes the new contract version. Legacy file events trigger per-post purges only after resolving a real post ID. |
+| f9e7f05e, 80a434da | A WooCommerce shop page can include a widget nested inside a group. | The extension suite exercises nested block detection. The shop renderer keeps archive searches, subsequent pages and password-protected content untouched. |

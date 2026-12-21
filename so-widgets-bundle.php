@@ -47,7 +47,14 @@ require_once SOW_BUNDLE_DIR . 'src/Abilities.php';
 require_once SOW_BUNDLE_DIR . 'src/BlockData.php';
 require_once SOW_BUNDLE_DIR . 'src/BlockAbilities.php';
 
+require_once SOW_BUNDLE_DIR . 'src/Resource.php';
+require_once SOW_BUNDLE_DIR . 'src/WidgetBlock.php';
+require_once SOW_BUNDLE_DIR . 'src/Compatibility.php';
+
 SiteOrigin_Widgets_Bundle::single();
+SiteOrigin_Widgets_Rest_Routes::single();
+SiteOrigin_Widgets_Bundle_Widget_Block::single();
+SiteOrigin_Widgets_Bundle_Compatibility::single();
 SiteOrigin_Widgets_Abilities::single();
 SiteOrigin_Widgets_Block_Abilities::single();
 SiteOrigin_Widgets_Bundle_AI_Exposure::single();

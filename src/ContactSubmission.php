@@ -18,7 +18,7 @@ final class ContactSubmission {
 			'values'    => array(),
 		);
 		if ( ( $_SERVER['REQUEST_METHOD'] ?? '' ) !== 'POST' || is_admin() || is_preview() || wp_doing_ajax() ||
-			( defined( 'REST_REQUEST' ) && REST_REQUEST ) || apply_filters( 'siteorigin_widgets_is_preview', false ) ||
+			( defined( 'REST_REQUEST' ) && REST_REQUEST ) || Context::isPreview() ||
 			( $_POST['sowb_contact'] ?? '' ) !== $id ) {
 			return $empty;
 		}

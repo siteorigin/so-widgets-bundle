@@ -25,7 +25,7 @@ final class Contact {
 			$message = __( 'The contact form is currently unavailable.', 'so-widgets-bundle' );
 			return $title . Html::tag( 'p', array(), esc_html( apply_filters( 'siteorigin_widgets_contact_fallback', $message, $data ) ) );
 		}
-		$preview  = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || apply_filters( 'siteorigin_widgets_is_preview', false );
+		$preview  = is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || Context::isPreview();
 		$hash     = substr( wp_hash( get_the_ID() . '|' . wp_json_encode( array( $data['settings'], $fields ) ) ), 0, 20 );
 		$id       = wp_unique_id( 'contact-form-' . $hash . '-' );
 		$result   = $preview ? array(

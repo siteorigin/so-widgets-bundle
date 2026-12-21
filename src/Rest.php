@@ -37,7 +37,7 @@ final class Rest {
 			( current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' ) || current_user_can( 'edit_theme_options' ) );
 	}
 
-	private static function safePreview( string $html ): string {
+	public static function safePreview( string $html ): string {
 		$allowed = wp_kses_allowed_html( 'post' );
 		$fields  = array_fill_keys( array( 'class', 'role', 'type', 'style', 'placeholder', 'title', 'aria-label', 'aria-hidden', 'disabled', 'checked', 'required', 'selected', 'rows', 'data-*' ), true );
 		foreach ( array( 'button', 'label', 'fieldset', 'legend', 'textarea', 'input', 'select', 'option' ) as $tag ) {
@@ -51,23 +51,17 @@ final class Rest {
 		if ( ! $widget ) {
 			return new \WP_Error( 'sowb_widget_unavailable', __( 'This widget is unavailable.', 'so-widgets-bundle' ), array( 'status' => 404 ) );
 		}
-		$before = $GLOBALS['post'] ?? null;
-		$id     = (int) $request['postId'];
-		if ( $id ) {
-			$GLOBALS['post'] = get_post( $id );
-		}
-		add_filter( 'siteorigin_widgets_is_preview', '__return_true' );
-		try {
-			$data = $widget->update_without_saving( (array) $request['widgetData'] );
-			return rest_ensure_response(
-				array(
-					'html'     => self::safePreview( $widget->html( $data ) ),
-					'fallback' => $widget->html( $data, array(), true ),
-				)
-			);
-		} finally {
-			remove_filter( 'siteorigin_widgets_is_preview', '__return_true' );
-			$GLOBALS['post'] = $before;
-		}
+		return Context::preview(
+			static function () use ( $widget, $request ) {
+				$data = $widget->update_without_saving( (array) $request['widgetData'] );
+				return rest_ensure_response(
+					array(
+						'html'     => self::safePreview( $widget->html( $data ) ),
+						'fallback' => $widget->html( $data, array(), true ),
+					)
+				);
+			},
+			(int) $request['postId']
+		);
 	}
 }

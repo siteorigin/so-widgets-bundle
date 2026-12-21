@@ -1,0 +1,52 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Keep rendering context local to a widget, including nested widgets and previews. */
+final class Context {
+	private static $stack    = array();
+	private static $previews = 0;
+
+	public static function enter( \SiteOrigin_Widget $widget ) {
+		self::$stack[] = $widget;
+	}
+
+	public static function leave() {
+		array_pop( self::$stack );
+	}
+
+	public static function active() {
+		return self::$stack ? end( self::$stack ) : null;
+	}
+
+	public static function isPreview(): bool {
+		$widget = self::active();
+		return self::$previews > 0 || ( $widget && $widget->is_preview() );
+	}
+
+	/** Every invocation owns a distinct filter so an outer preview stays intact. */
+	public static function preview( callable $action, int $post_id = 0 ) {
+		$had_post = array_key_exists( 'post', $GLOBALS );
+		$previous = $GLOBALS['post'] ?? null;
+		if ( $post_id ) {
+			$GLOBALS['post'] = get_post( $post_id );
+		}
+		$set = static function () {
+			return true;
+		};
+		++self::$previews;
+		add_filter( 'siteorigin_widgets_is_preview', $set, PHP_INT_MAX );
+		try {
+			return $action();
+		} finally {
+			remove_filter( 'siteorigin_widgets_is_preview', $set, PHP_INT_MAX );
+			--self::$previews;
+			if ( $had_post ) {
+				$GLOBALS['post'] = $previous;
+			} else {
+				unset( $GLOBALS['post'] );
+			}
+		}
+	}
+}

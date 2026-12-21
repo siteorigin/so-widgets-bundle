@@ -63,7 +63,7 @@ final class Html {
 			empty( $GLOBALS['SITEORIGIN_PANELS_POST_CONTENT_RENDER'] ) &&
 			empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ) &&
 			! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) &&
-			! apply_filters( 'siteorigin_widgets_is_preview', false );
+			! Context::isPreview();
 		return $live ? do_shortcode( shortcode_unautop( $content ) ) : $content;
 	}
 

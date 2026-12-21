@@ -2,6 +2,7 @@
 
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Legacy;
@@ -194,6 +195,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			return '';
 		}
 		++$depth;
+		Context::enter( $this );
 		try {
 			$fields           = $this->form_options();
 			$data             = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
@@ -235,6 +237,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			do_action( 'siteorigin_widgets_after_widget_' . $this->id_base, $data, $this );
 			return $html;
 		} finally {
+			Context::leave();
 			--$depth;
 		}
 	}
