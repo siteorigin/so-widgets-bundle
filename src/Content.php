@@ -160,7 +160,14 @@ final class Content {
 					'font-size' => Css::length( $fonts[ str_replace( '_', '', $key ) . '_font_size' ] ),
 					'color'     => Css::color( $colors[ $color ] ),
 				);
-				$text .= Html::tag( Html::heading( $fonts[ $key . '_tag' ] ), array( 'style' => $style ), wp_kses_post( $data[ $key ] ) );
+				$text .= Html::tag(
+					Html::heading( $fonts[ $key . '_tag' ] ),
+					array(
+						'class' => $key === 'title' ? 'sow-cta-title' : 'sow-cta-subtitle',
+						'style' => $style,
+					),
+					wp_kses_post( $data[ $key ] )
+				);
 			}
 		}
 		$button = self::child( $data['button'], $portable );

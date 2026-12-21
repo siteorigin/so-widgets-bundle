@@ -44,6 +44,17 @@ add_shortcode(
 );
 
 try {
+	// 96506bf4 and theme-specific selectors for CTA typography.
+	$cta = $widget( 'cta' )->html(
+		array(
+			'title'     => 'Visit the river',
+			'sub_title' => 'Walk on the riverside',
+			'design'    => array( 'colors' => array( 'title_color' => '#c81e1e' ) ),
+		)
+	);
+	$contains( $cta, 'class="sow-cta-title"', 'CTA titles retain theme selectors.' );
+	$contains( $cta, 'class="sow-cta-subtitle"', 'CTA subtitles retain theme selectors.' );
+	$contains( $cta, 'color:#c81e1e', 'CTA title color overrides inherited heading styles.' );
 	// 3639df00. The editor's shortcode belongs to the displayed post.
 	$text = array(
 		'text'  => '[sowb_history_visit]',
