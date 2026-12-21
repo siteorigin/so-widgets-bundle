@@ -160,6 +160,35 @@ return ( static function ( int $media ) {
 		'padding'         => '6px',
 	);
 	$add( 'image-grid', 'capped', $grid );
+	$cta = array(
+		'title'     => 'Harbour',
+		'sub_title' => 'Choose a route.',
+		'button'    => array(
+			'text' => 'Plan',
+			'url'  => '/trip/',
+		),
+	);
+	$add(
+		'cta',
+		'call',
+		$cta + array(
+			'design' => array(
+				'layout' => array(
+					'desktop' => 'left',
+					'mobile'  => 'below',
+				),
+				'colors' => array(
+					'background_color' => '#f3eebb',
+					'border_color'     => '#be8212',
+				),
+				'fonts'  => array(
+					'title_font_size'    => '25px',
+					'subtitle_font_size' => '15px',
+				),
+			),
+		)
+	);
+	$add( 'cta', 'plain-call', $cta );
 	$add(
 		'anything-carousel',
 		'pages',

@@ -193,6 +193,67 @@ async function compareImages(preview, classic) {
 	assert.deepEqual(await dimensions('photo'), classic ? [64, 64] : [64, 48]);
 }
 
+async function compareCall(preview, classic) {
+	const root = preview.locator('#appearance-call .sow-cta-base');
+	const copy = preview.locator('#appearance-plain-call .sow-cta-base');
+	assert.match(await copy.innerText(), /Choose a route\./);
+	assert.equal(await copy.locator('a').innerText(), 'Plan');
+	assert.equal(
+		(await preview.locator('script[src*="/assets/classic-cta.js"]').count()) > 0,
+		classic,
+	);
+	const inspect = async () =>
+		root.evaluate((item) => {
+			const text = item.querySelector('.sow-cta-text');
+			const title = text.querySelector('.sow-cta-title');
+			const sub = text.querySelector('.sow-cta-subtitle');
+			const button = item.querySelector('a');
+			const layout = item.querySelector('.sow-cta-wrapper');
+			const box = (element) => element.getBoundingClientRect();
+			const center = (el) => box(el).top + box(el).height / 2;
+			const style = getComputedStyle(item);
+			return {
+				paint: [style.backgroundColor, style.borderTopColor],
+				ems: [parseFloat(style.paddingTop), parseFloat(style.paddingLeft)].map(
+					(value) => value / parseFloat(style.fontSize),
+				),
+				weight: getComputedStyle(sub).fontWeight,
+				gap: Math.round(box(sub).top - box(title).bottom),
+				left: Math.round(box(button).left - box(layout).left),
+				right: Math.round(box(text).right - box(layout).right),
+				centered: Math.abs(center(text) - center(button)) < 1,
+				distance: (box(button).top - box(text).bottom) / parseFloat(style.fontSize),
+				align: getComputedStyle(text).textAlign,
+				fits: layout.scrollWidth <= layout.clientWidth + 1,
+			};
+		});
+	await preview.setViewportSize({ width: 1480, height: 860 });
+	await root.scrollIntoViewIfNeeded();
+	const wide = await inspect();
+	assert.deepEqual(wide.paint, ['rgb(243, 238, 187)', 'rgb(190, 130, 18)']);
+	assert(wide.fits);
+	if (classic) {
+		assert.deepEqual(wide.ems, [2, 2.5]);
+		assert.equal(wide.weight, '400');
+		assert.equal(wide.gap, 10);
+		assert.equal(wide.left, 0);
+		assert.equal(wide.right, 0);
+		assert(wide.centered);
+		assert.deepEqual(
+			await copy.evaluate((node) => [
+				getComputedStyle(node).backgroundColor,
+				getComputedStyle(node).borderTopWidth,
+			]),
+			['rgba(0, 0, 0, 0)', '0px'],
+		);
+	}
+	await preview.setViewportSize({ width: 390, height: 860 });
+	const phone = await inspect();
+	assert(phone.fits);
+	assert.equal(phone.align, 'center');
+	if (classic) assert(Math.abs(phone.distance - 1) < 0.02);
+}
+
 async function compareCarousel(preview) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
 	const dots = host.locator('.sow-carousel-dots button:visible');
@@ -226,6 +287,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareText(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareImages(preview, mode === 'legacy');
+		await compareCall(preview, mode === 'legacy');
 		await compareCarousel(preview);
 	} finally {
 		await preview.setViewportSize(initial);

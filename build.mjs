@@ -7,6 +7,7 @@ const job = await context({
 		'editor/visibility-schema.ts',
 		'editor/editor.css',
 		'editor/front.ts',
+		'editor/classic-cta.ts',
 		'editor/lottie.ts',
 		'editor/front.css',
 		...readdirSync('editor')

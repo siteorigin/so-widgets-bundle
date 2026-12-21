@@ -79,6 +79,21 @@ try {
 		)
 	);
 	$expect( strpos( $cta, 'data-theme="atom"' ) !== false, 'Nested CTAs do not lose the original sparse button data during default expansion.' );
+	$expect( strpos( $cta, 'sow-cta-classic' ) !== false && strpos( $cta, 'sow-cta-bordered' ) === false && strpos( $cta, '#f8f8f8' ) === false, 'A sparse CTA keeps an unpainted background and no border.' );
+	$colors = array(
+		'background_color' => '#fcfcfa',
+		'border_color'     => '#887755',
+		'title_color'      => '#002211',
+	);
+	$call   = array(
+		'title'  => 'Find a route',
+		'button' => $instance,
+	);
+	$older  = Catalog::widget( 'cta' )->html( $call + array( 'design' => $colors ) );
+	$nested = Catalog::widget( 'cta' )->html( $call + array( 'design' => array( 'colors' => $colors ) ) );
+	$expect( false !== strpos( $older, 'background-color:#fcfcfa' ) && false !== strpos( $older, 'color:#002211' ) && false === strpos( $older, '#887755' ), 'Pre-section CTA fill and title colors do not add a border.' );
+	$expect( false !== strpos( $nested, 'border-color:#887755' ) && false !== strpos( $nested, 'sow-cta-bordered' ), 'A nested CTA border remains visible.' );
+	$expect( wp_script_is( 'sowb-classic-cta' ) && wp_style_is( 'sowb-front-classic-cta' ), 'The button offset observer and Classic styles are loaded for live CTAs.' );
 	$flat = $widget->html(
 		$instance + array(
 			'design' => array(

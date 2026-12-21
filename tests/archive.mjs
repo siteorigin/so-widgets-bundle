@@ -60,6 +60,7 @@ for (const sheet of sheets) {
 	);
 }
 contents('assets/visibility-schema.js');
+contents('assets/classic-cta.js');
 const fonts = JSON.parse(contents('assets/fonts/web-families.json'));
 assert.equal(Object.keys(fonts).length, 1810);
 assert.equal(Object.values(fonts).flat().length, 6826);

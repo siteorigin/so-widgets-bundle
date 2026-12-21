@@ -20,6 +20,7 @@ final class Assets {
 		'button-grid'  => array( 'button-grid' ),
 		'button-icon'  => array( 'button-icon' ),
 		'cta'          => array( 'cta' ),
+		'classic-cta'  => array( 'classic-cta' ),
 		'social'       => array( 'social-media-buttons' ),
 		'features'     => array( 'features' ),
 		'price-table'  => array( 'price-table' ),
@@ -62,6 +63,16 @@ final class Assets {
 		wp_register_script(
 			'sowb-front',
 			$base . 'front.js',
+			array(),
+			$version,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		wp_register_script(
+			'sowb-classic-cta',
+			$base . 'classic-cta.js',
 			array(),
 			$version,
 			array(
@@ -146,6 +157,9 @@ final class Assets {
 
 	public static function frontend( string $slug ) {
 		self::styles( $slug );
+		if ( $slug === 'cta' && Context::legacy() && ! Context::amp() ) {
+			wp_enqueue_script( 'sowb-classic-cta' );
+		}
 		if ( ! Context::amp() && in_array( $slug, array( 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry', 'blog' ), true ) ) {
 			wp_enqueue_script( 'sowb-front' );
 		}

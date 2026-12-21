@@ -61,6 +61,10 @@ final class ButtonStyles {
 			case 'cta':
 				$rules = $s . '.sow-cta-base:is([data-mobile=above],[data-mobile=below]) .sow-cta-wrapper{flex-direction:var(--sow-mobile-direction);text-align:center}' .
 					$s . '.sow-cta-base:is([data-mobile=above],[data-mobile=below]) .sow-cta-text{flex:auto}';
+				if ( Context::legacy() ) {
+					$rules .= $s . '.sow-cta-classic{--sow-cta-side:0px}' .
+						$s . '.sow-cta-classic:is([data-mobile=above],[data-mobile=below]){--sow-cta-width:100%;--sow-cta-top:0px;--sow-cta-spacing:1em;--sow-cta-align:center;--sow-cta-bottom:0px}';
+				}
 				break;
 			default:
 				$rules = $s . ':is(.ow-button-base,.social-media-button-container){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}' .

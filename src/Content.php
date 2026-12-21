@@ -221,12 +221,17 @@ final class Content {
 		$contents  = Html::action( 'siteorigin_widgets_cta_before_wrapper', $data );
 		$contents .= Html::wrap( 'sow-cta-wrapper', $body );
 		$contents .= Html::action( 'siteorigin_widgets_cta_after_wrapper', $data );
+		$classes   = 'sow-cta-base' . ButtonStyles::responsive( $vars, 'cta' );
+		$border    = Css::color( $vars['border_color'] );
+		if ( Context::legacy() ) {
+			$classes .= ' sow-cta-classic' . ( $border ? ' sow-cta-bordered' : '' );
+		}
 		return Html::wrap(
-			'sow-cta-base' . ButtonStyles::responsive( $vars, 'cta' ),
+			$classes,
 			$contents,
 			array(
 				'background-color' => Css::color( $vars['background_color'] ),
-				'border-color'     => Css::color( $vars['border_color'] ),
+				'border-color'     => $border,
 			),
 			$attrs
 		);

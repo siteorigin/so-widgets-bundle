@@ -59,6 +59,7 @@ for (const file of [
 	'assets/visibility-schema.js',
 	'assets/editor.css',
 	'assets/front.js',
+	'assets/classic-cta.js',
 	'assets/front.css',
 	...readdirSync('editor')
 		.filter((name) => /^front-[a-z-]+\.css$/.test(name))

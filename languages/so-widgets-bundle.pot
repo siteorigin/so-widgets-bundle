@@ -497,18 +497,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:244
+#: src/Content.php:249
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:270
+#: src/Content.php:275
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:272
+#: src/Content.php:277
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""

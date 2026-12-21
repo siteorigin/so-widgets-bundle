@@ -270,7 +270,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 			$data = $this->filters( 'instance', $data );
 			if ( $this->slug && Context::legacy() ) {
-				$data = SiteOrigin\Widgets\Classic::design( $this->slug, $data );
+				$data = SiteOrigin\Widgets\Classic::design( $this->slug, $data, (array) $instance );
 			}
 			$data                 = $this->add_defaults( $fields, $data );
 			$args                 = (array) $args + array(

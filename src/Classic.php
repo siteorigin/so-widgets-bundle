@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
  * Apply those to a render-only copy before the common schema is expanded.
  */
 final class Classic {
-	public static function design( string $slug, array $data ): array {
+	public static function design( string $slug, array $data, array $source = array() ): array {
 		switch ( $slug ) {
 			case 'editor':
 				// A new Editor uses the configured insertion default. An older
@@ -53,6 +53,15 @@ final class Classic {
 			case 'button':
 				return self::button( $data );
 			case 'cta':
+				$data['design']['colors'] = Values::data( $data['design']['colors'] ?? array() ) + array(
+					'background_color' => '',
+					'border_color'     => '',
+				);
+				// The original color group migration carried over the fill and
+				// heading colors. A border required a saved nested selection.
+				if ( isset( $source['design']['border_color'] ) && ! isset( $source['design']['colors']['border_color'] ) && $source['design']['border_color'] === $data['design']['colors']['border_color'] ) {
+					$data['design']['colors']['border_color'] = '';
+				}
 				if ( isset( $data['button'] ) ) {
 					$data['button'] = self::button( Legacy::upgrade( 'button', Values::data( $data['button'] ) ) );
 				}
