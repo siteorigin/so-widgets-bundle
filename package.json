@@ -11,7 +11,8 @@
     "check": "tsc --noEmit",
     "build": "npm run check && node build.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "format": "prettier --write 'editor/**/*.{ts,tsx,css}' 'tests/*.mjs' build.mjs",
+    "format": "prettier --write 'editor/**/*.{ts,tsx,css}' 'tests/*.mjs' 'tools/*.mjs' build.mjs package.mjs",
+    "translations": "node tools/wpml.mjs",
     "package": "npm run build && node package.mjs",
     "test:browser": "node tests/browser.mjs"
   },
