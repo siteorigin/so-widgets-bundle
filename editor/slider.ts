@@ -1,0 +1,331 @@
+type Device = {
+	slides_to_show?: number;
+	slides_to_scroll?: number;
+	breakpoint?: number;
+	navigation?: boolean;
+	navigation_dots?: boolean;
+};
+type Responsive = {
+	desktop?: Device;
+	tablet?: { portrait?: Device; landscape?: Device };
+	mobile?: Device;
+};
+
+const bounded = (input: unknown, min: number, max: number, fallback: number) => {
+	const number = Number(input);
+	return Number.isFinite(number) && number >= min ? Math.min(Math.floor(number), max) : fallback;
+};
+
+export function geometry(
+	settings: Responsive,
+	width: number,
+	available: number,
+	defaults: { visible: number; step: number },
+) {
+	const { desktop, tablet, mobile } = settings;
+	let current = desktop;
+	let fallback = defaults.visible;
+	if (mobile && width <= bounded(mobile.breakpoint, 1, 10000, 480)) {
+		current = mobile;
+		fallback = 1;
+	} else if (tablet?.portrait && width <= bounded(tablet.portrait.breakpoint, 1, 10000, 1025)) {
+		current = tablet.portrait;
+		fallback = Math.min(fallback, 2);
+	} else if (tablet?.landscape && width <= bounded(tablet.landscape.breakpoint, 1, 10000, 1366)) {
+		current = tablet.landscape;
+		fallback = Math.min(fallback, 3);
+	}
+	const visible = Math.min(
+		Math.max(1, available),
+		bounded(current?.slides_to_show, 1, 24, fallback),
+	);
+	return {
+		visible,
+		step: Math.min(visible, bounded(current?.slides_to_scroll, 1, 24, defaults.step)),
+		last: Math.max(available - visible, 0),
+		arrows: current?.navigation !== false,
+		dots: current?.navigation_dots !== false,
+	};
+}
+
+export function position(
+	current: number,
+	direction: number,
+	step: number,
+	end: number,
+	loop: boolean,
+) {
+	if (current >= end && direction > 0) return loop ? 0 : end;
+	if (current <= 0 && direction < 0) return loop ? end : 0;
+	return Math.max(0, Math.min(end, current + direction * step));
+}
+
+export function slider(host: HTMLElement, signal: AbortSignal) {
+	const track = host.querySelector<HTMLElement>(
+		':scope > .sow-slider-images,:scope > .sow-carousel-wrapper > .sow-carousel-items',
+	);
+	if (!track) return;
+	const items = Array.from(track.children).filter(
+		(item): item is HTMLElement => item instanceof HTMLElement,
+	);
+	if (!items.length) return;
+	const controls = host.querySelector<HTMLElement>(':scope > .sow-slide-controls');
+	const previous = controls?.querySelector<HTMLButtonElement>('[data-action=prev]');
+	const next = controls?.querySelector<HTMLButtonElement>('[data-action=next]');
+	const pause = controls?.querySelector<HTMLButtonElement>('[data-action=pause]');
+	const dots = Array.from(controls?.querySelectorAll<HTMLButtonElement>('[data-goto]') || []);
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+	const settings = host.dataset;
+	let responsive: Responsive = {};
+	try {
+		responsive = JSON.parse(settings.responsive || '{}') || {};
+	} catch {}
+	const defaults = {
+		visible: bounded(getComputedStyle(host).getPropertyValue('--sow-visible'), 1, 24, 1),
+		step: bounded(settings.step, 1, 24, 1),
+	};
+	const rtl = getComputedStyle(host).direction === 'rtl';
+	const loop = settings.loop === '1';
+	const timeout = bounded(settings.timeout, 1, 3600000, 0);
+	const speed = bounded(settings.speed, 1, 60000, 0);
+	const dynamicHeight = settings.adaptive === '1';
+	let options = geometry(responsive, innerWidth, items.length, defaults);
+	let index = 0,
+		animation = 0,
+		timer = 0,
+		scrollFrame = 0;
+	let paused = reduced.matches,
+		hover = false,
+		visible = true;
+	const direction = rtl ? -1 : 1;
+	const distance = () => track.clientWidth / options.visible || 1;
+
+	function update() {
+		if (!track) return;
+		items.forEach((item, n) => {
+			const active = n >= index && n < index + options.visible;
+			if (!item.contains(document.activeElement)) item.inert = !active;
+			item.classList.toggle('sow-current', active);
+			item.querySelectorAll<HTMLVideoElement>(
+				'video.sow-slider-background-video[autoplay]',
+			).forEach((video) => {
+				if (active && visible && !document.hidden && !reduced.matches && !paused)
+					video.play().catch(() => {});
+				else video.pause();
+			});
+		});
+		if (dynamicHeight) {
+			const height = Math.max(
+				...items.slice(index, index + options.visible).map((item) => item.offsetHeight),
+			);
+			if (height > 0) track.style.height = height + 'px';
+		}
+		if (previous) previous.disabled = !loop && index === 0;
+		if (next) next.disabled = !loop && index === options.last;
+		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(index === n)));
+		if (pause) {
+			pause.setAttribute('aria-pressed', String(paused));
+			pause.textContent = paused ? '▶' : 'Ⅱ';
+		}
+	}
+	function schedule() {
+		clearTimeout(timer);
+		if (
+			!timeout ||
+			paused ||
+			hover ||
+			!visible ||
+			document.hidden ||
+			!options.last ||
+			(!loop && index === options.last)
+		)
+			return;
+		timer = window.setTimeout(
+			() => go(position(index, 1, options.step, options.last, loop)),
+			Math.max(timeout, speed + 350),
+		);
+	}
+	function stopAnimation() {
+		if (!animation || !track) return;
+		cancelAnimationFrame(animation);
+		animation = 0;
+		track.style.removeProperty('scroll-snap-type');
+	}
+	function go(target: number, immediate = false) {
+		if (!track) return;
+		stopAnimation();
+		index = Math.max(0, Math.min(options.last, target));
+		const left = direction * distance() * index;
+		const start = track.scrollLeft;
+		if (immediate || reduced.matches || !speed || Math.abs(left - start) < 1) {
+			track.scrollLeft = left;
+		} else {
+			const begin = performance.now();
+			track.style.scrollSnapType = 'none';
+			const advance = (now: number) => {
+				const progress = Math.min(1, Math.max(0, (now - begin) / speed));
+				track.scrollLeft = start + (left - start) * (1 - Math.pow(1 - progress, 3));
+				if (progress < 1) animation = requestAnimationFrame(advance);
+				else stopAnimation();
+			};
+			animation = requestAnimationFrame(advance);
+		}
+		update();
+		schedule();
+	}
+	function resize() {
+		options = geometry(responsive, innerWidth, items.length, defaults);
+		host.style.setProperty('--sow-visible', String(options.visible));
+		if (controls) {
+			controls.hidden = options.last === 0;
+			if (previous) previous.hidden = !options.arrows;
+			if (next) next.hidden = !options.arrows;
+			dots.forEach((dot, n) => {
+				const item = dot.parentElement;
+				if (item) item.hidden = !options.dots || n > options.last;
+			});
+		}
+		go(index, true);
+	}
+	controls?.addEventListener(
+		'click',
+		(event) => {
+			const button = (event.target as Element).closest<HTMLButtonElement>('button');
+			if (!button || button.disabled) return;
+			if (button.dataset.goto !== undefined) {
+				go(Number(button.dataset.goto));
+				return;
+			}
+			if (button.dataset.action === 'pause') {
+				paused = !paused;
+				if (!paused && !loop && index === options.last) go(0);
+				update();
+				schedule();
+				return;
+			}
+			go(
+				position(
+					index,
+					button.dataset.action === 'prev' ? -1 : 1,
+					options.step,
+					options.last,
+					loop,
+				),
+			);
+		},
+		{ signal },
+	);
+	track.addEventListener(
+		'keydown',
+		(event) => {
+			if (event.target !== track || event.ctrlKey || event.altKey || event.metaKey) return;
+			switch (event.key) {
+				case 'ArrowLeft':
+					go(position(index, -direction, options.step, options.last, loop));
+					break;
+				case 'ArrowRight':
+					go(position(index, direction, options.step, options.last, loop));
+					break;
+				case 'Home':
+					go(0);
+					break;
+				case 'End':
+					go(options.last);
+					break;
+				default:
+					return;
+			}
+			event.preventDefault();
+		},
+		{ signal },
+	);
+	track.addEventListener(
+		'scroll',
+		() => {
+			if (animation || scrollFrame) return;
+			scrollFrame = requestAnimationFrame(() => {
+				scrollFrame = 0;
+				if (animation) return;
+				const current = Math.min(
+					options.last,
+					Math.max(0, Math.round(Math.abs(track.scrollLeft) / distance())),
+				);
+				if (index !== current) {
+					index = current;
+					update();
+					schedule();
+				}
+			});
+		},
+		{ passive: true, signal },
+	);
+	track.addEventListener('pointerdown', stopAnimation, { passive: true, signal });
+	host.addEventListener(
+		'focusin',
+		(event) => {
+			if (event.target !== pause && timeout) {
+				paused = true;
+				update();
+				schedule();
+			}
+		},
+		{ signal },
+	);
+	if (settings.pauseOnHover === '1') {
+		host.addEventListener(
+			'mouseenter',
+			() => {
+				hover = true;
+				schedule();
+			},
+			{ signal },
+		);
+		host.addEventListener(
+			'mouseleave',
+			() => {
+				hover = false;
+				schedule();
+			},
+			{ signal },
+		);
+	}
+	const monitor = new IntersectionObserver((entries) => {
+		visible = entries[0].isIntersecting;
+		update();
+		schedule();
+	});
+	monitor.observe(host);
+	const observer = new ResizeObserver(() => resize());
+	observer.observe(host);
+	if (dynamicHeight) {
+		track.style.alignItems = 'flex-start';
+		items.forEach((item) => observer.observe(item));
+	}
+	reduced.addEventListener(
+		'change',
+		() => {
+			if (reduced.matches) paused = true;
+			update();
+			schedule();
+		},
+		{ signal },
+	);
+	document.addEventListener(
+		'visibilitychange',
+		() => {
+			update();
+			schedule();
+		},
+		{ signal },
+	);
+	window.addEventListener('resize', resize, { passive: true, signal });
+	signal.addEventListener('abort', () => {
+		observer.disconnect();
+		monitor.disconnect();
+		clearTimeout(timer);
+		stopAnimation();
+		cancelAnimationFrame(scrollFrame);
+	});
+	host.dataset.ready = '1';
+	resize();
+}

@@ -12,6 +12,7 @@ final class Assets {
 		wp_register_style( 'sowb-front', $base . 'front.css', [], $version );
 		wp_register_style( 'sowb-editor', $base . 'editor.css', [ 'wp-components', 'sowb-front' ], $version );
 		wp_register_script( 'sowb-front', $base . 'front.js', [], $version, [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		wp_register_script( 'sowb-lottie', $base . 'lottie.js', [ 'sowb-front' ], $version, [ 'in_footer' => true, 'strategy' => 'defer' ] );
 		wp_register_script(
 			'sowb-editor',
 			$base . 'editor.js',

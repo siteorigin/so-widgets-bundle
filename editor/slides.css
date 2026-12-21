@@ -241,6 +241,10 @@
 .sow-slider-base[data-nav-align='center'] > .sow-slide-controls {
 	justify-content: center;
 }
+.sow-slider-base[data-ready] > .sow-slide-controls {
+	top: 0;
+	align-items: flex-end;
+}
 .sow-slider-base > .sow-slide-controls > .sow-slide-nav {
 	position: absolute;
 	top: var(--sow-nav-top, 50%);

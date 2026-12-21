@@ -1,0 +1,334 @@
+interface LatLng {
+	lat: number;
+	lng: number;
+}
+interface Marker {
+	place: string;
+	info?: string;
+	infoMaxWidth?: number;
+	icon?: string;
+}
+type RouteOptions = {
+	origin: string;
+	destination: string;
+	travelMode: string;
+	avoidTolls: boolean;
+	avoidHighways: boolean;
+	preserveViewport: boolean;
+	optimizeWaypoints: boolean;
+	waypoints: { location: string; stopover: boolean }[];
+};
+interface MapOptions {
+	address: string;
+	apiKey: string;
+	static: boolean;
+	zoom: number;
+	mobileZoom: number;
+	breakpoint: number;
+	markerAtCenter: boolean;
+	markerIcon: string;
+	markerPositions: Marker[];
+	markersDraggable: boolean;
+	markerInfoMultiple: boolean;
+	markerInfoDisplay: string;
+	gestureHandling: string;
+	disableUi: boolean;
+	mapId: string;
+	mapStyles: unknown[];
+	directions?: RouteOptions;
+}
+interface MapView {
+	fitBounds(bounds: unknown): void;
+	setZoom(zoom: number): void;
+}
+interface MapsLibrary {
+	importLibrary?(name: string): Promise<any>;
+	Map: new (node: Element, settings: object) => MapView;
+	InfoWindow: new (options: object) => { open(options: object): void; close(): void };
+	Marker?: new (options: object) => { addListener(event: string, fn: () => void): void };
+	Geocoder: new () => {
+		geocode(options: {
+			address: string;
+		}): Promise<{ results: { geometry: { location: LatLng } }[] }>;
+	};
+	LatLngBounds: new () => { extend(value: LatLng): void };
+}
+
+declare global {
+	interface Window {
+		google?: { maps: MapsLibrary };
+		sowbMapLoaded?: () => void;
+	}
+}
+
+let loading: Promise<MapsLibrary> | undefined;
+function load(key: string): Promise<MapsLibrary> {
+	if (window.google?.maps?.Map) return Promise.resolve(window.google.maps);
+	if (loading) return loading;
+	loading = new Promise((resolve, reject) => {
+		const script = document.createElement('script');
+		const callback = 'sowbMapLoaded';
+		window.sowbMapLoaded = () => {
+			delete window.sowbMapLoaded;
+			const maps = window.google?.maps;
+			if (maps?.Map) resolve(maps);
+			else reject();
+		};
+		script.src =
+			'https://maps.googleapis.com/maps/api/js?' +
+			new URLSearchParams({ key, loading: 'async', callback, libraries: 'geometry,marker' });
+		script.async = true;
+		script.onerror = () => {
+			delete window.sowbMapLoaded;
+			loading = undefined;
+			reject();
+		};
+		document.head.append(script);
+	});
+	return loading;
+}
+function coords(value: string): LatLng | undefined {
+	const parts = value.replace(/[()]/g, '').split(',');
+	if (parts.length !== 2 || parts.some((part) => !part.trim())) return;
+	const [lat, lng] = parts.map(Number);
+	if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+}
+function size(host: HTMLElement, options: MapOptions) {
+	return host.offsetWidth <= options.breakpoint ? options.mobileZoom : options.zoom;
+}
+function publicURL(url: string) {
+	const target = new URL(url, location.href);
+	return ['https:', 'http:'].includes(target.protocol) ? target.href : '';
+}
+function details(content: string): Element {
+	const output = document.createElement('div');
+	const source = new DOMParser().parseFromString(content, 'text/html');
+	const transfer = (from: Node, to: Node) => {
+		for (const child of from.childNodes) {
+			if (child instanceof Text) {
+				to.appendChild(document.createTextNode(child.data));
+				continue;
+			}
+			if (!(child instanceof HTMLElement)) continue;
+			if (
+				!['P', 'STRONG', 'EM', 'A', 'UL', 'LI', 'OL', 'BR', 'B', 'I', 'H3', 'H4'].includes(
+					child.tagName,
+				)
+			) {
+				transfer(child, to);
+				continue;
+			}
+			const node = document.createElement(child.localName);
+			if (
+				node instanceof HTMLAnchorElement &&
+				child instanceof HTMLAnchorElement &&
+				child.href
+			) {
+				node.href = publicURL(child.href);
+				node.rel = 'noopener noreferrer';
+			}
+			transfer(child, node);
+			to.appendChild(node);
+		}
+	};
+	transfer(source.body, output);
+	return output;
+}
+async function markerFactory(
+	maps: MapsLibrary,
+	map: MapView,
+	options: MapOptions,
+	signal: AbortSignal,
+) {
+	const library =
+		options.mapId && maps.importLibrary ? await maps.importLibrary('marker') : undefined;
+	const geocoder = new maps.Geocoder();
+	const locate = async (place: string) => {
+		const literal = coords(place);
+		if (literal) return literal;
+		return (await geocoder.geocode({ address: place })).results[0]?.geometry.location;
+	};
+	let current: { close(): void } | undefined;
+	return async (node: Marker) => {
+		const position = await locate(node.place);
+		if (!position || signal.aborted) return;
+		const icon = node.icon || options.markerIcon;
+		const settings = { position, map, title: node.place };
+		let marker;
+		if (library?.AdvancedMarkerElement) {
+			marker = new library.AdvancedMarkerElement({
+				...settings,
+				gmpDraggable: options.markersDraggable,
+				gmpClickable: !!node.info,
+			});
+			if (icon) {
+				const image = document.createElement('img');
+				image.src = publicURL(icon);
+				image.alt = '';
+				marker.replaceChildren(image);
+			}
+		} else if (maps.Marker) {
+			marker = new maps.Marker({
+				...settings,
+				draggable: options.markersDraggable,
+				icon: icon ? publicURL(icon) : undefined,
+			});
+		}
+		if (marker && node.info) {
+			const info = new maps.InfoWindow({
+				content: details(node.info),
+				maxWidth: node.infoMaxWidth || undefined,
+			});
+			const open = () => {
+				if (!options.markerInfoMultiple) current?.close();
+				current = info;
+				info.open({ map, anchor: marker, shouldFocus: false });
+			};
+			if (options.markerInfoDisplay === 'always') open();
+			marker.addListener('click', open);
+			if (options.markerInfoDisplay === 'mouseover') {
+				if (marker instanceof HTMLElement)
+					marker.addEventListener('mouseenter', open, { signal });
+				else marker.addListener('mouseover', open);
+			}
+		}
+	};
+}
+async function route(
+	maps: MapsLibrary,
+	map: MapView,
+	directions: RouteOptions,
+	signal: AbortSignal,
+) {
+	const library = await maps.importLibrary?.('routes');
+	if (!library?.Route) return;
+	const {
+		origin,
+		destination,
+		travelMode,
+		avoidHighways,
+		avoidTolls,
+		optimizeWaypoints,
+		waypoints,
+	} = directions;
+	const request = {
+		origin,
+		destination,
+		travelMode,
+		fields: ['path'],
+		routeModifiers: { avoidHighways, avoidTolls },
+		intermediates: waypoints.map((point) => ({
+			location: point.location,
+			via: !point.stopover,
+		})),
+		optimizeWaypointOrder: optimizeWaypoints,
+	};
+	const response = await library.Route.computeRoutes(request);
+	const first = response.routes?.[0];
+	if (!first || signal.aborted) return;
+	for (const polyline of first.createPolylines()) polyline.setMap(map);
+	if (!directions.preserveViewport) {
+		const area = new maps.LatLngBounds();
+		for (const point of first.path) area.extend(point);
+		map.fitBounds(area);
+	}
+}
+async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSignal) {
+	const fallback = host.querySelector<HTMLElement>('.sow-map-fallback');
+	const consent = host.querySelector<HTMLElement>('.sow-map-consent');
+	const width = host.offsetWidth;
+	if (options.static) {
+		const image = document.createElement('img');
+		image.alt = options.address;
+		const params = new URLSearchParams({
+			key: options.apiKey,
+			center: options.address,
+			zoom: String(size(host, options)),
+			scale: '2',
+			size:
+				Math.max(1, Math.min(640, width)) +
+				'x' +
+				Math.max(1, Math.min(640, host.offsetHeight)),
+		});
+		const pins = options.markerPositions.map((point) => point.place);
+		if (options.markerAtCenter) pins.push(options.address);
+		if (pins.length) params.set('markers', pins.join('|'));
+		image.src = 'https://maps.googleapis.com/maps/api/staticmap?' + params;
+		await image.decode();
+		if (signal.aborted) return;
+		fallback?.querySelector('img')?.remove();
+		fallback?.prepend(image);
+		if (consent) consent.hidden = true;
+		return;
+	}
+	const maps = await load(options.apiKey);
+	const location =
+		coords(options.address) ||
+		(await new maps.Geocoder().geocode({ address: options.address })).results[0]?.geometry
+			.location;
+	if (!location || signal.aborted) return;
+	const canvas = document.createElement('div');
+	canvas.className = 'sow-map-live';
+	host.prepend(canvas);
+	const map = new maps.Map(canvas, {
+		center: location,
+		zoom: size(host, options),
+		gestureHandling: options.gestureHandling,
+		disableDefaultUI: options.disableUi,
+		...(options.mapId ? { mapId: options.mapId } : { styles: options.mapStyles }),
+	});
+	if (consent) consent.hidden = true;
+	if (fallback) fallback.hidden = true;
+	const create = await markerFactory(maps, map, options, signal);
+	const pins = options.markerPositions.slice(0, 200);
+	if (options.markerAtCenter) pins.unshift({ place: options.address });
+	await Promise.allSettled(pins.map(create));
+	if (options.directions) await route(maps, map, options.directions, signal);
+	let zoom = size(host, options);
+	const observer = new ResizeObserver(() => {
+		const next = size(host, options);
+		if (next !== zoom) {
+			zoom = next;
+			map.setZoom(zoom);
+		}
+	});
+	observer.observe(host);
+	signal.addEventListener('abort', () => {
+		observer.disconnect();
+		canvas.remove();
+	});
+}
+export function map(host: HTMLElement, signal: AbortSignal) {
+	let options: MapOptions;
+	try {
+		options = JSON.parse(host.dataset.options || '{}');
+	} catch {
+		return;
+	}
+	const button = host.querySelector<HTMLButtonElement>('.sow-map-load');
+	if (!options.apiKey || !options.address) {
+		if (button) button.hidden = true;
+		return;
+	}
+	const start = () => {
+		if (button) button.disabled = true;
+		prepare(host, options, signal).catch(() => {
+			if (button) button.disabled = false;
+			host.dispatchEvent(new CustomEvent('sowb:map-error', { bubbles: true }));
+		});
+	};
+	if (button) button.addEventListener('click', start, { signal });
+	else {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					observer.disconnect();
+					start();
+				}
+			},
+			{ rootMargin: '150px' },
+		);
+		observer.observe(host);
+		signal.addEventListener('abort', () => observer.disconnect());
+	}
+}

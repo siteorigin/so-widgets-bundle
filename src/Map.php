@@ -56,7 +56,7 @@ final class Map {
 				'origin' => $directions['origin'], 'destination' => $directions['destination'],
 				'travelMode' => strtoupper( $directions['travel_mode'] ), 'avoidHighways' => $directions['avoid_highways'],
 				'avoidTolls' => $directions['avoid_tolls'], 'optimizeWaypoints' => $directions['optimize_waypoints'],
-				'waypoints' => $directions['waypoints'],
+				'waypoints' => $directions['waypoints'], 'preserveViewport' => $directions['preserve_viewport'],
 			];
 		}
 		$styles = $data['styles'];
@@ -72,7 +72,7 @@ final class Map {
 			}
 		}
 		$consent = '';
-		if ( ! empty( $config['map_consent'] ) ) {
+		if ( $options['apiKey'] !== '' && ! empty( $config['map_consent'] ) ) {
 			$design = $config['map_consent_design']['button'];
 			$consent = Html::wrap( 'sow-map-consent', wp_kses_post( $config['map_consent_notice'] ) . Html::tag( 'button', [
 				'type' => 'button', 'class' => 'sow-map-load', 'style' => [

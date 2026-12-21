@@ -203,6 +203,7 @@ final class Contact {
 		$site = $version === 'v3' ? $options['site_key_v3'] : $options['site_key'];
 		if ( $site && in_array( $version, [ 'v2', 'v3' ], true ) ) {
 			$output .= Html::wrap( 'sow-recaptcha', '', [], [
+				'data-error' => __( 'CAPTCHA could not be loaded. Please reload this page.', 'so-widgets-bundle' ),
 				'data-sitekey' => $site, 'data-version' => $version, 'data-theme' => $options['theme'],
 				'data-type' => $options['type'], 'data-size' => $options['size'],
 			] );
@@ -238,9 +239,9 @@ final class Contact {
 			'font-size' => Css::length( $settings['font_size'] ),
 			'font-weight' => Values::choices( $settings['weight'], [ 'normal', '500', 'bold' ] ),
 			'border-radius' => Css::length( $settings['border_radius'] ),
-			'--sow-hover-border' => Css::color( $settings['border_color_hover'] ),
-			'--sow-hover-bg' => Css::color( $settings['background_color_hover'] ),
-			'--sow-hover-text' => Css::color( $settings['text_color_hover'] ),
+			'--sow-hover-border' => Css::color( $settings['border_color_hover'] ?: $settings['border_color'] ),
+			'--sow-hover-bg' => Css::color( $settings['background_color_hover'] ?: $settings['background_color'] ),
+			'--sow-hover-text' => Css::color( $settings['text_color_hover'] ?: $settings['text_color'] ),
 		];
 	}
 }

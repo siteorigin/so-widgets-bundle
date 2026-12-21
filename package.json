@@ -20,5 +20,8 @@
     "fflate": "0.8.4",
     "prettier": "3.10.3",
     "typescript": "7.1.2"
+  },
+  "dependencies": {
+    "lottie-web": "5.13.0"
   }
 }

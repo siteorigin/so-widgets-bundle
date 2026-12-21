@@ -1,6 +1,14 @@
 import { context } from 'esbuild';
+import { copyFileSync } from 'node:fs';
+copyFileSync('node_modules/lottie-web/LICENSE.md', 'assets/lottie-license.txt');
 const job = await context({
-	entryPoints: ['editor/editor.tsx', 'editor/editor.css', 'editor/front.ts', 'editor/front.css'],
+	entryPoints: [
+		'editor/editor.tsx',
+		'editor/editor.css',
+		'editor/front.ts',
+		'editor/lottie.ts',
+		'editor/front.css',
+	],
 	outdir: 'assets',
 	external: ['./fonts/*'],
 	target: ['firefox109', 'chrome110', 'safari16'],

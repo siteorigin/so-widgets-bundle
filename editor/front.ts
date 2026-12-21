@@ -1,16 +1,55 @@
-/** Browser enhancements remain optional. Each widget also has a static presentation. */
-function initialize(scope: Document | Element) {
-	scope
-		.querySelectorAll<HTMLInputElement>('.sow-contact-form input[name="sowb_browser"]')
-		.forEach((field) => {
-			field.value = '1';
-		});
-	scope
-		.querySelector<HTMLElement>(
-			'.sow-contact-submitted .sow-form-errors,.sow-contact-form-success.sow-contact-submitted',
-		)
-		?.focus();
+import { slider } from './slider.ts';
+import { accordion, tabs, fitText, masonry } from './disclosure.ts';
+import { map } from './maps.ts';
+import { contact } from './contact.ts';
+
+type Setup = (node: HTMLElement, signal: AbortSignal) => void;
+const setups: Record<string, Setup> = {
+	'.sow-tabs': tabs,
+	'.sow-lottie-player': () => {},
+	'.sow-accordion': accordion,
+	'[data-sow-slides]': slider,
+	'[data-fit-text-compressor]': fitText,
+	'.sow-masonry-grid': masonry,
+	'.sow-google-map-canvas': map,
+	'form.sow-contact-form': contact,
+	'.sow-contact-submitted': (host) => {
+		const target = host.querySelector<HTMLElement>('.sow-form-errors') || host;
+		target.focus({ preventScroll: host.dataset.scroll === '0' });
+	},
+};
+const selector = Object.keys(setups).join(',');
+const controllers = new Map<HTMLElement, AbortController>();
+function mount(node: Element) {
+	if (!(node instanceof HTMLElement) || controllers.has(node)) return;
+	const controller = new AbortController();
+	controllers.set(node, controller);
+	for (const [query, init] of Object.entries(setups))
+		if (node.matches(query)) init(node, controller.signal);
+	node.dispatchEvent(new CustomEvent('sowb:ready', { bubbles: true }));
+}
+function scan(scope: Element) {
+	if (scope.matches(selector)) mount(scope);
+	scope.querySelectorAll(selector).forEach(mount);
+}
+function start() {
+	scan(document.documentElement);
+	const observer = new MutationObserver((records) => {
+		let removed = false;
+		for (const record of records) {
+			if (record.removedNodes.length) removed = true;
+			for (const node of record.addedNodes) if (node instanceof HTMLElement) scan(node);
+		}
+		if (removed)
+			for (const [node, controller] of controllers)
+				if (!node.isConnected) {
+					node.dispatchEvent(new CustomEvent('sowb:removed'));
+					controller.abort();
+					controllers.delete(node);
+				}
+	});
+	observer.observe(document.body, { subtree: true, childList: true });
 }
 if (document.readyState === 'loading')
-	document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
-else initialize(document);
+	document.addEventListener('DOMContentLoaded', start, { once: true });
+else start();
