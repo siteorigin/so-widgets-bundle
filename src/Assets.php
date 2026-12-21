@@ -116,7 +116,7 @@ final class Assets {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
-		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'state_emitter', 'state_handler' ) );
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'state_emitter', 'state_handler' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {

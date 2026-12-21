@@ -100,6 +100,17 @@ final class Html {
 	}
 
 	public static function image( $id, $fallback, $size = 'full', array $attrs = array() ): string {
+		if ( is_array( $size ) ) {
+			$size = Values::imageSize( $size );
+			foreach ( array( 'width', 'height' ) as $index => $key ) {
+				if ( $size[ $index ] > 0 ) {
+					$attrs[ $key ] = $size[ $index ];
+				}
+			}
+			if ( ! $size[0] || ! $size[1] ) {
+				$size = 'full';
+			}
+		}
 		if ( is_numeric( $id ) && absint( $id ) > 0 ) {
 			$src = wp_get_attachment_image( absint( $id ), $size ?: 'full', false, $attrs );
 			if ( $src ) {

@@ -415,4 +415,20 @@ $contains(
 );
 $layout->process_content( array(), array() );
 $check( ( $GLOBALS['shortcode_tags']['slide_control'] ?? false ) === $previous, 'Layout Slider leaves the global shortcode table alone.' );
+
+$pair_schema = array(
+	'title_icon_size' => array(
+		'type'        => 'image-size',
+		'custom_size' => true,
+	),
+);
+foreach ( array( array( 31, '' ), array( '', 47 ), array( 0, 12 ), array( 56, 72 ) ) as $size ) {
+	$raw = array( 'title_icon_size' => $size );
+	$check( SiteOrigin\Widgets\Values::defaults( $pair_schema, $raw ) === $raw, 'Image dimension pairs keep both axes in previews.' );
+	$check( SiteOrigin\Widgets\Values::clean( $pair_schema, $raw ) === $raw, 'Saved extension image sizes retain intentional blanks.' );
+}
+$partial_image = SiteOrigin\Widgets\Html::image( '', '/coast.jpg', array( 31, '' ) );
+$contains( $partial_image, 'width="31"', 'A single custom image dimension is applied.' );
+$check( strpos( $partial_image, 'height=' ) === false, 'An empty image height is omitted.' );
+$check( siteorigin_widgets_get_image_size( array( 31, '' ) )['height'] === 0, 'Optional dimensions can be looked up.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

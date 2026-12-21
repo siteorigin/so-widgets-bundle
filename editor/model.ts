@@ -15,6 +15,8 @@ export type Definition = {
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
 	fields?: Schema;
 	multiple?: boolean;
+	custom_size?: boolean;
+	custom_size_enforce?: boolean;
 	hidden?: boolean;
 	min?: number;
 	max?: number;

@@ -56,9 +56,11 @@ final class Media {
 			'max-width' => $data['bound'] ? '100%' : 'none',
 		);
 		$size       = $data['size'] ?: 'full';
-		$prefix     = ! is_numeric( $data['image'] ) && $data['size_external'] === 'custom_size' ? 'size_external' : 'size';
+		$prefix     = ! is_numeric( $data['image'] ) && ( $data['size_external'] === 'custom_size' || is_array( $data['size_external'] ) ) ? 'size_external' : 'size';
 		$dimensions = array();
-		if ( $data[ $prefix ] === 'custom_size' ) {
+		if ( is_array( $data[ $prefix ] ) ) {
+			$size = Values::imageSize( $data[ $prefix ] );
+		} elseif ( $data[ $prefix ] === 'custom_size' ) {
 			foreach ( array( 'width', 'height' ) as $axis ) {
 				$dimension = Values::number( $data[ $prefix . '_' . $axis ] ?? 0, 0, 65535, 0 );
 				if ( $dimension > 0 ) {

@@ -233,7 +233,11 @@ function Control(ctx: Single) {
 	const change = (value: unknown) => commit(set(root, path, value));
 	const props = { value, change, field, id, label };
 	const placeholder = field.placeholder || '';
-	const text = scalar(value);
+	const dimensions =
+		(type === 'image-size' || type === 'image_size') && Array.isArray(value)
+			? value
+			: undefined;
+	const text = dimensions ? 'custom_size' : scalar(value);
 	const raw = object(value);
 	const control = () => {
 		switch (type) {
@@ -311,14 +315,15 @@ function Control(ctx: Single) {
 			case 'presets': {
 				const custom =
 					(type === 'image-size' || type === 'image_size') &&
-					(slug === 'image' || text === 'custom_size');
+					(slug === 'image' || field.custom_size || text === 'custom_size');
 				const choices = options.length
 					? options
 					: (type === 'image_shape' ? shapes : window.sowbConfig.images).map((key) => [
 							key,
 							humanize(key),
 						]);
-				if (custom) choices.push(['custom_size', t('Custom dimensions')]);
+				if (custom && !choices.some(([key]) => key === 'custom_size'))
+					choices.push(['custom_size', t('Custom dimensions')]);
 				const update = (item: string) => {
 					if (type !== 'presets' && !field.presets && !field.values) return change(item);
 					const next = applyPreset(root, path, field, item);
@@ -370,28 +375,42 @@ function Control(ctx: Single) {
 									{Object.entries({
 										_width: t('Width'),
 										_height: t('Height'),
-									}).map(([suffix, caption]) => (
+									}).map(([suffix, caption], index) => (
 										<label key={suffix}>
 											{caption}
 											<input
 												type="number"
 												min={0}
 												max={65535}
-												value={scalar(get(root, child(name + suffix)))}
-												onChange={(e) =>
-													commit(
-														set(
-															root,
-															child(name + suffix),
-															e.target.value,
-														),
-													)
-												}
+												value={scalar(
+													dimensions
+														? dimensions[index]
+														: get(root, child(name + suffix)),
+												)}
+												onChange={(e) => {
+													if (!dimensions) {
+														commit(
+															set(
+																root,
+																child(name + suffix),
+																e.target.value,
+															),
+														);
+														return;
+													}
+													const next = dimensions.slice();
+													next[index] =
+														e.target.value === ''
+															? ''
+															: e.target.valueAsNumber;
+													change(next);
+												}}
 											/>
 										</label>
 									))}
 								</div>
-								{name === 'size' && (
+								{(field.custom_size_enforce ??
+									(name === 'size' && slug === 'image')) && (
 									<label className="sowb-check">
 										<input
 											type="checkbox"

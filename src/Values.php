@@ -33,6 +33,19 @@ final class Values {
 		return is_numeric( $value ) && is_finite( (float) $value ) ? min( $max, max( $min, $value + 0 ) ) : $default;
 	}
 
+	/** Preserve historical [width, height] values, including one intentionally blank axis. */
+	public static function imageSize( $value ) {
+		if ( ! is_array( $value ) ) {
+			return sanitize_text_field( self::text( $value ) );
+		}
+		$pair = array();
+		foreach ( array( 'width', 'height' ) as $index => $key ) {
+			$axis   = $value[ $index ] ?? $value[ $key ] ?? '';
+			$pair[] = is_numeric( $axis ) ? (int) self::number( $axis, 0, 65535, 0 ) : '';
+		}
+		return $pair;
+	}
+
 	public static function children( array $field, $widget = null ): array {
 		if ( ( $field['type'] ?? '' ) === 'widget' && isset( $field['class'] ) ) {
 			$child = Catalog::widget( $field['class'] );
@@ -104,6 +117,8 @@ final class Values {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
+			} elseif ( in_array( $kind, array( 'image-size', 'image_size' ), true ) && is_array( $raw ) ) {
+				$raw = self::imageSize( $raw );
 			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, array( 'posts', 'location', 'builder' ), true ) ) {
 				$raw = '';
 			}
@@ -236,6 +251,9 @@ final class Values {
 				return self::number( $value, $field['min'] ?? -PHP_INT_MAX, $field['max'] ?? PHP_INT_MAX, '' );
 			case 'link':
 				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );
+			case 'image-size':
+			case 'image_size':
+				return self::imageSize( $value );
 			case 'media':
 				return is_numeric( $text ) ? absint( $text ) : esc_url_raw( $text, array( 'http', 'https' ) );
 			case 'icon':

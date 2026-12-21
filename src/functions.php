@@ -104,6 +104,14 @@ function siteorigin_widgets_get_image_sizes() {
 }
 
 function siteorigin_widgets_get_image_size( $size ) {
+	if ( is_array( $size ) ) {
+		list( $width, $height ) = Values::imageSize( $size );
+		return array(
+			'width'  => (int) $width,
+			'height' => (int) $height,
+			'crop'   => false,
+		);
+	}
 	return siteorigin_widgets_get_image_sizes()[ $size ] ?? false;
 }
 
