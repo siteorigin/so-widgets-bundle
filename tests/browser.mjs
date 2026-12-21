@@ -162,7 +162,9 @@ async function accessible(selector) {
 		.include(selector)
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
 		.analyze();
-	const issues = result.violations.map((item) => item.id + ' (' + item.nodes.length + ')');
+	const issues = result.violations.flatMap((item) =>
+		item.nodes.map((node) => item.id + ' ' + node.target.join(' ') + ' ' + node.failureSummary),
+	);
 	assert.deepEqual(issues, [], 'Editor accessibility rules');
 }
 

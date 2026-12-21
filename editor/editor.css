@@ -3,7 +3,7 @@
 .sowb-admin,
 .sowb-icon-modal,
 .sowb-workspace {
-	--sowb-accent: var(--wp-admin-theme-color, #176b77);
+	--sowb-accent: #155f88;
 	--sowb-rule: #dce1e6;
 	--sowb-text: #242b32;
 	--sowb-muted: #5c6976;
@@ -16,6 +16,14 @@
 		'Segoe UI',
 		sans-serif;
 	min-width: 0;
+}
+@supports (color: color-mix(in srgb, black, white)) {
+	.sowb-fields,
+	.sowb-admin,
+	.sowb-icon-modal,
+	.sowb-workspace {
+		--sowb-accent: color-mix(in srgb, var(--wp-admin-theme-color, #176b77) 82%, black);
+	}
 }
 .sowb-fields *,
 .sowb-admin *,
