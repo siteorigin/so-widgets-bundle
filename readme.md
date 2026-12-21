@@ -2,4 +2,6 @@
 
 Development branch. Validate on a staging copy with backups before testing on a site that matters. Do not publish development builds.
 
+Run `composer install` to install the locked PHP tooling and prepare the private Markdown dependency. Install PHP's mbstring extension for the build. Use `composer format` to apply the shared WordPress formatting rules, `composer check` to check them without writing files and `composer check:php` to check first-party PHP compatibility.
+
 Use Node 22.14 or later to run `npm ci`, `npm test` and `npm run package`. The archive in `dist/` contains the PHP runtime and compiled assets. The editor uses the React implementation bundled with WordPress. `npm run dev` rebuilds files during development.
