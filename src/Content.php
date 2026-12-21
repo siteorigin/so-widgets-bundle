@@ -57,14 +57,7 @@ final class Content {
 		foreach ( $data['order'] ?: array( 'headline', 'divider', 'sub_headline' ) as $name ) {
 			$inside .= $elements[ Values::text( $name ) ] ?? '';
 		}
-		return Html::wrap(
-			'sow-headline-container',
-			$inside,
-			array(),
-			array(
-				'data-fit-text-compressor' => $data['fittext'] ? Values::number( $data['fittext_compressor'], 0.1, 5, 0.85 ) : '',
-			)
-		);
+		return Html::wrap( 'sow-headline-container', $inside );
 	}
 
 	public static function button( array $data ): string {

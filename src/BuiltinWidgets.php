@@ -66,8 +66,9 @@ abstract class SiteOrigin_Bundled_Widget extends SiteOrigin_Widget {
 
 require_once __DIR__ . '/SliderWidget.php';
 require_once __DIR__ . '/CarouselWidget.php';
+require_once __DIR__ . '/DisplayWidgets.php';
+require_once __DIR__ . '/fields/location.class.php';
 
-class SiteOrigin_Widget_Accordion_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Author_Box_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {}
@@ -75,9 +76,6 @@ class SiteOrigin_Widget_Button_Grid_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Cta_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Features_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_GoogleMap_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 	public function get_template_variables( $instance, $args ) {
@@ -102,11 +100,8 @@ class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
 }
 class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Simple_Masonry_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Tabs_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Taxonomy_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Video_Widget extends SiteOrigin_Bundled_Widget {}

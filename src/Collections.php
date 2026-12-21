@@ -117,6 +117,43 @@ final class Collections {
 		);
 	}
 
+	public static function panel( string $slug, array $panel, array $instance, bool $portable ): string {
+		$autop = $slug === 'accordion' && Values::yes( $panel['autop'] ?? false );
+		$body  = Html::rich( $panel['content_text'] ?? '', $autop, ! $portable );
+		return Values::text( apply_filters( 'siteorigin_widgets_' . $slug . '_render_panel_content', $body, $panel, $instance ) );
+	}
+
+	public static function testimonialClasses( array $design ): string {
+		return 'sow-user-' . sanitize_key( $design['user_position'] ?? 'left' ) . ' sow-layout-' . sanitize_key( $design['layout'] ?? 'default' );
+	}
+
+	public static function columnClasses( array $column, int $index, int $count ): string {
+		$classes = array();
+		if ( $index === 0 ) {
+			$classes[] = 'ow-pt-first';
+		}
+		if ( $index === $count - 1 ) {
+			$classes[] = 'ow-pt-last';
+		}
+		if ( Values::yes( $column['featured'] ?? false ) ) {
+			$classes[] = 'ow-pt-featured';
+		}
+		$classes[] = $index % 2 ? 'ow-pt-odd' : 'ow-pt-even';
+		return implode( ' ', $classes );
+	}
+
+	public static function columnImage( array $column ): string {
+		return Html::image(
+			$column['image'] ?? '',
+			$column['image_fallback'] ?? '',
+			'full',
+			array(
+				'alt'   => $column['image_alt'] ?? '',
+				'title' => $column['image_title'] ?? '',
+			)
+		);
+	}
+
 	public static function prices( array $data, array $args ): string {
 		$design  = $data['design'];
 		$fonts   = $design['fonts'];
@@ -126,17 +163,8 @@ final class Collections {
 		foreach ( array_values( $data['columns'] ) as $index => $column ) {
 			$rows     = max( $rows, count( $column['features'] ) );
 			$featured = $column['featured'] ? 'featured_' : '';
-			$classes  = array( 'ow-pt-column', $index % 2 ? 'ow-pt-odd' : 'ow-pt-even' );
-			if ( ! $index ) {
-				$classes[] = 'ow-pt-first';
-			}
-			if ( $index === $maximum - 1 ) {
-				$classes[] = 'ow-pt-last';
-			}
-			if ( $featured ) {
-				$classes[] = 'ow-pt-featured';
-			}
-			$title = Html::wrap( 'ow-pt-title', esc_html( $column['title'] ), Css::type( $fonts['title'] ) );
+			$classes  = array_merge( array( 'ow-pt-column' ), explode( ' ', self::columnClasses( $column, $index, $maximum ) ) );
+			$title    = Html::wrap( 'ow-pt-title', esc_html( $column['title'] ), Css::type( $fonts['title'] ) );
 			if ( $column['subtitle'] !== '' ) {
 				$title .= Html::wrap( 'ow-pt-subtitle', esc_html( $column['subtitle'] ), Css::type( $fonts['subtitle'] ) );
 			}
@@ -148,15 +176,7 @@ final class Collections {
 					'color'            => Css::color( $design['header'][ $featured . 'color' ] ),
 				)
 			);
-			$image  = Html::image(
-				$column['image'],
-				$column['image_fallback'] ?? '',
-				'full',
-				array(
-					'alt'   => $column['image_alt'],
-					'title' => $column['image_title'],
-				)
-			);
+			$image  = self::columnImage( $column );
 			$price  = esc_html( $column['price'] );
 			if ( $column['sale_price'] !== '' ) {
 				$price = Html::tag(
@@ -256,7 +276,7 @@ final class Collections {
 					'color'            => Css::color( $colors['text_color'] ),
 				)
 			);
-			$class    = 'sow-testimonial-wrapper sow-user-' . sanitize_key( $design['user_position'] ) . ' sow-layout-' . sanitize_key( $design['layout'] );
+			$class    = 'sow-testimonial-wrapper ' . self::testimonialClasses( $design );
 			$content .= Html::wrap( $class, Html::wrap( 'sow-testimonial', $profile . $quote ), array( 'background-color' => Css::color( $colors['testimonial_background'] ) ) );
 		}
 		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-testimonials', $content, $style );
@@ -288,8 +308,7 @@ final class Collections {
 				array( 'class' => 'sow-accordion-title' ),
 				Values::text( $row['before_title'] ?? '' ) . esc_html( $row['title'] ) . Values::text( $row['after_title'] ?? '' )
 			);
-			$text  = Html::rich( $row['content_text'], $row['autop'], ! $portable );
-			$text  = apply_filters( 'siteorigin_widgets_accordion_render_panel_content', $text, $row, $data );
+			$text  = self::panel( 'accordion', $row, $data, $portable );
 			if ( $portable ) {
 				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . $text;
 				continue;
@@ -335,8 +354,7 @@ final class Collections {
 		$uid      = wp_unique_id( 'sow-tabs-' );
 		foreach ( array_values( $data['tabs'] ) as $i => $entry ) {
 			$label = esc_html( $entry['title'] );
-			$inner = Html::rich( $entry['content_text'], false, ! $portable );
-			$inner = apply_filters( 'siteorigin_widgets_tabs_render_panel_content', $inner, $entry, $data );
+			$inner = self::panel( 'tabs', $entry, $data, $portable );
 			if ( $portable ) {
 				$contents .= Html::tag( 'h4', array(), $label ) . $inner;
 				continue;

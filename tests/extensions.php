@@ -903,4 +903,88 @@ $check( $custom_field->called, 'Third-party fields can load their own scripts.' 
 $manager = new SiteOrigin_Widgets_Widget_Manager();
 $check( has_action( 'widgets_init', array( $manager, 'widgets_init' ) ) === 10, 'A separately instantiated widget manager hooks into WordPress.' );
 remove_action( 'widgets_init', array( $manager, 'widgets_init' ) );
+
+foreach ( array( 'accordion', 'tabs' ) as $group ) {
+	$panel    = Catalog::widget( $group );
+	$decorate = static function ( $text, $row, $instance ) {
+		return $text . '<em>' . esc_html( $instance['caption'] . ' ' . $row['title'] ) . '</em>';
+	};
+	add_filter( 'siteorigin_widgets_' . $group . '_render_panel_content', $decorate, 10, 3 );
+	ob_start();
+	$panel->render_panel_content(
+		array(
+			'content_text' => '<strong>Be there</strong>',
+			'title'        => 'Dawn',
+		),
+		array( 'caption' => 'Before' )
+	);
+	$output = ob_get_clean();
+	remove_filter( 'siteorigin_widgets_' . $group . '_render_panel_content', $decorate );
+	$check( $output === '<strong>Be there</strong><em>Before Dawn</em>', 'Direct panel output keeps extension context for ' . $group );
+}
+$feature_widget = Catalog::widget( 'features' );
+$check(
+	$feature_widget->calculate_feature_width(
+		array(
+			'feature_spacing' => '20px 8px',
+			'per_row'         => 3,
+		)
+	) === 'calc(33.333% - 8px)',
+	'Legacy width helper uses horizontal spacing and rounds to three decimals.'
+);
+$check( $feature_widget->get_feature_flex_direction( 'left' ) === 'row-reverse' && $feature_widget->get_feature_flex_direction( 'right' ) === 'row', 'Feature content directions retain the old item ordering.' );
+$check( $feature_widget->get_feature_flex_direction( 'bottom' ) === 'column-reverse' && $feature_widget->get_feature_flex_direction( 'bottom', true ) === 'column', 'Bottom-aligned More text keeps a forward column.' );
+$head = Catalog::widget( 'headline' )->html(
+	array(
+		'fittext'            => true,
+		'fittext_compressor' => 1.25,
+		'headline'           => array( 'text' => 'One' ),
+	)
+);
+$contains( $head, 'so-widget-fittext-wrapper', 'Restore the responsive headline wrapper.' );
+$check( substr_count( $head, 'data-fit-text-compressor="1.25"' ) === 1, 'Only one resize observer belongs to each responsive heading.' );
+$price = Catalog::widget( 'price-table' );
+$check( $price->get_column_classes( array( 'featured' => true ), 0, array( array() ) ) === 'ow-pt-first ow-pt-last ow-pt-featured ow-pt-even', 'A one-column table is both first and last.' );
+$check( $price->get_column_classes( array(), 1, array( array(), array() ) ) === 'ow-pt-last ow-pt-odd', 'Price column alternation is zero based.' );
+ob_start();
+$price->column_image(
+	array(
+		'image_fallback' => '/price.jpg',
+		'image_alt'      => 'Compare',
+	)
+);
+$contains( ob_get_clean(), 'alt="Compare"', 'Price Table output honors gallery alternative text.' );
+$person = Catalog::widget( 'testimonial' );
+$check(
+	$person->testimonial_wrapper_class(
+		array(
+			'user_position' => 'right',
+			'layout'        => 'side',
+		)
+	) === 'sow-user-right sow-layout-side',
+	'Testimonial template classes retain both component names.'
+);
+$contains( $person->testimonial_user_image( 0, array( 'image' => array( 'image_shape' => 'square' ) ), '/guest.png' ), 'sow-image-shape-square', 'A local testimonial fallback can request a square frame.' );
+$map_widget = Catalog::widget( 'google-map' );
+$check( $map_widget->get_map_type( array() ) === 'interactive' && $map_widget->get_map_type( array( 'settings' => array( 'map_type' => 'static' ) ) ) === 'static', 'The map type comes from the nested setting.' );
+$plain_location = 'Cape &amp; Coast';
+$map_values     = $map_widget::script_map_data(
+	array(
+		'address'         => $plain_location,
+		'markerPositions' => array(
+			array(
+				'place' => $plain_location,
+				'info'  => $plain_location,
+			),
+		),
+		'directions'      => array(
+			'origin'    => $plain_location,
+			'waypoints' => array( array( 'location' => $plain_location ) ),
+		),
+	)
+);
+$check( $map_values['address'] === 'Cape & Coast' && $map_values['directions']['waypoints'][0]['location'] === 'Cape & Coast', 'Plain text arrives in the directions and address script slots.' );
+$check( $map_values['markerPositions'][0]['place'] === 'Cape & Coast' && $map_values['markerPositions'][0]['info'] === $plain_location, 'Marker popup HTML remains separate from address decoding.' );
+$location = SiteOrigin_Widget_Field_Factory::single()->create_field( 'center', array( 'type' => 'location' ), $map_widget );
+$check( $location instanceof SiteOrigin_Widget_Field_Location, 'The PHP field factory recognizes map locations.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
