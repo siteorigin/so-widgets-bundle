@@ -248,6 +248,16 @@ if ( in_array( $provider, array( 'elementor', 'beaver' ), true ) ) {
 		$expect( is_object( $module ), 'Beaver Builder created its WordPress Widget module.' );
 		$editor = add_query_arg( 'fl_builder', '', get_permalink( $id ) );
 	} else {
+		// The local test installation blocks outbound requests. Elementor's
+		// widget catalog otherwise tries to read a remote promotions list.
+		if ( defined( 'Elementor\Api::TRANSIENT_KEY_PREFIX' ) ) {
+			add_filter(
+				'pre_transient_' . Elementor\Api::TRANSIENT_KEY_PREFIX . ELEMENTOR_VERSION,
+				static function () {
+					return array( 'pro_widgets' => array() );
+				}
+			);
+		}
 		$instance  = Elementor\Plugin::instance();
 		$component = $instance->widgets_manager->get_widget_types( 'wp-widget-sow-button' );
 		$expect( is_object( $component ), 'Elementor registered the existing WordPress Widget type.' );
@@ -270,6 +280,7 @@ if ( in_array( $provider, array( 'elementor', 'beaver' ), true ) ) {
 		$expect( $saved && ! is_wp_error( $saved ), 'The Elementor document saved.' );
 		$editor = $document->get_edit_url();
 	}
+	require __DIR__ . '/fixtures/editor-provider.php';
 	echo wp_json_encode(
 		array(
 			'assertions' => $assertions,

@@ -36,6 +36,10 @@ function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }
 				setState(next);
 				input.dispatchEvent(new Event('input', { bubbles: true }));
 				input.dispatchEvent(new Event('change', { bubbles: true }));
+				// Beaver Builder binds key listeners to the original widget fields
+				// before React inserts the controls, including the hidden value.
+				if (host.closest('form.fl-builder-settings'))
+					input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
 			}}
 		/>
 	);

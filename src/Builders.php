@@ -3,18 +3,64 @@ namespace SiteOrigin\Widgets;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Attach to the builder shell separately from its preview iframe. */
+/** Shared editor and preview resources for external WordPress widget controls. */
 final class Builders {
-	public static function register() {
-		add_action( 'elementor/editor/before_enqueue_scripts', array( self::class, 'editor' ), 25 );
-		add_action( 'elementor/preview/enqueue_styles', array( self::class, 'preview' ) );
-		add_action( 'fl_builder_ui_enqueue_scripts', array( self::class, 'editor' ), 50 );
-		add_action( 'wp_enqueue_scripts', array( self::class, 'beaver' ), 100 );
+	private static $loaded = array();
+
+	public static function providers(): array {
+		return array(
+			'Beaver Builder'  => array( 'FLBuilderModel', __DIR__ . '/BeaverBuilder.php' ),
+			'Elementor'       => array( 'Elementor\Plugin', __DIR__ . '/Elementor.php' ),
+			'Visual Composer' => array( 'Vc_Manager', __DIR__ . '/WPBakery.php' ),
+		);
 	}
 
-	private static function canEdit(): bool {
-		$id = get_queried_object_id();
-		return ( $id && current_user_can( 'edit_post', $id ) ) || current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' ) || current_user_can( 'edit_theme_options' );
+	public static function register() {
+		if ( class_exists( 'Elementor\Plugin', false ) ) {
+			require_once __DIR__ . '/Elementor.php';
+			\SiteOrigin_Widgets_Bundle_Elementor::single();
+		}
+		if ( class_exists( 'FLBuilderModel', false ) ) {
+			require_once __DIR__ . '/BeaverBuilder.php';
+			\SiteOrigin_Widgets_Bundle_Beaver_Builder::single();
+		}
+	}
+
+	public static function canEdit(): bool {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		$target = get_queried_object();
+		if ( $target instanceof \WP_Post ) {
+			return current_user_can( 'edit_post', $target->ID ) || current_user_can( 'edit_theme_options' );
+		}
+		return current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' ) || current_user_can( 'edit_theme_options' );
+	}
+
+	/** A frontend canvas can request these from more than one action. */
+	private static function load( string $method ) {
+		if ( ! self::canEdit() ) {
+			return;
+		}
+		$active = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
+		foreach ( $GLOBALS['wp_widget_factory']->widgets as $widget ) {
+			if ( ! $widget instanceof \SiteOrigin_Widget ) {
+				continue;
+			}
+			$slug = Catalog::slug( get_class( $widget ) );
+			$key  = $method . ':' . spl_object_hash( $widget );
+			if ( isset( self::$loaded[ $key ] ) || ( $slug && empty( $active[ $slug ] ) ) ) {
+				continue;
+			}
+			self::$loaded[ $key ] = true;
+			if ( $method === 'editor' ) {
+				$widget->enqueue_scripts();
+			} elseif ( $method === 'preview' ) {
+				$widget->enqueue_frontend_scripts( array() );
+			} elseif ( $method === 'footer' ) {
+				$widget->footer_admin_templates();
+			}
+		}
 	}
 
 	public static function editor() {
@@ -23,27 +69,19 @@ final class Builders {
 		}
 		add_filter( 'siteorigin_widgets_is_preview', '__return_true' );
 		add_filter( 'siteorigin_widgets_form_show_preview_button', '__return_false' );
-		Assets::editor();
+		self::load( 'editor' );
 	}
 
 	public static function preview() {
-		if ( ! self::canEdit() ) {
-			return;
+		if ( self::canEdit() ) {
+			add_filter( 'siteorigin_widgets_is_preview', '__return_true' );
+			self::load( 'preview' );
 		}
-		add_filter( 'siteorigin_widgets_is_preview', '__return_true' );
-		// Modules inserted on an empty canvas still need the interactive runtime.
-		wp_enqueue_style( 'sowb-front' );
-		wp_enqueue_script( 'sowb-front' );
 	}
 
-	public static function beaver() {
-		if ( ! class_exists( 'FLBuilderModel', false ) || ! is_callable( array( 'FLBuilderModel', 'is_builder_active' ) ) || ! \FLBuilderModel::is_builder_active() ) {
-			return;
-		}
-		self::preview();
-		// The classic interface uses one document for the controls and preview.
-		if ( ! is_callable( array( 'FLBuilderUIIFrame', 'is_enabled' ) ) || ! \FLBuilderUIIFrame::is_enabled() ) {
-			self::editor();
+	public static function footer() {
+		if ( wp_script_is( 'sowb-editor', 'enqueued' ) ) {
+			self::load( 'footer' );
 		}
 	}
 }

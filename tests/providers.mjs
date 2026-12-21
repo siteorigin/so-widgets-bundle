@@ -237,8 +237,8 @@ async function checkBuilder(fixture) {
 	}
 	const preview = await open(fixture.text);
 	await field.fill(updated);
-	await checkbox.check();
 	await preview.filter({ hasText: updated }).waitFor({ state: 'visible' });
+	await checkbox.check();
 	await preview.and(canvas.locator('[target="_blank"]')).waitFor({ state: 'visible' });
 	if (elementor) await button('Apply').click();
 	else {

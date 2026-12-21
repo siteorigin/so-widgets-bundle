@@ -50,27 +50,22 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		return $version . ';sowb:2';
 	}
 
-	private function builders() {
-		return array(
-			'Beaver Builder'  => 'FLBuilderModel',
-			'Elementor'       => 'Elementor\\Plugin',
-			'Visual Composer' => 'Vc_Manager',
-		);
-	}
-
 	public function get_active_builder() {
-		foreach ( $this->builders() as $name => $class ) {
-			if ( class_exists( $class, false ) ) {
-				return array( 'name' => $name );
+		foreach ( SiteOrigin\Widgets\Builders::providers() as $name => $info ) {
+			if ( $this->is_builder_active( $name ) ) {
+				return array(
+					'name'      => $name,
+					'file_path' => $info[1],
+				);
 			}
 		}
 		return null;
 	}
 
 	public function is_builder_active( $builder ) {
-		$name  = is_array( $builder ) ? ( $builder['name'] ?? '' ) : $builder;
-		$class = $this->builders()[ Values::text( $name ) ] ?? null;
-		return $class && class_exists( $class, false );
+		$name = is_array( $builder ) ? ( $builder['name'] ?? '' ) : $builder;
+		$info = SiteOrigin\Widgets\Builders::providers()[ Values::text( $name ) ] ?? null;
+		return $info && class_exists( $info[0], $name === 'Visual Composer' );
 	}
 
 	public function clear_page_cache( $name ) {
