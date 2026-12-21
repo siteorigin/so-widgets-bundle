@@ -446,6 +446,67 @@ try {
 		'posts_limit'    => 3,
 		'orderby'        => 'post__in',
 	);
+	// Intent from 80009a69 and cb3933b6. Intersect "only" with every explicit selection.
+	$pinned     = array( $ids[0], $ids[1], $ids[3] );
+	$pin_option = static function () use ( &$pinned ) {
+		return $pinned;
+	};
+	$lookup     = static function ( $selector ) {
+		return ( new WP_Query( Queries::args( $selector, false ) + array( 'fields' => 'ids' ) ) )->posts;
+	};
+	$singular   = $GLOBALS['wp_query']->is_singular;
+	add_filter( 'pre_option_sticky_posts', $pin_option );
+	try {
+		$chosen    = array( $ids[3], $ids[2], $ids[1], $ids[4] );
+		$selection = array(
+			'post__in'       => $chosen,
+			'orderby'        => 'post__in',
+			'post__not_in'   => array( $ids[2] ),
+			'posts_per_page' => -1,
+		);
+		$expect( $lookup( $selection ) === array( $ids[3], $ids[1], $ids[4] ), 'Exclusions survive explicit inclusion in a normal post query.' );
+		$expect( $lookup( array( 'sticky' => 'only' ) + $selection ) === array( $ids[3], $ids[1] ), 'Only chosen sticky posts appear in the requested order.' );
+		$expect( $lookup( array( 'sticky' => 'exclude' ) + $selection ) === array( $ids[4] ), 'Sticky exclusion retains manual exclusions.' );
+		$expect( $lookup( wp_json_encode( array( 'sticky' => 'only' ) + $selection ) ) === array( $ids[3], $ids[1] ), 'JSON string queries select the same records as structured arrays.' );
+		$expect( $lookup( http_build_query( array( 'sticky' => 'exclude' ) + $selection ) ) === array( $ids[4] ), 'Bracketed URL forms preserve ordered selections.' );
+		$expect( $lookup( array( 'additional' => 'post__not_in=' . $ids[1] . ',' . $ids[3] ) + $selection ) === array( $ids[4] ), 'Additional parameters extend exclusions.' );
+		$expect( $lookup( array( 'additional' => wp_json_encode( array( 'post__not_in' => $chosen ) ) ) + $selection ) === array(), 'An empty intersection must not return the whole site.' );
+		$expect( $lookup( array( 'post__in' => array( 0 ) ) ) === array(), 'A no-results sentinel survives a second normalization.' );
+		$pinned = array();
+		$expect( $lookup( array( 'sticky' => 'only' ) + $selection ) === array(), 'No pinned posts means no results.' );
+		$expect( $lookup( array( 'sticky' => 'only' ) ) === array(), 'No pinned posts without a selection still returns no results.' );
+		$GLOBALS['post']                  = get_post( $ids[1] );
+		$GLOBALS['wp_query']->is_singular = true;
+		$expect( Queries::args( $selection )['post__in'] === array( $ids[3], $ids[4] ), 'Singular views can exclude their current post.' );
+		$GLOBALS['wp_query']->is_singular = false;
+		$expect( Queries::args( $selection )['post__in'] === array( $ids[3], $ids[1], $ids[4] ), 'Archive views retain the current loop item.' );
+	} finally {
+		remove_filter( 'pre_option_sticky_posts', $pin_option );
+		$GLOBALS['post']                  = $prior_post;
+		$GLOBALS['wp_query']->is_singular = $singular;
+	}
+	$meta = Queries::args( 'author=1,2&meta_key=views&meta_value=0', false );
+	$expect( $meta['meta_value'] === '0' && $meta['author'] === '1,2', 'Zero comparisons and multiple author selections survive parsing.' );
+	$range = Queries::args(
+		array(
+			'date_type'           => 'relative',
+			'date_query_relative' => wp_json_encode(
+				array(
+					'from' => array(
+						'value' => 2,
+						'unit'  => 'weeks',
+					),
+					'to'   => array(
+						'value' => 0,
+						'unit'  => 'days',
+					),
+				)
+			),
+			'date_query'          => array( 'before' => '1999-10-10' ),
+		),
+		false
+	);
+	$expect( $range['date_query']['after'] === current_datetime()->modify( '-2 weeks' )->format( 'Y-m-d' ) && $range['date_query']['before'] === current_datetime()->format( 'Y-m-d' ) && $range['date_query']['inclusive'], 'The site calendar sets both inclusive boundaries, including today.' );
 	$expect( siteorigin_widget_post_selector_count_posts( $settings ) === 3, 'Counts respect the total cap.' );
 	$args  = Queries::args( $settings, false );
 	$one   = SiteOrigin\Widgets\CarouselPages::query( $args );

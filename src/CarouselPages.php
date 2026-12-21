@@ -30,10 +30,12 @@ final class CarouselPages {
 	}
 
 	public static function query( array $args, int $page = 1 ): \WP_Query {
-		$page                   = max( 1, min( 100000, $page ) );
-		$args['paged']          = $page;
-		$args['no_found_rows']  = false;
-		$args['posts_per_page'] = (int) Values::number( $args['posts_per_page'] ?? '', 1, 100, 5 );
+		$page                  = max( 1, min( 100000, $page ) );
+		$args['paged']         = $page;
+		$args['no_found_rows'] = false;
+		// A saved 'all posts' setting can load in bounded batches on long archives.
+		$count                  = $args['posts_per_page'] ?? 5;
+		$args['posts_per_page'] = Values::text( $count ) === '-1' ? 100 : (int) Values::number( $count, 1, 100, 5 );
 		if ( isset( $args['offset'] ) ) {
 			$args['offset'] = max( 0, (int) $args['offset'] ) + ( $page - 1 ) * $args['posts_per_page'];
 		}
