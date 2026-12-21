@@ -57,6 +57,8 @@ page.on('response', (response) => {
 page.setDefaultTimeout(12000);
 const original = '<p>Watch for rollers.</p>';
 const saved = () => JSON.parse(wp('option', 'get', 'widget_sow-editor', '--format=json'));
+const icons = () => JSON.parse(wp('option', 'get', 'widget_sow-icon', '--format=json'));
+let iconItem;
 let item;
 let mode = false;
 try {
@@ -140,6 +142,9 @@ try {
 	wp('option', 'delete', key);
 	mode = false;
 	console.log('Verified filtered toolbar rows with and without a toggle, and HTML-only mode.');
+	wp('widget', 'add', 'sow-icon', sidebar, '2', '--title=' + session);
+	iconItem = Object.entries(icons()).find(([, data]) => data?.title === session)?.[0];
+	assert.match(iconItem || '', /^\d+$/);
 	await page.goto('/wp-admin/customize.php?autofocus[panel]=widgets');
 	await page
 		.locator('#accordion-section-sidebar-widgets-sidebar-1 .accordion-section-title')
@@ -164,6 +169,17 @@ try {
 	await panel.getByRole('button', { name: 'Visual', exact: true }).click();
 	await panel.locator('iframe[title="Text"]').waitFor();
 	assert.match(await iframe.innerText(), /Stay together\./);
+	await control.locator('.widget-top').click();
+	const icon = page.locator('#customize-control-widget_sow-icon-' + iconItem);
+	await icon.locator('.widget-top').click();
+	await icon.getByRole('button', { name: 'Choose icon' }).click();
+	const picker = page.locator('.sowb-icon-modal');
+	await picker.getByRole('searchbox', { name: 'Search icons' }).fill('anchor');
+	await picker.locator('.sowb-glyphs button').first().click();
+	await picker.waitFor({ state: 'hidden' });
+	await icon.getByRole('button', { name: 'Replace icon' }).waitFor();
+	assert.match(await icon.locator('[data-field="icon"]').innerText(), /anchor/i);
+	console.log('A picker opened above the Customizer preview and returned its selected icon.');
 	assert.deepEqual(errors, []);
 	console.log(
 		'The Customizer kept the caret during preview refresh and retained the final edit.',
@@ -171,5 +187,7 @@ try {
 } finally {
 	await browser.close();
 	if (mode) wp('option', 'delete', key);
+	if (iconItem && icons()[iconItem]?.title === session)
+		wp('widget', 'delete', 'sow-icon-' + iconItem);
 	if (item && saved()[item]?.title === session) wp('widget', 'delete', 'sow-editor-' + item);
 }

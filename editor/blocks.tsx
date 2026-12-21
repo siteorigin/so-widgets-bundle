@@ -200,7 +200,12 @@ function Workspace({
 		['375px', t('Phone'), 'smartphone'],
 	];
 	return (
-		<Modal title={definition.name} className="sowb-workspace-modal" onRequestClose={close}>
+		<Modal
+			title={definition.name}
+			className="sowb-workspace-modal"
+			overlayClassName="sowb-workspace-overlay"
+			onRequestClose={close}
+		>
 			<div className="sowb-workspace">
 				<div className="sowb-side">
 					<Fields widgetClass={widgetClass} value={value} onChange={change} />

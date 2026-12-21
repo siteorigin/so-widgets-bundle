@@ -214,6 +214,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 			{open && (
 				<Modal
 					className="sowb-icon-modal"
+					overlayClassName="sowb-icon-overlay"
 					title={label}
 					onRequestClose={() => setOpen(false)}
 				>

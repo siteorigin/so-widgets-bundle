@@ -810,3 +810,11 @@
 	position: absolute;
 	color: var(--sowb-muted);
 }
+/* WordPress puts the Customizer preview above normal component modals.
+   Keep nested pickers below the media library and above the hosting form. */
+body.wp-customizer .sowb-workspace-overlay {
+	z-index: 530000;
+}
+body.wp-customizer .sowb-icon-overlay {
+	z-index: 535000;
+}
