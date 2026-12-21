@@ -111,6 +111,7 @@ final class Assets {
 			'postTypes' => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
 			'images'    => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),
 			'fonts'     => array_keys( siteorigin_widgets_font_families() ),
+			'palettes'  => self::palette(),
 			'icons'     => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
 			'families'  => Icons::names(),
 			'editor'    => did_action( 'enqueue_block_editor_assets' ) > 0,
@@ -118,17 +119,48 @@ final class Assets {
 		wp_add_inline_script( 'sowb-editor', 'window.sowbConfig=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 
+	/** Keep the theme's order before editor extensions and per-control swatches. */
+	public static function palette( $local = array() ) {
+		if ( $local === false ) {
+			return false;
+		}
+		$available = wp_get_global_settings( array( 'color', 'palette' ) );
+		$theme     = array_merge( $available['theme'] ?? array(), $available['custom'] ?? array() );
+		$initial   = self::swatches( $theme );
+		$filtered  = apply_filters( 'siteorigin_widget_color_palette', $initial );
+		if ( $filtered === false ) {
+			return false;
+		}
+		$colors = self::swatches( array_merge( (array) $filtered, is_array( $local ) ? $local : array() ) );
+		return $colors ?: self::swatches( $available['default'] ?? array() );
+	}
+
+	private static function swatches( $choices ): array {
+		$result = array();
+		foreach ( (array) $choices as $choice ) {
+			$color = is_array( $choice ) ? ( $choice['color'] ?? '' ) : $choice;
+			$color = Css::color( $color );
+			if ( $color !== '' && ! isset( $result[ strtolower( $color ) ] ) ) {
+				$result[ strtolower( $color ) ] = $color;
+			}
+		}
+		return array_values( $result );
+	}
+
 	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
-		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler' ) );
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'preset_scope', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler', 'alpha', 'palettes' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( $field['type'] === 'color' && isset( $field['palettes'] ) ) {
+				$out[ $key ]['palettes'] = $field['palettes'] === false ? false : self::swatches( $field['palettes'] );
+			}
 			if ( $field['type'] === 'tinymce' ) {
 				$id                    = 'widget-' . ( $widget->id_base ?? 'sow' ) . '-1-' . sanitize_key( $key );
 				$out[ $key ]['visual'] = RichEditor::settings( $id, $field );

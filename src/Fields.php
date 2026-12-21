@@ -279,7 +279,27 @@ class SiteOrigin_Widget_Field_Builder extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Checkbox extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Checkboxes extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Code extends SiteOrigin_Widget_Field_Text_Input_Base {}
-class SiteOrigin_Widget_Field_Color extends SiteOrigin_Widget_Field_Text_Input_Base {}
+class SiteOrigin_Widget_Field_Color extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected $palettes;
+	protected $alpha;
+
+	protected function get_input_classes() {
+		return array_merge( parent::get_input_classes(), array( 'siteorigin-widget-input', 'siteorigin-widget-input-color' ) );
+	}
+
+	protected function get_input_data_attributes() {
+		$data   = array( 'default-color' => SiteOrigin\Widgets\Css::color( $this->default ) );
+		$colors = Assets::palette( $this->palettes );
+		if ( $colors === false || $colors ) {
+			$data['palettes'] = wp_json_encode( $colors );
+		}
+		if ( $this->alpha ) {
+			$data['alpha-enabled']    = 'true';
+			$data['alpha-color-type'] = 'hex';
+		}
+		return $data;
+	}
+}
 class SiteOrigin_Widget_Field_Date_Range extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Error extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Font extends SiteOrigin_Widget_Field_Base {}

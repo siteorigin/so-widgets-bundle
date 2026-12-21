@@ -1220,4 +1220,40 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_template_variables_sow-lottie-player', $playback );
 }
+
+// 4708fd4d, 729d5e7e, 52085e69. Keep palette order and explicit opt-outs.
+$theme_palette = null;
+$add_color     = static function ( $colors ) use ( &$theme_palette ) {
+	$theme_palette = $colors;
+	$colors[]      = '#113355';
+	return $colors;
+};
+add_filter( 'siteorigin_widget_color_palette', $add_color, 20 );
+try {
+	$field  = array(
+		'type'     => 'color',
+		'alpha'    => true,
+		'palettes' => array( '#113355', '#755049' ),
+		'default'  => '#3fa',
+	);
+	$colors = SiteOrigin\Widgets\Assets::palette( $field['palettes'] );
+	$check( is_array( $theme_palette ) && array_slice( $colors, 0, count( $theme_palette ) ) === $theme_palette, 'Theme colors keep their order before extension swatches.' );
+	$check( count( array_keys( $colors, '#113355', true ) ) === 1 && in_array( '#755049', $colors, true ), 'Field and extension colors combine without duplicate entries.' );
+	$enabled = SiteOrigin_Widget_Field_Factory::single()->create_field( 'sea', $field, $button );
+	ob_start();
+	$enabled->render( '#0088ff00' );
+	$input = new WP_HTML_Tag_Processor( ob_get_clean() );
+	$check( $input->next_tag( 'input' ) && json_decode( $input->get_attribute( 'data-palettes' ), true ) === $colors, 'The PHP color input exposes the same palette.' );
+	$check( $input->get_attribute( 'data-alpha-enabled' ) === 'true' && $input->get_attribute( 'data-default-color' ) === '#3fa', 'Alpha-capable color fields retain their reset value.' );
+	$check( $enabled->sanitize( '#0088ff00' ) === '#0088ff00' && $enabled->sanitize( 'rgba(0, 0, 0, 0)' ) === 'rgba(0, 0, 0, 0)', 'Transparent channels survive sanitization.' );
+	$field['palettes'] = false;
+	$hidden            = SiteOrigin_Widget_Field_Factory::single()->create_field( 'dawn', $field, $button );
+	ob_start();
+	$hidden->render( '' );
+	$contains( ob_get_clean(), 'data-palettes="false"', 'A field can opt out of palette rendering.' );
+	$schema = SiteOrigin\Widgets\Assets::publicFields( array( 'dawn' => $field ) );
+	$check( $schema['dawn']['palettes'] === false && $schema['dawn']['alpha'] === true, 'Editor schemas retain both palette and opacity preferences.' );
+} finally {
+	remove_filter( 'siteorigin_widget_color_palette', $add_color, 20 );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

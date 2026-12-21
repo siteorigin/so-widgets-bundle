@@ -370,7 +370,15 @@ async function run() {
 	await picker.locator('.sowb-glyphs button').first().click();
 	assert.match((await value('button')).button_icon.icon_selected, /anchor/);
 	await openGroup(side, /Design and Layout/);
-	await field(side, 'button_color').locator('input[type="text"]').fill('#047857');
+	const background = field(side, 'button_color');
+	const firstSwatch = background.locator('.sowb-palette button').first();
+	await firstSwatch.click();
+	assert.equal(
+		(await value('button')).design.button_color,
+		await firstSwatch.getAttribute('title'),
+	);
+	assert.equal(await firstSwatch.getAttribute('aria-pressed'), 'true');
+	await background.locator('input[type="text"]').fill('#047857');
 	const hover = field(side, 'hover').locator('input');
 	await hover.check();
 	const hoverColor = field(side, 'hover_text_color').locator('input[type="text"]');

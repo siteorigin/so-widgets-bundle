@@ -37,6 +37,8 @@ export type Definition = {
 	units?: string[];
 	rows?: number;
 	visual?: Instance;
+	palettes?: string[] | false;
+	alpha?: boolean;
 	library?: string | string[];
 	class?: string;
 	required?: boolean;
@@ -71,6 +73,7 @@ export interface Settings {
 	widgets: Record<string, Widget>;
 	postId?: number;
 	fonts: string[];
+	palettes?: string[] | false;
 	icons: string;
 	families: Record<string, string>;
 	images: string[];

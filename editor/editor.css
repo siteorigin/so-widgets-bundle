@@ -818,3 +818,21 @@ body.wp-customizer .sowb-workspace-overlay {
 body.wp-customizer .sowb-icon-overlay {
 	z-index: 535000;
 }
+.sowb-palette {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-block: 6px 2px;
+}
+.sowb-fields .sowb-palette button {
+	width: 24px;
+	height: 24px;
+	border: 1px solid #0004;
+	border-radius: 3px;
+	padding: 0;
+}
+.sowb-fields .sowb-palette button[aria-pressed='true'] {
+	box-shadow:
+		0 0 0 1px white,
+		0 0 0 3px var(--sowb-accent);
+}

@@ -21,6 +21,7 @@ import type { MediaItem } from './pickers.tsx';
 import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from './pickers.tsx';
 import { RichField } from './rich.tsx';
 import { PostQuery } from './query.tsx';
+import { swatches, editableColor, withOpacity } from './color.ts';
 import { createVisibility } from './visibility.ts';
 import { t, format } from './i18n.ts';
 
@@ -525,31 +526,76 @@ function Control(ctx: Single) {
 						</datalist>
 					</>
 				);
-			case 'color':
+			case 'color': {
+				const palette = swatches(window.sowbConfig.palettes, field.palettes);
+				const current = editableColor(text);
+				const opacity = current?.opacity ?? 1;
 				return (
-					<div className="sowb-controls">
-						<input
-							type="color"
-							aria-label={t('Choose color')}
-							value={/^#[\da-f]{6}$/i.test(text) ? text : '#000000'}
-							onChange={(e) => change(e.target.value)}
-						/>
-						<input
-							type="text"
-							id={id}
-							value={text}
-							placeholder={placeholder || t('Default')}
-							onChange={(e) => change(e.target.value)}
-						/>
-						{text && (
-							<Tool
-								title={t('Clear color')}
-								icon="no-alt"
-								onClick={() => change('')}
+					<>
+						<div className="sowb-controls">
+							<input
+								type="color"
+								aria-label={t('Choose color')}
+								value={current?.base || '#000000'}
+								onChange={(e) =>
+									change(withOpacity(e.target.value, field.alpha ? opacity : 1))
+								}
 							/>
+							<input
+								type="text"
+								id={id}
+								value={text}
+								placeholder={placeholder || t('Default')}
+								onChange={(e) => change(e.target.value)}
+							/>
+							{text && (
+								<Tool
+									title={t('Clear color')}
+									icon="no-alt"
+									onClick={() => change('')}
+								/>
+							)}
+						</div>
+						{field.alpha && current && (
+							<label className="sowb-controls">
+								{t('Opacity')}
+								<input
+									type="range"
+									min={0}
+									max={100}
+									step={1}
+									value={Math.round(opacity * 100)}
+									onChange={(e) =>
+										change(
+											withOpacity(current.base, Number(e.target.value) / 100),
+										)
+									}
+								/>
+								<span>{Math.round(opacity * 100)}%</span>
+							</label>
 						)}
-					</div>
+						{palette.length > 0 && (
+							<div
+								className="sowb-palette"
+								role="group"
+								aria-label={t('Color palette')}
+							>
+								{palette.map((color) => (
+									<button
+										type="button"
+										key={color}
+										title={color}
+										aria-label={format('Use color %s', color)}
+										style={{ backgroundColor: color }}
+										aria-pressed={text.toLowerCase() === color.toLowerCase()}
+										onClick={() => change(color)}
+									/>
+								))}
+							</div>
+						)}
+					</>
 				);
+			}
 			case 'measurement': {
 				const units = Array.isArray(field.units)
 					? field.units
