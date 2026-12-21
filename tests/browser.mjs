@@ -263,6 +263,100 @@ async function previewRequests() {
 		page.off('request', record);
 	}
 }
+async function extensionQueryFields() {
+	const result = await page.evaluate(async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const root = wp.element.createRoot(host);
+		const value = {
+			posts: {
+				tax_query_relation: 'OR',
+				tax_query: { relation: 'AND', first: { taxonomy: 'category', terms: [3, 6] } },
+				date_type: 'relative',
+				date_query_relative: { after: { value: '5', unit: 'days' } },
+				orderby: 'saved',
+				post__in: [3, 41],
+			},
+			vendor: { keep: true },
+		};
+		const changes = [];
+		const fields = {
+			tax_query_relation: { label: 'Related terms', options: { OR: 'ANY', AND: 'ALL' } },
+			orderby: {
+				label: 'Story sort',
+				options: { date: 'By publication', title: 'Alphabetically' },
+			},
+		};
+		for (const key of [
+			'post_type',
+			'post__in',
+			'tax_query',
+			'date_type',
+			'date_query',
+			'date_query_relative',
+		])
+			fields[key] = { remove: true, label: 'Hidden ' + key };
+		const wait = () =>
+			new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		try {
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					schema: {
+						posts: {
+							type: 'posts',
+							label: 'Related items',
+							show_count: false,
+							query_fields: fields,
+						},
+					},
+					value,
+					onChange: (next) => changes.push(next),
+				}),
+			);
+			await wait();
+			const query = host.querySelector('.sowb-query');
+			query.open = true;
+			for (let i = 0; i < 10 && !query.querySelector('select'); i++) await wait();
+			const labels = [...query.querySelectorAll('.sowb-label')];
+			const select = (text) =>
+				labels
+					.find((node) => node.textContent === text)
+					.parentElement.querySelector('select');
+			const choice = select('Related terms');
+			const options = (target) =>
+				[...target.options].map((option) => [option.value, option.text]);
+			const info = {
+				choices: options(choice),
+				sorts: options(select('Story sort')),
+				counts: query.querySelectorAll('.sowb-query-total').length,
+				hidden: labels
+					.map((node) => node.textContent)
+					.filter((text) => text.includes('Hidden') || text === 'Date range'),
+				expected: { ...value, posts: { ...value.posts, tax_query_relation: 'AND' } },
+			};
+			choice.value = 'AND';
+			choice.dispatchEvent(new Event('change', { bubbles: true }));
+			await wait();
+			return { ...info, changes };
+		} finally {
+			root.unmount();
+			host.remove();
+		}
+	});
+	assert.deepEqual(result.choices, [
+		['OR', 'ANY'],
+		['AND', 'ALL'],
+	]);
+	assert.deepEqual(result.sorts, [
+		['saved', 'saved'],
+		['date', 'By publication'],
+		['title', 'Alphabetically'],
+	]);
+	assert.equal(result.counts, 0);
+	assert.deepEqual(result.hidden, []);
+	assert.deepEqual(result.changes, [result.expected]);
+	console.log('Preserved hidden query rules while selecting extension-defined matching options.');
+}
 async function extensionDateField() {
 	const result = await page.evaluate(async () => {
 		const el = document.createElement('div');
@@ -1118,6 +1212,7 @@ async function run() {
 	const { upgrade, conversion } = fixtures.posts;
 	const initial = await load(upgrade, 28);
 	await extensionDateField();
+	await extensionQueryFields();
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
 	await bakeryParameter();

@@ -153,6 +153,10 @@ Use `npm run test:legacy-builder` on a local classic editor with Page Builder 2 
 
 An extension can request a zero-based index by dispatching `sowb:goto` with `detail.index` on a `[data-sow-slides]` element. `sowb:before-slide` fires while the previous items still have `.sow-current`. `sowb:slide` follows when the visible set changes. Both expose `detail.index`, `detail.previous` and `detail.duration` in milliseconds. Immediate changes and reduced motion report zero duration. Neither event runs merely because the carousel initialized or received the current index again.
 
+### Custom post queries
+
+The PHP `posts` field takes per-control settings under `fields`. The React form receives `query_fields` and accepts the same metadata when used directly. A named control may override `label`, `description`, `placeholder`, `default`, `remove` and `options`. Supply select options as a map of stored keys to display labels, such as `array( 'OR' => 'ANY', 'AND' => 'ALL' )` for `tax_query_relation`. Hiding a control or the automatic count keeps its stored values in the query.
+
 ### Contact design and linked options
 
 The contact widget exposes the original design names through `get_less_variables()` and `siteorigin_widgets_less_variables_sow-contact-form`. The renderer validates filtered values by property before using them. Labels, fields and success messages retain separate font variants. Set `design.submit.styled` to false to leave both idle and hover styling to the theme. A zero gradient or highlight disables that effect independently.

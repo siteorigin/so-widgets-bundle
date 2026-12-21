@@ -306,10 +306,18 @@ final class Assets {
 					$out[ $key ]['fields'] = self::publicFields( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
 				}
 			} elseif ( $field['type'] === 'posts' ) {
-				foreach ( (array) ( $field['fields'] ?? array() ) as $name => $options ) {
-					if ( is_array( $options ) ) {
-						$out[ $key ]['query_fields'][ $name ] = array_intersect_key( $options, array_flip( array( 'label', 'description', 'default', 'placeholder', 'remove' ) ) );
+				$query = array_replace( (array) ( $field['fields'] ?? array() ), (array) ( $field['query_fields'] ?? array() ) );
+				foreach ( $query as $name => $options ) {
+					if ( ! is_array( $options ) ) {
+						continue;
 					}
+					$control = array_intersect_key( $options, array_flip( array( 'label', 'description', 'default', 'placeholder', 'remove' ) ) );
+					if ( isset( $options['options'] ) && is_array( $options['options'] ) ) {
+						// Choices are a map of query values to labels. Never expose
+						// editor initialization callbacks or backend field objects.
+						$control['options'] = array_map( 'strval', array_filter( $options['options'], 'is_scalar' ) );
+					}
+					$out[ $key ]['query_fields'][ $name ] = $control;
 				}
 			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
 				$out[ $key ]['fields'] = self::publicFields( $field['fields'], $widget, $stack, $depth + 1 );

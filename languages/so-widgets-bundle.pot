@@ -4445,6 +4445,18 @@ msgid "All public types"
 msgstr ""
 
 #: assets/editor.js:6
+msgid "All dates"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Specific dates"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Relative to today"
+msgstr ""
+
+#: assets/editor.js:6
 msgid "Hours"
 msgstr ""
 
@@ -4466,18 +4478,6 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "Date range"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "All dates"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Specific dates"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Relative to today"
 msgstr ""
 
 #: assets/editor.js:6

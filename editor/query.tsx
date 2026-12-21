@@ -301,20 +301,23 @@ function Total({ value }: { value: unknown }) {
 		</div>
 	);
 }
-function PostTypes({ value, change, label }: Input) {
-	const options = {
+type QueryControls = NonNullable<Definition['query_fields']>;
+type QueryControl = QueryControls[string];
+function PostTypes({ value, change, label, config }: Input & { config?: QueryControl }) {
+	const options = config?.options ?? {
 		...window.sowbConfig.postTypes,
 		_all: wp.i18n.__('All public types', 'so-widgets-bundle'),
 	};
 	const current = queryItems(value);
-	const selected = current.length ? current : ['post'];
+	const fallback = Object.hasOwn(options, 'post') ? 'post' : Object.keys(options)[0] || 'post';
+	const selected = current.length ? current : [fallback];
 	function toggle(key: string, active: boolean) {
 		const next = active
 			? key === '_all'
 				? [key]
 				: [...selected.filter((entry) => entry !== '_all'), key]
 			: selected.filter((entry) => entry !== key);
-		if (!next.length) next.push('post');
+		if (!next.length) next.push(fallback);
 		change(Array.isArray(value) ? next : next.join(','));
 	}
 	return (
@@ -328,7 +331,9 @@ function PostTypes({ value, change, label }: Input) {
 							value={key}
 							checked={selected.includes(key)}
 							disabled={
-								key === 'post' && selected.length === 1 && selected[0] === 'post'
+								key === fallback &&
+								selected.length === 1 &&
+								selected[0] === fallback
 							}
 							onChange={(event) => toggle(key, event.target.checked)}
 						/>
@@ -336,6 +341,7 @@ function PostTypes({ value, change, label }: Input) {
 					</label>
 				))}
 			</div>
+			{config?.description && <span className="sowb-helper">{config.description}</span>}
 		</fieldset>
 	);
 }
@@ -347,10 +353,25 @@ function nested(original: unknown, next: Instance) {
 		: next;
 }
 type QueryChange = (changes: Instance) => void;
-function Dates({ settings, change }: { settings: Instance; change: QueryChange }) {
+function Dates({
+	settings,
+	change,
+	config,
+}: {
+	settings: Instance;
+	change: QueryChange;
+	config: QueryControls;
+}) {
 	const absolute = object(settings.date_query);
 	const relative = object(settings.date_query_relative);
-	const mode = scalar(settings.date_type) || (settings.date_query ? 'specific' : '');
+	const mode =
+		scalar(settings.date_type ?? config.date_type?.default) ||
+		(settings.date_query ? 'specific' : '');
+	const choices = config.date_type?.options ?? {
+		'': wp.i18n.__('All dates', 'so-widgets-bundle'),
+		specific: wp.i18n.__('Specific dates', 'so-widgets-bundle'),
+		relative: wp.i18n.__('Relative to today', 'so-widgets-bundle'),
+	};
 	const simple =
 		!Array.isArray(settings.date_query) &&
 		Object.entries(absolute).every(
@@ -386,18 +407,23 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 	return (
 		<div className="sowb-field">
 			<label className="sowb-field">
-				<span className="sowb-label">{wp.i18n.__('Date range', 'so-widgets-bundle')}</span>
+				<span className="sowb-label">
+					{config.date_type?.label || wp.i18n.__('Date range', 'so-widgets-bundle')}
+				</span>
 				<select value={mode} onChange={(event) => setRange(event.target.value)}>
-					<option value="">{wp.i18n.__('All dates', 'so-widgets-bundle')}</option>
-					<option value="specific">
-						{wp.i18n.__('Specific dates', 'so-widgets-bundle')}
-					</option>
-					<option value="relative">
-						{wp.i18n.__('Relative to today', 'so-widgets-bundle')}
-					</option>
+					{!Object.hasOwn(choices, mode) && <option value={mode}>{mode}</option>}
+					{Object.entries(choices).map(([key, name]) => (
+						<option key={key} value={key}>
+							{name}
+						</option>
+					))}
 				</select>
+				{config.date_type?.description && (
+					<span className="sowb-helper">{config.date_type.description}</span>
+				)}
 			</label>
-			{mode === 'specific' &&
+			{!config.date_query?.remove &&
+				mode === 'specific' &&
 				(simple ? (
 					<div className="sowb-query-pair">
 						{Object.entries({
@@ -422,7 +448,8 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 						)}
 					</p>
 				))}
-			{mode === 'relative' &&
+			{!config.date_query_relative?.remove &&
+				mode === 'relative' &&
 				Object.entries({
 					from: wp.i18n.__('Start', 'so-widgets-bundle'),
 					to: wp.i18n.__('End', 'so-widgets-bundle'),
@@ -549,7 +576,8 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 	const [open, setOpen] = useState(false);
 	const settings = queryValues(value);
 	const config = field.query_fields || {};
-	const types = queryItems(settings.post_type).join(',') || 'post';
+	const selectedTypes = settings.post_type ?? config.post_type?.default;
+	const types = queryItems(selectedTypes).join(',') || 'post';
 	const update = (key: string) => (item: unknown) => change(changeQuery(value, key, item));
 	const control = (
 		key: string,
@@ -560,15 +588,16 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 	) => {
 		if (config[key]?.remove) return null;
 		const current = scalar(settings[key] ?? config[key]?.default ?? fallback);
+		const choices = config[key]?.options ?? options;
 		return (
 			<label className="sowb-field">
 				<span className="sowb-label">{config[key]?.label || title}</span>
-				{options ? (
+				{choices ? (
 					<select value={current} onChange={(event) => update(key)(event.target.value)}>
-						{!Object.hasOwn(options, current) && (
+						{!Object.hasOwn(choices, current) && (
 							<option value={current}>{current}</option>
 						)}
-						{Object.entries(options).map(([code, name]) => (
+						{Object.entries(choices).map(([code, name]) => (
 							<option key={code} value={code}>
 								{name}
 							</option>
@@ -612,7 +641,8 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 					{field.show_count !== false && <Total value={value} />}
 					{!config.post_type?.remove && (
 						<PostTypes
-							value={settings.post_type}
+							value={selectedTypes}
+							config={config.post_type}
 							change={update('post_type')}
 							label={
 								config.post_type?.label ||
@@ -665,7 +695,7 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 						'posts',
 						wp.i18n.__('Exclude posts', 'so-widgets-bundle'),
 					)}
-					{structured(settings.tax_query) ? (
+					{!config.tax_query?.remove && structured(settings.tax_query) ? (
 						<p className="sowb-helper">
 							{wp.i18n.__(
 								'This query has custom taxonomy rules. Edit them under Advanced.',
@@ -699,6 +729,7 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 					})}
 					{!config.date_type?.remove && (
 						<Dates
+							config={config}
 							settings={settings}
 							change={(changes) => change(patchQuery(value, changes))}
 						/>

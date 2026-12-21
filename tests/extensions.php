@@ -931,18 +931,50 @@ $schema = \SiteOrigin\Widgets\Assets::publicFields(
 			'show_count'  => false,
 			'posts_limit' => true,
 			'fields'      => array(
-				'posts_per_page' => array(
+				'posts_per_page'     => array(
 					'default'  => 5,
 					'label'    => 'Stories per page',
 					'sanitize' => 'absint',
 				),
-				'post__in'       => array( 'remove' => true ),
+				'post__in'           => array( 'remove' => true ),
+				'tax_query_relation' => array(
+					'label'   => 'Related terms',
+					'options' => array(
+						'OR'       => 'ANY',
+						'AND'      => 'ALL',
+						'callback' => static function () {},
+					),
+				),
 			),
 		),
 	)
 )['query'];
 $check( ! $schema['show_count'] && $schema['posts_limit'], 'Posts fields can opt out of automatic counts or show their total cap.' );
 $check( $schema['query_fields']['post__in']['remove'] && 5 === $schema['query_fields']['posts_per_page']['default'] && ! isset( $schema['query_fields']['posts_per_page']['sanitize'] ), 'Query control metadata excludes server-only callbacks.' );
+
+$check(
+	$schema['query_fields']['tax_query_relation']['options'] === array(
+		'OR'  => 'ANY',
+		'AND' => 'ALL',
+	),
+	'The public editor receives named posts options, with server-only callbacks excluded.'
+);
+$defined = \SiteOrigin\Widgets\Assets::publicFields(
+	array(
+		'posts' => array(
+			'type'         => 'posts',
+			'query_fields' => array(
+				'orderby' => array(
+					'options' => array(
+						'ID'    => 'Post number',
+						'title' => 'Page name',
+					),
+				),
+			),
+		),
+	)
+);
+$check( $defined['posts']['query_fields']['orderby']['options']['ID'] === 'Post number', 'Externally configured query fields use the same option shape.' );
 
 $visual_filter = static function ( $settings, $id ) {
 	if ( $id === 'widget-sow-editor-1-text' ) {

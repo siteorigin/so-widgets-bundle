@@ -25,6 +25,7 @@ export type Definition = {
 			label?: string;
 			default?: unknown;
 			remove?: boolean;
+			options?: Record<string, string>;
 			description?: string;
 			placeholder?: string;
 		}
