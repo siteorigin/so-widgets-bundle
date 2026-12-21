@@ -282,6 +282,27 @@ final class Values {
 		return $clean;
 	}
 
+	/**
+	 * Some older destination controls use text inputs rather than a post
+	 * picker. sanitize_text_field() removes URL-encoded bytes. Keep custom
+	 * protocols on links, media protocols on sources and bare contact values
+	 * until the selected network determines their scheme.
+	 */
+	private static function destination( string $text, string $format ): string {
+		$text = trim( $text );
+		if ( 'web' === $format ) {
+			return esc_url_raw( $text, array( 'https', 'http' ) );
+		}
+		if ( 'social' === $format && ( is_email( $text ) || preg_match( '/^\+?[\d ().-]+$/D', $text ) ) ) {
+			return $text;
+		}
+		if ( preg_match( '/^post:\s*(\d+)$/', $text, $post ) ) {
+			return 'post: ' . $post[1];
+		}
+		$url = sow_esc_url_raw( $text );
+		return ( 'http://' . $text ) === $url ? $text : $url;
+	}
+
 	public static function field( $value, array $field, $old = null ) {
 		$type    = $field['type'] ?? 'text';
 		$text    = self::text( $value );
@@ -355,6 +376,9 @@ final class Values {
 			case 'builder':
 				return BuilderField::sanitize( $value, $old );
 			default:
+				if ( 'text' === $type && ! empty( $field['url_format'] ) ) {
+					return self::destination( $text, self::text( $field['url_format'] ) );
+				}
 				if ( empty( $field['allow_html'] ) ) {
 					return sanitize_text_field( $text );
 				}

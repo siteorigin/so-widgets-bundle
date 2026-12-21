@@ -78,7 +78,8 @@
         },
         "url": {
           "type": "text",
-          "label": "URL"
+          "label": "URL",
+          "url_format": "social"
         },
         "icon_title": {
           "type": "text",

@@ -38,7 +38,8 @@
         },
         "url": {
           "type": "text",
-          "label": "URL"
+          "label": "URL",
+          "url_format": "link"
         },
         "new_window": {
           "type": "checkbox",

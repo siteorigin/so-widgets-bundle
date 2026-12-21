@@ -165,4 +165,74 @@ try {
 } finally {
 	remove_filter( 'widget_title', $plain_label, 999 );
 }
+// A plain URL field is still a destination. A text sanitizer can remove
+// percent-encoded path bytes, spaces, query values or mail subjects.
+$protocols = static function ( $values ) {
+	$values[] = 'guide';
+	return $values;
+};
+$has_url   = static function ( $html, $destination ) {
+	$processor = new WP_HTML_Tag_Processor( $html );
+	while ( $processor->next_tag() ) {
+		if ( $processor->get_attribute( 'href' ) === $destination || $processor->get_attribute( 'src' ) === $destination ) {
+			return true;
+		}
+	}
+	return false;
+};
+add_filter( 'siteorigin_esc_url_protocols', $protocols );
+try {
+	$encoded = 'https://example.test/caf%C3%A9/?q=one%20two&next=%2Fwalk%2F';
+	$targets = array(
+		'sow-button'               => 'url',
+		'sow-headline'             => 'headline.destination_url',
+		'sow-image'                => 'url',
+		'sow-social-media-buttons' => 'networks.0.url',
+		'sow-testimonials'         => 'testimonials.0.url',
+		'sow-hero'                 => 'frames.0.background.videos.0.url',
+		'sow-layout-slider'        => 'frames.0.background.videos.0.url',
+		'sow-slider'               => 'frames.0.background_videos.0.url',
+	);
+	foreach ( $targets as $name => $path ) {
+		$video   = false !== strpos( $path, 'videos.' );
+		$value   = $video ? str_replace( '/?q', '/hill%20walk.mp4?q', $encoded ) : $encoded;
+		$keys    = explode( '.', $path );
+		$example = $fixtures[ $name ];
+		_wp_array_set( $example, $keys, $value );
+		$widget = Catalog::widget( $name );
+		$input  = $widget->update_without_saving( $example );
+		$stored = $widget->update( $input, $example );
+		$expect( _wp_array_get( $stored, $keys ) === $value, $name . ' stores exact URL bytes after a draft and save.' );
+		$expect( $has_url( $widget->html( $stored ), $value ), $name . ' renders a decodable URL.' );
+		$expect( $has_url( $widget->html( $stored, array(), true ), $value ), $name . ' copies a decodable URL.' );
+	}
+	$network = Catalog::widget( 'social-media-buttons' );
+	foreach ( array(
+		array( 'rss', 'guide://route/caf%C3%A9' ),
+		array( 'steam', 'steam://store/100' ),
+		array( 'skype', 'skype:coast?call' ),
+		array( 'phone', '+1 212 555 0100', 'tel:+12125550100' ),
+		array( 'envelope', 'guide+city@example.test', 'mailto:guide+city@example.test' ),
+		array( 'envelope', 'mailto:guide@example.test?subject=Find%20us' ),
+		array( 'rss', '#about%20us' ),
+		array( 'rss', 'example.test/wild%20places', 'http://example.test/wild%20places' ),
+	) as $case ) {
+		list( $name, $url ) = $case;
+		$input              = $network->update_without_saving(
+			array(
+				'networks' => array(
+					array(
+						'name' => $name,
+						'url'  => $url,
+					),
+				),
+			)
+		);
+		$expect( $input['networks'][0]['url'] === $url, $name . ' keeps its authored destination.' );
+		$expect( $has_url( $network->html( $input ), $case[2] ?? $url ), $name . ' opens its registered destination.' );
+		$expect( $has_url( $network->html( $input, array(), true ), $case[2] ?? $url ), $name . ' keeps the same destination when disabled.' );
+	}
+} finally {
+	remove_filter( 'siteorigin_esc_url_protocols', $protocols );
+}
 WP_CLI::success( $count . ' widget label checks passed.' );

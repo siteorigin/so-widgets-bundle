@@ -71,7 +71,9 @@ final class Render {
 
 	/** Save the readable subset. Do not make contact forms, embeds or shortcodes live in fallback HTML. */
 	public static function portable( string $body ): string {
-		$html      = wp_kses_post( $body );
+		// Keep the same registered link schemes in a copy. Stripping only the
+		// prefix from a Steam or Skype link can turn it into an unrelated URL.
+		$html      = wp_kses( $body, 'post', sow_get_allowed_esc_url_protocols() );
 		$processor = new \WP_HTML_Tag_Processor( $html );
 		while ( $processor->next_tag() ) {
 			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? array() as $key ) {

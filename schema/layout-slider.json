@@ -72,7 +72,8 @@
                 },
                 "url": {
                   "type": "text",
-                  "label": "Video URL"
+                  "label": "Video URL",
+                  "url_format": "web"
                 },
                 "autoplay": {
                   "type": "checkbox",
