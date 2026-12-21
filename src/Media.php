@@ -15,6 +15,26 @@ final class Media {
 		return esc_url_raw( $source, array( 'http', 'https' ) );
 	}
 
+	/**
+	 * Let WordPress decide priority for attachments exactly once, inside
+	 * wp_get_attachment_image(). For external sources core can still choose
+	 * decoding when it does not know enough about their dimensions to defer.
+	 */
+	public static function loading( array $attrs, string $group, $instance, $widget, $source ): array {
+		$defaults = array(
+			'loading'       => false,
+			'decoding'      => false,
+			'fetchpriority' => false,
+		);
+		if ( ! apply_filters( 'siteorigin_widgets_' . $group . '_lazy_load', 'lazy', $instance, $widget ) ) {
+			return $attrs + $defaults;
+		}
+		if ( is_numeric( $source ) && (int) $source > 0 ) {
+			return $attrs;
+		}
+		return array_merge( $attrs, wp_get_loading_optimization_attributes( 'img', $attrs, 'wp_get_attachment_image' ) ) + $defaults;
+	}
+
 	public static function imageArgs( array $data, \SiteOrigin_Widget $widget ): array {
 		$id    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
 		$title = $data['title'];
@@ -33,11 +53,9 @@ final class Media {
 			'alt'   => $data['alt'] === '' && $id ? get_post_meta( $id, '_wp_attachment_image_alt', true ) : $data['alt'],
 		);
 		$attrs = apply_filters( 'siteorigin_widgets_image_attr', $attrs, $data, $widget );
-		if ( ! apply_filters( 'siteorigin_widgets_image_lazy_load', 'lazy', $data, $widget ) ) {
-			$attrs['loading'] = false;
-		}
-		$link = array( 'rel' => $data['rel'] );
-		$vars = array(
+		$attrs = self::loading( (array) $attrs, 'image', $data, $widget, $id );
+		$link  = array( 'rel' => $data['rel'] );
+		$vars  = array(
 			'title'           => $title,
 			'title_position'  => $data['title_position'],
 			'url'             => $data['url'],
@@ -179,10 +197,16 @@ final class Media {
 				$item['image'],
 				$item['image_fallback'] ?? '',
 				$size,
-				array(
-					'class' => 'sow-image-grid-image_html',
-					'alt'   => $item['alt'],
-					'title' => $item['title'],
+				self::loading(
+					array(
+						'class' => 'sow-image-grid-image_html',
+						'alt'   => $item['alt'],
+						'title' => $item['title'],
+					),
+					'image_grid',
+					$data,
+					Context::active() ?: Catalog::widget( 'image-grid' ),
+					$item['image']
 				)
 			);
 			$picture   = Html::link( $item['url'], $picture, $item['new_window'] );
@@ -234,10 +258,16 @@ final class Media {
 				$item['image'],
 				$item['image_fallback'] ?? '',
 				'full',
-				array(
-					'class' => 'sow-masonry-grid-image',
-					'title' => $item['title'],
-					'alt'   => $item['title'],
+				self::loading(
+					array(
+						'class' => 'sow-masonry-grid-image',
+						'title' => $item['title'],
+						'alt'   => $item['title'],
+					),
+					'masonry_grid',
+					$data,
+					Context::active() ?: Catalog::widget( 'simple-masonry' ),
+					$item['image']
 				)
 			);
 			$image     = Html::link( $item['url'], $src, $item['new_window'] );

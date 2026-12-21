@@ -115,7 +115,7 @@ abstract class SiteOrigin_Widget_Base_Slider extends SiteOrigin_Bundled_Widget {
 
 class SiteOrigin_Widget_Slider_Widget extends SiteOrigin_Widget_Base_Slider {
 	public function render_frame_contents( $i, $frame ) {
-		echo Slides::foreground( $frame, $i );
+		echo Slides::foreground( $frame, $i, $this );
 	}
 }
 

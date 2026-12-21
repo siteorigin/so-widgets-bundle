@@ -459,7 +459,10 @@ final class Slides {
 		return $attrs;
 	}
 
-	public static function foreground( array $frame, $index ): string {
+	public static function foreground( array $frame, $index, $widget = null ): string {
+		if ( empty( $frame['foreground_image'] ) && empty( $frame['foreground_image_fallback'] ) ) {
+			return '';
+		}
 		$attrs = apply_filters(
 			'siteorigin_widgets_slider_attr',
 			array(
@@ -469,11 +472,13 @@ final class Slides {
 			$frame,
 			$index
 		);
+		$owner = $widget ?: ( Context::active() ?: Catalog::widget( 'slider' ) );
+		$attrs = Media::loading( (array) $attrs, 'sliders', new \stdClass(), $owner, $frame['foreground_image'] ?? '' );
 		$image = Html::image( $frame['foreground_image'] ?? '', $frame['foreground_image_fallback'] ?? '', 'full', (array) $attrs );
 		return $image ? Html::wrap( 'sow-slider-image-foreground-wrapper', $image ) : '';
 	}
 
-	private static function picture( array $bg, array $entry, $index, bool $portable ): string {
+	private static function picture( array $bg, array $entry, $index, bool $portable, $widget ): string {
 		if ( empty( $bg['image'] ) ) {
 			return '';
 		}
@@ -490,6 +495,9 @@ final class Slides {
 		// Retain WordPress srcsets when the extension uses the original source.
 		if ( ! is_numeric( $source ) || wp_get_attachment_image_url( (int) $source, $size ) !== $bg['image'] ) {
 			$source = '';
+		}
+		if ( $widget instanceof \SiteOrigin_Widget_Slider_Widget ) {
+			$attrs = Media::loading( (array) $attrs, 'sliders', new \stdClass(), $widget, $source );
 		}
 		$image = Html::image( $source, $bg['image'], $size, (array) $attrs );
 		if ( ! $image || $portable ) {
@@ -517,7 +525,7 @@ final class Slides {
 			'opacity'      => 1,
 			'videos'       => array(),
 		);
-		$picture     = self::picture( $background, $entry, $index, $portable );
+		$picture     = self::picture( $background, $entry, $index, $portable, $widget );
 		$media       = array( 'videos' => (array) $background['videos'] ) + ( $entry['background'] ?? $entry );
 		$caption     = '';
 		if ( $background['url'] ) {
@@ -530,7 +538,7 @@ final class Slides {
 			if ( $slug === 'hero' ) {
 				$body = self::hero( $entry, true );
 			} elseif ( $slug === 'slider' ) {
-				$body = self::foreground( $entry, $index );
+				$body = self::foreground( $entry, $index, $widget );
 			} else {
 				$body = self::nested( $entry['content'] ?? array(), true );
 			}

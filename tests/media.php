@@ -67,6 +67,7 @@ try {
 	);
 	$attachment = media_handle_sideload( $upload, 0, 'Widget test, image crop dimensions' );
 	$expect( ! is_wp_error( $attachment ) && $attachment, 'The WordPress Media Library should accept a local PNG.' );
+	require __DIR__ . '/fixtures/image-loading.php';
 	$metadata = wp_get_attachment_metadata( $attachment );
 	$path     = get_attached_file( $attachment );
 	$photo    = Catalog::widget( 'image' );
