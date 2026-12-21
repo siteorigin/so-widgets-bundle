@@ -85,6 +85,10 @@ class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {
 }
 
 class SiteOrigin_Widget_PriceTable_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_less_variables( $instance ) {
+		return SiteOrigin\Widgets\PriceStyle::values( (array) $instance );
+	}
+
 	public function get_column_classes( $column, $i, $columns ) {
 		return Collections::columnClasses( (array) $column, (int) $i, count( (array) $columns ) );
 	}

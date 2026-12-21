@@ -971,6 +971,25 @@ $head = Catalog::widget( 'headline' )->html(
 );
 $contains( $head, 'so-widget-fittext-wrapper', 'Restore the responsive headline wrapper.' );
 $check( substr_count( $head, 'data-fit-text-compressor="1.25"' ) === 1, 'Only one resize observer belongs to each responsive heading.' );
+require_once SOW_BUNDLE_DIR . 'base/inc/color.php';
+$expect_rgb = array( 20, 103, 172 );
+$color      = new SiteOrigin_Widgets_Color_Object( '#1467ac' );
+$check( $color->rgb === $expect_rgb && $color->hex === '#1467AC' && $color->red === 20, 'The theme color helper exposes the original channels and normalized hexadecimal form.' );
+$check( SiteOrigin_Widgets_Color::hex2rgb( '#09A' ) === array( 0, 153, 170 ), 'Short colors expand by channel.' );
+$check( SiteOrigin_Widgets_Color::float2hex( 0.5 ) === '#808080', 'Normalized gray uses rounded color channels.' );
+$check( abs( $color->lum - 0.4250259221188436 ) < 0.000001 && abs( $color->hue - 0.5756578947 ) < 0.000001, 'Saved color offsets use fractional channels.' );
+foreach ( array( $expect_rgb, array( 255, 0, 0 ), array( 0, 0, 0 ), array( 1, 2, 3 ), array( 170, 187, 204 ) ) as $rgb ) {
+	$check( SiteOrigin_Widgets_Color::lab2rgb( SiteOrigin_Widgets_Color::rgb2lab( $rgb ) ) === $rgb, 'Lab preserves RGB endpoints and low values.' );
+	$check( SiteOrigin_Widgets_Color::hsv2rgb( SiteOrigin_Widgets_Color::rgb2hsv( $rgb ) ) === $rgb, 'HSV preserves RGB endpoints and low values.' );
+}
+$other = new SiteOrigin_Widgets_Color_Object( '#ff9900' );
+$check( abs( SiteOrigin_Widgets_Color_Object::distance( $color, $other ) - 1.2722492817 ) < 0.000001, 'Themes can compare normalized Lab distances.' );
+$color->lum += 0.3;
+$color->sat  = 0.7;
+$color->hue  = 0.3;
+$color->val  = 0.2;
+$check( $color->rgb === array( 22, 51, 15 ) && $color->get_changed() === array( 'lum', 'sat', 'hue', 'val' ), 'Cross-space changes preserve the edit sequence.' );
+
 $price = Catalog::widget( 'price-table' );
 $check( $price->get_column_classes( array( 'featured' => true ), 0, array( array() ) ) === 'ow-pt-first ow-pt-last ow-pt-featured ow-pt-even', 'A one-column table is both first and last.' );
 $check( $price->get_column_classes( array(), 1, array( array(), array() ) ) === 'ow-pt-last ow-pt-odd', 'Price column alternation is zero based.' );

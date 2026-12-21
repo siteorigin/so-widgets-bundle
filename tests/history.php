@@ -275,6 +275,41 @@ try {
 	$contains( $view, 'font-size:1.25em', 'The sale price has a dedicated font.' );
 	$contains( $view, 'font-size:0.925em', 'Features use their own relative size.' );
 	$expect( strpos( $view, 'font-size:2em' ) === false, 'Normal prices do not scale sale prices.' );
+	$rates                               = $widget( 'price-table' );
+	$prices['columns'][1]                = array( 'featured' => true ) + $prices['columns'][0];
+	$prices['button_new_window']         = true;
+	$prices['design']['button']          = array(
+		'background_color'          => '#bbbbbb',
+		'featured_background_color' => '#123456',
+	);
+	$prices['design']['fonts']['button'] = array(
+		'size' => '24px',
+		'font' => 'Lato:700italic',
+	);
+	$attributes                          = static function ( $attributes, $column ) {
+		$attributes['data-plan'] = ! empty( $column['featured'] ) ? 'featured' : 'standard';
+		return $attributes;
+	};
+	add_filter( 'siteorigin_widgets_price_table_button_attributes', $attributes, 10, 2 );
+	try {
+		$view = $rates->html( $prices );
+	} finally {
+		remove_filter( 'siteorigin_widgets_price_table_button_attributes', $attributes );
+	}
+	foreach ( array( 'data-plan="standard"', 'data-plan="featured"', 'rel="noopener noreferrer"', 'font-family:Lato', 'font-weight:700', 'font-style:italic', 'font-size:24px', 'background-color:#bbbbbb;color:#3D3D3D', 'background-color:#123456;color:#EAFFFF' ) as $expected ) {
+		$contains( $view, $expected, 'Pricing buttons retain ' . $expected );
+	}
+	foreach ( array(
+		'#b8b8b8' => '#FFFFFF',
+		'#b9b9b9' => '#3C3C3C',
+		'#ff6600' => '#FFFFEB',
+		'#ffffff' => '#777777',
+		'#000000' => '#C6C6C6',
+	) as $shade => $result ) {
+		$settings = $rates->get_less_variables( array( 'design' => array( 'button' => array( 'background_color' => $shade ) ) ) );
+		$expect( $settings['button_text_color'] === $result, 'The pricing text follows its background near the lightness threshold.' );
+	}
+	$expect( count( $rates->get_less_variables( array() ) ) === 8, 'Unconfigured theme colors can be inspected safely.' );
 	add_filter( 'sow_video_show_cover_on_end', '__return_true' );
 	$contains( $widget( 'video' )->html( $examples['sow-video'] ), 'data-show-cover="1"', 'A theme can restore the video poster after playback.' );
 	remove_filter( 'sow_video_show_cover_on_end', '__return_true' );

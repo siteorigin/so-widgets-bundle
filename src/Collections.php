@@ -155,8 +155,7 @@ final class Collections {
 	}
 
 	public static function prices( array $data, array $args ): string {
-		$design  = $data['design'];
-		$fonts   = $design['fonts'];
+		$vars    = ButtonStyles::variables( $data );
 		$columns = '';
 		$maximum = count( $data['columns'] );
 		$rows    = 1;
@@ -164,16 +163,16 @@ final class Collections {
 			$rows     = max( $rows, count( $column['features'] ) );
 			$featured = $column['featured'] ? 'featured_' : '';
 			$classes  = array_merge( array( 'ow-pt-column' ), explode( ' ', self::columnClasses( $column, $index, $maximum ) ) );
-			$title    = Html::wrap( 'ow-pt-title', esc_html( $column['title'] ), Css::type( $fonts['title'] ) );
+			$title    = Html::wrap( 'ow-pt-title', esc_html( $column['title'] ), PriceStyle::type( $vars, 'title' ) );
 			if ( $column['subtitle'] !== '' ) {
-				$title .= Html::wrap( 'ow-pt-subtitle', esc_html( $column['subtitle'] ), Css::type( $fonts['subtitle'] ) );
+				$title .= Html::wrap( 'ow-pt-subtitle', esc_html( $column['subtitle'] ), PriceStyle::type( $vars, 'subtitle' ) );
 			}
 			$header = Html::wrap(
 				'ow-pt-heading',
 				$title,
 				array(
-					'background-color' => Css::color( $design['header'][ $featured . 'background_color' ] ),
-					'color'            => Css::color( $design['header'][ $featured . 'color' ] ),
+					'background-color' => Css::color( $vars[ $featured . 'header_color' ] ),
+					'color'            => Css::color( $vars[ $featured . 'header_text_color' ] ),
 				)
 			);
 			$image  = self::columnImage( $column );
@@ -183,7 +182,7 @@ final class Collections {
 					'del',
 					array(
 						'class' => 'ow-pt-original-price',
-						'style' => Css::type( $fonts['original_price'] ),
+						'style' => PriceStyle::type( $vars, 'original_price' ),
 					),
 					$price
 				) .
@@ -191,13 +190,13 @@ final class Collections {
 						'ins',
 						array(
 							'class' => 'ow-pt-sale-price',
-							'style' => Css::type( $fonts['sale_price'] ),
+							'style' => PriceStyle::type( $vars, 'sale_price' ),
 						),
 						esc_html( $column['sale_price'] )
 					);
 			}
-			$details  = Html::wrap( 'ow-pt-price', $price, $column['sale_price'] !== '' ? array() : Css::type( $fonts['price'] ) );
-			$details .= Html::wrap( 'ow-pt-per', esc_html( $column['per'] ), Css::type( $fonts['period'] ) );
+			$details  = Html::wrap( 'ow-pt-price', $price, $column['sale_price'] !== '' ? array() : PriceStyle::type( $vars, 'price' ) );
+			$details .= Html::wrap( 'ow-pt-per', esc_html( $column['per'] ), PriceStyle::type( $vars, 'period' ) );
 			$details  = Html::wrap( 'ow-pt-details', $details );
 			$features = '';
 			foreach ( array_values( $column['features'] ) as $i => $feature ) {
@@ -210,19 +209,10 @@ final class Collections {
 					array( 'title' => $feature['hover'] )
 				);
 			}
-			$features = Html::wrap( 'ow-pt-features', $features, Css::type( $fonts['features'] ) + array( '--sow-feature-text' => Css::color( $design['feature']['color'] ) ) );
+			$features = Html::wrap( 'ow-pt-features', $features, PriceStyle::type( $vars, 'features' ) + array( '--sow-feature-text' => Css::color( $vars['feature_text_color'] ) ) );
 			$button   = '';
 			if ( $column['button'] !== '' ) {
-				$body   = Html::link(
-					$column['url'],
-					esc_html( $column['button'] ),
-					$data['button_new_window'],
-					array(
-						'class' => 'ow-pt-link',
-						'style' => Css::type( $fonts['button'] ) + array( 'background-color' => Css::color( $design['button'][ $featured . 'background_color' ] ) ),
-					)
-				);
-				$button = Html::wrap( 'ow-pt-button', $body, array( 'background-color' => Css::color( $design['button']['container_color'] ) ) );
+				$button = PriceStyle::button( $vars, $column, (bool) $data['button_new_window'], $featured );
 			}
 			$columns .= Html::tag( 'div', array( 'class' => $classes ), $header . $image . $details . $features . $button );
 		}
