@@ -1615,6 +1615,8 @@ async function run() {
 	);
 	const carousel = front.locator('.so-widget-sow-post-carousel .sow-carousel-container');
 	const more = carousel.getByRole('button', { name: 'Load more posts' });
+	// Moving the page beneath a stationary pointer can start the zoom transition.
+	await front.mouse.move(0, 0);
 	await carousel.scrollIntoViewIfNeeded();
 	const carouselImage = carousel.locator('.sow-carousel-thumbnail img').first();
 	const carouselTitle = carousel.locator('h6.sow-carousel-item-title a').first();
@@ -1624,8 +1626,28 @@ async function run() {
 	);
 	assert.match(await carouselTitle.evaluate((el) => getComputedStyle(el).fontFamily), /^Georgia/);
 	assert.equal(await carouselTitle.evaluate((el) => getComputedStyle(el).fontSize), '24px');
+	await front.waitForFunction(() => {
+		const image = document.querySelector(
+			'.so-widget-sow-post-carousel .sow-carousel-thumbnail img',
+		);
+		return (
+			image?.complete &&
+			image.naturalWidth > 0 &&
+			getComputedStyle(image).transform === 'none'
+		);
+	});
 	const normal = await carouselImage.boundingBox();
-	assert.ok(Math.abs(normal.width - 244.8) < 1 && Math.abs(normal.height - 163.8) < 1);
+	assert.ok(
+		Math.abs(normal.width - 244.8) < 1 && Math.abs(normal.height - 163.8) < 1,
+		JSON.stringify({
+			normal,
+			crop: await carousel.evaluate((el) => ({
+				width: getComputedStyle(el).getPropertyValue('--sow-thumbnail-width'),
+				ratio: getComputedStyle(el).getPropertyValue('--sow-thumbnail-ratio'),
+				container: el.clientWidth,
+			})),
+		}),
+	);
 	await carouselImage.hover();
 	await front.waitForFunction(() => {
 		const image = document.querySelector(
