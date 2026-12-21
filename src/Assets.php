@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Assets {
 	private static $localized = false;
+	private static $icon_config;
 
 	public static function register() {
 		$base    = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
@@ -54,6 +55,9 @@ final class Assets {
 		// only and does not depend on the block editor package in widget screens.
 		if ( ! did_action( 'wp_enqueue_editor' ) && user_can_richedit() ) {
 			wp_enqueue_editor();
+		}
+		if ( self::$icon_config === null ) {
+			self::$icon_config = Icons::editor();
 		}
 		wp_enqueue_style( 'sowb-editor' );
 		wp_enqueue_script( 'sowb-editor' );
@@ -113,9 +117,9 @@ final class Assets {
 			'fonts'     => array_keys( siteorigin_widgets_font_families() ),
 			'palettes'  => self::palette(),
 			'icons'     => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
-			'families'  => Icons::names(),
+
 			'editor'    => did_action( 'enqueue_block_editor_assets' ) > 0,
-		);
+		) + ( self::$icon_config ?? Icons::editor() );
 		wp_add_inline_script( 'sowb-editor', 'window.sowbConfig=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 

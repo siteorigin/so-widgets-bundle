@@ -48,3 +48,20 @@ if ( $toolbar_mode === 'language' ) {
 		3
 	);
 }
+add_filter(
+	'siteorigin_widgets_icon_families',
+	static function ( $fonts ) {
+		$fonts['shore'] = array(
+			'name'   => 'Shore',
+			'icons'  => array(
+				'north-star' => array(
+					'unicode' => '&#x2605;',
+					'styles'  => array( 'night' ),
+				),
+			),
+			'styles' => array( 'night' => 'Dark sky' ),
+		);
+		return $fonts;
+	},
+	30
+);

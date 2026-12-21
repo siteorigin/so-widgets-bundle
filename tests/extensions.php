@@ -1283,4 +1283,43 @@ try {
 $check( Catalog::schema( 'editor' )['text']['label'] === $original_label, 'Changing languages clears previously translated field labels.' );
 $dates = Catalog::schema( 'recent-posts' )['recent_settings']['fields']['date_output_format']['options'];
 $check( strpos( $dates[''], wp_date( get_option( 'date_format' ) ) ) !== false && strpos( $dates['Y-m-d'], wp_date( 'Y-m-d' ) ) !== false, 'Date examples use today in the site timezone.' );
+
+// 6da5ec2e, 8da8589c, 7083d304 and a02fb743. Preserve historical aliases
+// while keeping the current names that were intentionally never remapped.
+$fonts      = SiteOrigin_Widget_Field_Icon::get_icon_families();
+$style_sets = SiteOrigin_Widget_Field_Icon::get_icon_families_styles( $fonts );
+$check( isset( $style_sets['fontawesome']['sow-fab'], $style_sets['materialicons']['sowm-round'] ), 'Icon families publish their supported variants.' );
+$check( ! isset( $style_sets['typicons'] ), 'An unstyled icon family has no style selector.' );
+$parts = SiteOrigin_Widget_Field_Icon::get_value_parts( 'fontawesome-sow-far-address-book', $style_sets );
+$check(
+	$parts === array(
+		'family' => 'fontawesome',
+		'style'  => 'sow-far',
+		'icon'   => 'address-book',
+	),
+	'Both the icon and style can contain hyphens.'
+);
+$parts = SiteOrigin_Widget_Field_Icon::get_value_parts( 'fontawesome-circle-o' );
+$check( $parts['icon'] === 'circle' && $parts['style'] === 'sow-far', 'An older outline suffix selects the regular font.' );
+foreach ( array( 'gear', 'gears', 'shield' ) as $name ) {
+	$parts = SiteOrigin_Widget_Field_Icon::get_value_parts( 'fontawesome-' . $name );
+	$check( $parts['icon'] === $name, 'Keep the unmigrated icon named ' . $name );
+}
+$aliases = json_decode( file_get_contents( SOW_BUNDLE_DIR . 'assets/fonts/fontawesome-aliases.json' ), true );
+$missing = array();
+foreach ( array_keys( $aliases ) as $name ) {
+	if ( ! siteorigin_widget_get_icon( 'fontawesome-' . $name ) ) {
+		$missing[] = $name;
+	}
+}
+$check( count( $aliases ) >= 680 && ! $missing, 'Every listed historic icon resolves to a current glyph.' );
+$check( siteorigin_widget_get_icon( 'fontawesome-arrow-circle-o-down' ) === siteorigin_widget_get_icon( 'fontawesome-sow-far-circle-down' ), 'An outline arrow survives two successive icon renames.' );
+$check( siteorigin_widget_get_icon( 'fontawesome-facebook' ) === siteorigin_widget_get_icon( 'fontawesome-sow-fab-facebook-f' ), 'A brand icon uses the installed brand font.' );
+$check( siteorigin_widget_get_icon( 'fontawesome-globe-europe' ) === siteorigin_widget_get_icon( 'fontawesome-earth-europe' ), 'Old intermediate names resolve to the shipped font even when the spelling changed.' );
+add_filter( 'siteorigin_widgets_icon_families', '__return_empty_array', 100 );
+try {
+	$check( SiteOrigin_Widget_Field_Icon::get_icon_families() === array() && ! SiteOrigin\Widgets\Icons::editor()['families'], 'An extension can remove all picker families without breaking the editor.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_icon_families', '__return_empty_array', 100 );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

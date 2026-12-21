@@ -76,6 +76,8 @@ export interface Settings {
 	palettes?: string[] | false;
 	icons: string;
 	families: Record<string, string>;
+	iconStyles?: Record<string, Record<string, string>>;
+	iconLibraries?: Record<string, Record<string, string | [string, string[]]>>;
 	images: string[];
 	media: boolean;
 	editor: boolean;

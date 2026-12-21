@@ -304,7 +304,25 @@ class SiteOrigin_Widget_Field_Date_Range extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Error extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Font extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Html extends SiteOrigin_Widget_Field_Base {}
-class SiteOrigin_Widget_Field_Icon extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Icon extends SiteOrigin_Widget_Field_Base {
+	public static function get_icon_families() {
+		return (array) apply_filters( 'siteorigin_widgets_icon_families', array() );
+	}
+
+	public static function get_icon_families_styles( $widget_icon_families ) {
+		$styles = array();
+		foreach ( (array) $widget_icon_families as $key => $font ) {
+			if ( ! empty( $font['styles'] ) && is_array( $font['styles'] ) ) {
+				$styles[ $key ] = $font['styles'];
+			}
+		}
+		return $styles;
+	}
+
+	public static function get_value_parts( $value, $icon_families_styles = null ) {
+		return SiteOrigin\Widgets\Icons::parts( Values::text( $value ), (array) $icon_families_styles );
+	}
+}
 class SiteOrigin_Widget_Field_Image_Radio extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Image_Shape extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Base {}

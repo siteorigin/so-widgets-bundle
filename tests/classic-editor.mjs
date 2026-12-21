@@ -199,6 +199,19 @@ try {
 	await icon.getByRole('button', { name: 'Replace icon' }).waitFor();
 	assert.match(await icon.locator('[data-field="icon"]').innerText(), /anchor/i);
 	console.log('A picker opened above the Customizer preview and returned its selected icon.');
+	await icon.getByRole('button', { name: 'Replace icon' }).click();
+	await picker.getByRole('searchbox', { name: 'Search icons' }).fill('');
+	await picker.getByLabel('Icon family').selectOption('shore');
+	await picker.getByRole('button', { name: /North star.*Dark sky/i }).click();
+	await picker.waitFor({ state: 'hidden' });
+	assert.match(await icon.locator('[data-field="icon"]').innerText(), /shore night north star/i);
+	await page
+		.frameLocator('#customize-preview iframe')
+		.last()
+		.locator('.sow-icon-shore.night[data-sow-icon="★"]')
+		.first()
+		.waitFor();
+	console.log('A custom icon family appeared in the picker and the live preview.');
 	assert.deepEqual(errors, []);
 	console.log(
 		'The Customizer kept the caret during preview refresh and retained the final edit.',

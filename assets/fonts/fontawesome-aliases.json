@@ -1,0 +1,1014 @@
+{
+  "ad": "rectangle-ad",
+  "address-book-o": [
+    "address-book",
+    "sow-far"
+  ],
+  "address-card-o": [
+    "address-card",
+    "sow-far"
+  ],
+  "adjust": "circle-half-stroke",
+  "air-freshener": "spray-can-sparkles",
+  "allergies": "hand-dots",
+  "ambulance": "truck-medical",
+  "american-sign-language-interpreting": "hands-asl-interpreting",
+  "angle-double-down": "angles-down",
+  "angle-double-left": "angles-left",
+  "angle-double-right": "angles-right",
+  "angle-double-up": "angles-up",
+  "angry": "face-angry",
+  "apple-alt": "apple-whole",
+  "archive": "box-archive",
+  "area-chart": "chart-area",
+  "arrow-alt-circle-down": "circle-down",
+  "arrow-alt-circle-left": "circle-left",
+  "arrow-alt-circle-right": "circle-right",
+  "arrow-alt-circle-up": "circle-up",
+  "arrow-circle-down": "circle-arrow-down",
+  "arrow-circle-left": "circle-arrow-left",
+  "arrow-circle-o-down": [
+    "arrow-alt-circle-down",
+    "sow-far"
+  ],
+  "arrow-circle-o-left": [
+    "arrow-alt-circle-left",
+    "sow-far"
+  ],
+  "arrow-circle-o-right": [
+    "arrow-alt-circle-right",
+    "sow-far"
+  ],
+  "arrow-circle-o-up": [
+    "arrow-alt-circle-up",
+    "sow-far"
+  ],
+  "arrow-circle-right": "circle-arrow-right",
+  "arrow-circle-up": "circle-arrow-up",
+  "arrows": "arrows-up-down-left-right",
+  "arrows-alt": "up-down-left-right",
+  "arrows-alt-h": "left-right",
+  "arrows-alt-v": "up-down",
+  "arrows-h": "arrows-left-right",
+  "arrows-v": "arrows-up-down",
+  "asl-interpreting": "american-sign-language-interpreting",
+  "assistive-listening-systems": "ear-listen",
+  "atlas": "book-atlas",
+  "automobile": "car",
+  "backspace": "delete-left",
+  "balance-scale": "scale-balanced",
+  "balance-scale-left": "scale-unbalanced",
+  "balance-scale-right": "scale-unbalanced-flip",
+  "band-aid": "bandage",
+  "bank": "university",
+  "bar-chart": "chart-bar",
+  "bar-chart-o": [
+    "chart-bar",
+    "sow-far"
+  ],
+  "baseball-ball": "baseball",
+  "basketball-ball": "basketball",
+  "bathtub": "bath",
+  "battery": "battery-full",
+  "battery-0": "battery-empty",
+  "battery-1": "battery-quarter",
+  "battery-2": "battery-half",
+  "battery-3": "battery-three-quarters",
+  "battery-4": "battery-full",
+  "beer": "beer-mug-empty",
+  "behance-square": "square-behance",
+  "bell-o": [
+    "bell",
+    "sow-far"
+  ],
+  "bell-slash-o": [
+    "bell-slash",
+    "sow-far"
+  ],
+  "bible": "book-bible",
+  "biking": "person-biking",
+  "birthday-cake": "cake-candles",
+  "bitbucket-square": "bitbucket",
+  "bitcoin": "btc",
+  "blind": "person-walking-with-cane",
+  "book-dead": "book-skull",
+  "book-reader": "book-open-reader",
+  "bookmark-o": [
+    "bookmark",
+    "sow-far"
+  ],
+  "border-style": "border-top-left",
+  "boxes": "boxes-stacked",
+  "boxes-alt": "boxes-stacked",
+  "broadcast-tower": "tower-broadcast",
+  "building-o": [
+    "building",
+    "sow-far"
+  ],
+  "burn": "fire-flame-simple",
+  "bus-alt": "bus-simple",
+  "cab": "taxi",
+  "calendar": "calendar-alt",
+  "calendar-alt": "calendar-days",
+  "calendar-check-o": [
+    "calendar-check",
+    "sow-far"
+  ],
+  "calendar-minus-o": [
+    "calendar-minus",
+    "sow-far"
+  ],
+  "calendar-o": [
+    "calendar",
+    "sow-far"
+  ],
+  "calendar-plus-o": [
+    "calendar-plus",
+    "sow-far"
+  ],
+  "calendar-times": "calendar-xmark",
+  "calendar-times-o": [
+    "calendar-times",
+    "sow-far"
+  ],
+  "camera-alt": "camera",
+  "car-alt": "car-rear",
+  "caret-square-down": "square-caret-down",
+  "caret-square-left": "square-caret-left",
+  "caret-square-o-down": [
+    "caret-square-down",
+    "sow-far"
+  ],
+  "caret-square-o-left": [
+    "caret-square-left",
+    "sow-far"
+  ],
+  "caret-square-o-right": [
+    "caret-square-right",
+    "sow-far"
+  ],
+  "caret-square-o-up": [
+    "caret-square-up",
+    "sow-far"
+  ],
+  "caret-square-right": "square-caret-right",
+  "caret-square-up": "square-caret-up",
+  "cc": "closed-captioning",
+  "chain": "link",
+  "chain-broken": "unlink",
+  "chalkboard-teacher": "chalkboard-user",
+  "check-circle": "circle-check",
+  "check-circle-o": [
+    "check-circle",
+    "sow-far"
+  ],
+  "check-square": "square-check",
+  "check-square-o": [
+    "check-square",
+    "sow-far"
+  ],
+  "chevron-circle-down": "circle-chevron-down",
+  "chevron-circle-left": "circle-chevron-left",
+  "chevron-circle-right": "circle-chevron-right",
+  "chevron-circle-up": "circle-chevron-up",
+  "child-rifle": "child-combatant",
+  "circle-o": [
+    "circle",
+    "sow-far"
+  ],
+  "circle-o-notch": [
+    "circle-notch",
+    "sow-far"
+  ],
+  "circle-thin": "circle",
+  "clinic-medical": "house-chimney-medical",
+  "clock-o": [
+    "clock",
+    "sow-far"
+  ],
+  "close": "times",
+  "cloud-download": "cloud-arrow-down",
+  "cloud-download-alt": "cloud-arrow-down",
+  "cloud-upload": "cloud-arrow-up",
+  "cloud-upload-alt": "cloud-arrow-up",
+  "cny": "yen-sign",
+  "cocktail": "martini-glass-citrus",
+  "code-fork": "code-branch",
+  "coffee": "mug-saucer",
+  "cog": "gear",
+  "cogs": "gears",
+  "columns": "table-columns",
+  "comment-alt": "message",
+  "comment-o": [
+    "comment",
+    "sow-far"
+  ],
+  "commenting": "comment-dots",
+  "commenting-o": [
+    "comment-dots",
+    "sow-far"
+  ],
+  "comments-o": [
+    "comments",
+    "sow-far"
+  ],
+  "compress-alt": "down-left-and-up-right-to-center",
+  "compress-arrows-alt": "minimize",
+  "concierge-bell": "bell-concierge",
+  "credit-card-alt": "credit-card",
+  "crop-alt": "crop-simple",
+  "cut": "scissors",
+  "cutlery": "utensils",
+  "dashboard": "tachometer-alt",
+  "deaf": "ear-deaf",
+  "deafness": "deaf",
+  "dedent": "outdent",
+  "desktop-alt": "desktop",
+  "diagnoses": "person-dots-from-line",
+  "diamond": "gem",
+  "digging": "person-digging",
+  "digital-tachograph": "tachograph-digital",
+  "directions": "diamond-turn-right",
+  "dizzy": "face-dizzy",
+  "dollar": "dollar-sign",
+  "dolly-flatbed": "cart-flatbed",
+  "donate": "circle-dollar-to-slot",
+  "dot-circle": "circle-dot",
+  "dot-circle-o": [
+    "dot-circle",
+    "sow-far"
+  ],
+  "drafting-compass": "compass-drafting",
+  "dribbble-square": "square-dribbble",
+  "drivers-license": "id-card",
+  "drivers-license-o": [
+    "id-card",
+    "sow-far"
+  ],
+  "earth-europa": "earth-europe",
+  "edit": "pen-to-square",
+  "eercast": "sellcast",
+  "ellipsis-h": "ellipsis",
+  "ellipsis-v": "ellipsis-vertical",
+  "envelope-o": [
+    "envelope",
+    "sow-far"
+  ],
+  "envelope-open-o": [
+    "envelope-open",
+    "sow-far"
+  ],
+  "envelope-square": "square-envelope",
+  "eur": "euro-sign",
+  "euro": "euro-sign",
+  "exchange": "arrow-right-arrow-left",
+  "exchange-alt": "right-left",
+  "exclamation-circle": "circle-exclamation",
+  "exclamation-triangle": "triangle-exclamation",
+  "expand-alt": "up-right-and-down-left-from-center",
+  "expand-arrows-alt": "maximize",
+  "external-link": "arrow-up-right-from-square",
+  "external-link-alt": "up-right-from-square",
+  "external-link-square": "square-arrow-up-right",
+  "external-link-square-alt": "square-up-right",
+  "eyedropper": "eye-dropper",
+  "fa": "font-awesome",
+  "facebook": "facebook-f",
+  "facebook-official": "facebook",
+  "facebook-square": "square-facebook",
+  "fast-backward": "backward-fast",
+  "fast-forward": "forward-fast",
+  "feather-alt": "feather-pointed",
+  "feed": "rss",
+  "female": "person-dress",
+  "fighter-jet": "jet-fighter",
+  "file-alt": "file-lines",
+  "file-archive": "file-zipper",
+  "file-archive-o": [
+    "file-archive",
+    "sow-far"
+  ],
+  "file-audio-o": [
+    "file-audio",
+    "sow-far"
+  ],
+  "file-code-o": [
+    "file-code",
+    "sow-far"
+  ],
+  "file-download": "file-arrow-down",
+  "file-edit": "file-pen",
+  "file-excel-o": [
+    "file-excel",
+    "sow-far"
+  ],
+  "file-image-o": [
+    "file-image",
+    "sow-far"
+  ],
+  "file-medical-alt": "file-waveform",
+  "file-movie-o": [
+    "file-video",
+    "sow-far"
+  ],
+  "file-o": [
+    "file",
+    "sow-far"
+  ],
+  "file-pdf-o": [
+    "file-pdf",
+    "sow-far"
+  ],
+  "file-photo-o": [
+    "file-image",
+    "sow-far"
+  ],
+  "file-picture-o": [
+    "file-image",
+    "sow-far"
+  ],
+  "file-powerpoint-o": [
+    "file-powerpoint",
+    "sow-far"
+  ],
+  "file-sound-o": [
+    "file-audio",
+    "sow-far"
+  ],
+  "file-text": "file-alt",
+  "file-text-o": [
+    "file-alt",
+    "sow-far"
+  ],
+  "file-upload": "file-arrow-up",
+  "file-video-o": [
+    "file-video",
+    "sow-far"
+  ],
+  "file-word-o": [
+    "file-word",
+    "sow-far"
+  ],
+  "file-zip-o": [
+    "file-archive",
+    "sow-far"
+  ],
+  "files-o": [
+    "copy",
+    "sow-far"
+  ],
+  "fire-alt": "fire-flame-curved",
+  "first-aid": "kit-medical",
+  "fist-raised": "hand-fist",
+  "flag-o": [
+    "flag",
+    "sow-far"
+  ],
+  "flash": "bolt",
+  "floppy-o": [
+    "save",
+    "sow-far"
+  ],
+  "flushed": "face-flushed",
+  "folder-o": [
+    "folder",
+    "sow-far"
+  ],
+  "folder-open-o": [
+    "folder-open",
+    "sow-far"
+  ],
+  "font-awesome-alt": "square-font-awesome-stroke",
+  "font-awesome-flag": "font-awesome",
+  "font-awesome-logo-full": "font-awesome",
+  "football-ball": "football",
+  "frown": "face-frown",
+  "frown-o": [
+    "frown",
+    "sow-far"
+  ],
+  "frown-open": "face-frown-open",
+  "funnel-dollar": "filter-circle-dollar",
+  "futbol-o": [
+    "futbol",
+    "sow-far"
+  ],
+  "gauge-med": "gauge",
+  "gauge-simple-med": "gauge-simple",
+  "gbp": "pound-sign",
+  "ge": "empire",
+  "git-square": "square-git",
+  "github-square": "square-github",
+  "gittip": "gratipay",
+  "glass": "glass-martini",
+  "glass-cheers": "champagne-glasses",
+  "glass-martini": "martini-glass-empty",
+  "glass-martini-alt": "martini-glass",
+  "glass-whiskey": "whiskey-glass",
+  "globe-africa": "earth-africa",
+  "globe-americas": "earth-americas",
+  "globe-asia": "earth-asia",
+  "globe-europe": "earth-europa",
+  "golf-ball": "golf-ball-tee",
+  "google-plus": "google-plus-g",
+  "google-plus-circle": "google-plus",
+  "google-plus-official": "google-plus",
+  "google-plus-square": "square-google-plus",
+  "grimace": "face-grimace",
+  "grin": "face-grin",
+  "grin-alt": "face-grin-wide",
+  "grin-beam": "face-grin-beam",
+  "grin-beam-sweat": "face-grin-beam-sweat",
+  "grin-hearts": "face-grin-hearts",
+  "grin-squint": "face-grin-squint",
+  "grin-squint-tears": "face-grin-squint-tears",
+  "grin-stars": "face-grin-stars",
+  "grin-tears": "face-grin-tears",
+  "grin-tongue": "face-grin-tongue",
+  "grin-tongue-squint": "face-grin-tongue-squint",
+  "grin-tongue-wink": "face-grin-tongue-wink",
+  "grin-wink": "face-grin-wink",
+  "grip-horizontal": "grip",
+  "group": "users",
+  "h-square": "square-h",
+  "hacker-news-square": "square-hacker-news",
+  "hamburger": "burger",
+  "hand-grab-o": [
+    "hand-rock",
+    "sow-far"
+  ],
+  "hand-holding-usd": "hand-holding-dollar",
+  "hand-holding-water": "hand-holding-droplet",
+  "hand-lizard-o": [
+    "hand-lizard",
+    "sow-far"
+  ],
+  "hand-o-down": [
+    "hand-point-down",
+    "sow-far"
+  ],
+  "hand-o-left": [
+    "hand-point-left",
+    "sow-far"
+  ],
+  "hand-o-right": [
+    "hand-point-right",
+    "sow-far"
+  ],
+  "hand-o-up": [
+    "hand-point-up",
+    "sow-far"
+  ],
+  "hand-paper": "hand",
+  "hand-paper-o": [
+    "hand-paper",
+    "sow-far"
+  ],
+  "hand-peace-o": [
+    "hand-peace",
+    "sow-far"
+  ],
+  "hand-pointer-o": [
+    "hand-pointer",
+    "sow-far"
+  ],
+  "hand-rock": "hand-back-fist",
+  "hand-rock-o": [
+    "hand-rock",
+    "sow-far"
+  ],
+  "hand-scissors-o": [
+    "hand-scissors",
+    "sow-far"
+  ],
+  "hand-spock-o": [
+    "hand-spock",
+    "sow-far"
+  ],
+  "hand-stop-o": [
+    "hand-paper",
+    "sow-far"
+  ],
+  "hands-helping": "handshake-angle",
+  "hands-wash": "hands-bubbles",
+  "handshake-alt": "handshake-simple",
+  "handshake-alt-slash": "handshake-simple-slash",
+  "handshake-o": [
+    "handshake",
+    "sow-far"
+  ],
+  "hard-hat": "helmet-safety",
+  "hard-of-hearing": "deaf",
+  "haykal": "bahai",
+  "hdd": "hard-drive",
+  "hdd-o": [
+    "hdd",
+    "sow-far"
+  ],
+  "header": "heading",
+  "headphones-alt": "headphones-simple",
+  "heart-broken": "heart-crack",
+  "heart-o": [
+    "heart",
+    "sow-far"
+  ],
+  "heartbeat": "heart-pulse",
+  "hiking": "person-hiking",
+  "history": "clock-rotate-left",
+  "home": "house",
+  "home-alt": "house",
+  "home-lg": "house-chimney",
+  "home-lg-alt": "house",
+  "hospital-alt": "hospital",
+  "hospital-o": [
+    "hospital",
+    "sow-far"
+  ],
+  "hospital-symbol": "circle-h",
+  "hot-tub": "hot-tub-person",
+  "hotel": "bed",
+  "hourglass-1": "hourglass-start",
+  "hourglass-2": "hourglass-half",
+  "hourglass-3": "hourglass-end",
+  "hourglass-empty": "hourglass",
+  "hourglass-o": [
+    "hourglass",
+    "sow-far"
+  ],
+  "house-damage": "house-chimney-crack",
+  "hryvnia": "hryvnia-sign",
+  "id-card-alt": "id-card-clip",
+  "id-card-o": [
+    "id-card",
+    "sow-far"
+  ],
+  "ils": "shekel-sign",
+  "info-circle": "circle-info",
+  "innosoft": "42-group",
+  "inr": "rupee-sign",
+  "institution": "university",
+  "intersex": "transgender",
+  "journal-whills": "book-journal-whills",
+  "jpy": "yen-sign",
+  "js-square": "square-js",
+  "keyboard-o": [
+    "keyboard",
+    "sow-far"
+  ],
+  "kiss": "face-kiss",
+  "kiss-beam": "face-kiss-beam",
+  "kiss-wink-heart": "face-kiss-wink-heart",
+  "krw": "won-sign",
+  "landmark-alt": "landmark-dome",
+  "laptop-house": "house-laptop",
+  "lastfm-square": "square-lastfm",
+  "laugh": "face-laugh",
+  "laugh-beam": "face-laugh-beam",
+  "laugh-squint": "face-laugh-squint",
+  "laugh-wink": "face-laugh-wink",
+  "legal": "gavel",
+  "lemon-o": [
+    "lemon",
+    "sow-far"
+  ],
+  "level-down": "arrow-turn-down",
+  "level-down-alt": "turn-down",
+  "level-up": "arrow-turn-up",
+  "level-up-alt": "turn-up",
+  "life-bouy": "life-ring",
+  "life-buoy": "life-ring",
+  "life-saver": "life-ring",
+  "lightbulb-o": [
+    "lightbulb",
+    "sow-far"
+  ],
+  "line-chart": "chart-line",
+  "linkedin": "linkedin-in",
+  "linkedin-square": "linkedin",
+  "list-alt": "rectangle-list",
+  "location": "location-crosshairs",
+  "long-arrow-alt-down": "down-long",
+  "long-arrow-alt-left": "left-long",
+  "long-arrow-alt-right": "right-long",
+  "long-arrow-alt-up": "up-long",
+  "long-arrow-down": "arrow-down-long",
+  "long-arrow-left": "arrow-left-long",
+  "long-arrow-right": "arrow-right-long",
+  "long-arrow-up": "arrow-up-long",
+  "low-vision": "eye-low-vision",
+  "luggage-cart": "cart-flatbed-suitcase",
+  "magic": "wand-magic",
+  "mail-bulk": "envelopes-bulk",
+  "mail-forward": "share",
+  "mail-reply": "reply",
+  "mail-reply-all": "reply-all",
+  "male": "person",
+  "map-marked": "map-location",
+  "map-marked-alt": "map-location-dot",
+  "map-marker": "location-pin",
+  "map-marker-alt": "location-dot",
+  "map-o": [
+    "map",
+    "sow-far"
+  ],
+  "map-signs": "signs-post",
+  "mars-stroke-h": "mars-stroke-right",
+  "mars-stroke-v": "mars-stroke-up",
+  "medium-m": "medium",
+  "medkit": "suitcase-medical",
+  "meh": "face-meh",
+  "meh-blank": "face-meh-blank",
+  "meh-o": [
+    "meh",
+    "sow-far"
+  ],
+  "meh-rolling-eyes": "face-rolling-eyes",
+  "microphone-alt": "microphone-lines",
+  "microphone-alt-slash": "microphone-lines-slash",
+  "minus-circle": "circle-minus",
+  "minus-square": "square-minus",
+  "minus-square-o": [
+    "minus-square",
+    "sow-far"
+  ],
+  "mobile": "mobile-alt",
+  "mobile-alt": "mobile-screen-button",
+  "mobile-android": "mobile",
+  "mobile-android-alt": "mobile-screen",
+  "mobile-phone": "mobile-alt",
+  "money": "money-bill-alt",
+  "money-bill-alt": "money-bill-1",
+  "money-bill-wave-alt": "money-bill-1-wave",
+  "money-check-alt": "money-check-dollar",
+  "moon-o": [
+    "moon",
+    "sow-far"
+  ],
+  "mortar-board": "graduation-cap",
+  "mouse": "computer-mouse",
+  "mouse-pointer": "arrow-pointer",
+  "navicon": "bars",
+  "newspaper-o": [
+    "newspaper",
+    "sow-far"
+  ],
+  "odnoklassniki-square": "square-odnoklassniki",
+  "paper-plane-o": [
+    "paper-plane",
+    "sow-far"
+  ],
+  "parking": "square-parking",
+  "pastafarianism": "spaghetti-monster-flying",
+  "paste": "clipboard",
+  "pause-circle": "circle-pause",
+  "pause-circle-o": [
+    "pause-circle",
+    "sow-far"
+  ],
+  "pen-alt": "pen-clip",
+  "pen-square": "square-pen",
+  "pencil": "pencil-alt",
+  "pencil-alt": "pencil",
+  "pencil-ruler": "pen-ruler",
+  "pencil-square": "pen-square",
+  "pencil-square-o": [
+    "edit",
+    "sow-far"
+  ],
+  "people-arrows": "people-arrows-left-right",
+  "people-arrows-left-right": "people-arrows",
+  "people-carry": "people-carry-box",
+  "percentage": "percent",
+  "phone-alt": "phone-flip",
+  "phone-square": "square-phone",
+  "phone-square-alt": "square-phone-flip",
+  "photo": "image",
+  "photo-video": "photo-film",
+  "picture-o": [
+    "image",
+    "sow-far"
+  ],
+  "pie-chart": "chart-pie",
+  "pied-piper-square": "square-pied-piper",
+  "pinterest-square": "square-pinterest",
+  "play-circle": "circle-play",
+  "play-circle-o": [
+    "play-circle",
+    "sow-far"
+  ],
+  "plus-circle": "circle-plus",
+  "plus-square": "square-plus",
+  "plus-square-o": [
+    "plus-square",
+    "sow-far"
+  ],
+  "poll": "square-poll-vertical",
+  "poll-h": "square-poll-horizontal",
+  "portrait": "image-portrait",
+  "pound-sign": "sterling-sign",
+  "pray": "person-praying",
+  "praying-hands": "hands-praying",
+  "prescription-bottle-alt": "prescription-bottle-medical",
+  "procedures": "bed-pulse",
+  "project-diagram": "diagram-project",
+  "question-circle": "circle-question",
+  "question-circle-o": [
+    "question-circle",
+    "sow-far"
+  ],
+  "quran": "book-quran",
+  "ra": "rebel",
+  "radiation-alt": "circle-radiation",
+  "random": "shuffle",
+  "reddit-square": "square-reddit",
+  "redo": "arrow-rotate-right",
+  "redo-alt": "rotate-right",
+  "refresh": "sync",
+  "remove": "times",
+  "remove-format": "text-slash",
+  "reorder": "bars",
+  "repeat": "redo",
+  "resistance": "rebel",
+  "rmb": "yen-sign",
+  "rotate-left": "undo",
+  "rotate-right": "redo",
+  "rouble": "ruble-sign",
+  "rss-square": "square-rss",
+  "rub": "ruble-sign",
+  "ruble": "ruble-sign",
+  "running": "person-running",
+  "rupee": "rupee-sign",
+  "s15": "bath",
+  "sad-cry": "face-sad-cry",
+  "sad-tear": "face-sad-tear",
+  "save": "floppy-disk",
+  "scissors": "cut",
+  "search": "magnifying-glass",
+  "search-dollar": "magnifying-glass-dollar",
+  "search-location": "magnifying-glass-location",
+  "search-minus": "magnifying-glass-minus",
+  "search-plus": "magnifying-glass-plus",
+  "send": "paper-plane",
+  "send-o": [
+    "paper-plane",
+    "sow-far"
+  ],
+  "share-alt": "share-nodes",
+  "share-alt-square": "square-share-nodes",
+  "share-square": "share-from-square",
+  "share-square-o": [
+    "share-square",
+    "sow-far"
+  ],
+  "shekel": "shekel-sign",
+  "sheqel": "shekel-sign",
+  "shield-alt": "shield-blank",
+  "shield-blank": "shield-halved",
+  "shipping-fast": "truck-fast",
+  "shopping-bag": "bag-shopping",
+  "shopping-basket": "basket-shopping",
+  "shopping-cart": "cart-shopping",
+  "shuttle-van": "van-shuttle",
+  "sign": "sign-hanging",
+  "sign-in": "arrow-right-to-bracket",
+  "sign-in-alt": "right-to-bracket",
+  "sign-language": "hands",
+  "sign-out": "arrow-right-from-bracket",
+  "sign-out-alt": "right-from-bracket",
+  "signing": "sign-language",
+  "skating": "person-skating",
+  "skiing": "person-skiing",
+  "skiing-nordic": "person-skiing-nordic",
+  "slack-hash": "slack",
+  "sliders": "sliders-h",
+  "sliders-h": "sliders",
+  "smile": "face-smile",
+  "smile-beam": "face-smile-beam",
+  "smile-o": [
+    "smile",
+    "sow-far"
+  ],
+  "smile-wink": "face-smile-wink",
+  "smoking-ban": "ban-smoking",
+  "sms": "comment-sms",
+  "snapchat-ghost": "snapchat",
+  "snapchat-square": "square-snapchat",
+  "snowboarding": "person-snowboarding",
+  "snowflake-o": [
+    "snowflake",
+    "sow-far"
+  ],
+  "soccer-ball-o": [
+    "futbol",
+    "sow-far"
+  ],
+  "sort-alpha-asc": "sort-alpha-down",
+  "sort-alpha-desc": "sort-alpha-up",
+  "sort-alpha-down": "arrow-down-a-z",
+  "sort-alpha-down-alt": "arrow-down-z-a",
+  "sort-alpha-up": "arrow-up-a-z",
+  "sort-alpha-up-alt": "arrow-up-z-a",
+  "sort-amount-asc": "sort-amount-down",
+  "sort-amount-desc": "sort-amount-up",
+  "sort-amount-down": "arrow-down-wide-short",
+  "sort-amount-down-alt": "arrow-down-short-wide",
+  "sort-amount-up": "arrow-up-wide-short",
+  "sort-amount-up-alt": "arrow-up-short-wide",
+  "sort-asc": "sort-up",
+  "sort-desc": "sort-down",
+  "sort-numeric-asc": "sort-numeric-down",
+  "sort-numeric-desc": "sort-numeric-up",
+  "sort-numeric-down": "arrow-down-1-9",
+  "sort-numeric-down-alt": "arrow-down-9-1",
+  "sort-numeric-up": "arrow-up-1-9",
+  "sort-numeric-up-alt": "arrow-up-9-1",
+  "space-shuttle": "shuttle-space",
+  "spoon": "utensil-spoon",
+  "square-o": [
+    "square",
+    "sow-far"
+  ],
+  "square-root-alt": "square-root-variable",
+  "staff-aesculapius": "staff-snake",
+  "star-half-alt": "star-half-stroke",
+  "star-half-empty": "star-half",
+  "star-half-full": "star-half",
+  "star-half-o": [
+    "star-half",
+    "sow-far"
+  ],
+  "star-o": [
+    "star",
+    "sow-far"
+  ],
+  "steam-square": "square-steam",
+  "step-backward": "backward-step",
+  "step-forward": "forward-step",
+  "sticky-note": "note-sticky",
+  "sticky-note-o": [
+    "sticky-note",
+    "sow-far"
+  ],
+  "stop-circle": "circle-stop",
+  "stop-circle-o": [
+    "stop-circle",
+    "sow-far"
+  ],
+  "store-alt": "shop",
+  "store-alt-slash": "shop-slash",
+  "stream": "bars-staggered",
+  "subway": "train-subway",
+  "sun-o": [
+    "sun",
+    "sow-far"
+  ],
+  "support": "life-ring",
+  "surprise": "face-surprise",
+  "swimmer": "person-swimming",
+  "swimming-pool": "water-ladder",
+  "sync": "arrows-rotate",
+  "sync-alt": "rotate",
+  "table-tennis": "table-tennis-paddle-ball",
+  "tablet": "tablet-alt",
+  "tablet-alt": "tablet-screen-button",
+  "tablet-android": "tablet",
+  "tachometer": "gauge-simple",
+  "tachometer-alt": "gauge",
+  "tachometer-alt-average": "gauge-med",
+  "tachometer-alt-fast": "gauge",
+  "tachometer-average": "gauge-simple-med",
+  "tachometer-fast": "gauge-simple",
+  "tanakh": "book-tanakh",
+  "tasks": "list-check",
+  "tasks-alt": "bars-progress",
+  "telegram-plane": "telegram",
+  "television": "tv",
+  "temperature-down": "temperature-arrow-down",
+  "temperature-up": "temperature-arrow-up",
+  "tenge": "tenge-sign",
+  "th": "table-cells",
+  "th-large": "table-cells-large",
+  "th-list": "table-list",
+  "theater-masks": "masks-theater",
+  "thermometer": "thermometer-full",
+  "thermometer-0": "thermometer-empty",
+  "thermometer-1": "thermometer-quarter",
+  "thermometer-2": "thermometer-half",
+  "thermometer-3": "thermometer-three-quarters",
+  "thermometer-4": "thermometer-full",
+  "thermometer-empty": "temperature-empty",
+  "thermometer-full": "temperature-full",
+  "thermometer-half": "temperature-half",
+  "thermometer-quarter": "temperature-quarter",
+  "thermometer-three-quarters": "temperature-three-quarters",
+  "thumb-tack": "thumbtack",
+  "thumbs-o-down": [
+    "thumbs-down",
+    "sow-far"
+  ],
+  "thumbs-o-up": [
+    "thumbs-up",
+    "sow-far"
+  ],
+  "thunderstorm": "cloud-bolt",
+  "ticket": "ticket-alt",
+  "ticket-alt": "ticket-simple",
+  "times": "xmark",
+  "times-circle": "circle-xmark",
+  "times-circle-o": [
+    "times-circle",
+    "sow-far"
+  ],
+  "times-rectangle": "window-close",
+  "times-rectangle-o": [
+    "window-close",
+    "sow-far"
+  ],
+  "times-square": "square-xmark",
+  "tint": "droplet",
+  "tint-slash": "droplet-slash",
+  "tired": "face-tired",
+  "toggle-down": "caret-square-down",
+  "toggle-left": "caret-square-left",
+  "toggle-right": "caret-square-right",
+  "toggle-up": "caret-square-up",
+  "tools": "screwdriver-wrench",
+  "torah": "scroll-torah",
+  "tram": "train-tram",
+  "transgender-alt": "transgender",
+  "trash": "trash-alt",
+  "trash-alt": "trash-can",
+  "trash-o": [
+    "trash-alt",
+    "sow-far"
+  ],
+  "trash-restore": "trash-arrow-up",
+  "trash-restore-alt": "trash-can-arrow-up",
+  "truck-loading": "truck-ramp-box",
+  "try": "lira-sign",
+  "tshirt": "shirt",
+  "tumblr-square": "square-tumblr",
+  "turkish-lira": "lira-sign",
+  "tv-alt": "tv",
+  "twitter-square": "square-twitter",
+  "undo": "arrow-rotate-left",
+  "undo-alt": "rotate-left",
+  "university": "building-columns",
+  "unlink": "link-slash",
+  "unlock-alt": "unlock-keyhole",
+  "unsorted": "sort",
+  "usd": "dollar-sign",
+  "user-alt": "user-large",
+  "user-alt-slash": "user-large-slash",
+  "user-circle": "circle-user",
+  "user-circle-o": [
+    "user-circle",
+    "sow-far"
+  ],
+  "user-cog": "user-gear",
+  "user-edit": "user-pen",
+  "user-friends": "user-group",
+  "user-md": "user-doctor",
+  "user-o": [
+    "user",
+    "sow-far"
+  ],
+  "user-times": "user-xmark",
+  "users-cog": "users-gear",
+  "utensil-spoon": "spoon",
+  "vcard": "address-card",
+  "vcard-o": [
+    "address-card",
+    "sow-far"
+  ],
+  "viadeo-square": "square-viadeo",
+  "video-camera": "video",
+  "vimeo": "vimeo-v",
+  "vimeo-square": "square-vimeo",
+  "volleyball-ball": "volleyball",
+  "volume-control-phone": "phone-volume",
+  "volume-down": "volume-low",
+  "volume-mute": "volume-xmark",
+  "volume-up": "volume-high",
+  "vote-yea": "check-to-slot",
+  "walking": "person-walking",
+  "warning": "exclamation-triangle",
+  "wechat": "weixin",
+  "weight": "weight-scale",
+  "whatsapp-square": "square-whatsapp",
+  "wheelchair-alt": "accessible-icon",
+  "window-close": "rectangle-xmark",
+  "window-close-o": [
+    "window-close",
+    "sow-far"
+  ],
+  "wine-glass-alt": "wine-glass-empty",
+  "won": "won-sign",
+  "xing-square": "square-xing",
+  "y-combinator-square": "hacker-news",
+  "yc": "y-combinator",
+  "yc-square": "hacker-news",
+  "yen": "yen-sign",
+  "youtube-play": "youtube",
+  "youtube-square": "square-youtube"
+}

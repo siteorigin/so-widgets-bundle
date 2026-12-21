@@ -7,6 +7,10 @@ Font URI: http://fortawesome.github.io/Font-Awesome/
 License: SIL OFL 1.1
 License Info: http://fortawesome.github.io/Font-Awesome/license/
 License URI: http://scripts.sil.org/OFL
+Font Awesome Free 6.7.2 by Fonticons, Inc.
+https://fontawesome.com/license/free
+Font files are licensed under SIL OFL 1.1. Historical name references
+use the public widget API and the Font Awesome Free metadata catalog.
 
 == Google Material Icons / Material Symbols ==
 

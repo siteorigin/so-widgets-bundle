@@ -184,14 +184,19 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 	const [query, setQuery] = useState('');
 	const [selected, setSelected] = useState('');
 	const [count, setCount] = useState(96);
-	const [family, setFamily] = useState(() => scalar(value).split('-')[0] || 'fontawesome');
+	const { icons, families: fonts, iconLibraries, iconStyles } = window.sowbConfig;
+	const [family, setFamily] = useState(() => {
+		const stored = scalar(value).split('-')[0];
+		return Object.hasOwn(fonts, stored) ? stored : Object.keys(fonts)[0] || '';
+	});
+	const styleLabel = (style: string) => iconStyles?.[family]?.[style] || variant(style);
 	const [library, setLibrary] = useState<Family>({});
 	const [error, setError] = useState(false);
-	const { icons, families: fonts } = window.sowbConfig;
+
 	useEffect(() => {
 		setError(false);
 		if (!open || !Object.hasOwn(fonts, family)) return;
-		const existing = families.get(family);
+		const existing = iconLibraries?.[family] || families.get(family);
 		if (existing) {
 			setLibrary(existing);
 			return;
@@ -213,7 +218,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 				if (!controller.signal.aborted) setError(true);
 			});
 		return () => controller.abort();
-	}, [family, open, fonts, icons]);
+	}, [family, open, fonts, icons, iconLibraries]);
 	const styles = new Set<string>();
 	const options = Object.entries(library).flatMap(([name, glyph]) => {
 		const [character, modes] = typeof glyph === 'string' ? [glyph, ['']] : glyph;
@@ -232,7 +237,13 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 	return (
 		<>
 			<div className="sowb-controls">
-				<button type="button" className="sowb-button" id={id} onClick={() => setOpen(true)}>
+				<button
+					type="button"
+					className="sowb-button"
+					id={id}
+					disabled={!family}
+					onClick={() => setOpen(true)}
+				>
 					{scalar(value)
 						? wp.i18n.__('Replace icon', 'so-widgets-bundle')
 						: wp.i18n.__('Choose icon', 'so-widgets-bundle')}
@@ -288,7 +299,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 								</option>
 								{Array.from(styles).map((style) => (
 									<option value={style} key={style}>
-										{variant(style)}
+										{styleLabel(style)}
 									</option>
 								))}
 							</select>
@@ -308,7 +319,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 					) : null}
 					<div className="sowb-glyphs">
 						{options.slice(0, count).map((glyph) => {
-							const title = [humanize(glyph.name), variant(glyph.style)]
+							const title = [humanize(glyph.name), styleLabel(glyph.style)]
 								.filter(Boolean)
 								.join(' · ');
 							return (
