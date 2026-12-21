@@ -664,6 +664,60 @@ async function run() {
 	console.log(
 		'Submitted two Arabic labels and checked preserved answers, validation focus and the form breakpoint.',
 	);
+	const archiveUrl = new URL(fixtures.posts.archive.url);
+	archiveUrl.searchParams.set('trail-language', 'fr');
+	await front.goto(archiveUrl.toString());
+	const archives = front.locator('.sow-blog-layout-standard');
+	const archiveIndexes = async () =>
+		archives.evaluateAll((widgets) =>
+			widgets.map((host) => ({
+				page: host.querySelector('.page-numbers.current')?.textContent.trim(),
+				title: host.querySelector('.sow-entry-title')?.textContent.trim(),
+			})),
+		);
+	const first = { page: '1', title: 'Trail East' };
+	const second = { page: '2', title: 'Trail West' };
+	assert.deepEqual(await archiveIndexes(), [first, first]);
+	const archiveLinks = archives.locator('.sow-blog-pagination .next');
+	const pageKeys = await archiveLinks.evaluateAll((links) =>
+		links.map((link) =>
+			Array.from(new URL(link.href).searchParams.keys()).filter((key) =>
+				key.startsWith('sow-'),
+			),
+		),
+	);
+	assert.deepEqual(
+		pageKeys.map((keys) => keys.length),
+		[1, 1],
+	);
+	assert.notEqual(pageKeys[0][0], pageKeys[1][0]);
+	assert.equal(
+		await archives
+			.first()
+			.locator('.page-numbers.current')
+			.evaluate((node) => getComputedStyle(node).borderRadius),
+		'12px',
+	);
+	await archiveLinks.nth(1).click();
+	await front.waitForURL((url) => url.searchParams.get(pageKeys[1][0]) === '2');
+	assert.equal(new URL(front.url()).searchParams.get('trail-language'), 'fr');
+	assert.deepEqual(await archiveIndexes(), [first, second]);
+	await front.waitForFunction(() => document.activeElement?.matches('[data-sow-blog-scroll]'));
+	assert.equal(
+		await front.locator(':focus').getAttribute('data-sow-blog-scroll'),
+		pageKeys[1][0],
+	);
+	await archiveLinks.first().click();
+	await front.waitForURL((url) => url.searchParams.get(pageKeys[0][0]) === '2');
+	assert.equal(new URL(front.url()).searchParams.has(pageKeys[1][0]), false);
+	assert.deepEqual(await archiveIndexes(), [second, first]);
+	await archiveLinks.first().click();
+	await front.waitForURL((url) => url.searchParams.get(pageKeys[0][0]) === '3');
+	assert.deepEqual(await archiveIndexes(), [{ page: '3', title: 'Trail South' }, first]);
+	assert.equal(await archives.first().locator('.sow-blog-pagination .next').count(), 0);
+	console.log(
+		'Followed independent Blog links with the same style, an offset, keyboard focus and a retained language parameter.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

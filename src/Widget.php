@@ -257,8 +257,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		++$depth;
 		Context::enter( $this );
 		try {
-			$fields               = $this->form_options();
-			$data                 = $this->filters( 'instance', $this->prepare( $instance, $fields ) );
+			$fields = $this->form_options();
+			$data   = $this->prepare( $instance, $fields );
+			if ( $this->slug === 'blog' ) {
+				$data = SiteOrigin\Widgets\BlogPaging::identify( $data, (array) $args, $this, $fields, (bool) $portable );
+			}
+			$data                 = $this->filters( 'instance', $data );
 			$data                 = $this->add_defaults( $fields, $data );
 			$args                 = (array) $args + array(
 				'before_widget' => '',

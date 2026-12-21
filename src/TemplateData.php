@@ -23,6 +23,8 @@ final class TemplateData {
 
 	public static function export( string $slug, array $data, array $args ): array {
 		switch ( $slug ) {
+			case 'blog':
+				return Blog::template( $data );
 			case 'recent-posts':
 				return RecentPosts::template( $data );
 			case 'video':
@@ -90,13 +92,21 @@ final class TemplateData {
 			'social-media-buttons' => array( 'networks' ),
 			'testimonial'          => array( 'testimonials', 'settings', 'design' ),
 			'taxonomy'             => array( 'title', 'label', 'display_format', 'new_window' ),
-			'blog'                 => array( 'title', 'settings', 'posts' ),
 			'simple-masonry'       => array( 'items' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
 
 	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( $slug === 'blog' ) {
+			if ( ( $vars['posts'] ?? null ) instanceof \WP_Query ) {
+				$data['_sow_blog_query'] = $vars['posts'];
+			}
+			$data['template_settings'] = (array) ( $vars['template_settings'] ?? array() );
+			$data['title']             = Values::text( $vars['title'] ?? $data['title'] );
+			$data['settings']          = (array) ( $vars['settings'] ?? array() ) + $data['settings'];
+			return $data;
+		}
 		if ( $slug === 'recent-posts' ) {
 			if ( ( $vars['query'] ?? null ) instanceof \WP_Query ) {
 				$data['_sow_recent_query'] = $vars['query'];

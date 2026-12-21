@@ -31,11 +31,35 @@
 	margin-bottom: 1em;
 }
 .sow-blog .sow-blog-pagination {
+	margin-top: var(--sow-page-top-margin, 2em);
+	font-size: var(--sow-page-font-size, inherit);
+}
+.sow-blog-pagination .sow-nav-links {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 1.1em;
-	margin-top: 2em;
+	align-items: center;
+	gap: var(--sow-page-link-margin, 8px);
+}
+.sow-blog-pagination .page-numbers:not(.dots) {
+	display: inline-grid;
+	place-items: center;
+	box-sizing: border-box;
+	min-width: var(--sow-page-width, 2em);
+	min-height: var(--sow-page-height, 2em);
+	background-color: var(--sow-page-background, transparent);
+	border: 1px solid var(--sow-page-border-color, currentColor);
+	border-radius: var(--sow-page-border-radius, 0);
+	color: var(--sow-page-link-color, inherit);
+	text-decoration: none;
+}
+.sow-blog-pagination .page-numbers.dots {
+	color: var(--sow-page-dots-color, inherit);
+}
+.sow-blog-pagination .page-numbers:is(:hover, :focus-visible, .current):not(.dots) {
+	background-color: var(--sow-page-background-hover, transparent);
+	border-color: var(--sow-page-border-color-hover, currentColor);
+	color: var(--sow-page-link-color-hover, inherit);
 }
 .sow-blog-layout-masonry .sow-blog-posts {
 	display: block;

@@ -55,6 +55,31 @@ const setups: Record<string, Setup> = {
 	'.sow-masonry-grid': masonry,
 	'.sow-google-map-canvas': map,
 	'form.sow-contact-form': contact,
+	'[data-sow-blog-scroll]': (host, signal) => {
+		const view = host.ownerDocument.defaultView;
+		const key = host.dataset.sowBlogScroll;
+		// Never move an editor's preview pane or override an explicit anchor.
+		if (
+			!view ||
+			view !== view.top ||
+			!key ||
+			view.location.hash ||
+			!new URL(view.location.href).searchParams.has(key)
+		)
+			return;
+		const focus = () => {
+			if (signal.aborted || !host.isConnected) return;
+			const top =
+				host.getBoundingClientRect().top +
+				view.scrollY -
+				(Number(host.dataset.sowBlogOffset) || 0);
+			view.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+			host.setAttribute('tabindex', '-1');
+			host.focus({ preventScroll: true });
+		};
+		if (host.ownerDocument.readyState === 'complete') focus();
+		else view.addEventListener('load', focus, { once: true, signal });
+	},
 	'.sow-contact-submitted': (host) => {
 		const target = host.querySelector<HTMLElement>('.sow-form-errors') || host;
 		target.focus({ preventScroll: true });

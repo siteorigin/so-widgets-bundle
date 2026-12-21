@@ -42,13 +42,14 @@ final class Posts {
 		}
 		self::$rendering = true;
 		try {
-			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? null;
-			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'] );
-			$vars = $prepared instanceof \WP_Query ? $prepared->query : Queries::args( $data['recent_query'] ?? $data['posts'] );
-			if ( $slug === 'blog' ) {
-				$vars['paged'] = max( 1, absint( get_query_var( 'paged' ) ), absint( get_query_var( 'page' ) ) );
-				$vars          = apply_filters( 'siteorigin_widgets_blog_query', $vars, $data );
+			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? $data['_sow_blog_query'] ?? null;
+			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'], $data['_sow_blog_query'] );
+			if ( $prepared instanceof \WP_Query ) {
+				$vars = $prepared->query;
+			} elseif ( $slug === 'blog' ) {
+				$vars = BlogPaging::args( $data );
 			} else {
+				$vars                  = Queries::args( $data['recent_query'] ?? $data['posts'] );
 				$vars['no_found_rows'] = true;
 			}
 			$query  = $prepared instanceof \WP_Query ? $prepared : ( $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars ) );
@@ -90,18 +91,9 @@ final class Posts {
 			$layout  = Values::choices( $data['template'], array( 'grid', 'masonry', 'portfolio', 'alternate', 'offset', 'standard' ), 'standard' );
 			$columns = in_array( $layout, array( 'standard', 'offset', 'alternate' ), true ) ? 1 : (int) Values::number( $data['settings']['columns'], 1, 12, 3 );
 			$body    = Html::wrap( 'sow-blog-posts', implode( '', $items ), array( '--sow-cols' => $columns ) );
-			if ( $query->max_num_pages > 1 && apply_filters( 'siteorigin_widgets_blog_pagination_enabled', true, $data['settings'], $query, $data ) ) {
-				$custom = apply_filters( 'siteorigin_widgets_blog_pagination_markup', false, $data['settings'], $query, $data );
-				$links  = $custom ?: paginate_links(
-					array(
-						'total'   => $query->max_num_pages,
-						'current' => $vars['paged'],
-					)
-				);
-				$body  .= Html::wrap( 'sow-blog-pagination', (string) $links );
-			}
-			$after = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $before . $body . $after );
+			$body   .= BlogPaging::navigation( $data['settings'], $query, $data );
+			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $before . $body . $after, array(), BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
 			self::$rendering = false;
 		}

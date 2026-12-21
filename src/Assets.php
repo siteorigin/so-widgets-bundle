@@ -72,7 +72,7 @@ final class Assets {
 
 	public static function frontend( string $slug ) {
 		wp_enqueue_style( 'sowb-front' );
-		if ( ! Context::amp() && in_array( $slug, array( 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry' ), true ) ) {
+		if ( ! Context::amp() && in_array( $slug, array( 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry', 'blog' ), true ) ) {
 			wp_enqueue_script( 'sowb-front' );
 		}
 	}

@@ -11,6 +11,25 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 		return \SiteOrigin\Widgets\BlogStyle::values( (array) $instance, $breakpoint );
 	}
 
+	public function portfolio_filter_posts( $query, $instance ) {
+		return \SiteOrigin\Widgets\BlogPaging::portfolio( (array) $query, (array) $instance );
+	}
+
+	public function total_pages( $posts ) {
+		return \SiteOrigin\Widgets\BlogPaging::total( $posts );
+	}
+
+	public function paginate_links( $settings, $posts, $instance ) {
+		echo \SiteOrigin\Widgets\BlogPaging::navigation( (array) $settings, $posts, (array) $instance );
+	}
+
+	public function localize_scrollto( $instance, $widget ) {
+		if ( $widget instanceof self && $widget->get_global_settings( 'scrollto' ) ) {
+			// The offset and target are scoped to each listing's HTML.
+			\SiteOrigin\Widgets\Assets::frontend( 'blog' );
+		}
+	}
+
 	/** Register named crops used in saved templates and theme image pickers. */
 	public function register_image_sizes() {
 		$sizes = apply_filters(

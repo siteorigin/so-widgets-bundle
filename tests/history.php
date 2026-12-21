@@ -768,6 +768,53 @@ try {
 	$expect( $observed === array( array( $ids[0], $ids[0] ), array( $ids[1], $ids[1] ) ), 'Blog add-ons see the post being rendered.' );
 	$contains( $blog, 'Original article 0', 'Blog full content is rendered.' );
 	$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The outer post returns after the Blog finishes.' );
+	// 1fc62736, 06807af0, b264e609. Offset and page keys belong to this widget.
+	$archive       = $widget( 'blog' );
+	$archive_input = array(
+		'posts'    => 'posts_per_page=2&offset=1&orderby=post__in&post__in=' . implode( ',', $ids ),
+		'template' => 'standard',
+	);
+	$saved_get     = $_GET;
+	$old_hash      = $archive->get_style_hash( $archive->add_defaults( $archive->form_options(), $archive_input ) );
+	$vars_seen     = array();
+	$inspect_vars  = static function ( $vars, $data ) use ( &$vars_seen ) {
+		$vars_seen[] = array( $data['paged_id'], $vars['offset'], $vars['paged'] );
+		return $vars;
+	};
+	$custom        = static function ( $html, $design, $query, $data ) use ( $expect, $archive ) {
+		$expect( $query instanceof WP_Query && $query->found_posts === 5 && $query->get( 'offset' ) === 3, 'The filtered query keeps native found_posts and arguments.' );
+		$expect( $archive->total_pages( $query ) === 2, 'The first skipped post is omitted from the page count.' );
+		$expect( $data['paged_id'] === 'selected-archive' && is_string( $data['posts'] ), 'The original selector and the extension page key survive the loop.' );
+		return '<span>Older entries</span>';
+	};
+	$change_key    = static function ( $data ) {
+		$data['paged_id'] = 'selected-archive';
+		$data['paged']    = 2;
+		return $data;
+	};
+	add_filter( 'siteorigin_widgets_blog_query', $inspect_vars, 10, 2 );
+	try {
+		$_GET[ 'sow-' . $old_hash ] = '2';
+		$html                       = $archive->html( $archive_input );
+		$contains( $html, 'Original article 3', 'Published URLs with the short style key still reach the correct page.' );
+		$contains( $html, 'aria-current="page" class="page-numbers current">2', 'Native pagination indicates the current page.' );
+		$expect( count( $vars_seen ) === 1 && array_slice( $vars_seen[0], 1 ) === array( 3, 2 ), 'The Blog query filter sees the combined offset only once.' );
+		$contains( $html, 'sow-' . $vars_seen[0][0] . '=1', 'New links include the independent instance suffix.' );
+		$_GET = $saved_get;
+		add_filter( 'siteorigin_widgets_instance_sow-blog', $change_key );
+		add_filter( 'siteorigin_widgets_blog_pagination_markup', $custom, 10, 4 );
+		$custom_html = $archive->html( $archive_input );
+		$contains( $custom_html, 'Older entries', 'Custom pagination replaces numbered links.' );
+		$expect( $vars_seen[1] === array( 'selected-archive', 3, 2 ), 'Explicit page parameters from an instance filter survive query preparation.' );
+		add_filter( 'siteorigin_widgets_blog_pagination_enabled', '__return_false' );
+		$expect( strpos( $archive->html( $archive_input ), 'sow-post-navigation' ) === false, 'A disabled pager leaves no empty navigation wrapper.' );
+	} finally {
+		$_GET = $saved_get;
+		remove_filter( 'siteorigin_widgets_blog_query', $inspect_vars );
+		remove_filter( 'siteorigin_widgets_instance_sow-blog', $change_key );
+		remove_filter( 'siteorigin_widgets_blog_pagination_markup', $custom );
+		remove_filter( 'siteorigin_widgets_blog_pagination_enabled', '__return_false' );
+	}
 } finally {
 	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe );
 	foreach ( $ids as $id ) {
