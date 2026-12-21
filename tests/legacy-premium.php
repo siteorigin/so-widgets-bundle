@@ -51,6 +51,32 @@ foreach ( Catalog::all() as $slug => $descriptor ) {
 	$sample = $examples[ $widget->id_base ];
 	$expect( $widget->html( $sample ) !== '' && is_string( $widget->html( $sample, array(), true ) ), 'Front-end and portable output for ' . $slug );
 }
+// Verify replacement through the installed 1.x template filter on a custom-only button.
+$custom_logo = static function ( $src, $attachment_id ) {
+	if ( $attachment_id === 910043 ) {
+		return array( home_url( '/riverside-mark.png' ), 18, 18, true );
+	}
+	return $src;
+};
+add_filter( 'wp_get_attachment_image_src', $custom_logo, 10, 2 );
+try {
+	$social = Catalog::widget( 'social-media-buttons' )->html(
+		array(
+			'custom_networks' => array(
+				array(
+					'name'       => 'Riverside Group',
+					'icon_image' => 910043,
+					'url'        => '/riverside/',
+				),
+			),
+		)
+	);
+	$expect( strpos( $social, 'data-sow-custom-network="riverside_group"' ) !== false, 'The Premium custom button remains addressable.' );
+	$expect( strpos( $social, 'riverside-mark.png' ) !== false && strpos( $social, 'endpremium' ) === false, 'Premium can replace the icon with its own attachment.' );
+} finally {
+	remove_filter( 'wp_get_attachment_image_src', $custom_logo, 10 );
+}
+
 $related  = SiteOrigin_Premium::single()->load_addon( 'plugin/related-posts' );
 $settings = SiteOrigin_Premium_Options::single();
 foreach ( array_keys( $addons ) as $module ) {

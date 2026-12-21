@@ -6,6 +6,7 @@ This review used the local develop branch through the 1.77.1 release. The refere
 
 | Earlier changes | Why the behavior matters | Version 2 and its checks |
 | --- | --- | --- |
+| 229c9217, fa1e04a4, 17fb5b86 | Premium adds custom networks before per-network class numbering, then replaces image icons within comment boundaries. | `tests/history.php` checks the normalized slug and exact boundaries. `tests/legacy-premium.php` exercises a custom-only attachment through the 1.x add-on without replacing the link. |
 | 8efad7c7, 1132267e, 65608bbe | Recent Posts allows separate type and hover settings for its read more link. Theme link styles can override these. | `tests/browser.mjs` measures the saved and hover colors in a real page. The item heading group scopes those styles above Twenty Twenty-Four’s default link rule. |
 | 7ff77f16, 444afbd5, c1c37c39 | A save could discard settings that had moved into a group. Older records also contain empty or JSON-encoded groups. | Legacy settings are interpreted before cleaning known fields. The history suite covers flat buttons, JSON groups, hero defaults and the older recent-post date key. |
 | 64f70255, af4d485d, 9846b7f1, d7d3240d | Previews, copies and older page revisions can share a stylesheet. Removing it during preview breaks the live page. | Rendering uses shared static CSS and validated per-instance properties. It does not delete files. The WordPress suite exercises read, clean, render and repeat-save paths for all 28 widgets. |

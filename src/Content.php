@@ -257,6 +257,13 @@ final class Content {
 				'title'      => $label,
 				'style'      => $styles,
 			);
+			if ( ! empty( $network['is_custom'] ) && preg_match( '/^[a-z0-9_-]+$/D', $name ) ) {
+				$attrs['data-sow-custom-network'] = $name;
+				if ( ! $portable ) {
+					// Premium 1.x replaces this icon only, keeping its link and accessible name.
+					$glyph = '<!-- premium-' . $name . ' -->' . $glyph . '<!-- endpremium -->';
+				}
+			}
 			$links .= Html::url( $url ) === '' ? Html::tag( 'span', $attrs, $glyph ) : Html::link( $url, $glyph, $name !== 'phone' && $design['new_window'], $attrs );
 		}
 		return Html::title( $data['title'], $args ) . Html::wrap(

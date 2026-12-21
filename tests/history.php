@@ -1174,6 +1174,26 @@ $calls = $social->less_generate_calls_to( $rows, array( '.paint' ) );
 $contains( $calls, '.paint( @name:phone-0, @button_color:#123456, @button_color_hover:#123456);', 'Themes can use the old style token callback and hover fallback.' );
 $contains( $calls, '.paint( @name:rss-1);', 'Each repeated network can carry a distinct theme style.' );
 
+$append_custom = static function ( $networks ) {
+	$networks[] = array(
+		'name'       => 'Riverside_Group',
+		'url'        => '/group/',
+		'icon_title' => 'Riverside group',
+		'is_custom'  => true,
+	);
+	return $networks;
+};
+add_filter( 'sow_social_media_buttons_networks', $append_custom );
+try {
+	$custom = $social->html( $rows );
+	$contains( $custom, 'data-sow-custom-network="riverside_group"', 'Custom networks use the normalized provider slug.' );
+	$contains( $custom, '<!-- premium-riverside_group -->', 'Older Premium can find a custom icon.' );
+	$expect( substr_count( $custom, '<!-- endpremium -->' ) === 1, 'Only the newly added icon carries a replacement boundary.' );
+	$expect( strpos( $social->html( $rows, array(), true ), '<!-- premium-' ) === false, 'Portable output does not retain template comments.' );
+} finally {
+	remove_filter( 'sow_social_media_buttons_networks', $append_custom );
+}
+
 $toggle_fields = array(
 	'shadow' => array(
 		'type'   => 'toggle',
