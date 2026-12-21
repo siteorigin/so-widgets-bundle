@@ -21,6 +21,20 @@ import {
 	changeQuery,
 } from '../editor/model.ts';
 import { carouselSource, geometry, position } from '../editor/slider.ts';
+import { providerCommand } from '../editor/slide-media.ts';
+
+test('media commands are provider-specific and scoped to the player origin', () => {
+	const yt = 'https://www.youtube-nocookie.com/embed/ACoastalWay?enablejsapi=1';
+	assert.deepEqual(providerCommand(yt, 'unmute'), {
+		origin: 'https://www.youtube-nocookie.com',
+		message: { event: 'command', func: 'unMute', args: [] },
+	});
+	const vimeo = 'https://player.vimeo.com/video/1234?api=true';
+	assert.deepEqual(providerCommand(vimeo, 'mute').message, { method: 'setMuted', value: true });
+	assert.deepEqual(providerCommand(vimeo, 'pause').message, { method: 'pause' });
+	assert.equal(providerCommand('https://www.youtube.com/watch?v=ACoastalWay', 'play'), null);
+	assert.equal(providerCommand('https://example.test/embed/ACoastalWay', 'play'), null);
+});
 
 test('editing one nested widget keeps unchanged rows and old snapshots intact', () => {
 	const initial = {

@@ -136,6 +136,35 @@ foreach ( $articles as $place ) {
 		)
 	);
 }
+$items['sow-layout-slider']['controls']                          = array(
+	'autoplay' => false,
+	'speed'    => 0,
+);
+$items['sow-layout-slider']['frames'][0]['content']['widgets'][] = array(
+	'panels_info' => array(
+		'class' => 'SiteOrigin_Widget_Video_Widget',
+		'grid'  => 0,
+		'cell'  => 0,
+		'id'    => 1,
+	),
+	'video'       => array( 'self_sources' => array( array( 'self_video_fallback' => home_url( '/sowb-test-frame.webm' ) ) ) ),
+	'playback'    => array( 'loop' => true ),
+);
+$items['sow-layout-slider']['frames'][]                          = array( 'content' => array() );
+$items['sow-hero']['controls']                                   = array(
+	'autoplay' => false,
+	'speed'    => 0,
+	'unmute'   => true,
+);
+$items['sow-hero']['frames'][0]['background']['videos']          = array(
+	array(
+		'url'      => 'https://www.youtube-nocookie.com/embed/ACoastalWay',
+		'autoplay' => true,
+	),
+);
+$items['sow-hero']['frames'][0]['background']['loop_background_videos']   = true;
+$items['sow-hero']['frames'][0]['background']['background_video_opacity'] = 65;
+$items['sow-hero']['frames'][]                         = array( 'content' => '<h2>Sunset over the waves</h2>' );
 $items['sow-video']['video']['self_sources']           = array( array( 'self_video_fallback' => home_url( '/sowb-test-frame.webm' ) ) );
 $items['sow-video']['playback']                        = array(
 	'hide_controls' => true,

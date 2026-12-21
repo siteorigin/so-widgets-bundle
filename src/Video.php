@@ -70,6 +70,13 @@ class SiteOrigin_Video {
 				$parameters['api'] = 'true';
 			} else {
 				$parameters['enablejsapi'] = '1';
+				if ( self::youtube_id( $url ) ) {
+					$site = wp_parse_url( home_url() );
+					if ( ! empty( $site['host'] ) && ! empty( $site['scheme'] ) ) {
+						$origin               = $site['scheme'] . '://' . $site['host'] . ( isset( $site['port'] ) ? ':' . $site['port'] : '' );
+						$parameters['origin'] = rawurlencode( $origin );
+					}
+				}
 			}
 		}
 		return $parameters ? add_query_arg( $parameters, $url ) : $url;
@@ -184,8 +191,16 @@ class SiteOrigin_Video {
 			if ( ! $url || ! wp_parse_url( $url, PHP_URL_HOST ) ) {
 				return '';
 			}
-			$found = true;
-			$frames->set_attribute( 'src', self::playback( $url, $settings, $src ) );
+			$found  = true;
+			$player = self::playback( $url, $settings, $src );
+			if ( $settings['js_api'] && Context::inSlider() && $settings['autoplay'] ) {
+				// Start only when the owning slide is visible and motion is allowed.
+				$player = add_query_arg( 'autoplay', '0', $player );
+			}
+			$frames->set_attribute( 'src', $player );
+			if ( $settings['js_api'] && ! $frames->get_attribute( 'allow' ) ) {
+				$frames->set_attribute( 'allow', 'autoplay; fullscreen' );
+			}
 			if ( ! $frames->get_attribute( 'title' ) ) {
 				$frames->set_attribute( 'title', __( 'Video player', 'so-widgets-bundle' ) );
 			}

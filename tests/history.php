@@ -806,6 +806,8 @@ try {
 	$expect( $iframe->get_attribute( 'title' ) === 'Sea and clouds' && $iframe->get_attribute( 'allowfullscreen' ) && $iframe->get_attribute( 'mozallowfullscreen' ) && $iframe->get_attribute( 'webkitallowfullscreen' ), 'Embeds retain their title and fullscreen support.' );
 	add_filter( $sandbox_filter, $permissions, 10, 3 );
 	list( $iframe, $params ) = $read_player( $movie->get_video_oembed( $watch_url, false, false, false, true ) );
+	$expect( ! empty( $params['origin'] ) && wp_parse_url( $params['origin'], PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ), 'A controlled YouTube frame declares its local origin.' );
+	unset( $params['origin'] );
 	$expect(
 		$params === array(
 			'feature'     => 'oembed',
@@ -859,4 +861,23 @@ try {
 		delete_transient( 'sowb_player_' . md5( wp_json_encode( array( $source, $dimensions, get_locale() ) ) ) );
 	}
 }
+
+$portable_film = $widget( 'video' )->html( $examples['sow-video'], array(), true );
+$portable_tags = new WP_HTML_Tag_Processor( $portable_film );
+$expect( $portable_tags->next_tag( 'video' ) && $portable_tags->get_attribute( 'src' ) === '/coast.mp4' && $portable_tags->get_attribute( 'controls' ), 'A native player survives the post HTML allowlist without its child source elements.' );
+$hero                                      = $examples['sow-hero'];
+$hero['frames'][0]['background']['videos'] = array(
+	array(
+		'url'           => 'https://www.youtube-nocookie.com/embed/ACoastalWay',
+		'file_fallback' => '',
+		'autoplay'      => true,
+	),
+);
+$hero['frames'][0]['background']['loop_background_videos']   = true;
+$hero['frames'][0]['background']['background_video_opacity'] = 30;
+list( $iframe, $params )                                     = $read_player( $widget( 'hero' )->html( $hero ) );
+$expect( $params['autoplay'] === '0' && $params['enablejsapi'] === '1' && $params['playlist'] === 'ACoastalWay', 'A slideshow controls background autoplay and scopes the loop to the current film.' );
+$expect( $iframe->get_attribute( 'data-autoplay' ) === '1' && $iframe->get_attribute( 'style' ) === 'opacity:0.3', 'A background frame retains autoplay intent and opacity.' );
+$portable_hero = $widget( 'hero' )->html( $hero, array(), true );
+$expect( strpos( $portable_hero, '<iframe' ) === false && strpos( $portable_hero, 'youtube-nocookie.com/embed/ACoastalWay' ) !== false, 'A portable slideshow keeps the original video link.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

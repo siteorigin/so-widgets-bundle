@@ -582,6 +582,15 @@ async function run() {
 	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
 	console.log('Saved all 28 blocks and verified non-default settings after reload.');
 	const front = await context.newPage();
+	// A deterministic cross-origin player fixture receives public player
+	// commands from the script, entirely inside the local browser.
+	await front.route('https://www.youtube-nocookie.com/embed/ACoastalWay**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'text/html',
+			body: '<!doctype html><html><body><output></output><script>window.addEventListener("message",e=>{if(e.source!==parent)return;const d=JSON.parse(e.data);if(d.event==="command")document.querySelector("output").textContent+=d.func+" "});</script></body></html>',
+		}),
+	);
 	await front.addInitScript(() => {
 		document.addEventListener('sowb:lottie', (event) => {
 			const { player, play, signal } = event.detail;
@@ -822,6 +831,66 @@ async function run() {
 	console.log(
 		'Used Enter, Space and pointer controls to play and pause a video with its controls hidden.',
 	);
+	const layoutSlider = front.locator('.so-widget-sow-layout-slider .sow-slider-base');
+	await layoutSlider.scrollIntoViewIfNeeded();
+	const nestedMovie = layoutSlider.locator('.sow-video-wrapper video');
+	await nestedMovie.scrollIntoViewIfNeeded();
+	await front.waitForFunction(
+		() =>
+			!!document.querySelector('.so-widget-sow-layout-slider .sow-video-wrapper video')
+				?.currentSrc,
+	);
+	await nestedMovie.evaluate((node) => {
+		node.muted = true;
+		node.play().catch(() => {});
+	});
+	await front.waitForFunction(
+		() =>
+			document.querySelector('.so-widget-sow-layout-slider .sow-video-wrapper video')
+				?.paused === false,
+	);
+	assert.equal(await nestedMovie.evaluate((node) => node.paused), false);
+	await layoutSlider.evaluate((node) =>
+		node.dispatchEvent(new CustomEvent('sowb:goto', { detail: { index: 1 } })),
+	);
+	assert.equal(await nestedMovie.evaluate((node) => node.paused), true);
+	console.log('A video nested inside a saved layout stopped when the slider moved away.');
+	const hero = front.locator('.so-widget-sow-hero .sow-slider-base');
+	await hero.scrollIntoViewIfNeeded();
+	const movie = hero.locator('iframe.sow-slider-background-video');
+	const src = new URL(await movie.getAttribute('src'));
+	assert.equal(src.origin, 'https://www.youtube-nocookie.com');
+	assert.equal(src.searchParams.get('origin'), url.origin);
+	assert.equal(src.searchParams.get('autoplay'), '0');
+	assert.equal(src.searchParams.get('playlist'), 'ACoastalWay');
+	assert.equal(await movie.evaluate((frame) => frame.style.opacity), '0.65');
+	const commands = movie.contentFrame().locator('output');
+	await movie
+		.contentFrame()
+		.getByText(/mute playVideo/)
+		.waitFor();
+	await hero.getByRole('button', { name: 'Sound' }).click();
+	await movie
+		.contentFrame()
+		.getByText(/unMute playVideo/)
+		.waitFor();
+	await hero.evaluate((node) =>
+		node.dispatchEvent(new CustomEvent('sowb:goto', { detail: { index: 1 } })),
+	);
+	await movie
+		.contentFrame()
+		.getByText(/unMute playVideo pauseVideo/)
+		.waitFor({ state: 'attached' });
+	assert.match(await commands.textContent(), /pauseVideo\s*$/);
+	await front.emulateMedia({ reducedMotion: 'reduce' });
+	await hero.evaluate((node) =>
+		node.dispatchEvent(new CustomEvent('sowb:goto', { detail: { index: 0 } })),
+	);
+	assert.match(await commands.textContent(), /pauseVideo\s*$/);
+	await front.emulateMedia({ reducedMotion: 'no-preference' });
+	console.log(
+		'A background provider fixture received sound, play and pause at the correct slide transitions.',
+	);
 	const slider = front.locator('.so-widget-sow-slider .sow-slider-base');
 	await slider.scrollIntoViewIfNeeded();
 	const media = slider.locator('video');
@@ -908,7 +977,37 @@ async function run() {
 					? route.continue()
 					: route.fulfill({ status: 204 }),
 			);
+			await visitor.route('**/sowb-test-frame.webm', (route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'video/webm',
+					body: Buffer.from(clip),
+				}),
+			);
 			await visitor.goto(upgrade.url);
+			const fallback = visitor
+				.locator('video.sow-video-widget[controls][src$="sowb-test-frame.webm"]')
+				.first();
+			await fallback.waitFor();
+			await fallback.evaluate((node) => {
+				node.muted = true;
+				node.play().catch(() => {});
+			});
+			await visitor.waitForFunction(
+				() =>
+					document.querySelector(
+						'video.sow-video-widget[controls][src$="sowb-test-frame.webm"]',
+					)?.paused === false,
+			);
+			assert.equal(await visitor.locator('iframe.sow-slider-background-video').count(), 0);
+			assert(
+				(await visitor
+					.locator('a[href*="youtube-nocookie.com/embed/ACoastalWay"]')
+					.count()) > 0,
+			);
+			console.log(
+				'Verified local playback and a provider link in the portable page without the widget runtime.',
+			);
 			const content = await visitor.locator('body').textContent();
 			for (const phrase of [
 				'A day on the bay',

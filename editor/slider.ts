@@ -1,4 +1,5 @@
 import { isHTML } from './dom.ts';
+import { slideMedia } from './slide-media.ts';
 type Device = {
 	slides_to_show?: number;
 	slides_to_scroll?: number;
@@ -95,6 +96,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	const dots = Array.from(controls?.querySelectorAll<HTMLButtonElement>('[data-goto]') || []);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const settings = host.dataset;
+	const media = slideMedia(host, signal);
 	const mobile = matchMedia('(max-width: ' + (settings.breakpoint || '780px') + ')');
 	let reported = 0;
 	let responsive: Responsive = {};
@@ -119,7 +121,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		scrollFrame = 0;
 	let paused = reduced.matches,
 		hover = false,
-		visible = true;
+		visible = false;
 	const direction = rtl ? -1 : 1;
 	const distance = () => track.clientWidth / options.visible || 1;
 
@@ -129,18 +131,13 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			const active = n >= index && n < index + options.visible;
 			if (!item.contains(document.activeElement)) item.inert = !active;
 			item.classList.toggle('sow-current', active);
-			const video = item.querySelector<HTMLVideoElement>(
-				':scope > video.sow-slider-background-video',
+			media.update(
+				item,
+				active && visible && !document.hidden,
+				!(mobile.matches && settings.mobileVideo === '0'),
+				paused,
+				reduced.matches,
 			);
-			if (!video) return;
-			const mayPlay =
-				active &&
-				visible &&
-				!document.hidden &&
-				!(mobile.matches && settings.mobileVideo === '0');
-			video.controls = !video.autoplay || reduced.matches;
-			if (!mayPlay || (video.autoplay && paused && !reduced.matches)) video.pause();
-			else if (video.autoplay && !reduced.matches && !paused) video.play().catch(() => {});
 		});
 		if (dynamicHeight) {
 			const height = Math.max(
@@ -319,13 +316,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			);
 			if (!trigger || trigger.closest('[data-sow-slides]') !== host) return;
 			if (trigger.classList.contains('sow-slider-unmute')) {
-				const video = trigger.parentElement?.querySelector<HTMLVideoElement>(
-					':scope > video.sow-slider-background-video',
-				);
-				if (!video) return;
-				video.muted = !video.muted;
-				trigger.setAttribute('aria-pressed', String(!video.muted));
-				if (!video.muted && video.paused) video.play().catch(() => {});
+				media.sound(trigger);
 				return;
 			}
 			const action = trigger.getAttribute('href')?.slice(1);
@@ -447,6 +438,19 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			{ signal },
 		);
 	}
+	// Consent plugins can insert a player only after user interaction.
+	track.addEventListener(
+		'load',
+		(event) => {
+			if (
+				isHTML(event.target) &&
+				event.target.localName === 'iframe' &&
+				event.target.closest('[data-sow-slides]') === host
+			)
+				update();
+		},
+		{ capture: true, signal },
+	);
 	const monitor = new IntersectionObserver((entries) => {
 		visible = entries[0].isIntersecting;
 		update();

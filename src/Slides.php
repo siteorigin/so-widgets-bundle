@@ -303,9 +303,13 @@ final class Slides {
 		return $content;
 	}
 
-	public static function videos( array $settings, array $classes = array() ): string {
-		$sources = '';
-		$auto    = false;
+	public static function videos( array $settings, array $classes = array(), bool $portable = false ): string {
+		$sources  = '';
+		$auto     = false;
+		$loop     = ! empty( $settings['loop_background_videos'] );
+		$opacity  = Values::number( $settings['background_video_opacity'] ?? '', 0, 100, 100 ) / 100;
+		$classes  = array_merge( array( 'sow-slider-background-video' ), $classes );
+		$provider = new \SiteOrigin_Video();
 		foreach ( (array) ( $settings['videos'] ?? array() ) as $source ) {
 			if ( ! is_array( $source ) ) {
 				continue;
@@ -316,11 +320,37 @@ final class Slides {
 				'format'   => '',
 				'autoplay' => false,
 			);
-			$file    = Media::source( $source['file'], $source['file_fallback'] ?? $source['url'] );
+			$file    = Media::source( $source['file'], $source['file_fallback'] ?? '' ) ?: Media::source( $source['url'] );
 			if ( ! $file ) {
 				continue;
 			}
-			$auto     = $auto || Values::yes( $source['autoplay'] );
+			$auto = $auto || Values::yes( $source['autoplay'] );
+			if ( $portable ) {
+				return Html::link( $file, esc_html__( 'Watch video', 'so-widgets-bundle' ) );
+			}
+			if ( ! preg_match( '/\.(mp4|webm|ogg|ogv|m4v|mov)(?:[?#]|$)/i', $file ) ) {
+				// A provider frame replaces the native source list, so a slide
+				// has exactly one player and one set of sound controls.
+				$registered = $provider->can_oembed( $file );
+				$frame      = $registered
+					? $provider->get_video_oembed( $file, $auto, false, $loop, true )
+					: $provider->direct( $file, $auto, $loop, true );
+				if ( $frame ) {
+					$tags = new \WP_HTML_Tag_Processor( $frame );
+					if ( $tags->next_tag( 'iframe' ) ) {
+						foreach ( $classes as $class ) {
+							$tags->add_class( sanitize_html_class( $class ) );
+						}
+						$tags->set_attribute( 'style', Css::style( array( 'opacity' => $opacity ) ) );
+						$tags->set_attribute( 'data-autoplay', $auto ? '1' : '0' );
+						$tags->set_attribute( 'loading', 'lazy' );
+					}
+					return $tags->get_updated_html();
+				}
+				if ( $registered ) {
+					continue;
+				}
+			}
 			$sources .= '<source' . Html::attrs(
 				array(
 					'src'  => $file,
@@ -334,14 +364,14 @@ final class Slides {
 		return Html::tag(
 			'video',
 			array(
-				'class'       => array_merge( array( 'sow-slider-background-video' ), $classes ),
+				'class'       => $classes,
 				'playsinline' => true,
 				'muted'       => true,
 				'autoplay'    => $auto,
-				'loop'        => ! empty( $settings['loop_background_videos'] ),
+				'loop'        => $loop,
 				'controls'    => ! $auto,
 				'preload'     => 'metadata',
-				'style'       => array( 'opacity' => Values::number( $settings['background_video_opacity'] ?? '', 0, 100, 100 ) / 100 ),
+				'style'       => array( 'opacity' => $opacity ),
 			),
 			$sources
 		);
@@ -452,6 +482,7 @@ final class Slides {
 			'videos'       => array(),
 		);
 		$picture     = self::picture( $background, $entry, $index, $portable );
+		$media       = array( 'videos' => (array) $background['videos'] ) + ( $entry['background'] ?? $entry );
 		$caption     = '';
 		if ( $background['url'] ) {
 			$caption = Html::link( $background['url'], Html::tag( 'span', array( 'class' => 'so-sr-only' ), esc_html( ( $background['image-alt'] ?? '' ) ?: __( 'Open slide', 'so-widgets-bundle' ) ) ), $background['new_window'], array( 'class' => 'sow-slider-link' ) );
@@ -467,7 +498,7 @@ final class Slides {
 			} else {
 				$body = self::nested( $entry['content'] ?? array(), true );
 			}
-			return $picture . $body . $caption;
+			return $picture . $body . $caption . self::videos( $media, array(), true );
 		}
 
 		$styles = array();
@@ -485,7 +516,7 @@ final class Slides {
 			ob_end_clean();
 		}
 
-		$video = self::videos( array( 'videos' => (array) $background['videos'] ) + ( $entry['background'] ?? $entry ) );
+		$video = self::videos( $media );
 		if ( $video && ! empty( $options['unmute'] ) ) {
 			$video .= Html::tag(
 				'button',

@@ -16,6 +16,15 @@ final class Context {
 		array_pop( self::$stack );
 	}
 
+	public static function inSlider(): bool {
+		foreach ( self::$stack as $widget ) {
+			if ( $widget instanceof \SiteOrigin_Widget_Base_Slider ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function active() {
 		return self::$stack ? end( self::$stack ) : null;
 	}

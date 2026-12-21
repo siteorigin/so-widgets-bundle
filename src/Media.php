@@ -337,9 +337,16 @@ final class Media {
 			} elseif ( $src ) {
 				if ( ! $portable && ! Context::isPreview() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 					$provider = new \SiteOrigin_Video();
-					$format   = $data['playback']['oembed']
-						? $provider->get_video_oembed( $src, $play['autoplay'], false, $play['loop'] )
-						: $provider->direct( $src, $play['autoplay'], $play['loop'] );
+					$format   = $data['playback']['oembed'] && $provider->can_oembed( $src )
+						? $provider->get_video_oembed( $src, $play['autoplay'], false, $play['loop'], Context::inSlider() )
+						: $provider->direct( $src, $play['autoplay'], $play['loop'], Context::inSlider() );
+				}
+				if ( $format && Context::inSlider() ) {
+					$processor = new \WP_HTML_Tag_Processor( $format );
+					if ( $processor->next_tag( 'iframe' ) ) {
+						$processor->set_attribute( 'data-autoplay', $play['autoplay'] ? '1' : '0' );
+						$format = $processor->get_updated_html();
+					}
 				}
 				if ( ! $format ) {
 					$format = Html::link( $src, esc_html__( 'Watch video', 'so-widgets-bundle' ) );
@@ -353,7 +360,10 @@ final class Media {
 			if ( ! $url ) {
 				continue;
 			}
-			$first   = $first ?: $url;
+			$first = $first ?: $url;
+			if ( $portable ) {
+				break;
+			}
 			$type    = Values::text( $source['video_type'] ?? '' );
 			$inside .= '<source' . Html::attrs(
 				array(
@@ -377,6 +387,10 @@ final class Media {
 				'playsinline'     => true,
 				'preload'         => 'metadata',
 			);
+			if ( $portable ) {
+				// Core strips <source> in post HTML. Keep one playable URL.
+				$attrs['src'] = $first;
+			}
 			if ( ! $attrs['controls'] ) {
 				$attrs['data-toggle-playback'] = __( 'Play or pause video', 'so-widgets-bundle' );
 				// Keep native controls until the keyboard and click handlers load.

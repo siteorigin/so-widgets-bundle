@@ -226,7 +226,7 @@ msgstr ""
 msgid "SiteOrigin Widget"
 msgstr ""
 
-#: src/Bundle.php:310
+#: src/Bundle.php:329
 msgid "Manage widgets"
 msgstr ""
 
@@ -620,23 +620,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:345
+#: src/Media.php:352
+#: src/Slides.php:329
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:366
+#: src/Media.php:376
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:381
+#: src/Media.php:395
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:396
+#: src/Media.php:410
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:410
+#: src/Media.php:424
 msgid "Play animation"
 msgstr ""
 
@@ -3810,20 +3811,20 @@ msgstr ""
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:457
-#: src/Slides.php:461
+#: src/Slides.php:488
+#: src/Slides.php:492
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:496
+#: src/Slides.php:527
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:557
+#: src/Slides.php:588
 msgid "Slides"
 msgstr ""
 
-#: src/Video.php:190
+#: src/Video.php:205
 msgid "Video player"
 msgstr ""
 

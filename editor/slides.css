@@ -82,6 +82,10 @@
 	position: absolute;
 	inset: 0;
 }
+.sow-slider-image > iframe.sow-slider-background-video {
+	border: 0;
+	aspect-ratio: 16 / 9;
+}
 .sow-slider-image-contain > .sow-slider-background-image {
 	object-fit: contain;
 }
