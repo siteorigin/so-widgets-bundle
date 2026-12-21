@@ -373,24 +373,28 @@ try {
 
 	// f0691ff7, 204a49a0 and 93bccc78. Retain prefilled labels, email
 	// headers and hooks on both sides of a real same-page submission.
-	$prefill      = static function ( $rows ) {
+	$prefill        = static function ( $rows ) {
 		$rows[0]['value'] = 'Earlier choice';
 		return $rows;
 	};
-	$headers      = static function ( $supplied ) {
+	$headers        = static function ( $supplied ) {
 		$supplied[] = 'X-Example: Coastal';
 		return $supplied;
 	};
-	$after_submit = static function () {
+	$after_submit   = static function () {
 		echo '<small>Local office</small>';
 	};
-	$observed     = array();
-	$observe      = static function ( $answer ) use ( &$observed ) {
+	$observed       = array();
+	$first_listener = static function () {
+		// The merge tag listener is an action, and older versions return nothing.
+	};
+	$observe        = static function ( $answer ) use ( &$observed ) {
 		$observed[] = $answer;
 	};
 	add_filter( 'siteorigin_widgets_contact_fields', $prefill );
 	add_filter( 'siteorigin_widgets_contact_email_headers', $headers );
 	add_action( 'siteorigin_widgets_contact_after_submit', $after_submit );
+	add_action( 'siteorigin_widgets_contact_post_var_field', $first_listener, 5 );
 	add_action( 'siteorigin_widgets_contact_post_var_field', $observe, 20 );
 	try {
 		$field                               = array(
@@ -423,6 +427,7 @@ try {
 		remove_filter( 'siteorigin_widgets_contact_fields', $prefill );
 		remove_filter( 'siteorigin_widgets_contact_email_headers', $headers );
 		remove_action( 'siteorigin_widgets_contact_after_submit', $after_submit );
+		remove_action( 'siteorigin_widgets_contact_post_var_field', $first_listener, 5 );
 		remove_action( 'siteorigin_widgets_contact_post_var_field', $observe, 20 );
 	}
 	add_filter( 'siteorigin_widgets_contact_really_simple_captcha', '__return_null' );

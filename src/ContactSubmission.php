@@ -38,9 +38,9 @@ final class ContactSubmission {
 		$mail     = array( 'message' => array() );
 		$settings = $form['settings'];
 		foreach ( $fields as $key => $field ) {
-			// Older extensions observed this as an action and returned nothing.
-			$original  = $posted[ $key ] ?? '';
-			$input     = apply_filters( 'siteorigin_widgets_contact_post_var_field', $original, $field ) ?? $original;
+			// Each listener observes the same value, regardless of earlier return values.
+			$input = $posted[ $key ] ?? '';
+			do_action( 'siteorigin_widgets_contact_post_var_field', $input, $field );
 			$values    = array();
 			$choices   = array();
 			$selected  = array();
