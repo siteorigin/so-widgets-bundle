@@ -90,6 +90,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$modified           = Indexing::remember( $entry, $id );
 		$modified['images'] = array();
 		$check( Indexing::listings( array( $modified ) ) === array( $modified ), 'An explicit per-page filter takes precedence over the widget projection.' );
+		$check( get_post_field( 'post_content', $id, 'raw' ) === $ready->post_content, 'Image filters preserve the published document.' );
 		update_post_meta(
 			$id,
 			'siteorigin_premium_meta',
@@ -100,6 +101,17 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 				),
 			)
 		);
+		// A Premium visibility change can independently remove the static HTML.
+		$after_change = get_post_field( 'post_content', $id, 'raw' );
+		$settings     = static function ( $raw ) {
+			return array_map(
+				static function ( $token ) {
+					return $token['attrs']['widgetData'];
+				},
+				iterator_to_array( SiteOrigin\Widgets\BlockContent::tokens( $raw ) )
+			);
+		};
+		$check( $settings( $after_change ) === $settings( $ready->post_content ), 'Changing visibility preserves the original widget settings.' );
 		$GLOBALS['post'] = $ready;
 		$check( Indexing::content( $ready->post_content ) === $before, 'A text-only hook inspects the matching global post and removes restricted widgets.' );
 		$batch = Indexing::listings( array( Indexing::remember( $entry, $id ) ) );
@@ -107,7 +119,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$xml   = '<url><image:image><image:loc>' . esc_xml( $source ) . '</image:loc></image:image></url><url>';
 		$added = '<image:image><image:loc><![CDATA[' . $source . ']]></image:loc></image:image>';
 		$check( Indexing::xmlImages( $xml . $added, $id ) === $xml, 'Only the current sitemap item is reconciled, even for CDATA values.' );
-		$check( get_post_field( 'post_content', $id, 'raw' ) === $ready->post_content, 'No search provider changed the saved post body.' );
+		$check( get_post_field( 'post_content', $id, 'raw' ) === $after_change, 'No search provider changed the saved post body.' );
 	} finally {
 		$GLOBALS['post'] = $old;
 		wp_delete_post( $id, true );

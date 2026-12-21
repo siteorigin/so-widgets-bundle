@@ -60,21 +60,24 @@ function entries(source, scriptOnly = false) {
 const temp = mkdtempSync(join(tmpdir(), 'sowb-gettext-'));
 try {
 	const phar = process.env.WP_CLI_PHAR;
-	const destination = join(temp, domain + '.pot');
-	execFileSync(
-		phar ? 'php' : 'wp',
-		[
-			...(phar ? [phar] : []),
-			'i18n',
-			'make-pot',
-			root,
-			destination,
-			'--domain=' + domain,
-			'--include=assets,src,so-widgets-bundle.php',
-			'--skip-audit',
-		],
-		{ stdio: 'inherit' },
-	);
+	const target = 'languages/' + domain + '.pot';
+	const local = process.argv.includes('--catalog');
+	const destination = local ? target : join(temp, domain + '.pot');
+	if (!local)
+		execFileSync(
+			phar ? 'php' : 'wp',
+			[
+				...(phar ? [phar] : []),
+				'i18n',
+				'make-pot',
+				root,
+				destination,
+				'--domain=' + domain,
+				'--include=assets,src,so-widgets-bundle.php',
+				'--skip-audit',
+			],
+			{ stdio: 'inherit' },
+		);
 	const file = readFileSync(destination, 'utf8')
 		.replace(/^"POT-Creation-Date: .+"\n/m, '')
 		.replace(/^"X-Generator: .+"\n/m, '');
@@ -86,8 +89,7 @@ try {
 	);
 	const all = entries(file);
 	for (const label of labels) assert(all.has(label), 'Missing schema translation: ' + label);
-	const target = 'languages/' + domain + '.pot';
-	if (process.argv.includes('--check')) {
+	if (process.argv.includes('--check') || local) {
 		assert.equal(
 			file,
 			readFileSync(target, 'utf8'),
@@ -101,7 +103,9 @@ try {
 		entries(file).size +
 			' plugin messages. All ' +
 			shipped.size +
-			' editor messages match the built scripts, including plurals.',
+			(local
+				? ' editor messages match the catalog, including plurals.'
+				: ' editor messages match the built scripts, including plurals.'),
 	);
 } finally {
 	rmSync(temp, { recursive: true, force: true });

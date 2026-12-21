@@ -19,6 +19,23 @@ const file = fileURLToPath(new URL('browser-site.php', import.meta.url));
 function wp(...args) {
 	const flags = ['--user=' + user];
 	if (process.env.SOWB_TEST_PATH) flags.push('--path=' + process.env.SOWB_TEST_PATH);
+	if (process.env.SOWB_TEST_WP_CLI) {
+		if (process.getuid?.() === 0) flags.push('--allow-root');
+		return execFileSync(
+			process.env.SOWB_TEST_PHP || 'php',
+			[
+				'-d',
+				'memory_limit=512M',
+				process.env.SOWB_TEST_WP_CLI,
+				'--skip-packages',
+				'--no-color',
+				'--url=' + url.origin,
+				...args,
+				...flags,
+			],
+			{ encoding: 'utf8', cwd: process.env.SOWB_TEST_PATH || process.cwd() },
+		);
+	}
 	return execFileSync(process.env.SOWB_TEST_WP || 'wp', [...args, ...flags], {
 		encoding: 'utf8',
 	});
@@ -1359,11 +1376,19 @@ async function run() {
 		assert.match(copy, /Regular sibling/);
 		assert.match(copy, /Available trail/);
 	};
-	const withoutPremium = await context.newPage();
-	await visibleCopy(withoutPremium);
-	await withoutPremium.close();
+	const loggedIn = await context.newPage();
+	if (fixtures.visibility) {
+		await loggedIn.goto(audience.url);
+		const copy = await loggedIn.locator('body').innerText();
+		assert.match(copy, /Restricted trail/);
+		assert.doesNotMatch(copy, /Late trail|Group-only trail|Regular sibling/);
+		assert.match(copy, /Available trail/);
+	} else {
+		await visibleCopy(loggedIn);
+	}
+	await loggedIn.close();
 	console.log(
-		'Retained Premium rules on legacy and named blocks and a parent Group, rendering only the unrestricted widget and its sibling.',
+		'Retained Premium rules on legacy and named blocks and a parent Group, showing only the content for this visitor.',
 	);
 	if (process.env.SOWB_TEST_TOGGLE === '1') {
 		await page.goto('about:blank');

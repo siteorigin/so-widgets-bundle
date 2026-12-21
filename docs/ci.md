@@ -1,0 +1,56 @@
+# Reproducing the local test suite
+
+Use Node 22.14 or later, a PHP CLI with mbstring and Composer. The WordPress suites also use PDO SQLite, a working WordPress image editor such as GD with PNG support, and the PHP extensions required by WordPress and WP-CLI. Use a current PHP executable for tooling even when the plugins target an earlier runtime.
+
+## Install once
+
+```sh
+npm ci
+composer install
+npx playwright install chromium
+```
+
+Only browser checks require Chromium. Cache these dependencies before offline use. Set `COMPOSER_PHAR` or `WP_CLI_PHAR` to a trusted local archive to override the corresponding tool.
+
+## Verify the release files
+
+```sh
+npm run ci
+```
+
+The local checks run PHP formatting and compatibility checks, Prettier, the Node test suite, TypeScript and a production build. They fail if a committed frontend or editor asset differs after rebuilding. Packaging creates a deterministic archive under `dist/`, checks the release headers, verifies file contents and licenses, and validates widget schemas, WPML configuration and editor messages against the translation catalog. Supplying WP-CLI also re-extracts the PHP and minified JavaScript messages and verifies the complete catalog.
+
+To compare the freshly built package byte for byte with a previously staged archive, add `-- --widgets=/path/to/staged.zip`. Keep the staged archive outside `dist/`.
+
+## Exercise an isolated installation
+
+Supply a directory of trusted local test fixtures. Nothing is downloaded by this command.
+
+| File | Expected contents |
+| --- | --- |
+| `wp66.zip` | WordPress 6.6 with its bundled themes in a `wordpress/` directory |
+| `wordpress.zip` | The current WordPress test version in a `wordpress/` directory |
+| `sqlite.zip` | SQLite Database Integration with `sqlite-database-integration/db.copy` |
+| `wp-cli.phar` | WP-CLI including its internationalization commands |
+| `composer.phar` | Composer for the host PHP runtime |
+
+```sh
+npm run ci -- --fixtures=/path/to/downloads
+npm run ci -- --fixtures=/path/to/downloads --browser
+npm run ci -- --fixtures=/path/to/downloads \
+  --panels=/path/to/siteorigin-panels-3.0.0.zip \
+  --premium=/path/to/siteorigin-premium.2.0.0.zip \
+  --browser
+```
+
+Each profile receives a fresh installation of the packaged Widgets Bundle and a disposable SQLite database outside the document root. The runner checks database isolation and the shared installer, activates every widget, and runs the Markdown, rollback, stylesheet, WordPress, history, extension and image tests. WordPress HTTP requests and mail delivery are intercepted locally. The optional browser pass starts PHP on a random loopback port with a random test administrator password. Chromium exercises both block generations, saves and reopens edits, follows frontend interactions, performs conversions, previews rollback and checks deactivation. The runner removes the temporary sites when it finishes.
+
+With no companion ZIPs the runner checks only the standalone plugin. Adding a companion checks both standalone and combined operation. Supplying both companions selects four profiles per WordPress version. To run a subset specify `--profiles=standalone`, `--profiles=panels,premium`, or `--profiles=both`. Every selected companion must have a supplied ZIP.
+
+The optional repeatable `--php=/path/to/php` selects one or more executables for the WordPress suites. PHP 7.2.24 is the minimum for the 6.6 fixture. The newer fixture uses PHP 7.4 or later. Use a WP-CLI archive compatible with the chosen PHP runtime. The suite reports the core version and PHP version ID for each installation.
+
+## Run an individual check
+
+Use `composer format` to apply WordPress formatting, `composer check` and `composer check:php` to verify it. Use `npm test`, `npm run check`, `npm run package`, `npm run test:archive` and `npm run check:pot` independently. Regenerate the catalog with `npm run pot` after a production build.
+
+For an existing disposable loopback test installation, run a PHP suite in a fresh process such as `wp eval-file /path/to/tests/styles.php --user=builder`. The direct browser and third-party plugin checks can change temporary posts, site options and plugin activation. Use the [compatibility guide](compatibility.md) for those profiles.

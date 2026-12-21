@@ -7,6 +7,8 @@
     "node": ">=22.14"
   },
   "scripts": {
+    "ci": "node tools/ci.mjs",
+    "test:archive": "node tests/archive.mjs",
     "dev": "node build.mjs --watch",
     "check": "tsc --noEmit",
     "build": "npm run check && node build.mjs",

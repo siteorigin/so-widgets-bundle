@@ -580,14 +580,15 @@ foreach ( $contents as $mode => $content ) {
 }
 echo wp_json_encode(
 	array(
-		'posts'    => $posts,
-		'classes'  => $classes,
-		'articles' => $article_ids,
-		'media'    => $media,
-		'motion'   => $motion,
-		'author'   => wp_get_current_user()->display_name,
-		'category' => get_the_category( $article_ids[0] )[0]->name,
-		'bakery'   => $bakery->siteorigin_widget_form(
+		'posts'      => $posts,
+		'classes'    => $classes,
+		'visibility' => (bool) has_filter( 'siteorigin_premium_block_visible' ),
+		'articles'   => $article_ids,
+		'media'      => $media,
+		'motion'     => $motion,
+		'author'     => wp_get_current_user()->display_name,
+		'category'   => get_the_category( $article_ids[0] )[0]->name,
+		'bakery'     => $bakery->siteorigin_widget_form(
 			array(),
 			$bakery::encode(
 				array(

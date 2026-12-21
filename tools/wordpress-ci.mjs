@@ -1,0 +1,380 @@
+/** Build disposable, offline WordPress installations strictly from local archives. */
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { spawn } from 'node:child_process';
+import {
+	mkdirSync,
+	mkdtempSync,
+	cpSync,
+	existsSync,
+	readFileSync,
+	writeFileSync,
+	rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { unzipSync } from 'fflate';
+
+function extract(archive, to, expected) {
+	const files = unzipSync(readFileSync(archive));
+	for (const [name, bytes] of Object.entries(files)) {
+		assert(
+			name.startsWith(expected + '/') &&
+				!name.includes('\\') &&
+				!name.includes(':') &&
+				!name.split('/').some((segment) => segment === '.' || segment === '..'),
+			'Unexpected path in ' + archive,
+		);
+		if (name.endsWith('/')) continue;
+		const output = join(to, name);
+		mkdirSync(dirname(output), { recursive: true });
+		writeFileSync(output, bytes, { flag: 'wx' });
+	}
+	return join(to, expected);
+}
+
+async function localPort() {
+	const server = createServer();
+	server.listen(0, '127.0.0.1');
+	await once(server, 'listening');
+	const { port } = server.address();
+	server.close();
+	await once(server, 'close');
+	return port;
+}
+function configure(root, sqlite, url) {
+	const content = join(root, 'wp-content');
+	const plugins = join(content, 'plugins');
+	const driver = extract(sqlite, plugins, 'sqlite-database-integration');
+	const dropin = readFileSync(join(driver, 'db.copy'), 'utf8')
+		.replaceAll(
+			'{SQLITE_IMPLEMENTATION_FOLDER_PATH}',
+			driver.replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
+		)
+		.replaceAll('{SQLITE_PLUGIN}', 'sqlite-database-integration/load.php');
+	writeFileSync(join(content, 'db.php'), dropin);
+	const database = join(dirname(root), 'sqlite');
+	mkdirSync(database, { recursive: true });
+	mkdirSync(join(content, 'mu-plugins'), { recursive: true });
+	writeFileSync(
+		join(content, 'mu-plugins', 'local-transport.php'),
+		[
+			'<?php',
+			"defined( 'ABSPATH' ) || exit;",
+			"add_filter( 'pre_http_request', static function () { return new WP_Error( 'offline', 'External requests are disabled.' ); }, PHP_INT_MAX );",
+			"add_filter( 'pre_wp_mail', '__return_true', 1 );",
+		].join('\n'),
+	);
+	const values = {
+		DB_NAME: 'local',
+		DB_USER: 'local',
+		DB_PASSWORD: '',
+		DB_HOST: '127.0.0.1:0',
+		DB_COLLATE: '',
+		DB_CHARSET: 'utf8mb4',
+		DB_DIR: database,
+		DB_FILE: 'wordpress.sqlite',
+		WP_HOME: url,
+		WP_SITEURL: url,
+		WP_ENVIRONMENT_TYPE: 'local',
+		WP_HTTP_BLOCK_EXTERNAL: true,
+		DISALLOW_FILE_EDIT: true,
+		DISABLE_WP_CRON: true,
+		AUTOMATIC_UPDATER_DISABLED: true,
+		WP_DEBUG: true,
+		WP_DEBUG_LOG: join(dirname(root), 'wordpress.log'),
+		WP_DEBUG_DISPLAY: false,
+	};
+	for (const name of ['AUTH', 'SECURE_AUTH', 'LOGGED_IN', 'NONCE'])
+		for (const suffix of ['KEY', 'SALT'])
+			values[name + '_' + suffix] = randomBytes(48).toString('hex');
+	const literal = (v) =>
+		typeof v === 'string'
+			? "'" + v.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'"
+			: String(v);
+	writeFileSync(
+		join(root, 'wp-config.php'),
+		[
+			'<?php',
+			...Object.entries(values).map(
+				([name, value]) => "define( '" + name + "', " + literal(value) + ' );',
+			),
+			"$table_prefix = 'sowb_';",
+			"defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );",
+			"require_once ABSPATH . 'wp-settings.php';",
+		].join('\n'),
+		{ mode: 0o600 },
+	);
+	return plugins;
+}
+
+function command({ cli, run, env }, php, root, url) {
+	const home = dirname(root);
+	const config = join(home, 'cli.yml');
+	writeFileSync(config, '---\n');
+	const local = {
+		...env,
+		WP_CLI_CONFIG_PATH: config,
+		WP_CLI_CACHE_DIR: join(home, 'cli-cache'),
+		WP_CLI_PACKAGES_DIR: join(home, 'cli-packages'),
+	};
+	const args = [
+		'-d',
+		'memory_limit=512M',
+		cli,
+		'--path=' + root,
+		'--url=' + url,
+		'--skip-packages',
+		'--no-color',
+	];
+	if (process.getuid?.() === 0) args.push('--allow-root');
+	const wp = (...parts) =>
+		run(php, [...args, ...parts, '--user=builder'], { env: local, cwd: root });
+	const install = (secret) =>
+		run(
+			php,
+			[
+				...args,
+				'core',
+				'install',
+				'--title=Local fixture',
+				'--admin_user=builder',
+				'--admin_email=offline@example.invalid',
+				'--skip-email',
+				'--prompt=admin_password',
+			],
+			{
+				env: local,
+				cwd: root,
+				stdio: 'pipe',
+				input: secret + '\n',
+			},
+		);
+	return { wp, install, local };
+}
+
+const sets = {
+	standalone: [],
+	panels: ['panels'],
+	premium: ['premium'],
+	both: ['panels', 'premium'],
+};
+export async function matrix(context) {
+	const { directory, fixtures, flags, env, release, run } = context;
+	const artifacts = {
+		widgets: release,
+		panels: flags.panels && resolve(flags.panels),
+		premium: flags.premium && resolve(flags.premium),
+	};
+	const names = {
+		widgets: 'so-widgets-bundle',
+		panels: 'siteorigin-panels',
+		premium: 'siteorigin-premium',
+	};
+	const selected = flags.profiles
+		? flags.profiles.split(',')
+		: Object.keys(sets).filter((key) => sets[key].every((id) => artifacts[id]));
+	const sqlite = join(fixtures, 'sqlite.zip');
+	const cores = ['wp66', 'wordpress'].map((label) => join(fixtures, label + '.zip'));
+	for (const key of selected) {
+		assert(Object.hasOwn(sets, key), 'Unknown profile ' + key);
+		for (const id of sets[key]) assert(artifacts[id], 'Supply --' + id + '=ZIP for ' + key);
+	}
+	for (const file of [sqlite, ...cores, ...Object.values(artifacts).filter(Boolean)])
+		assert(existsSync(file), 'Missing local archive ' + file);
+	const temp = mkdtempSync(join(tmpdir(), 'sowb-wp-'));
+	let complete = 0;
+	try {
+		for (const executable of flags.php || ['php']) {
+			const php = executable.includes('/') ? resolve(executable) : executable;
+			const version = Number(
+				run(
+					php,
+					['-r', 'if(!extension_loaded("pdo_sqlite")) exit(1); echo PHP_VERSION_ID;'],
+					{ stdio: 'pipe' },
+				),
+			);
+			for (const [index, core] of cores.entries()) {
+				const min = index === 0 ? 70224 : 70400;
+				if (version < min) continue;
+				const wordpress = extract(
+					core,
+					join(temp, 'core-' + version + '-' + index),
+					'wordpress',
+				);
+				for (const key of selected) {
+					const sandbox = mkdtempSync(join(temp, 'profile-'));
+					const root = join(sandbox, 'site');
+					cpSync(wordpress, root, { recursive: true });
+					const url = 'http://127.0.0.1:' + (await localPort());
+					const plugins = configure(root, sqlite, url);
+					const { wp, install, local } = command(context, php, root, url);
+					const secret = randomBytes(32).toString('base64url');
+					console.log(
+						'Testing ' +
+							(index === 0 ? 'WordPress 6.6' : 'WordPress') +
+							' on PHP ' +
+							version +
+							' with ' +
+							key,
+					);
+					install(secret);
+					const modules = ['widgets', ...sets[key]];
+					for (const id of modules) extract(artifacts[id], plugins, names[id]);
+					wp('plugin', 'activate', ...modules.map((id) => names[id]));
+					const hasOwner =
+						key === 'standalone'
+							? 'if ( realpath( SITEORIGIN_INSTALLER_DIR ) !== realpath( SOW_BUNDLE_DIR . "src/Installer" ) ) WP_CLI::error( "Unexpected installer owner" );'
+							: '';
+					wp(
+						'--context=admin',
+						'eval',
+						[
+							'global $wp_version;',
+							'if( ! defined("FQDB") || realpath( FQDB ) !== realpath( DB_DIR . "/" . DB_FILE ) ) WP_CLI::error("SQLite was not isolated.");',
+							'if(!class_exists("SiteOrigin_Installer") || !has_action("wp_ajax_so_installer_status")) WP_CLI::error("Missing Installer.");',
+							hasOwner,
+							'$bundle = SiteOrigin_Widgets_Bundle::single();',
+							'foreach(array_keys(SiteOrigin\\Widgets\\Catalog::all()) as $name) $bundle->activate_widget($name);',
+							'WP_CLI::success("WordPress ".$wp_version." using the packaged Widgets Bundle.");',
+						].join('\n'),
+					);
+					const test = join(plugins, 'sowb-ci', 'tests');
+					cpSync(join(directory, 'tests'), test, { recursive: true });
+					cpSync(
+						join(directory, 'schema', 'button.json'),
+						join(dirname(test), 'schema', 'button.json'),
+					);
+					for (const mode of ['alone', 'before', 'after'])
+						wp('eval-file', join(directory, 'tests/markdown.php'), mode);
+					for (const suite of [
+						'rollback',
+						'styles',
+						'wordpress',
+						'history',
+						'extensions',
+						'media',
+					])
+						wp('eval-file', join(test, suite + '.php'));
+					rmSync(dirname(test), { force: true, recursive: true });
+					if (flags.browser)
+						await browser({
+							directory,
+							php,
+							root,
+							local,
+							secret,
+							url,
+							cli: context.cli,
+						});
+					const log = join(sandbox, 'wordpress.log');
+					if (existsSync(log)) {
+						const issues = readFileSync(log, 'utf8')
+							.split('\n')
+							.filter(
+								(line) =>
+									/PHP (?:Fatal|Parse) error:/.test(line) ||
+									(/(?:Warning|Notice|Deprecated):/.test(line) &&
+										line.includes('/plugins/so-widgets-bundle/')),
+							);
+						assert.equal(
+							issues.length,
+							0,
+							'WordPress log contains ' +
+								issues.length +
+								' relevant errors at ' +
+								issues
+									.slice(0, 4)
+									.map(
+										(row) =>
+											row.split('/plugins/so-widgets-bundle/').at(1) ||
+											'core',
+									)
+									.join(', '),
+						);
+					}
+					complete++;
+					rmSync(sandbox, { recursive: true, force: true });
+				}
+				rmSync(dirname(wordpress), { recursive: true, force: true });
+			}
+		}
+		assert(complete > 0, 'No PHP runtime meets the minimum for these WordPress fixtures.');
+		console.log(complete + ' isolated WordPress installations passed.');
+	} finally {
+		rmSync(temp, { recursive: true, force: true });
+	}
+}
+async function browser({ directory, php, root, local, secret, url, cli }) {
+	const { host } = new URL(url);
+	const server = spawn(
+		php,
+		[
+			'-d',
+			'memory_limit=512M',
+			'-d',
+			'upload_max_filesize=15M',
+			'-d',
+			'post_max_size=20M',
+			'-S',
+			host,
+			'-t',
+			root,
+			join(directory, 'tests/fixtures/ci-router.php'),
+		],
+		{
+			cwd: root,
+			env: local,
+			stdio: 'ignore',
+		},
+	);
+	const stop = () => {
+		if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM');
+	};
+	process.once('exit', stop);
+	try {
+		await once(server, 'spawn');
+		let online = false;
+		for (let i = 0; i < 40 && server.exitCode === null; i++) {
+			const response = await fetch(url + '/wp-login.php', {
+				redirect: 'manual',
+				signal: AbortSignal.timeout(6000),
+			}).catch(() => null);
+			await response?.body?.cancel();
+			if (response?.ok) {
+				online = true;
+				break;
+			}
+			await delay(125);
+		}
+		assert(online, 'WordPress did not respond on the allocated loopback address.');
+		const test = spawn(process.execPath, ['tests/browser.mjs'], {
+			cwd: directory,
+			stdio: 'inherit',
+			env: {
+				...local,
+				SOWB_TEST_USER: 'builder',
+				SOWB_TEST_PASS: secret,
+				SOWB_TEST_PATH: root,
+				SOWB_TEST_URL: url,
+				SOWB_TEST_WP_CLI: cli,
+				SOWB_TEST_PHP: php,
+				SOWB_TEST_TOGGLE: '1',
+				SOWB_TEST_LEGACY: '',
+				SOWB_TEST_SCREEN: '',
+			},
+		});
+		const [code] = await once(test, 'exit');
+		assert.equal(code, 0, 'WordPress browser suite failed.');
+	} finally {
+		process.removeListener('exit', stop);
+		if (server.exitCode === null && server.signalCode === null) {
+			const exited = once(server, 'exit');
+			stop();
+			await exited;
+		}
+	}
+}
