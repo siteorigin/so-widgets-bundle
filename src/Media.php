@@ -1,0 +1,172 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Media {
+	public static function source( $file, $fallback = '' ) : string {
+		if ( is_numeric( $file ) && (int) $file > 0 ) {
+			$attachment = wp_get_attachment_url( (int) $file );
+			if ( $attachment ) {
+				return $attachment;
+			}
+		}
+		$source = Values::text( $fallback ) ?: ( is_numeric( $file ) ? '' : Values::text( $file ) );
+		return esc_url_raw( $source, [ 'http', 'https' ] );
+	}
+
+	public static function image( array $data, array $args ) : string {
+		$style = [
+			'width' => $data['full_width'] ? '100%' : '',
+			'max-width' => $data['bound'] ? '100%' : 'none',
+		];
+		$shape = $data['image_shape'];
+		if ( $shape['enable'] && $shape['shape'] !== '' ) {
+			$style['--sow-mask-size'] = Css::length( $shape['size'] );
+			$style['--sow-mask-position'] = Css::align( $shape['alignment'] );
+			$style['--sow-mask-repeat'] = Css::keyword( $shape['repeat'], [ 'repeat', 'repeat-x', 'repeat-y', 'no-repeat', 'space' ] );
+		}
+		$picture = Html::image( $data['image'], $data['image_fallback'] ?? '', $data['size'] ?: 'full', [
+			'class' => 'so-widget-image', 'alt' => $data['alt'], 'title' => $data['title'], 'style' => Css::style( $style ),
+		] );
+		$image = Html::link( $data['url'], $picture, $data['new_window'], [ 'rel' => $data['rel'] ] );
+		$image = Html::wrap( 'sow-image-container', $image, [ 'text-align' => Css::align( $data['align'] ) ], [
+			'data-shape' => $shape['enable'] ? sanitize_key( $shape['shape'] ) : '',
+		] );
+		$title = esc_html( $data['title'] );
+		if ( $data['link_title'] && $title !== '' ) {
+			$title = Html::link( $data['url'], $title, $data['new_window'] );
+		}
+		if ( $title && $data['title_position'] !== 'hidden' ) {
+			$caption = Html::title( $title, $args );
+			if ( $data['title_align'] !== 'default' ) {
+				$caption = Html::wrap( 'sow-image-title', $caption, [ 'text-align' => Css::align( $data['title_align'] ) ] );
+			}
+			return $data['title_position'] === 'above' ? $caption . $image : $image . $caption;
+		}
+		return $image;
+	}
+
+	private static function caption( string $title, array $style, string $position, string $picture ) : string {
+		if ( $title === '' ) {
+			return $picture;
+		}
+		$text = Html::wrap( 'image-title', esc_html( $title ), $style );
+		return $position === 'above' ? $text . $picture : $picture . $text;
+	}
+
+	public static function grid( array $data ) : string {
+		$view = $data['display'];
+		$align = [ 'flex-start', 'center', 'flex-end', 'start', 'end' ];
+		$styles = [
+			'align-items' => Css::keyword( $view['alignment_vertical'], $align, 'end' ),
+			'justify-content' => Css::keyword( $view['alignment_horizontal'], $align, 'center' ),
+			'--sow-padding' => Css::length( $view['padding'], 4 ),
+			'--sow-max-width' => Css::length( $view['max_width'] ),
+			'--sow-max-height' => Css::length( $view['max_height'] ),
+		];
+		$caption = Css::font( $view['title_font'] ) + [
+			'font-size' => Css::length( $view['title_font_size'] ), 'text-align' => Css::align( $view['title_alignment'] ),
+			'color' => Css::color( $view['title_color'] ), 'padding' => Css::length( $view['title_padding'], 4 ),
+		];
+		$contents = '';
+		foreach ( $data['images'] as $item ) {
+			$picture = Html::image( $item['image'], $item['image_fallback'] ?? '', $view['attachment_size'], [
+				'class' => 'sow-image-grid-image_html', 'alt' => $item['alt'], 'title' => $item['title'],
+			] );
+			$picture = Html::link( $item['url'], $picture, $item['new_window'] );
+			$contents .= Html::wrap( 'sow-image-grid-image', self::caption(
+				$view['title_display'] ? $item['title'] : '', $caption, $view['title_position'], $picture
+			) );
+		}
+		return Html::wrap( 'sow-image-grid-wrapper', $contents, $styles );
+	}
+
+	public static function masonry( array $data, array $args ) : string {
+		$layout = $data['layout'];
+		$title = $data['title'];
+		$caption = Css::type( $title ) + [ 'padding' => Css::length( $title['padding'], 4 ), 'text-align' => Css::align( $title['alignment'] ) ];
+		$style = [ 'direction' => $layout['origin_left'] === 'false' ? 'rtl' : '' ];
+		foreach ( [ 'desktop' => '', 'tablet' => 'tablet-', 'mobile' => 'mobile-' ] as $key => $prefix ) {
+			$size = $layout[ $key ];
+			$style[ '--sow-' . $prefix . 'cols' ] = (int) Values::number( $size['columns'], 1, 24, 1 );
+			$style[ '--sow-' . $prefix . 'gap' ] = Css::length( $size['gutter'] );
+			$style[ '--sow-' . $prefix . 'row' ] = Css::length( $size['row_height'] );
+		}
+		$contents = '';
+		foreach ( $data['items'] as $item ) {
+			$src = Html::image( $item['image'], $item['image_fallback'] ?? '', 'full', [
+				'class' => 'sow-masonry-grid-image', 'title' => $item['title'], 'alt' => $item['title'],
+			] );
+			$image = Html::link( $item['url'], $src, $item['new_window'] );
+			$contents .= Html::wrap( 'sow-masonry-grid-item', self::caption(
+				$title['display'] ? $item['title'] : '', $caption, $title['position'], $image
+			), [ '--span-x' => (int) Values::number( $item['column_span'], 1, 24, 1 ), '--span-y' => (int) Values::number( $item['row_span'], 1, 24, 1 ) ] );
+		}
+		return Html::title( $data['widget_title'], $args ) . Html::wrap( 'sow-masonry-grid', $contents, $style, [
+			'data-tablet' => (int) Values::number( $layout['tablet']['break_point'], 1, 4096, 768 ),
+			'data-mobile' => (int) Values::number( $layout['mobile']['break_point'], 1, 4096, 480 ),
+		] );
+	}
+
+	public static function video( array $data, array $args, bool $portable ) : string {
+		$video = $data['video'];
+		$play = $data['playback'];
+		$title = Html::title( $data['title'], $args );
+		$sources = [];
+		$format = '';
+		if ( $data['host_type'] === 'external' ) {
+			$url = self::source( $video['external_video'] );
+			if ( $url ) {
+				if ( $play['oembed'] && ! $portable && ! defined( 'REST_REQUEST' ) ) {
+					$format = wp_oembed_get( $url, [ 'discover' => false ] ) ?: '';
+				}
+				if ( preg_match( '/\.(mp4|webm|ogg|ogv|m4v|mov)(\?|$)/i', $url ) ) {
+					$sources[] = $url;
+				} elseif ( ! $format ) {
+					$format = Html::link( $url, esc_html__( 'Watch video', 'so-widgets-bundle' ) );
+				}
+			}
+		} else {
+			foreach ( $video['self_sources'] as $item ) {
+				$src = self::source( $item['self_video'], $item['self_video_fallback'] ?? '' );
+				if ( $src ) {
+					$sources[] = $src;
+				}
+			}
+		}
+		if ( $sources ) {
+			$inside = '';
+			foreach ( $sources as $url ) {
+				$inside .= '<source' . Html::attrs( [ 'src' => $url ] ) . '>';
+			}
+			$inside .= Html::link( $sources[0], esc_html__( 'Download video', 'so-widgets-bundle' ) );
+			$format = Html::tag( 'video', [
+				'class' => 'sow-video-widget', 'poster' => self::source( $video['self_poster'], $video['self_poster_fallback'] ?? '' ),
+				'controls' => ! $play['hide_controls'] || $portable, 'autoplay' => $play['autoplay'] && ! $portable,
+				'muted' => $play['autoplay'] && ! $portable, 'loop' => $play['loop'], 'playsinline' => true, 'preload' => 'metadata',
+			], $inside );
+		}
+		return $title . Html::wrap( 'sow-video-wrapper', $format );
+	}
+
+	public static function lottie( array $data, bool $portable ) : string {
+		$source = self::source( $data['file'], $data['file_fallback'] ?? '' );
+		if ( ! $source ) {
+			return '';
+		}
+		$link = Html::link( $data['url'] ?: $source, esc_html__( 'View animation', 'so-widgets-bundle' ), $data['new_window'] );
+		if ( $portable ) {
+			return $link;
+		}
+		wp_enqueue_script( 'sowb-lottie' );
+		$player = Html::wrap( 'sow-motion-art', $link );
+		if ( $data['controls'] || ! $data['autoplay'] ) {
+			$player .= Html::tag( 'button', [ 'type' => 'button', 'class' => 'sow-motion-toggle', 'aria-pressed' => 'false' ], esc_html__( 'Play animation', 'so-widgets-bundle' ) );
+		}
+		return Html::wrap( 'sow-lottie-player', $player, [], [
+			'data-src' => $source, 'data-loop' => $data['loop'] ? '1' : '0', 'data-autoplay' => $data['autoplay'] ? '1' : '0',
+			'data-link' => Html::url( $data['url'] ), 'data-new-window' => $data['new_window'] ? '1' : '0',
+		] );
+	}
+}
