@@ -269,6 +269,12 @@ msgstr ""
 msgid "Settings could not be loaded."
 msgstr ""
 
+#: src/ButtonWidgets.php:97
+#: src/SchemaText.php:297
+#: assets/editor.js:5
+msgid "Default"
+msgstr ""
+
 #: src/Catalog.php:19
 msgid "SiteOrigin Accordion"
 msgstr ""
@@ -469,8 +475,20 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:195
+#: src/Content.php:203
 msgid "Open link"
+msgstr ""
+
+#. translators: %s is the site title.
+#: src/Content.php:229
+#, php-format
+msgid "Phone %s"
+msgstr ""
+
+#. translators: 1 is the site title, 2 is the network name.
+#: src/Content.php:231
+#, php-format
+msgid "%1$s on %2$s"
 msgstr ""
 
 #: src/Description.php:10
@@ -627,15 +645,15 @@ msgstr ""
 msgid "Hexagon"
 msgstr ""
 
-#: src/Legacy.php:181
+#: src/Legacy.php:188
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:186
+#: src/Legacy.php:193
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:191
+#: src/Legacy.php:198
 msgid "Message"
 msgstr ""
 
@@ -1500,11 +1518,6 @@ msgstr ""
 
 #: src/SchemaText.php:295
 msgid "Dashed"
-msgstr ""
-
-#: src/SchemaText.php:297
-#: assets/editor.js:5
-msgid "Default"
 msgstr ""
 
 #: src/SchemaText.php:299

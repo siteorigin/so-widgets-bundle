@@ -61,29 +61,27 @@ final class Content {
 	}
 
 	public static function button( array $data ): string {
-		$design   = $data['design'];
-		$icon     = $data['button_icon'];
-		$attr     = $data['attributes'];
-		$base     = 'ow-button-base ow-button-align-' . Css::align( $design['align'], 'center' );
-		$position = Values::choices( $icon['icon_placement'], array( 'left', 'top', 'bottom', 'right' ), 'left' );
-		$classes  = array( 'sowb-button', 'ow-icon-placement-' . $position );
-		if ( $design['hover'] ) {
-			$classes[] = 'ow-button-hover';
-		}
-		$classes   = array_merge( $classes, preg_split( '/\s+/', $attr['classes'] ) );
+		$design    = $data['design'];
+		$icon      = $data['button_icon'];
+		$vars      = ButtonStyles::variables( $data );
+		$align     = Css::align( $vars['align'], 'center' );
+		$mobile    = Css::align( $vars['mobile_align'], $align );
+		$base      = 'ow-button-base ow-button-align-' . $align . ButtonStyles::responsive( $vars, 'button' );
 		$theme     = Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'flat' );
-		$style     = Css::font( $design['font'] ) + array(
-			'--sow-bg'          => Css::color( $design['button_color'] ),
-			'--sow-text'        => Css::color( $design['text_color'] ),
-			'--sow-active-bg'   => Css::color( $design['hover_background_color'] ),
-			'--sow-active-text' => Css::color( $design['hover_text_color'] ),
-			'--sow-icon-size'   => Css::length( $design['icon_size'] ),
-			'font-size'         => Css::length( $design['font_size'] ),
-			'border-radius'     => Css::length( $design['rounding'], 4 ),
-			'--sow-padding'     => Css::length( $design['padding'] ),
-			'width'             => Css::length( $design['width'] ),
+		$width     = Css::length( $vars['button_width'] ) ?: 'auto';
+		$style     = ButtonStyles::font( $vars, 'button_font' ) + array(
+			'--sow-bg'           => Css::color( $vars['button_color'] ),
+			'--sow-text'         => Css::color( $vars['text_color'] ),
+			'--sow-active-bg'    => Css::color( $vars['hover_background_color'] ),
+			'--sow-active-text'  => Css::color( $vars['hover_text_color'] ),
+			'--sow-icon-size'    => Css::length( $vars['icon_size'] ),
+			'font-size'          => Css::length( $vars['font_size'] ),
+			'border-radius'      => Css::length( $vars['rounding'], 4 ),
+			'--sow-padding'      => Css::length( $vars['padding'] ),
+			'--sow-width'        => $align === 'justify' ? '100%' : $width,
+			'--sow-mobile-width' => $mobile === 'justify' ? '100%' : $width,
 		);
-		$pictogram = Html::image( $icon['icon'], $icon['icon_fallback'] ?? '', 'thumbnail', array( 'alt' => '' ) );
+		$pictogram = Html::image( $data['_sow_icon_source'] ?? '', '', 'thumbnail', array( 'alt' => '' ) );
 		if ( ! $pictogram && $icon['icon_selected'] ) {
 			$pictogram = Icons::render( $icon['icon_selected'], array( 'color' => Css::color( $icon['icon_color'] ) ) );
 		}
@@ -101,21 +99,14 @@ final class Content {
 				)
 			)
 		);
-		$props = array(
-			'class'    => $classes,
-			'id'       => sanitize_html_class( $attr['id'] ),
-			'title'    => $attr['title'],
-			'rel'      => $attr['rel'],
-			'style'    => $style,
-			'download' => $data['download'],
-		);
-		$link  = Html::url( $data['url'] ) ? Html::link( $data['url'], $label, $data['new_window'], $props ) : Html::tag( 'span', $props, $label );
+		$props = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
+		$link  = Html::url( $data['url'] ) ? Html::link( $data['url'], $label, false, $props ) : Html::tag( 'span', $props, $label );
 		return Html::wrap(
 			$base,
 			$link,
 			array(
-				'--sow-align'        => Css::align( $design['align'] ),
-				'--sow-mobile-align' => Css::align( $design['mobile_align'] ),
+				'--sow-align'        => $align,
+				'--sow-mobile-align' => $mobile,
 			),
 			array( 'data-theme' => $theme )
 		);
@@ -126,38 +117,43 @@ final class Content {
 	}
 
 	public static function buttons( array $data, bool $portable ): string {
+		$grid = Context::active();
+		$vars = ButtonStyles::variables( $data );
 		$html = '';
 		foreach ( $data['buttons'] as $item ) {
-			$html .= self::child( $item['widget'], $portable );
+			$button = $item['widget'];
+			if ( $grid instanceof \SiteOrigin_Widget_Button_Grid_Widget ) {
+				$button['design'] = $grid->child_design( $button['design'] ?? array(), $vars );
+			}
+			$html .= self::child( $button, $portable );
 		}
 		$style = array();
 		foreach ( array(
 			'desktop' => '',
 			'mobile'  => 'mobile-',
 		) as $device => $prefix ) {
-			$settings                              = $data['layout'][ $device ];
-			$style[ '--sow-' . $prefix . 'cols' ]  = (int) Values::number( $settings['columns'], 1, 24, 3 );
-			$style[ '--sow-' . $prefix . 'gap' ]   = Css::length( $settings['gap'], 2 );
-			$style[ '--sow-' . $prefix . 'align' ] = Css::align( $settings['alignment'] );
+			$style[ '--sow-' . $prefix . 'cols' ]  = (int) Values::number( $vars[ $device . '_columns' ], 1, 24, 3 );
+			$style[ '--sow-' . $prefix . 'gap' ]   = Css::length( $vars[ $device . '_gap' ], 2 );
+			$style[ '--sow-' . $prefix . 'align' ] = Css::align( $vars[ $device . '_alignment' ] );
 		}
-		return Html::wrap( 'sow-buttons-grid', $html, $style );
+		return Html::wrap( 'sow-buttons-grid' . ButtonStyles::responsive( $vars, 'grid' ), $html, $style );
 	}
 
 	public static function action( array $data, bool $portable ): string {
-		$colors = $data['design']['colors'];
-		$fonts  = $data['design']['fonts'];
-		$layout = $data['design']['layout'];
-		$text   = '';
+		$vars  = ButtonStyles::variables( $data );
+		$fonts = $data['design']['fonts'];
+		$text  = '';
 		foreach ( array(
 			'title'     => 'title_color',
 			'sub_title' => 'subtitle_color',
 		) as $key => $color ) {
 			if ( $data[ $key ] !== '' ) {
-				$style = Css::font( $fonts[ str_replace( '_', '', $key ) . '_font_family' ] ) + array(
-					'font-size' => Css::length( $fonts[ str_replace( '_', '', $key ) . '_font_size' ] ),
-					'color'     => Css::color( $colors[ $color ] ),
+				$prefix = str_replace( '_', '', $key ) . '_font';
+				$style  = ButtonStyles::font( $vars, $prefix, '_family' ) + array(
+					'font-size' => Css::length( $vars[ $prefix . '_size' ] ?? '' ),
+					'color'     => Css::color( $vars[ $color ] ),
 				);
-				$text .= Html::tag(
+				$text  .= Html::tag(
 					Html::heading( $fonts[ $key . '_tag' ] ),
 					array(
 						'class' => $key === 'title' ? 'sow-cta-title' : 'sow-cta-subtitle',
@@ -169,17 +165,29 @@ final class Content {
 		}
 		$button = self::child( $data['button'], $portable );
 		$body   = Html::wrap( 'sow-cta-text', $text ) . $button;
+		$extra  = apply_filters( 'siteorigin_widgets_cta_base', '', $data );
+		$attrs  = array(
+			'data-align'  => $vars['button_align'],
+			'data-mobile' => $vars['mobile_button_align'],
+		);
+		if ( is_string( $extra ) && $extra !== '' ) {
+			foreach ( wp_kses_hair( $extra, wp_allowed_protocols() ) as $key => $setting ) {
+				if ( preg_match( '/^(?:id|role|title|data-[a-z0-9_-]+|aria-[a-z0-9_-]+)$/D', $key ) ) {
+					$attrs[ $key ] = $setting['value'];
+				}
+			}
+		}
+		$contents  = Html::action( 'siteorigin_widgets_cta_before_wrapper', $data );
+		$contents .= Html::wrap( 'sow-cta-wrapper', $body );
+		$contents .= Html::action( 'siteorigin_widgets_cta_after_wrapper', $data );
 		return Html::wrap(
-			'sow-cta-base',
-			Html::wrap( 'sow-cta-wrapper', $body ),
+			'sow-cta-base' . ButtonStyles::responsive( $vars, 'cta' ),
+			$contents,
 			array(
-				'background-color' => Css::color( $colors['background_color'] ),
-				'border-color'     => Css::color( $colors['border_color'] ),
+				'background-color' => Css::color( $vars['background_color'] ),
+				'border-color'     => Css::color( $vars['border_color'] ),
 			),
-			array(
-				'data-align'  => $layout['desktop'],
-				'data-mobile' => $layout['mobile'],
-			)
+			$attrs
 		);
 	}
 
@@ -202,49 +210,63 @@ final class Content {
 
 	public static function social( array $data, array $args, bool $portable = false ): string {
 		$design = $data['design'];
+		$vars   = ButtonStyles::variables( $data );
+		$labels = Catalog::schema( 'social-media-buttons' )['networks']['fields']['name']['options'];
+		$site   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$links  = '';
 		foreach ( $data['networks'] as $index => $network ) {
-			$name   = sanitize_key( $network['name'] );
-			$solid  = in_array( $name, array( 'envelope', 'rss', 'phone', 'suitcase' ), true );
-			$icon   = 'fontawesome-sow-' . ( $solid ? 'fas-' : 'fab-' ) . ( $name === 'skype' ? 'microsoft' : $name );
-			$label  = $network['icon_title'] ?: ucfirst( $name );
+			if ( ! is_array( $network ) ) {
+				continue;
+			}
+			$name  = sanitize_key( Values::text( $network['name'] ?? '' ) );
+			$icon  = Values::text( $network['icon_name'] ?? '' ) ?: \SiteOrigin_Widget_SocialMediaButtons_Widget::network_icon( $name );
+			$label = Values::text( $network['icon_title'] ?? '' );
+			if ( $label === '' ) {
+				$label = $labels[ $name ] ?? ucwords( str_replace( '-', ' ', $name ) );
+				if ( $site !== '' ) {
+					$label = $name === 'phone' ?
+						/* translators: %s is the site title. */
+						sprintf( __( 'Phone %s', 'so-widgets-bundle' ), $site ) :
+						/* translators: 1 is the site title, 2 is the network name. */
+						sprintf( __( '%1$s on %2$s', 'so-widgets-bundle' ), $site, $label );
+				}
+			}
+			$url = trim( Values::text( $network['url'] ?? '' ) );
+			if ( $name === 'phone' && preg_match( '/^\+?[\d\s().-]+$/D', $url ) ) {
+				$url = 'tel:' . preg_replace( '/[^\d+]/', '', $url );
+			} elseif ( $name === 'envelope' && is_email( $url ) ) {
+				$url = 'mailto:' . $url;
+			}
 			$glyph  = $portable ? esc_html( $label ) : ( Icons::render( $icon, array(), $label ) ?: esc_html( $label ) );
 			$styles = array(
-				'--sow-bg'            => Css::color( $network['button_color'] ),
-				'--sow-active-bg'     => Css::color( $network['button_color_hover'] ),
-				'--sow-text'          => Css::color( $network['icon_color'] ),
-				'--sow-active-text'   => Css::color( $network['icon_color_hover'] ),
-				'--sow-border'        => Css::color( $network['border_color'] ),
-				'--sow-active-border' => Css::color( $network['border_hover_color'] ),
+				'--sow-bg'            => Css::color( $network['button_color'] ?? '' ),
+				'--sow-active-bg'     => Css::color( $network['button_color_hover'] ?? '' ),
+				'--sow-text'          => Css::color( $network['icon_color'] ?? '' ),
+				'--sow-active-text'   => Css::color( $network['icon_color_hover'] ?? '' ),
+				'--sow-border'        => Css::color( $network['border_color'] ?? '' ),
+				'--sow-active-border' => Css::color( $network['border_hover_color'] ?? '' ),
+				'border-radius'       => Css::length( $vars['rounding'], 4 ),
+				'margin'              => Css::length( $vars['margin'], 4 ),
+				'padding'             => Css::length( $vars['padding'], 4 ),
+				'font-size'           => Css::length( $vars['icon_size'] ),
 			);
-			foreach ( array(
-				'rounding'  => 'border-radius',
-				'margin'    => 'margin',
-				'padding'   => 'padding',
-				'icon_size' => 'font-size',
-			) as $setting => $property ) {
-				$raw                 = $design[ $setting ];
-				$styles[ $property ] = Css::length( is_numeric( $raw ) ? $raw . 'em' : $raw );
-			}
-			$class  = 'sow-social-media-button sow-social-media-button-' . $name . '-' . $index;
-			$links .= Html::link(
-				$network['url'],
-				$glyph,
-				$design['new_window'],
-				array(
-					'class'      => $class . ( $design['hover'] ? ' ow-button-hover' : '' ),
-					'aria-label' => $label,
-					'style'      => $styles,
-				)
+			$class  = 'sow-social-media-button sow-social-media-button-' . sanitize_html_class( $network['css_class_name'] ?? $name . '-' . $index );
+			$attrs  = array(
+				'class'      => $class . ( $design['hover'] ? ' ow-button-hover' : '' ),
+				'aria-label' => $label,
+				'title'      => $label,
+				'style'      => $styles,
 			);
+			$links .= Html::url( $url ) === '' ? Html::tag( 'span', $attrs, $glyph ) : Html::link( $url, $glyph, $name !== 'phone' && $design['new_window'], $attrs );
 		}
 		return Html::title( $data['title'], $args ) . Html::wrap(
-			'social-media-button-container',
+			'social-media-button-container' . ButtonStyles::responsive( $vars, 'social' ),
 			$links,
 			array(
-				'--sow-align'        => Css::align( $design['align'] ),
-				'--sow-mobile-align' => Css::align( $design['mobile_align'] ),
-			)
+				'--sow-align'        => Css::align( $vars['align'] ),
+				'--sow-mobile-align' => Css::align( $vars['mobile_align'] ),
+			),
+			array( 'data-theme' => Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'atom' ) )
 		);
 	}
 }

@@ -66,7 +66,7 @@ try {
 	add_filter( 'siteorigin_widgets_blog_content_wrapper_styles', $wrapper );
 	try {
 		$form = $archive->get_widget_form();
-		$expect( $form['template']['options']['bird-guide'] === 'Bird guide' && $form['template']['presets']['bird-guide']['settings']['columns'] === 2, 'A custom preset reaches the editor.' );
+		$expect( $form['template']['options']['bird-guide']['label'] === 'Bird guide' && $form['template']['options']['bird-guide']['values']['settings']['columns'] === 2, 'A custom preset reaches the editor.' );
 		$layout_data['template'] = 'bird-guide';
 		$theme_markup            = $archive->html( $layout_data );
 		$contains( $theme_markup, 'class="theme-entry" data-entry="' . $ids[0] . '" data-length="2"', 'The custom template sees the current post and excerpt length.' );

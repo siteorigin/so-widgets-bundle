@@ -1084,4 +1084,85 @@ $expect( $params['autoplay'] === '0' && $params['enablejsapi'] === '1' && $param
 $expect( $iframe->get_attribute( 'data-autoplay' ) === '1' && $iframe->get_attribute( 'style' ) === 'opacity:0.3', 'A background frame retains autoplay intent and opacity.' );
 $portable_hero = $widget( 'hero' )->html( $hero, array(), true );
 $expect( strpos( $portable_hero, '<iframe' ) === false && strpos( $portable_hero, 'youtube-nocookie.com/embed/ACoastalWay' ) !== false, 'A portable slideshow keeps the original video link.' );
+
+$cta        = $widget( 'cta' );
+$cta_sample = array(
+	'title'     => 'Reserve a place',
+	'sub_title' => 'Walk with a local guide',
+);
+foreach ( array(
+	array( array(), 'h4', 'h4' ),
+	array( array( 'title_tag' => 'h2' ), 'h2', 'h2' ),
+	array(
+		array(
+			'title_tag'     => 'h2',
+			'sub_title_tag' => 'p',
+		),
+		'h2',
+		'p',
+	),
+	array( array( 'sub_title_tag' => 'h6' ), 'h4', 'h6' ),
+) as $example ) {
+	list( $tags, $title, $subtitle ) = $example;
+	$html                            = $cta->html( $cta_sample + array( 'design' => array( 'fonts' => $tags ) ) );
+	$contains( $html, '<' . $title . ' class="sow-cta-title"', 'CTA heading keeps its saved level.' );
+	$contains( $html, '<' . $subtitle . ' class="sow-cta-subtitle"', 'CTA subtitle inherits a missing tag while preserving an explicit choice.' );
+}
+$fonts         = array(
+	'title_font_family'    => 'Lato:700',
+	'subtitle_font_family' => 'Open Sans:italic',
+);
+$font_settings = array( 'design' => array( 'fonts' => $fonts ) );
+$expect( $cta->add_google_font_fields( array( 'Existing' ), $font_settings, $cta ) === array( 'Existing', 'Lato:700', 'Open Sans:italic' ), 'Heading and subtitle fonts extend the existing public list.' );
+$expect( $cta->get_less_variables( $font_settings )['subtitle_font_weight'] === 'italic', 'A custom CTA style receives the original font specification.' );
+
+$button = $widget( 'button' );
+$grid   = $widget( 'button-grid' );
+$nested = Values::children( $grid->get_widget_form()['buttons']['fields']['widget'], $grid );
+$expect( $nested['design']['fields']['align']['default'] === 'default' && $button->form_options()['design']['fields']['align']['default'] === 'center', 'Grid children can inherit alignments without changing unrelated buttons.' );
+$attrs = static function ( $props, $instance ) {
+	$props['title']      = $instance['text'] . ' details';
+	$props['data-route'] = 'coast';
+	return $props;
+};
+add_filter( 'siteorigin_widgets_button_attributes', $attrs, 10, 2 );
+try {
+	$html = $button->html(
+		array(
+			'text'       => 'Reserve',
+			'url'        => '/join/',
+			'new_window' => true,
+			'download'   => true,
+			'attributes' => array( 'rel' => 'sponsored' ),
+		)
+	);
+	$contains( $html, 'title="Reserve details"', 'Button attributes receive the current instance.' );
+	$contains( $html, 'data-route="coast"', 'Button links expose filtered data values.' );
+	$contains( $html, 'rel="noopener noreferrer sponsored"', 'Custom rel values coexist with safe new-window behavior.' );
+	$contains( $html, ' download', 'The download attribute is preserved.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_button_attributes', $attrs );
+}
+
+$social   = $widget( 'social-media-buttons' );
+$networks = $social->get_widget_form()['networks']['fields']['name']['options'];
+foreach ( array_keys( $networks ) as $network ) {
+	$glyph = SiteOrigin\Widgets\Icons::render( $social::network_icon( $network ) );
+	$contains( $glyph, 'sow-icon-fontawesome', 'The social icon resolves for ' . $network );
+}
+$rows            = array(
+	'networks' => array(
+		array( 'name' => 'rss' ),
+		array(
+			'name'         => 'phone',
+			'button_color' => '#123456',
+		),
+		array( 'name' => 'rss' ),
+	),
+);
+$network_options = $social->get_template_variables( $rows, array() );
+$expect( wp_list_pluck( $network_options['networks'], 'css_class_name' ) === array( 'rss-0', 'phone-0', 'rss-1' ), 'Each network has its own class counter.' );
+$calls = $social->less_generate_calls_to( $rows, array( '.paint' ) );
+$contains( $calls, '.paint( @name:phone-0, @button_color:#123456, @button_color_hover:#123456);', 'Themes can use the old style token callback and hover fallback.' );
+$contains( $calls, '.paint( @name:rss-1);', 'Each repeated network can carry a distinct theme style.' );
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

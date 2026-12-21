@@ -801,6 +801,80 @@ async function run() {
 	console.log(
 		'Measured all six Blog layouts at desktop and phone widths with both featured and text-only posts.',
 	);
+	await front.goto(fixtures.posts.controls.url);
+	const controlsView = () =>
+		front.evaluate(() => {
+			const host = document.querySelector('.sow-buttons-grid');
+			const cta = document.querySelector('.sow-cta-wrapper');
+			const social = document.querySelector('.social-media-button-container');
+			const cells = [...document.querySelectorAll('.ow-button-base')].slice(0, 3);
+			return {
+				columns: getComputedStyle(host).gridTemplateColumns.split(' ').length,
+				gap: getComputedStyle(host).gap,
+				align: cells.map((item) => getComputedStyle(item).textAlign),
+				width: cells.map((item) => {
+					const width = item.querySelector('a').getBoundingClientRect().width;
+					return Math.abs(width - item.clientWidth) < 1 ? 'full' : Math.round(width);
+				}),
+				social: getComputedStyle(social).textAlign,
+				order: getComputedStyle(cta).flexDirection,
+				overflow: [host, cta, social].map((item) => item.scrollWidth - item.clientWidth),
+			};
+		});
+	const controlWide = await controlsView();
+	assert.equal(controlWide.columns, 2);
+	assert.equal(controlWide.gap, '20px 14px');
+	assert.deepEqual(controlWide.align, ['right', 'justify', 'center']);
+	assert.equal(controlWide.width[1], 'full');
+	assert.notEqual(controlWide.width[2], 'full');
+	assert.equal(controlWide.social, 'center');
+	assert.equal(controlWide.order, 'row-reverse');
+	const heading = await front.locator('.sow-cta-text h2').evaluate((item) => {
+		const view = getComputedStyle(item);
+		return [view.fontSize, view.fontStyle, view.fontWeight];
+	});
+	assert.deepEqual(heading, ['22px', 'italic', '700']);
+	const phone = front.locator('.sow-social-media-button-phone-1');
+	assert.equal(await phone.getAttribute('aria-label'), 'Call again');
+	assert.equal(await phone.getAttribute('target'), null);
+	assert.equal(await phone.getAttribute('href'), 'tel:+27212345');
+	assert.equal(
+		await front.locator('.sow-social-media-button-envelope-0').getAttribute('href'),
+		'mailto:trails@example.test',
+	);
+	const colors = () =>
+		phone.evaluate((button) => {
+			const style = getComputedStyle(button);
+			return [style.color, style.backgroundColor, style.borderTopColor];
+		});
+	await front.mouse.move(0, 0);
+	assert.deepEqual(await colors(), [
+		'rgb(131, 18, 52)',
+		'rgb(254, 252, 254)',
+		'rgb(209, 21, 67)',
+	]);
+	await phone.hover();
+	await phone.evaluate((button) =>
+		Promise.all(button.getAnimations().map((animation) => animation.finished)),
+	);
+	assert.deepEqual(await colors(), ['rgb(34, 137, 51)', 'rgb(238, 51, 68)', 'rgb(86, 120, 171)']);
+	await front.setViewportSize({ width: 374, height: 800 });
+	const controlNarrow = await controlsView();
+	assert.equal(controlNarrow.columns, 1);
+	assert.equal(controlNarrow.gap, '8px 4px');
+	assert.deepEqual(controlNarrow.align, ['left', 'center', 'justify']);
+	assert.equal(controlNarrow.width[1], 120);
+	assert.equal(controlNarrow.width[2], 'full');
+	assert.equal(controlNarrow.social, 'right');
+	assert.equal(controlNarrow.order, 'column');
+	assert.ok(
+		controlNarrow.overflow.every((width) => width <= 1),
+		JSON.stringify(controlNarrow),
+	);
+	await front.setViewportSize({ width: 1480, height: 1020 });
+	console.log(
+		'Verified Button Grid inheritance, full width, CTA layout, repeated social icons and wire-theme hover colors.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

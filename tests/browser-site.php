@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -413,7 +413,107 @@ $contents['audience'] = get_comment_delimited_block_content(
 	),
 	''
 );
-$posts                = array();
+$buttons              = array(
+	array(
+		'widget' => array(
+			'text' => 'Grid default',
+			'url'  => '/default',
+		),
+	),
+	array(
+		'widget' => array(
+			'text'   => 'Grid explicit',
+			'url'    => '/override',
+			'design' => array(
+				'align'        => 'justify',
+				'mobile_align' => 'center',
+				'theme'        => 'atom',
+				'width'        => '120px',
+			),
+		),
+	),
+);
+$controls             = array(
+	'button-grid'          => array(
+		'layout'  => array(
+			'desktop' => array(
+				'columns'   => 2,
+				'alignment' => 'right',
+				'gap'       => '20px 14px',
+			),
+			'mobile'  => array(
+				'columns'   => 1,
+				'alignment' => 'left',
+				'gap'       => '8px 4px',
+			),
+		),
+		'buttons' => $buttons,
+	),
+	'button'               => array(
+		'text'   => 'Sibling',
+		'url'    => '/sibling',
+		'design' => array( 'mobile_align' => 'justify' ),
+	),
+	'cta'                  => array(
+		'title'  => 'A custom heading',
+		'design' => array(
+			'fonts'  => array(
+				'title_tag'         => 'h2',
+				'title_font_size'   => '22px',
+				'title_font_family' => 'Lato:700italic',
+			),
+			'layout' => array(
+				'desktop' => 'left',
+				'mobile'  => 'below',
+			),
+		),
+		'button' => array(
+			'text' => 'Join today',
+			'url'  => '/join',
+		),
+	),
+	'social-media-buttons' => array(
+		'design'   => array(
+			'theme'        => 'wire',
+			'align'        => 'center',
+			'mobile_align' => 'right',
+		),
+		'networks' => array(
+			array(
+				'name' => 'phone',
+				'url'  => 'tel:+27212345',
+			),
+			array(
+				'name' => 'rss',
+				'url'  => '/feed-one/',
+			),
+			array(
+				'name'               => 'phone',
+				'url'                => '+27 212 345',
+				'icon_title'         => 'Call again',
+				'icon_color'         => '#831234',
+				'button_color'       => '#fefcfe',
+				'border_color'       => '#d11543',
+				'border_hover_color' => '#5678ab',
+				'button_color_hover' => '#ee3344',
+				'icon_color_hover'   => '#228933',
+			),
+			array(
+				'name' => 'envelope',
+				'url'  => 'trails@example.test',
+			),
+		),
+	),
+);
+$contents['controls'] = '';
+foreach ( $controls as $slug => $configuration ) {
+	$attrs                 = array(
+		'widgetClass' => $classes[ $slug ],
+		'widgetData'  => $configuration,
+	);
+	$contents['controls'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
+}
+$posts = array();
 foreach ( $contents as $mode => $content ) {
 	$page = array(
 		'post_type'    => 'page',

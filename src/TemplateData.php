@@ -43,15 +43,6 @@ final class TemplateData {
 					'tabs'              => self::titles( $data['tabs'] ?? array() ),
 					'initial_tab_index' => max( 0, (int) ( $data['initial_tab_position'] ?? 1 ) - 1 ),
 				);
-			case 'button':
-				return array(
-					'text'              => $data['text'] ?? '',
-					'href'              => $data['url'] ?? '',
-					'align'             => $data['design']['align'] ?? 'center',
-					'icon'              => $data['button_icon']['icon_selected'] ?? '',
-					'icon_color'        => $data['button_icon']['icon_color'] ?? '',
-					'button_attributes' => array(),
-				);
 			case 'headline':
 				$vars = array(
 					'order'       => $data['order'] ?? array(),
@@ -82,17 +73,15 @@ final class TemplateData {
 				);
 		}
 		$keys = array(
-			'editor'               => array( 'text' ),
-			'icon'                 => array( 'icon', 'url', 'new_window', 'title' ),
-			'cta'                  => array( 'title', 'sub_title', 'button', 'title_tag', 'sub_title_tag' ),
-			'image'                => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
-			'image-grid'           => array( 'images' ),
-			'lottie-player'        => array( 'file', 'url', 'new_window' ),
-			'slider'               => array( 'controls', 'frames' ),
-			'social-media-buttons' => array( 'networks' ),
-			'testimonial'          => array( 'testimonials', 'settings', 'design' ),
-			'taxonomy'             => array( 'title', 'label', 'display_format', 'new_window' ),
-			'simple-masonry'       => array( 'items' ),
+			'editor'         => array( 'text' ),
+			'icon'           => array( 'icon', 'url', 'new_window', 'title' ),
+			'image'          => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
+			'image-grid'     => array( 'images' ),
+			'lottie-player'  => array( 'file', 'url', 'new_window' ),
+			'slider'         => array( 'controls', 'frames' ),
+			'testimonial'    => array( 'testimonials', 'settings', 'design' ),
+			'taxonomy'       => array( 'title', 'label', 'display_format', 'new_window' ),
+			'simple-masonry' => array( 'items' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
@@ -135,7 +124,14 @@ final class TemplateData {
 			$data['_sow_image_classes']    = (array) ( $vars['classes'] ?? array() );
 			$data['_sow_image_link']       = (array) ( $vars['link_attributes'] ?? array() );
 		}
+		if ( $slug === 'cta' ) {
+			foreach ( array( 'title_tag', 'sub_title_tag' ) as $tag ) {
+				$data['design']['fonts'][ $tag ] = $vars[ $tag ] ?? $data['design']['fonts'][ $tag ];
+			}
+		}
 		if ( $slug === 'button' ) {
+			$data['_sow_link_props']              = ButtonStyles::link( (array) ( $vars['button_attributes'] ?? array() ) );
+			$data['_sow_icon_source']             = Media::source( $vars['icon_image_url'] ?? '' );
 			$data['url']                          = $vars['href'] ?? $data['url'];
 			$data['design']['align']              = $vars['align'] ?? $data['design']['align'];
 			$data['button_icon']['icon_selected'] = $vars['icon'] ?? $data['button_icon']['icon_selected'];

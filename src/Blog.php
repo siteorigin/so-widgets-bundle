@@ -75,13 +75,16 @@ final class Blog {
 			);
 		}
 		$control['options'] = array();
-		$control['presets'] = array();
+		// Embedded forms rewrite each preset's values under a parent key.
+		unset( $control['presets'] );
 		foreach ( (array) apply_filters( 'siteorigin_widgets_blog_templates', $choices ) as $slug => $choice ) {
 			if ( ! is_string( $slug ) || ! $slug || sanitize_key( $slug ) !== $slug ) {
 				continue;
 			}
-			$control['options'][ $slug ] = is_array( $choice ) ? Values::text( $choice['label'] ?? $slug ) : Values::text( $choice );
-			$control['presets'][ $slug ] = is_array( $choice ) ? (array) ( $choice['values'] ?? array() ) : array();
+			$control['options'][ $slug ] = array(
+				'label'  => is_array( $choice ) ? Values::text( $choice['label'] ?? $slug ) : Values::text( $choice ),
+				'values' => is_array( $choice ) ? (array) ( $choice['values'] ?? array() ) : array(),
+			);
 		}
 		$fields['template'] = $control;
 		$event              = 'active_template[' . implode( ',', BlogTerms::layouts() ) . ']';

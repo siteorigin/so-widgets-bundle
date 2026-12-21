@@ -43,9 +43,25 @@ $fixture = array(
 $clean   = $image->update( $fixture, array() );
 $expect( $clean['image_shape']['shape'] === 'blob-01', 'A Premium shape can be saved.' );
 $expect( strpos( $image->html( $clean ), 'data-shape="blob-01"' ) !== false, 'Premium shape output uses the selected SVG.' );
+$examples = require __DIR__ . '/examples.php';
 foreach ( Catalog::all() as $slug => $descriptor ) {
 	$widget = Catalog::widget( $slug );
 	$fields = Assets::publicFields( $widget->form_options(), $widget );
 	$expect( $fields && is_string( wp_json_encode( $fields ) ), 'Editor schema with all extensions for ' . $slug );
+	$sample = $examples[ $widget->id_base ];
+	$expect( $widget->html( $sample ) !== '' && is_string( $widget->html( $sample, array(), true ) ), 'Front-end and portable output for ' . $slug );
+}
+$related  = SiteOrigin_Premium::single()->load_addon( 'plugin/related-posts' );
+$settings = SiteOrigin_Premium_Options::single();
+foreach ( array_keys( $addons ) as $module ) {
+	$expect( is_array( $settings->get_settings( $module ) ), 'Read the previous Premium settings for ' . $module );
+}
+$defaults = $settings->get_settings( 'plugin/related-posts' );
+$expect( $defaults['widget']['template'] === 'grid' && (int) $defaults['widget']['settings']['columns'] === 3, 'Related Posts overrides its own Blog settings.' );
+$meta    = $related->get_settings_form();
+$editor  = Assets::publicFields( $meta->form_options(), $meta );
+$options = $editor['widget']['fields']['template']['options'];
+foreach ( array( 'grid', 'masonry' ) as $layout ) {
+	$expect( isset( $options[ $layout ]['values']['widget']['settings'] ), 'A nested preset applies its values to the Related Posts child.' );
 }
 WP_CLI::success( sprintf( '%d upgrade checks passed with %d legacy Premium modules.', $count, count( $addons ) ) );

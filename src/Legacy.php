@@ -60,6 +60,11 @@ final class Legacy {
 				break;
 			case 'cta':
 				$design = $data['design'] ?? array();
+				// Older CTA views rendered both lines using the title tag. Preserve
+				// their heading hierarchy until an editor chooses another subtitle tag.
+				if ( ! isset( $design['fonts']['sub_title_tag'] ) && isset( $data['sub_title'] ) ) {
+					$data['design']['fonts']['sub_title_tag'] = Html::heading( $design['fonts']['title_tag'] ?? '', 'h4' );
+				}
 				$colors = $design['colors'] ?? array();
 				self::pair( $colors, $design, array( 'background_color', 'title_color', 'subtitle_color', 'border_color' ) );
 				if ( $colors ) {
@@ -70,6 +75,8 @@ final class Legacy {
 				}
 				break;
 			case 'blog':
+				// Legacy Premium reads this group in the pre-defaults instance filter.
+				$data['settings'] = Values::data( $data['settings'] ?? array() );
 				if ( isset( $data['settings']['date_format'] ) && ! isset( $data['settings']['date_output_format'] ) ) {
 					$data['settings']['date_output_format'] = Values::text( $data['settings']['date_format'] );
 				}

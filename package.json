@@ -19,7 +19,8 @@
     "package": "npm run build && node package.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:classic": "node tests/classic-editor.mjs",
-    "test:providers": "node tests/providers.mjs"
+    "test:providers": "node tests/providers.mjs",
+    "test:legacy-premium": "node tests/legacy-premium.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
