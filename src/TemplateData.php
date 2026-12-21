@@ -1,0 +1,137 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Keep filter-owned presentation values out of persisted widget data. Widgets
+ * can still offer their public template variables without loading templates.
+ */
+final class TemplateData {
+	private static function titles( $rows ): array {
+		$out = array();
+		foreach ( (array) $rows as $key => $row ) {
+			if ( is_array( $row ) ) {
+				$out[ $key ] = array(
+					'before_title' => '',
+					'after_title'  => '',
+				) + $row;
+			}
+		}
+		return $out;
+	}
+
+	public static function export( string $slug, array $data, array $args ): array {
+		switch ( $slug ) {
+			case 'accordion':
+				$tag     = Html::heading( $data['design']['heading']['title_tag'] ?? 'div', 'div' );
+				$heading = (bool) preg_match( '/^h[1-6]$/', $tag );
+				return array(
+					'panels'                   => self::titles( $data['panels'] ?? array() ),
+					'title_tag'                => $tag,
+					'title_level'              => $heading ? (int) substr( $tag, 1 ) : null,
+					'title_has_native_heading' => $heading,
+				);
+			case 'tabs':
+				return array(
+					'tabs'              => self::titles( $data['tabs'] ?? array() ),
+					'initial_tab_index' => max( 0, (int) ( $data['initial_tab_position'] ?? 1 ) - 1 ),
+				);
+			case 'button':
+				return array(
+					'text'              => $data['text'] ?? '',
+					'href'              => $data['url'] ?? '',
+					'align'             => $data['design']['align'] ?? 'center',
+					'icon'              => $data['button_icon']['icon_selected'] ?? '',
+					'icon_color'        => $data['button_icon']['icon_color'] ?? '',
+					'button_attributes' => array(),
+				);
+			case 'headline':
+				$vars = array(
+					'order'       => $data['order'] ?? array(),
+					'has_divider' => ! empty( $data['divider']['style'] ),
+				);
+				foreach ( array( 'headline', 'sub_headline' ) as $part ) {
+					$vars[ $part ] = $data[ $part ]['text'] ?? '';
+					foreach ( array( 'tag', 'destination_url', 'new_window' ) as $attr ) {
+						$vars[ $part . '_' . $attr ] = $data[ $part ][ $attr ] ?? '';
+					}
+				}
+				return $vars;
+			case 'features':
+				return array(
+					'tag'           => Html::heading( $data['fonts']['title_options']['tag'] ?? 'h5', 'h5' ),
+					'feature_width' => 100 / max( 1, (int) ( $data['per_row'] ?? 3 ) ),
+				);
+			case 'price-table':
+				return array(
+					'title'                => $data['title'] ?? '',
+					'columns'              => $data['columns'] ?? array(),
+					'before_title'         => $args['before_title'] ?? '',
+					'after_title'          => $args['after_title'] ?? '',
+					'equalize_row_heights' => $data['equalize_row_heights'] ?? false,
+					'any_column_has_image' => (bool) array_filter( wp_list_pluck( $data['columns'] ?? array(), 'image' ) ),
+					'title_has_font'       => ! empty( $data['design']['fonts']['title']['font'] ),
+					'button_attrs'         => array(),
+				);
+			case 'post-carousel':
+			case 'anything-carousel':
+				return array( 'settings' => $data['carousel_settings'] ?? array() );
+		}
+		$keys = array(
+			'editor'               => array( 'text' ),
+			'icon'                 => array( 'icon', 'url', 'new_window', 'title' ),
+			'cta'                  => array( 'title', 'sub_title', 'button', 'title_tag', 'sub_title_tag' ),
+			'image'                => array( 'title', 'title_position', 'url', 'link_title', 'new_window' ),
+			'image-grid'           => array( 'images' ),
+			'lottie-player'        => array( 'file', 'url', 'new_window' ),
+			'slider'               => array( 'controls', 'frames' ),
+			'social-media-buttons' => array( 'networks' ),
+			'testimonial'          => array( 'testimonials', 'settings', 'design' ),
+			'taxonomy'             => array( 'title', 'label', 'display_format', 'new_window' ),
+			'blog'                 => array( 'title', 'settings', 'posts' ),
+			'simple-masonry'       => array( 'items' ),
+			'video'                => array( 'host_type' ),
+		);
+		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
+	}
+
+	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( $slug === 'headline' ) {
+			foreach ( array( 'headline', 'sub_headline' ) as $part ) {
+				$data[ $part ]['text'] = Values::text( $vars[ $part ] ?? $data[ $part ]['text'] );
+				foreach ( array( 'tag', 'destination_url', 'new_window' ) as $attr ) {
+					if ( isset( $vars[ $part . '_' . $attr ] ) ) {
+						$data[ $part ][ $attr ] = $vars[ $part . '_' . $attr ];
+					}
+				}
+			}
+			$data['order'] = $vars['order'] ?? $data['order'];
+			return $data;
+		}
+		if ( $slug === 'button' ) {
+			$data['url']                          = $vars['href'] ?? $data['url'];
+			$data['design']['align']              = $vars['align'] ?? $data['design']['align'];
+			$data['button_icon']['icon_selected'] = $vars['icon'] ?? $data['button_icon']['icon_selected'];
+			$data['button_icon']['icon_color']    = $vars['icon_color'] ?? $data['button_icon']['icon_color'];
+		}
+		if ( $slug === 'tabs' ) {
+			$data['initial_tab_position'] = (int) ( $vars['initial_tab_index'] ?? 0 ) + 1;
+		}
+		if ( $slug === 'accordion' ) {
+			$data['design']['heading']['title_tag'] = $vars['title_tag'] ?? 'div';
+		}
+		if ( $slug === 'features' ) {
+			$data['fonts']['title_options']['tag'] = $vars['tag'] ?? 'h5';
+		}
+		if ( in_array( $slug, array( 'post-carousel', 'anything-carousel' ), true ) && isset( $vars['settings'] ) ) {
+			$data['carousel_settings'] = $vars['settings'];
+		}
+		foreach ( $vars as $key => $value ) {
+			if ( array_key_exists( $key, $data ) && is_array( $data[ $key ] ) === is_array( $value ) ) {
+				$data[ $key ] = $value;
+			}
+		}
+		return $data;
+	}
+}

@@ -59,7 +59,12 @@ final class Html {
 		if ( $autop ) {
 			$content = wpautop( $content );
 		}
-		return $dynamic ? do_shortcode( shortcode_unautop( $content ) ) : $content;
+		$live = $dynamic && empty( $GLOBALS['SITEORIGIN_PANELS_CACHE_RENDER'] ) &&
+			empty( $GLOBALS['SITEORIGIN_PANELS_POST_CONTENT_RENDER'] ) &&
+			empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ) &&
+			! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) &&
+			! apply_filters( 'siteorigin_widgets_is_preview', false );
+		return $live ? do_shortcode( shortcode_unautop( $content ) ) : $content;
 	}
 
 	public static function url( $value ): string {

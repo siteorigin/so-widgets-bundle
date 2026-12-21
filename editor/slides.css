@@ -284,3 +284,21 @@
 		--sow-current-pad-top: var(--sow-small-pad-top, var(--sow-pad-top, 0px));
 	}
 }
+.sow-slider-base[data-multiple]:not([data-kind='slider'])
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	padding-inline: max(54px, var(--sow-current-inset, var(--sow-inset, 0px)));
+	padding-block-end: max(56px, var(--sow-current-pad, var(--sow-pad, 0px)));
+}
+.sow-carousel-container[data-location='bottom_right'] > .sow-slide-controls {
+	justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+	.ow-button-base .sowb-button,
+	.sow-tabs-tab-container .sow-tabs-tab,
+	.sow-accordion-panel .sow-accordion-panel-header-container,
+	.social-media-button-container .sow-social-media-button {
+		transition: none;
+	}
+}

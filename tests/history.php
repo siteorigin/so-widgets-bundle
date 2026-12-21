@@ -1,0 +1,332 @@
+<?php
+/**
+ * Reproduce behavior that prompted earlier fixes, using public interfaces.
+ * Run against a disposable WordPress site with wp eval-file.
+ */
+use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Map;
+use SiteOrigin\Widgets\Queries;
+use SiteOrigin\Widgets\Values;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+$count       = 0;
+$expect      = static function ( $actual, $description ) use ( &$count ) {
+	if ( ! $actual ) {
+		throw new RuntimeException( $description );
+	}
+	++$count;
+};
+$contains    = static function ( $source, $part, $description ) use ( $expect ) {
+	$expect( strpos( $source, $part ) !== false, $description );
+};
+$widget      = static function ( $slug ) {
+	return Catalog::widget( $slug );
+};
+$examples    = require __DIR__ . '/examples.php';
+$old_request = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$old_post    = $_POST;
+$previous    = $GLOBALS['post'] ?? null;
+$messages    = array();
+$local       = static function ( $result, $values ) use ( &$messages ) {
+	$messages[] = $values;
+	return true;
+};
+add_filter( 'pre_wp_mail', $local, PHP_INT_MAX, 2 );
+$counter = 0;
+add_shortcode(
+	'sowb_history_visit',
+	static function () use ( &$counter ) {
+		++$counter;
+		return 'Available times';
+	}
+);
+
+try {
+	// 3639df00. The editor's shortcode belongs to the displayed post.
+	$text = array(
+		'text'  => '[sowb_history_visit]',
+		'autop' => false,
+	);
+	foreach ( array( 'SITEORIGIN_PANELS_CACHE_RENDER', 'SITEORIGIN_PANELS_POST_CONTENT_RENDER', 'SITEORIGIN_PANELS_PREVIEW_RENDER' ) as $flag ) {
+		$GLOBALS[ $flag ] = true;
+		$widget( 'editor' )->html( $text );
+		unset( $GLOBALS[ $flag ] );
+	}
+	$widget( 'editor' )->html( $text, array(), true );
+	$expect( $counter === 0, 'Mirroring a page does not execute shortcodes.' );
+	$widget( 'editor' )->html( $text );
+	$expect( $counter === 1, 'A visible text widget expands the shortcode once.' );
+
+	// 5b6e4dab, 291607c3, 06d5f089, 42b623dc. Preserve valid neighbors
+	// while leaving unsupported block records available for later repair.
+	$button    = $widget( 'button' );
+	$attrs     = array(
+		'widgetClass' => get_class( $button ),
+		'widgetData'  => $examples['sow-button'],
+		'anchor'      => 'booking',
+		'className'   => 'special trip',
+	);
+	$name      = Catalog::block( get_class( $button ) );
+	$valid     = str_replace( '<!-- wp:', "<!--\t  wp:", get_comment_delimited_block_content( $name, $attrs, '' ) );
+	$unknown   = get_comment_delimited_block_content(
+		'sowb/widget-block',
+		array(
+			'widgetClass' => null,
+			'widgetData'  => array(),
+		),
+		''
+	);
+	$malformed = get_comment_delimited_block_content( $name, array( 'widgetData' => 'unavailable' ), '' );
+	$saved     = Blocks::rewrite( $unknown . "\n" . $malformed . "\n" . $valid );
+	$contains( $saved, $unknown . "\n" . $malformed, 'Incomplete records are not discarded.' );
+	$contains( $saved, '</a>', 'Tabs or spaces before the block comment are accepted.' );
+	$render = do_blocks( $saved );
+	$contains( $render, 'id="booking"', 'The selected HTML anchor is present.' );
+	$contains( $render, 'special trip', 'Theme classes are retained.' );
+	$expect( substr_count( $render, 'id="booking"' ) === 1, 'Only the block that owns the anchor prints it.' );
+
+	// 7ff77f16, 444afbd5. Migrate flat and encoded containers first.
+	$moved = $button->update_without_saving(
+		array(
+			'align'        => 'right',
+			'button_color' => '#16686a',
+		)
+	);
+	$expect( $moved['design']['align'] === 'right' && $moved['design']['mobile_align'] === 'right', 'Flat button alignment becomes responsive.' );
+	$expect( $moved['design']['button_color'] === '#16686a', 'A legacy button color survives filtering.' );
+	$encoded = $button->update_without_saving( array( 'design' => '{"align":"left"}' ) );
+	$expect( $encoded['design']['align'] === 'left', 'A JSON group can be edited.' );
+	$empty = $widget( 'hero' )->update_without_saving( array( 'design' => '' ) );
+	$expect( is_array( $empty['design'] ), 'Empty hero settings become a group.' );
+	$recent = $widget( 'recent-posts' )->update_without_saving( array( 'recent_settings' => array( 'date_format' => 'custom' ) ) );
+	$expect( isset( $recent['recent_settings']['date_output_format'] ), 'The former date format setting is migrated.' );
+
+	// 0d1e5d7f and fe5701a1. A blank comparison and a numeric zero are real values.
+	$clauses = Queries::relations(
+		array(
+			'relation' => 'or',
+			array(
+				'key'   => 'location',
+				'value' => '',
+			),
+			array(
+				'relation' => 'and',
+				array(
+					'key'   => 'capacity',
+					'value' => 0,
+				),
+			),
+		),
+		'meta_query'
+	);
+	$expect( $clauses['relation'] === 'OR' && $clauses[1]['relation'] === 'AND', 'Nested query relations normalize independently.' );
+	$expect( $clauses[0]['value'] === '' && $clauses[1][0]['value'] === 0, 'Empty and zero comparisons are distinct.' );
+
+	// 03fb4974, 7ec35dc6, 74ac8e81. Match select defaults to their enum
+	// and keep negative measurements available to schema clients.
+	$describe  = SiteOrigin_Widgets_Widget_Describer::single();
+	$selection = $describe->translate_field(
+		array(
+			'type'    => 'select',
+			'options' => array(
+				0 => 'None',
+				1 => 'One',
+			),
+			'default' => 0,
+		)
+	);
+	$expect( $selection['default'] === '0' && in_array( '0', $selection['enum'], true ), 'The default belongs to its string enum.' );
+	$measure = $describe->translate_field( array( 'type' => 'measurement' ) );
+	$expect( preg_match( '~' . $measure['pattern'] . '~', '-1.5em' ) === 1, 'Negative margins are valid measurements.' );
+	$expect(
+		Values::field(
+			4,
+			array(
+				'type' => 'number',
+				'max'  => 0,
+			)
+		) === 0,
+		'Zero is a valid maximum.'
+	);
+	$expect(
+		Values::field(
+			-4,
+			array(
+				'type' => 'number',
+				'min'  => 0,
+			)
+		) === 0,
+		'Zero is a valid minimum.'
+	);
+
+	// 2fca7f51, 464d3d79, ae8b21dd and c4f42bd5. Blank and zero heights
+	// must leave content visible. Omitted mobile values inherit the desktop size.
+	foreach ( array(
+		'layout-slider' => 'sow-layout-slider',
+		'hero'          => 'sow-hero',
+	) as $slug => $id ) {
+		$slide           = $examples[ $id ];
+		$slide['layout'] = array(
+			'desktop' => array( 'height' => '310px' ),
+			'mobile'  => array( 'height_responsive' => '0px' ),
+		);
+		$output          = $widget( $slug )->html( $slide );
+		$contains( $output, '--sow-height:310px', $slug . ' desktop height' );
+		$expect( strpos( $output, '--sow-small-height:' ) === false, $slug . ' mobile zero inherits' );
+		$slide['layout']['desktop']['height'] = '0%';
+		$expect( strpos( $widget( $slug )->html( $slide ), '--sow-height:' ) === false, $slug . ' zero percent is automatic' );
+	}
+	$hero                                   = $examples['sow-hero'];
+	$hero['frames'][0]['background']['alt'] = 'Coastal overlook';
+	$contains( $widget( 'hero' )->html( $hero ), 'alt="Coastal overlook"', 'Hero image alt text is retained.' );
+	$carousel                      = $examples['sow-anything-carousel'];
+	$carousel['carousel_settings'] = array(
+		'animation_speed' => 0,
+		'timeout'         => 0,
+		'autoplay'        => true,
+	);
+	$carousel['design']['navigation']['arrows_location'] = 'bottom_right';
+	$view = $widget( 'anything-carousel' )->html( $carousel );
+	$contains( $view, 'data-speed="0"', 'Instant transitions preserve zero duration.' );
+	$contains( $view, 'data-timeout="0"', 'Explicit zero timeout survives defaults.' );
+	$contains( $view, 'data-location="bottom_right"', 'The alternate arrow position is exported.' );
+
+	// edd07944, 9d5a3c0e, 676cef3a and 361a1296. Missing dimensions
+	// must not invent an axis. Explicit mobile gaps override inheritance.
+	$image                        = $examples['sow-image'];
+	$image['image_shape']         = array(
+		'enable' => true,
+		'shape'  => '',
+	);
+	$image['size_external']       = 'custom_size';
+	$image['size_external_width'] = 360;
+	$clean                        = $widget( 'image' )->update_without_saving( $image );
+	$expect( $clean['image_shape']['shape'] === 'circle', 'The image shape has a visible default.' );
+	$picture = $widget( 'image' )->html( $clean );
+	$contains( $picture, 'data-shape="circle"', 'The circular mask is rendered.' );
+	$contains( $picture, 'width="360"', 'The supplied external width survives a save.' );
+	$expect( strpos( $picture, 'height="0"' ) === false, 'No zero height is introduced.' );
+	$grid = $widget( 'image-grid' )->html( $examples['sow-image-grid'] );
+	$expect( substr_count( $grid, 'alt="Cape coast"' ) === 2, 'Both image-grid alt values remain exact.' );
+	$masonry           = $examples['sow-simple-masonry'];
+	$masonry['layout'] = array(
+		'desktop' => array( 'gutter' => '18px' ),
+		'tablet'  => array( 'gutter' => '8px' ),
+	);
+	$contains( $widget( 'simple-masonry' )->html( $masonry ), '--sow-mobile-gap:8px', 'Mobile inherits the tablet gutter.' );
+	$masonry['layout']['mobile']['gutter'] = '0';
+	$contains( $widget( 'simple-masonry' )->html( $masonry ), '--sow-mobile-gap:0', 'Zero disables an inherited gap.' );
+
+	// 4e42d5a1 and 73481c50. Map text is decoded separately from map JSON.
+	$expect( Map::plain( 'Sea &amp; Shore' ) === 'Sea & Shore', 'An address can contain an ampersand.' );
+	$expect( Map::plain( 'Bay &#092;n Dock' ) === "Bay \n Dock", 'An encoded line break remains a line break.' );
+	$expect( Map::plain( 'The &quot;Beach&quot;' ) === 'The "Beach"', 'Quotation marks do not split an address.' );
+	$expect(
+		Map::location(
+			array(
+				'lat' => 0,
+				'lng' => 2,
+			)
+		) === '0,2',
+		'Coordinates may be on the equator.'
+	);
+
+	// 0241402d. Title decorations come from rendering filters alone.
+	foreach ( array(
+		'accordion' => 'panels',
+		'tabs'      => 'tabs',
+	) as $slug => $key ) {
+		$entry                            = $examples[ 'sow-' . $slug ];
+		$entry[ $key ][0]['before_title'] = 'Saved decoration';
+		$hook                             = 'siteorigin_widgets_template_variables_sow-' . $slug;
+		$filter                           = static function ( $context ) use ( $key ) {
+			$context[ $key ][0]['after_title'] = '<span class="guide-marker">Trip</span>';
+			return $context;
+		};
+		add_filter( $hook, $filter );
+		$view = $widget( $slug )->html( $entry );
+		remove_filter( $hook, $filter );
+		$expect( strpos( $view, 'Saved decoration' ) === false, $slug . ' ignores obsolete stored title slots' );
+		$contains( $view, 'guide-marker', $slug . ' allows a registered icon filter' );
+	}
+	$prices                             = $examples['sow-price-table'];
+	$prices['columns'][0]['sale_price'] = '$29';
+	$prices['design']['fonts']          = array(
+		'price'          => array( 'size' => '2em' ),
+		'original_price' => array( 'size' => '0.9em' ),
+		'sale_price'     => array( 'size' => '1.25em' ),
+		'features'       => array( 'size' => '0.925em' ),
+	);
+	$view                               = $widget( 'price-table' )->html( $prices );
+	$contains( $view, 'font-size:0.9em', 'The original price has a dedicated font.' );
+	$contains( $view, 'font-size:1.25em', 'The sale price has a dedicated font.' );
+	$contains( $view, 'font-size:0.925em', 'Features use their own relative size.' );
+	$expect( strpos( $view, 'font-size:2em' ) === false, 'Normal prices do not scale sale prices.' );
+	add_filter( 'sow_video_show_cover_on_end', '__return_true' );
+	$contains( $widget( 'video' )->html( $examples['sow-video'] ), 'data-show-cover="1"', 'A theme can restore the video poster after playback.' );
+	remove_filter( 'sow_video_show_cover_on_end', '__return_true' );
+
+	// 09f5c9e7, 3f403050 and 740c1855. Exercise the normal same-page
+	// POST route. The test mail filter intercepts every delivery.
+	$submit                                 = static function ( $entry, $answers ) use ( $widget ) {
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_POST                     = array();
+		$markup                    = $widget( 'contact' )->html( $entry );
+		$parser                    = new WP_HTML_Tag_Processor( $markup );
+		while ( $parser->next_tag( 'input' ) ) {
+			$name = $parser->get_attribute( 'name' );
+			if ( in_array( $name, array( 'sowb_contact', 'sowb_check' ), true ) ) {
+				$answers[ $name ] = $parser->get_attribute( 'value' );
+			}
+		}
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST                     = wp_slash( $answers + array( 'sowb_browser' => '1' ) );
+		return $widget( 'contact' )->html( $entry );
+	};
+	$form                                   = $examples['sow-contact-form'];
+	$form['spam']['akismet']['use_akismet'] = false;
+	$form['fields']                         = array(
+		array(
+			'type'  => 'textarea',
+			'label' => 'Question',
+		),
+	);
+	foreach ( array( 'radio', 'checkboxes', 'select' ) as $choice ) {
+		$form['fields'][] = array(
+			'type'            => $choice,
+			'label'           => ucfirst( $choice ),
+			'multiple_select' => true,
+			'required'        => array(
+				'required'        => true,
+				'missing_message' => 'Missing ' . $choice,
+			),
+			'options'         => array( array( 'value' => 'One' ) ),
+		);
+	}
+	$issue = $submit( $form, array( 'question-1' => 'Arrive [early]  today?' ) );
+	foreach ( array( 'radio', 'checkboxes', 'select' ) as $choice ) {
+		$contains( $issue, 'Missing ' . $choice, 'An absent ' . $choice . ' field gets its own message.' );
+	}
+	$contains( $issue, 'Arrive &#91;early&#93;  today?', 'Validation redisplays brackets and whitespace.' );
+	$expect( ! $messages, 'Required fields prevent mail.' );
+	$form['fields']                      = array(
+		array(
+			'type'  => 'number',
+			'label' => 'Guests',
+		),
+	);
+	$form['settings']['default_subject'] = wp_unique_id( 'SOWB test ' ) . wp_rand();
+	$submit( $form, array( 'guests-1' => '0' ) );
+	$expect( count( $messages ) === 1, 'A zero value is a valid response.' );
+	$contains( $messages[0]['message'], 'Guests', 'Number fields are included in mail.' );
+	$contains( $messages[0]['message'], '0', 'The numeric value appears in the message.' );
+} finally {
+	remove_shortcode( 'sowb_history_visit' );
+	remove_filter( 'pre_wp_mail', $local, PHP_INT_MAX );
+	$_SERVER['REQUEST_METHOD'] = $old_request;
+	$_POST                     = $old_post;
+	$GLOBALS['post']           = $previous;
+}
+WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

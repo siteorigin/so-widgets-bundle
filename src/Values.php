@@ -133,6 +133,14 @@ final class Values {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}
 			}
+			if ( in_array( $kind, array( 'image-size', 'image_size' ), true ) ) {
+				foreach ( array( '_width', '_height', '_enforce' ) as $suffix ) {
+					$companion = $name . $suffix;
+					if ( isset( $data[ $companion ] ) ) {
+						$out[ $companion ] = $suffix === '_enforce' ? self::yes( $data[ $companion ] ) : (int) self::number( $data[ $companion ], 0, 65535, 0 );
+					}
+				}
+			}
 			if ( $kind === 'media' && isset( $data[ $name . '_fallback' ] ) ) {
 				$out[ $name . '_fallback' ] = esc_url_raw( self::text( $data[ $name . '_fallback' ] ), array( 'https', 'http' ) );
 			}

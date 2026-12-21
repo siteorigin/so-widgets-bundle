@@ -46,9 +46,10 @@ final class ContactSubmission {
 					$values[] = $entry;
 				}
 			}
-			$values                   = array_values( array_unique( $values ) );
-			$answer                   = implode( ', ', $values );
-			$result['values'][ $key ] = $values;
+			$values = array_values( array_unique( $values ) );
+			$answer = implode( ', ', $values );
+			// Keep display values separate from the normalized email text.
+			$result['values'][ $key ] = is_string( $input ) ? array( wp_check_invalid_utf8( $input ) ) : $values;
 			if ( $answer === '' ) {
 				if ( $field['required']['required'] ) {
 					$result['errors'][ $key ] = $field['required']['missing_message'] ?: __( 'This field is required.', 'so-widgets-bundle' );

@@ -121,7 +121,9 @@ final class Collections {
 		$fonts   = $design['fonts'];
 		$columns = '';
 		$maximum = count( $data['columns'] );
+		$rows    = 1;
 		foreach ( array_values( $data['columns'] ) as $index => $column ) {
+			$rows     = max( $rows, count( $column['features'] ) );
 			$featured = $column['featured'] ? 'featured_' : '';
 			$classes  = array( 'ow-pt-column', $index % 2 ? 'ow-pt-odd' : 'ow-pt-even' );
 			if ( ! $index ) {
@@ -173,7 +175,7 @@ final class Collections {
 						esc_html( $column['sale_price'] )
 					);
 			}
-			$details  = Html::wrap( 'ow-pt-price', $price, Css::type( $fonts['price'] ) );
+			$details  = Html::wrap( 'ow-pt-price', $price, $column['sale_price'] !== '' ? array() : Css::type( $fonts['price'] ) );
 			$details .= Html::wrap( 'ow-pt-per', esc_html( $column['per'] ), Css::type( $fonts['period'] ) );
 			$details  = Html::wrap( 'ow-pt-details', $details );
 			$features = '';
@@ -206,7 +208,10 @@ final class Collections {
 		return Html::title( $data['title'], $args ) . Html::wrap(
 			'ow-pt-columns-atom',
 			$columns,
-			array( '--sow-cols' => max( 1, $maximum ) ),
+			array(
+				'--sow-cols' => max( 1, $maximum ),
+				'--sow-rows' => $rows,
+			),
 			array(
 				'data-equalize' => $data['equalize_row_heights'] ? 'true' : '',
 			)
@@ -276,11 +281,16 @@ final class Collections {
 		);
 		$content = '';
 		foreach ( $data['panels'] as $row ) {
-			$label = Html::tag( 'span', array( 'class' => 'sow-accordion-title' ), esc_html( $row['title'] ) );
+			$tag   = Html::heading( $header['title_tag'], 'div' );
+			$label = Html::tag(
+				$tag,
+				array( 'class' => 'sow-accordion-title' ),
+				Values::text( $row['before_title'] ?? '' ) . esc_html( $row['title'] ) . Values::text( $row['after_title'] ?? '' )
+			);
 			$text  = Html::rich( $row['content_text'], $row['autop'], ! $portable );
 			$text  = apply_filters( 'siteorigin_widgets_accordion_render_panel_content', $text, $row, $data );
 			if ( $portable ) {
-				$content .= Html::tag( 'h4', array(), $label ) . $text;
+				$content .= Html::tag( 'h4', array(), esc_html( $row['title'] ) ) . $text;
 				continue;
 			}
 			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label ) );
@@ -342,7 +352,7 @@ final class Collections {
 					'aria-selected'  => $first === $i ? 'true' : 'false',
 					'data-anchor-id' => sanitize_title( $entry['title'] ),
 				),
-				Html::tag( 'span', array( 'class' => 'sow-tabs-title' ), $label )
+				Html::tag( 'span', array( 'class' => 'sow-tabs-title' ), Values::text( $entry['before_title'] ?? '' ) . $label . Values::text( $entry['after_title'] ?? '' ) )
 			);
 			$contents .= Html::wrap(
 				'sow-tabs-panel',

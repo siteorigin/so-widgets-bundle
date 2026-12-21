@@ -37,7 +37,9 @@ ul.sow-features-list > .sow-features-feature {
 .sow-features-feature .sow-features-feature-title {
 	margin: 0 0 0.6em;
 }
-.sow-features-feature .sow-features-feature-text :last-child {
+.sow-features-feature:not(.sow-icon-container-position-bottom)
+	.sow-features-feature-text
+	> :last-child {
 	margin-bottom: 0;
 }
 .sow-features-feature .sow-more-text {
@@ -375,5 +377,57 @@ ul.sow-features-list > .sow-features-feature {
 	}
 	.sowb-canvas :is(.ow-pt-columns-atom, .sow-testimonials) {
 		grid-template-columns: 1fr;
+	}
+}
+.sow-accordion-panel-header .sow-accordion-title {
+	color: inherit;
+	font: inherit;
+	line-height: inherit;
+	margin: 0;
+}
+.sow-testimonial-user .sow-testimonial-name a,
+.sow-testimonial-user .sow-testimonial-location a {
+	color: inherit;
+}
+.sow-features-feature .sow-features-feature-text > :first-child,
+.sow-features-feature .sow-features-feature-text > :first-child:is(ul, ol) > li:first-child {
+	margin-top: 0;
+}
+.sow-features-feature .sow-features-feature-text > :last-child:is(ul, ol) > li:last-child {
+	margin-bottom: 0;
+}
+.sow-features-feature.sow-icon-container-position-top
+	:is(.sow-features-feature-right-left-container .textwidget)
+	> .sow-more-text:first-child {
+	margin-top: 0;
+}
+.sow-features-more-at-bottom .sow-features-feature:has(.textwidget:empty) > .sow-more-text {
+	margin-top: var(--sow-icon-gap, 1em);
+}
+@supports (grid-template-rows: subgrid) {
+	@media (min-width: 781px) {
+		.ow-pt-columns-atom[data-equalize] .ow-pt-column {
+			display: grid;
+			grid-template-rows: subgrid;
+			grid-row: span calc(4 + var(--sow-rows));
+			row-gap: 0;
+		}
+		.ow-pt-columns-atom[data-equalize] .ow-pt-heading {
+			grid-row: 1;
+		}
+		.ow-pt-columns-atom[data-equalize] .ow-pt-column > img {
+			grid-row: 2;
+		}
+		.ow-pt-columns-atom[data-equalize] .ow-pt-details {
+			grid-row: 3;
+		}
+		.ow-pt-columns-atom[data-equalize] .ow-pt-features {
+			display: grid;
+			grid-template-rows: subgrid;
+			grid-row: 4 / span var(--sow-rows);
+		}
+		.ow-pt-columns-atom[data-equalize] .ow-pt-button {
+			grid-row: -2/-1;
+		}
 	}
 }

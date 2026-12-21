@@ -208,6 +208,14 @@ final class Contact {
 				)
 			) . '>';
 		}
+		// A later shortcode pass must leave the visitor's text untouched.
+		$control = strtr(
+			$control,
+			array(
+				'[' => '&#91;',
+				']' => '&#93;',
+			)
+		);
 		$control = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $multi || count( $values ) > 1 ? $values : $value, $id, $data );
 		if ( $field['description'] ) {
 			$description = $design['descriptions'];

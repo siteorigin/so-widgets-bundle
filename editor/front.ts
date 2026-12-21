@@ -5,6 +5,19 @@ import { contact } from './contact.ts';
 
 type Setup = (node: HTMLElement, signal: AbortSignal) => void;
 const setups: Record<string, Setup> = {
+	'video.sow-video-widget[data-show-cover]': (node, signal) => {
+		if (node instanceof HTMLVideoElement)
+			node.addEventListener(
+				'ended',
+				() => {
+					if (node.poster) {
+						node.autoplay = false;
+						node.load();
+					}
+				},
+				{ signal },
+			);
+	},
 	'.sow-tabs': tabs,
 	'.sow-lottie-player': () => {},
 	'.sow-accordion': accordion,

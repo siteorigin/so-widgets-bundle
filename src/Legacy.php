@@ -79,6 +79,11 @@ final class Legacy {
 					$data['video']['self_sources'] = array( array_intersect_key( $data['video'], array_flip( array( 'self_video', 'self_video_fallback' ) ) ) );
 				}
 				break;
+			case 'image':
+				if ( Values::yes( $data['image_shape']['enable'] ?? false ) && empty( $data['image_shape']['shape'] ) ) {
+					$data['image_shape']['shape'] = 'circle';
+				}
+				break;
 			case 'image-grid':
 				if ( isset( $data['display']['spacing'] ) && empty( $data['display']['padding'] ) ) {
 					$gap                        = Css::length( $data['display']['spacing'] ) ?: '0';

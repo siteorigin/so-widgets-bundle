@@ -303,41 +303,95 @@ function Control(ctx: Single) {
 			case 'image-size':
 			case 'image_size':
 			case 'presets': {
+				const custom =
+					(type === 'image-size' || type === 'image_size') &&
+					(slug === 'image' || text === 'custom_size');
 				const choices = options.length
 					? options
 					: (type === 'image_shape' ? shapes : window.sowbConfig.images).map((key) => [
 							key,
 							humanize(key),
 						]);
+				if (custom) choices.push(['custom_size', t('Custom dimensions')]);
 				const update = (item: string) => {
 					const preset = field.presets?.[item] || {};
 					commit(set(merge(root, preset), path, item));
 				};
 				return (
-					<select
-						id={id}
-						multiple={multi}
-						value={multi ? keys(value) : text}
-						onChange={(e) =>
-							multi
-								? change(
-										Array.from(
-											e.target.selectedOptions,
-											(option) => option.value,
-										),
-									)
-								: update(e.target.value)
-						}
-					>
-						{!multi && !choices.some(([key]) => key === text) && (
-							<option value={text}>{text || t('Choose…')}</option>
+					<>
+						{' '}
+						<select
+							id={id}
+							multiple={multi}
+							value={multi ? keys(value) : text}
+							onChange={(e) =>
+								multi
+									? change(
+											Array.from(
+												e.target.selectedOptions,
+												(option) => option.value,
+											),
+										)
+									: update(e.target.value)
+							}
+						>
+							{!multi && !choices.some(([key]) => key === text) && (
+								<option value={text}>{text || t('Choose…')}</option>
+							)}
+							{choices.map(([key, title]) => (
+								<option key={key} value={key}>
+									{title}
+								</option>
+							))}
+						</select>
+						{custom && text === 'custom_size' && (
+							<>
+								<div className="sowb-controls">
+									{Object.entries({
+										_width: t('Width'),
+										_height: t('Height'),
+									}).map(([suffix, caption]) => (
+										<label key={suffix}>
+											{caption}
+											<input
+												type="number"
+												min={0}
+												max={65535}
+												value={scalar(get(root, child(name + suffix)))}
+												onChange={(e) =>
+													commit(
+														set(
+															root,
+															child(name + suffix),
+															e.target.value,
+														),
+													)
+												}
+											/>
+										</label>
+									))}
+								</div>
+								{name === 'size' && (
+									<label className="sowb-check">
+										<input
+											type="checkbox"
+											checked={checked(get(root, child(name + '_enforce')))}
+											onChange={(e) =>
+												commit(
+													set(
+														root,
+														child(name + '_enforce'),
+														e.target.checked,
+													),
+												)
+											}
+										/>
+										{t('Enforce both dimensions')}
+									</label>
+								)}
+							</>
 						)}
-						{choices.map(([key, title]) => (
-							<option key={key} value={key}>
-								{title}
-							</option>
-						))}
-					</select>
+					</>
 				);
 			}
 			case 'slider': {

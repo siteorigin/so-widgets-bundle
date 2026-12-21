@@ -241,7 +241,8 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 
 	private function body( $instance, $args, $template_vars, $css_name, $portable ) {
 		if ( $this->slug ) {
-			return Render::body( $this->slug, $instance, $args, $portable, $this );
+			$view = SiteOrigin\Widgets\TemplateData::apply( $this->slug, $instance, $template_vars );
+			return Render::body( $this->slug, $view, $args, $portable, $this );
 		}
 		if ( method_exists( $this, 'get_html_content' ) ) {
 			return $this->get_html_content( $instance, $args, $template_vars, $css_name );
@@ -252,7 +253,14 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( ! $root || ! is_string( $dir ) || ! is_string( $base ) || ! preg_match( '~^[\w/-]+$~D', $dir . '/' . $base ) ) {
 			return '';
 		}
-		$path = trailingslashit( $root ) . $dir . '/' . $base . '.php';
+		$folder = realpath( trailingslashit( $root ) . $dir );
+		if ( ! $folder ) {
+			return '';
+		}
+		$path = realpath( $folder . DIRECTORY_SEPARATOR . $base . '.php' );
+		if ( ! $path || strpos( $path, $folder . DIRECTORY_SEPARATOR ) !== 0 || ! is_file( $path ) ) {
+			return '';
+		}
 		$file = apply_filters( 'siteorigin_widgets_template_file_' . $this->id_base, $path, $instance, $this );
 		if ( ! is_string( $file ) || ! is_file( $file ) || pathinfo( $file, PATHINFO_EXTENSION ) !== 'php' ) {
 			return '';

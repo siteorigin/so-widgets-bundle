@@ -16,10 +16,26 @@ final class Media {
 	}
 
 	public static function image( array $data, array $args ): string {
-		$style = array(
+		$style      = array(
 			'width'     => $data['full_width'] ? '100%' : '',
 			'max-width' => $data['bound'] ? '100%' : 'none',
 		);
+		$size       = $data['size'] ?: 'full';
+		$prefix     = ! is_numeric( $data['image'] ) && $data['size_external'] === 'custom_size' ? 'size_external' : 'size';
+		$dimensions = array();
+		if ( $data[ $prefix ] === 'custom_size' ) {
+			foreach ( array( 'width', 'height' ) as $axis ) {
+				$dimension = Values::number( $data[ $prefix . '_' . $axis ] ?? 0, 0, 65535, 0 );
+				if ( $dimension > 0 ) {
+					$dimensions[ $axis ] = (int) $dimension;
+				}
+			}
+			$size = count( $dimensions ) === 2 ? array_values( $dimensions ) : 'full';
+			if ( count( $dimensions ) === 2 && Values::yes( $data[ $prefix . '_enforce' ] ?? false ) ) {
+				$style['width']  = $dimensions['width'] . 'px';
+				$style['height'] = $dimensions['height'] . 'px';
+			}
+		}
 		$shape = $data['image_shape'];
 		if ( $shape['enable'] && $shape['shape'] !== '' ) {
 			$style['--sow-mask-size']     = Css::length( $shape['size'] );
@@ -29,8 +45,8 @@ final class Media {
 		$picture = Html::image(
 			$data['image'],
 			$data['image_fallback'] ?? '',
-			$data['size'] ?: 'full',
-			array(
+			$size,
+			$dimensions + array(
 				'class' => 'so-widget-image',
 				'alt'   => $data['alt'],
 				'title' => $data['title'],
@@ -117,6 +133,7 @@ final class Media {
 			'padding'    => Css::length( $title['padding'], 4 ),
 			'text-align' => Css::align( $title['alignment'] ),
 		);
+		$gutter  = '';
 		$style   = array( 'direction' => $layout['origin_left'] === 'false' ? 'rtl' : '' );
 		foreach ( array(
 			'desktop' => '',
@@ -125,8 +142,11 @@ final class Media {
 		) as $key => $prefix ) {
 			$size                                 = $layout[ $key ];
 			$style[ '--sow-' . $prefix . 'cols' ] = (int) Values::number( $size['columns'], 1, 24, 1 );
-			$style[ '--sow-' . $prefix . 'gap' ]  = Css::length( $size['gutter'] );
-			$style[ '--sow-' . $prefix . 'row' ]  = Css::length( $size['row_height'] );
+			if ( $size['gutter'] !== '' ) {
+				$gutter = Css::length( $size['gutter'] );
+			}
+			$style[ '--sow-' . $prefix . 'gap' ] = $gutter;
+			$style[ '--sow-' . $prefix . 'row' ] = Css::length( $size['row_height'] );
 		}
 		$contents = '';
 		foreach ( $data['items'] as $item ) {
@@ -201,14 +221,15 @@ final class Media {
 			$format  = Html::tag(
 				'video',
 				array(
-					'class'       => 'sow-video-widget',
-					'poster'      => self::source( $video['self_poster'], $video['self_poster_fallback'] ?? '' ),
-					'controls'    => ! $play['hide_controls'] || $portable,
-					'autoplay'    => $play['autoplay'] && ! $portable,
-					'muted'       => $play['autoplay'] && ! $portable,
-					'loop'        => $play['loop'],
-					'playsinline' => true,
-					'preload'     => 'metadata',
+					'class'           => 'sow-video-widget',
+					'data-show-cover' => ! $portable && apply_filters( 'sow_video_show_cover_on_end', false, $data ) ? '1' : '',
+					'poster'          => self::source( $video['self_poster'], $video['self_poster_fallback'] ?? '' ),
+					'controls'        => ! $play['hide_controls'] || $portable,
+					'autoplay'        => $play['autoplay'] && ! $portable,
+					'muted'           => $play['autoplay'] && ! $portable,
+					'loop'            => $play['loop'],
+					'playsinline'     => true,
+					'preload'         => 'metadata',
 				),
 				$inside
 			);

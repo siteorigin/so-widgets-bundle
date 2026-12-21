@@ -86,7 +86,8 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	};
 	const rtl = getComputedStyle(host).direction === 'rtl';
 	const loop = settings.loop === '1';
-	const timeout = bounded(settings.timeout, 1, 3600000, 0);
+	const continuous = settings.continuous === '1';
+	const timeout = continuous ? 1 : bounded(settings.timeout, 1, 3600000, 0);
 	const speed = bounded(settings.speed, 1, 60000, 0);
 	const dynamicHeight = settings.adaptive === '1';
 	let options = geometry(responsive, innerWidth, items.length, defaults);
@@ -142,7 +143,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			return;
 		timer = window.setTimeout(
 			() => go(position(index, 1, options.step, options.last, loop)),
-			Math.max(timeout, speed + 350),
+			continuous ? speed + 25 : Math.max(timeout, speed + 350),
 		);
 	}
 	function stopAnimation() {
@@ -164,7 +165,9 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			track.style.scrollSnapType = 'none';
 			const advance = (now: number) => {
 				const progress = Math.min(1, Math.max(0, (now - begin) / speed));
-				track.scrollLeft = start + (left - start) * (1 - Math.pow(1 - progress, 3));
+				track.scrollLeft =
+					start +
+					(left - start) * (continuous ? progress : 1 - Math.pow(1 - progress, 3));
 				if (progress < 1) animation = requestAnimationFrame(advance);
 				else stopAnimation();
 			};

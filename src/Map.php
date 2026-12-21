@@ -4,17 +4,26 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Map {
+	public static function plain( $value ): string {
+		$text = Values::text( $value );
+		// Old data may contain an HTML entity for a JSON escape. Decode the
+		// string independently, before assembling a new map options object.
+		$quoted  = wp_json_encode( $text );
+		$decoded = json_decode( html_entity_decode( $quoted, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		return is_string( $decoded ) ? $decoded : html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
 	public static function location( $stored ): string {
 		$place = Values::data( $stored );
 		foreach ( array( 'location', 'address', 'name' ) as $key ) {
 			if ( ! empty( $place[ $key ] ) ) {
-				return trim( Values::text( $place[ $key ] ), '() ' );
+				return trim( self::plain( $place[ $key ] ), '() ' );
 			}
 		}
 		if ( isset( $place['lat'], $place['lng'] ) && is_numeric( $place['lat'] ) && is_numeric( $place['lng'] ) ) {
 			return $place['lat'] . ',' . $place['lng'];
 		}
-		return Values::text( $stored );
+		return self::plain( $stored );
 	}
 
 	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
@@ -58,7 +67,12 @@ final class Map {
 		}
 		$directions = $data['directions'];
 		if ( $directions['origin'] && $directions['destination'] ) {
-			$options['directions'] = array(
+			foreach ( $directions['waypoints'] as $index => $point ) {
+				$directions['waypoints'][ $index ]['location'] = self::plain( $point['location'] );
+			}
+			$directions['origin']      = self::plain( $directions['origin'] );
+			$directions['destination'] = self::plain( $directions['destination'] );
+			$options['directions']     = array(
 				'origin'            => $directions['origin'],
 				'destination'       => $directions['destination'],
 				'travelMode'        => strtoupper( $directions['travel_mode'] ),
@@ -69,7 +83,8 @@ final class Map {
 				'preserveViewport'  => $directions['preserve_viewport'],
 			);
 		}
-		$styles = $data['styles'];
+		$styles                   = $data['styles'];
+		$options['styledMapName'] = self::plain( $styles['styled_map_name'] );
 		if ( $styles['style_method'] === 'raw' || $styles['raw_json_map_styles'] ) {
 			$options['mapStyles'] = Values::data( $styles['raw_json_map_styles'] );
 		} elseif ( $styles['style_method'] !== 'normal' ) {

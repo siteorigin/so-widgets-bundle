@@ -73,7 +73,7 @@ final class Slides {
 			'data-sow-slides'      => '1',
 			'data-loop'            => ( $controls['loop'] ?? true ) ? '1' : '0',
 			'data-speed'           => (int) Values::number( $controls['animation_speed'] ?? $controls['speed'] ?? 400, 0, 60000, 400 ),
-			'data-timeout'         => $auto ? (int) Values::number( $controls['timeout'], 250, 3600000, 8000 ) : 0,
+			'data-timeout'         => $auto ? (int) Values::number( $controls['timeout'], 0, 3600000, 8000 ) : 0,
 			'data-pause-on-hover'  => ! empty( $controls['autoplay_pause_hover'] ) || ! empty( $controls['autoplay_hover'] ) ? '1' : '0',
 		);
 	}
@@ -97,8 +97,25 @@ final class Slides {
 		return self::carousel( $data, $args, $list, $portable );
 	}
 
+	private static function responsive( array $specific, $defaults ): array {
+		foreach ( (array) $defaults as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$specific[ $key ] = self::responsive( Values::data( $specific[ $key ] ?? array() ), $value );
+			} elseif ( ! isset( $specific[ $key ] ) || $specific[ $key ] === '' ) {
+				$specific[ $key ] = $value;
+			}
+		}
+		return $specific;
+	}
+
 	public static function carousel( array $data, array $args, array $items, bool $portable ): string {
-		$controls   = $data['carousel_settings'];
+		$controls           = $data['carousel_settings'];
+		$slug               = isset( $data['items'] ) ? 'anything-carousel' : 'post-carousel';
+		$defaults           = Catalog::widget( $slug )->get_global_settings( 'responsive' );
+		$data['responsive'] = self::responsive( $data['responsive'], $defaults );
+		if ( $controls['autoplay'] === 'continuous' && empty( $controls['animation_speed'] ) ) {
+			$controls['animation_speed'] = 5000;
+		}
 		$design     = $data['design'];
 		$navigation = $design['navigation'];
 		$desktop    = $data['responsive']['desktop'];
@@ -124,6 +141,8 @@ final class Slides {
 		$track   = Html::wrap( 'sow-carousel-wrapper', Html::wrap( 'sow-carousel-items', $contents, array(), array( 'tabindex' => '0' ) ) );
 		$nav     = self::nav( count( $items ), $controls['arrows'], ! empty( $controls['dots'] ), $autoplay, true );
 		$options = self::options( $controls, $data['title'] ?: __( 'Highlights', 'so-widgets-bundle' ), $autoplay ) + array(
+			'data-location'   => $navigation['arrows_location'] ?? '',
+			'data-continuous' => $controls['autoplay'] === 'continuous' ? '1' : '0',
 			'data-responsive' => wp_json_encode( Values::safeTree( $data['responsive'] ) ),
 			'data-step'       => (int) Values::number( $desktop['slides_to_scroll'], 1, 20, 1 ),
 			'data-adaptive'   => ! empty( $controls['adaptive_height'] ) ? '1' : '0',
@@ -212,8 +231,8 @@ final class Slides {
 		$desktop = $data['layout']['desktop'] ?? $design;
 		$mobile  = $data['layout']['mobile'] ?? $design;
 		$style   = array(
-			'--sow-height'         => Css::length( $desktop['height'] ),
-			'--sow-small-height'   => Css::length( $mobile['height_responsive'] ),
+			'--sow-height'         => (float) $desktop['height'] > 0 ? Css::length( $desktop['height'] ) : '',
+			'--sow-small-height'   => (float) $mobile['height_responsive'] > 0 ? Css::length( $mobile['height_responsive'] ) : '',
 			'--sow-pad'            => Css::length( $desktop['padding'] ?? '' ),
 			'--sow-pad-top'        => Css::length( $desktop['padding_extra_top'] ?? '' ),
 			'--sow-inset'          => Css::length( $desktop['padding_sides'] ?? '' ),
@@ -295,6 +314,8 @@ final class Slides {
 		);
 		$inside                    .= self::nav( count( $data['frames'] ), true, true, $options['autoplay'], false );
 		$attrs                      = self::options( $options, __( 'Slides', 'so-widgets-bundle' ), $options['autoplay'] );
+		$attrs['data-height']       = $style['--sow-height'] ? '1' : '';
+		$attrs['data-multiple']     = count( $data['frames'] ) > 1 ? '1' : '';
 		$attrs['data-kind']         = $slug;
 		$attrs['data-swipe']        = $options['swipe'] ? '1' : '0';
 		$attrs['data-nav-align']    = $options['nav_align'];
