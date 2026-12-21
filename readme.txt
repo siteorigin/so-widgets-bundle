@@ -1,0 +1,60 @@
+=== SiteOrigin Widgets Bundle ===
+Contributors: gpriday, braam-genis, alexgso
+Tags: widgets, blocks, contact form, blog, slider
+Requires at least: 6.6
+Tested up to: 7.2
+Requires PHP: 7.0
+Stable tag: 2.0.0
+License: GPLv3 or later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+
+Create pages with 28 widgets for the WordPress block editor, classic widget areas and Page Builder by SiteOrigin.
+
+== Description ==
+
+This 2.0 development build is for staging and upgrade tests. Keep a backup of your database, media and installed plugins before testing it.
+
+Insert SiteOrigin blocks in the WordPress editor, open the full editor to work beside a preview, or use the same settings in Page Builder. Native WordPress media, icon, link, query and layout fields share the same widget data.
+
+* Create headings, buttons, button grids, calls to action, feature lists, price tables and testimonials.
+* Publish posts, recent posts, author boxes, taxonomy lists and carousels.
+* Add images, galleries, video, maps, slides, animations and contact forms.
+* Organize longer pages with accordions, tabs, layout slides and reusable Page Builder layouts.
+
+Version 2 reads the saved widget classes, WordPress option names and both generations of SiteOrigin widget blocks. Saving a widget block also stores readable HTML in the post. That HTML remains available when the widget is no longer installed. Some features such as forms, dynamic listings and animation require the plugin.
+
+== Installation ==
+
+1. Use a staging copy of your WordPress site. Keep the previous plugin archive and a database backup.
+2. Upload the plugin ZIP from Plugins > Add Plugin > Upload Plugin. For an upgrade, replace the existing SiteOrigin Widgets Bundle directory.
+3. Activate SiteOrigin Widgets Bundle. Review widget availability in Plugins > SiteOrigin Widgets.
+4. Check existing pages in the front end and the editor before saving changes. Test contact delivery and any third-party add-ons separately.
+
+== Frequently Asked Questions ==
+
+= Does the bundle require Page Builder? =
+
+No. Use individual widgets as blocks or in widget areas. Layout fields that embed a Page Builder document need Page Builder by SiteOrigin.
+
+= What happens if I deactivate the plugin? =
+
+Widget blocks saved by version 2 include a static representation. Older blocks without saved HTML need to be opened and saved before that representation is available. Interactive elements require the plugin. A conversion to native WordPress blocks keeps visible content and removes the widget settings from that block.
+
+= How do I test an upgrade? =
+
+Keep the production site unchanged while testing. Compare desktop, tablet and phone layouts, translated pages, custom widget styles, links and contact forms. Test a rollback on the staging copy before scheduling an upgrade.
+
+== Changelog ==
+
+= 2.0.0 development =
+* Rebuilt the editor and rendering for all 28 widgets.
+* Added native WordPress block editing, per-widget previews and portable saved content.
+* Restored older widget and extension contracts, including nested editor settings and legacy block data.
+* Added regression tests for upgrades, integrations, translated content and front-end behavior.
+
+See changelog.txt for previous releases.
+
+== Upgrade Notice ==
+
+= 2.0.0 =
+Use this development build on staging. Back up the site and verify your current plugins, theme and content before considering a production change.

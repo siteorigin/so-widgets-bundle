@@ -1,5 +1,13 @@
 == Changelog ==
 
+= 2.0.0 - Development =
+* Rebuilt all 28 widgets with a shared WordPress editor, responsive preview and local styles.
+* Added readable HTML in newly saved widget blocks and an explicit conversion to core blocks.
+* Preserved classic widget IDs, options, legacy and current block names and public extension hooks.
+* Added compatibility handling for SEO providers, translated pages, third-party widgets and page builders.
+* Expanded tests for existing content, editor changes, front-end behavior and plugin deactivation.
+* This development build is intended for staging and upgrade verification.
+
 = 1.77.1 - 10 December 2026 =
 * Contact Form: Strengthened how submitted text is shown again after an error, so square brackets appear as typed.
 * Post Selector: Strengthened the check on date and meta query relations.
