@@ -4,6 +4,7 @@
  * Run against a disposable WordPress site with wp eval-file.
  */
 use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\BlogTerms;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Map;
 use SiteOrigin\Widgets\Queries;
@@ -860,6 +861,8 @@ try {
 	$made              = array();
 	$previous_taxonomy = get_query_var( 'siteorigin_widgets_portfolio_taxonomy' );
 	$extend_layout     = static function ( $choices ) {
+		// The theme and an extension may both opt in to the same layout.
+		$choices[] = 'masonry';
 		$choices[] = 'masonry';
 		return $choices;
 	};
@@ -902,9 +905,14 @@ try {
 		$expect( get_query_var( 'siteorigin_widgets_portfolio_taxonomy' ) === 'post_tag', 'The public helper publishes the selected taxonomy for theme code.' );
 		$expect( $archive->get_terms_for_taxonomy( 'sowb_no_such_taxonomy' ) === false && is_wp_error( $archive->get_terms_for_taxonomy( 'sowb_no_such_taxonomy', 0, false ) ), 'Term errors can be handled by the caller.' );
 		$facets['template'] = 'masonry';
-		$expect( strpos( $archive->html( $facets ), 'sow-portfolio-filter-terms' ) === false, 'Switching the layout ignores a stale unsupported filter choice.' );
+		if ( ! in_array( 'masonry', BlogTerms::layouts(), true ) ) {
+			$expect( strpos( $archive->html( $facets ), 'sow-portfolio-filter-terms' ) === false, 'Switching the layout ignores a stale unsupported filter choice.' );
+		}
 		add_filter( 'siteorigin_widgets_blog_filter_categories_templates', $extend_layout );
-		$contains( $archive->html( $facets ), 'sow-portfolio-filter-terms', 'A companion extension enables masonry filters.' );
+		$masonry = $archive->html( $facets );
+		$expect( (bool) preg_match( '/sow-(?:portfolio|masonry)-filter-terms/', $masonry ), 'A companion extension enables filters in the native or Premium masonry template.' );
+		$expect( $archive->get_template_variables( $facets, array() )['template_settings']['terms'] === $links, 'Masonry publishes the same two visible term slugs as the portfolio.' );
+		$expect( strpos( $masonry, $slugs[0] ) !== false && strpos( $masonry, $slugs[1] ) !== false && strpos( $masonry, $slugs[2] ) === false, 'The masonry filter reflects only posts on this page.' );
 		$fields = $archive->get_widget_form();
 		$expect( ! empty( $fields['settings']['fields']['filter_categories']['state_handler']['active_template[portfolio,masonry]'] ), 'Enabled layouts become the editor visibility rules.' );
 		$selector['tax_query'][0]['field'] = 'term_id';
@@ -921,9 +929,9 @@ try {
 		);
 		$filtered_query                             = $archive->portfolio_filter_posts( array( 'meta_query' => $original ), $facets );
 		$expect( $filtered_query['meta_query'][0] === $original && $filtered_query['meta_query'][1]['key'] === '_thumbnail_id', 'Only requiring a thumbnail preserves existing metadata conditions.' );
-		$facets['settings']['featured_image_fallback'] = 127;
+		$facets['settings']['featured_image_fallback'] = true;
 		$provide_image                                 = static function ( $photo, $settings, $post_id ) use ( $ids ) {
-			return (int) ( $settings['featured_image_fallback'] ?? 0 ) === 127 && in_array( $post_id, $ids, true )
+			return ! empty( $settings['featured_image_fallback'] ) && in_array( $post_id, $ids, true )
 				? '<img alt="Portfolio alternative ' . absint( $post_id ) . '">'
 				: $photo;
 		};

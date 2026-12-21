@@ -81,22 +81,41 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 		}
 	}
 
+	/** Older custom templates can enable an excerpt override more than once. */
+	public function html( $instance, $args = array(), $portable = false ) {
+		$previous = $this->content_settings;
+		try {
+			return parent::html( $instance, $args, $portable );
+		} finally {
+			$this->set_content_settings( $previous );
+		}
+	}
+
 	/** A theme may run its own excerpt loop or nest a second set of filters. */
 	public function override_read_more( $settings, $setup = true ) {
+		$stack = $this->content_settings;
 		if ( $setup ) {
-			$this->content_settings[] = (array) $settings;
-			if ( count( $this->content_settings ) === 1 ) {
-				add_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
-				add_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
-				add_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
-			}
+			$stack[] = (array) $settings;
 		} else {
-			array_pop( $this->content_settings );
-			if ( ! $this->content_settings ) {
-				remove_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
-				remove_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
-				remove_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
-			}
+			array_pop( $stack );
+		}
+		$this->set_content_settings( $stack );
+	}
+
+	private function set_content_settings( array $stack ) {
+		$enabled                = ! empty( $this->content_settings );
+		$this->content_settings = $stack;
+		if ( $enabled === (bool) $stack ) {
+			return;
+		}
+		if ( $stack ) {
+			add_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
+			add_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
+			add_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
+		} else {
+			remove_filter( 'the_content_more_link', array( $this, 'alter_read_more_link' ) );
+			remove_filter( 'excerpt_more', array( $this, 'alter_excerpt_more_indicator' ) );
+			remove_filter( 'excerpt_length', array( $this, 'alter_excerpt_length' ) );
 		}
 	}
 

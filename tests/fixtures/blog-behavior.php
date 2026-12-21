@@ -80,6 +80,26 @@ try {
 		remove_filter( 'siteorigin_widgets_blog_custom_template', '__return_true' );
 		remove_filter( 'siteorigin_widgets_blog_content_wrapper_styles', $wrapper );
 	}
+	// Older templates sometimes enable their local settings again at teardown.
+	$double_setup = static function ( $markup ) use ( $archive ) {
+		$archive->override_read_more( array( 'excerpt_length' => 8 ) );
+		$archive->override_read_more( array( 'excerpt_length' => 3 ) );
+		return $markup;
+	};
+	add_filter( 'siteorigin_widgets_template_html_sow-blog', $double_setup );
+	try {
+		$archive->override_read_more( array( 'excerpt_length' => 17 ) );
+		try {
+			$archive->html( $layout_data );
+			$expect( $archive->alter_excerpt_length( 13 ) === 17, 'A nested custom template restores the surrounding excerpt settings.' );
+		} finally {
+			$archive->override_read_more( array(), false );
+		}
+		$archive->html( $layout_data );
+		$expect( ! has_filter( 'the_content_more_link', array( $archive, 'alter_read_more_link' ) ), 'Local read-more settings do not reach unrelated posts.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_template_html_sow-blog', $double_setup );
+	}
 	$expect( ! has_filter( 'excerpt_length', array( $archive, 'alter_excerpt_length' ) ), 'Template filters do not survive rendering.' );
 	$expect( ! has_filter( 'excerpt_more', array( $archive, 'alter_excerpt_more_indicator' ) ), 'The theme excerpt suffix is restored after rendering.' );
 	$contains( $archive->html( $layout_data ), 'sow-blog-layout-standard', 'Unknown templates revert to the standard view.' );

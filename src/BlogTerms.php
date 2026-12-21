@@ -7,7 +7,8 @@ defined( 'ABSPATH' ) || exit;
 final class BlogTerms {
 	public static function layouts(): array {
 		$choices = (array) apply_filters( 'siteorigin_widgets_blog_filter_categories_templates', array( 'portfolio' ) );
-		return array_values( array_filter( array_map( 'sanitize_key', array_filter( $choices, 'is_string' ) ) ) );
+		$names   = array_filter( array_map( 'sanitize_key', array_filter( $choices, 'is_string' ) ) );
+		return array_values( array_unique( $names ) );
 	}
 
 	private static function taxonomy( $name ): string {
