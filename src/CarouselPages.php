@@ -101,22 +101,19 @@ final class CarouselPages {
 		if ( $language !== '' && function_exists( 'pll_get_post_language' ) ) {
 			$args['lang'] = $language;
 		}
-		$query  = self::query( $args, $page );
-		$markup = '';
-		$theme  = isset( $stored['_sow_theme_options'] ) ? CarouselTheme::from( $stored['_sow_theme_options'], true, $data ) : null;
+		$query    = self::query( $args, $page );
+		$settings = Values::data( $stored['_sow_theme_options'] ?? array() ) + array(
+			'theme'             => \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ),
+			'image_size'        => $data['image_size'],
+			'default_thumbnail' => $data['default_thumbnail'] ?: false,
+			'link_target'       => $data['link_target'] ?: 'same',
+			'item_title_tag'    => Html::heading( $data['design']['item_title']['tag'] ),
+		);
+		$theme    = CarouselTheme::from( $settings, true, $data );
 		if ( $theme ) {
-			list( $markup ) = $theme->render( $query, $data, array(), true );
-		}
-		foreach ( $theme ? array() : $query->posts as $post ) {
-			if ( Queries::visible( $post ) && $post->post_password === '' ) {
-				$markup .= Posts::withPost(
-					$query,
-					$post,
-					static function () use ( $post, $data ) {
-						return Html::wrap( 'sow-carousel-item', Posts::slide( $data, $post ) );
-					}
-				);
-			}
+			list( $markup ) = $theme->render( $query, $data, array(), true, $widget );
+		} else {
+			$markup = CarouselTheme::postItems( $query, $data, true );
 		}
 		return array(
 			'html' => wp_kses_post( $markup ),

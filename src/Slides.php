@@ -93,7 +93,7 @@ final class Slides {
 		);
 	}
 
-	/** Apply values returned by the public template-variable filter without reading a template path. */
+	/** Apply the public template variables. Only PHP providers can choose the list template. */
 	public static function configured( array $data, array $settings ): array {
 		if ( ! isset( $settings['attributes'] ) ) {
 			$data['carousel_settings'] = $settings + $data['carousel_settings'];
@@ -106,6 +106,8 @@ final class Slides {
 		}
 		if ( isset( $settings['posts'] ) && $settings['posts'] instanceof \WP_Query ) {
 			$data['_sow_carousel_query'] = $settings['posts'];
+			$data['_sow_carousel_theme'] = CarouselTheme::from( $settings );
+		} elseif ( isset( $settings['items'] ) && is_array( $settings['items'] ) ) {
 			$data['_sow_carousel_theme'] = CarouselTheme::from( $settings );
 		}
 		if ( isset( $settings['item_title_tag'] ) ) {
@@ -165,6 +167,15 @@ final class Slides {
 	}
 
 	public static function items( array $data, array $args, bool $portable, $widget = null ): string {
+		$theme = $data['_sow_carousel_theme'] ?? null;
+		if ( ! $portable && $theme instanceof CarouselTheme ) {
+			$markup = $theme->items( $data, $args, $widget ?: Catalog::widget( 'anything-carousel' ) );
+			return self::carousel( $data, $args, $data['items'], false, $markup );
+		}
+		return self::carousel( $data, $args, self::itemList( $data, $portable, $widget ), $portable );
+	}
+
+	public static function itemList( array $data, bool $portable, $widget ): array {
 		$view          = $data['design'];
 		$list          = array();
 		$content_style = Context::legacy() && ! $portable ? array() : Css::type( $view['item'] );
@@ -191,7 +202,20 @@ final class Slides {
 			}
 			$list[] = $title . Html::wrap( 'sow-carousel-content', $body, $content_style );
 		}
-		return self::carousel( $data, $args, $list, $portable );
+		return $list;
+	}
+
+	public static function itemMarkup( array $data, array $items, bool $classic ): string {
+		$view       = $data['design'];
+		$item_style = $classic ? Css::type( $view['item'] ) : array();
+		if ( $classic && ( $view['item']['size'] ?? '' ) === ( $data['_sow_item_size'] ?? '' ) ) {
+			unset( $item_style['font-size'] );
+		}
+		$contents = '';
+		foreach ( $items as $item ) {
+			$contents .= Html::wrap( 'sow-carousel-item', $item, $item_style );
+		}
+		return $contents;
 	}
 
 	public static function responsive( array $specific, $defaults ): array {
@@ -205,7 +229,7 @@ final class Slides {
 		return $specific;
 	}
 
-	public static function carousel( array $data, array $args, array $items, bool $portable, string $custom = '' ): string {
+	public static function carousel( array $data, array $args, array $items, bool $portable, $custom = null ): string {
 		$controls           = $data['carousel_settings'];
 		$slug               = isset( $data['items'] ) ? 'anything-carousel' : 'post-carousel';
 		$defaults           = Catalog::widget( $slug )->get_global_settings( 'responsive' );
@@ -231,7 +255,6 @@ final class Slides {
 		$autoplay = Values::yes( $controls['autoplay'] ) || $controls['autoplay'] === 'continuous';
 		$label    = $data['title'] ? Html::title( esc_html( $data['title'] ), $args ) : '';
 		$title    = $label ? Html::wrap( 'sow-carousel-title has-title', $label ) : '';
-		$contents = '';
 		$styles   = array(
 			'--sow-visible'        => (int) Values::number( $desktop['slides_to_show'] ?? '', 1, 20, isset( $data['items'] ) ? 1 : 4 ),
 			'--sow-nav'            => Css::color( $navigation['navigation_color'] ?? $navigation['arrow_color'] ?? '' ),
@@ -262,17 +285,7 @@ final class Slides {
 			}
 			$styles += CarouselStyle::sides( $styles['--sow-item-margin'] );
 		}
-		if ( $custom !== '' ) {
-			$contents = $custom;
-		} else {
-			$item_style = $classic_items ? Css::type( $design['item'] ) : array();
-			if ( $classic_items && ( $design['item']['size'] ?? '' ) === ( $data['_sow_item_size'] ?? '' ) ) {
-				unset( $item_style['font-size'] );
-			}
-			foreach ( $items as $item ) {
-				$contents .= Html::wrap( 'sow-carousel-item', $item, $item_style );
-			}
-		}
+		$contents = $custom ?? self::itemMarkup( $data, $items, $classic_items );
 		if ( $portable ) {
 			return $title . $contents;
 		}

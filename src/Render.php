@@ -58,7 +58,7 @@ final class Render {
 			case 'post-carousel':
 			case 'blog':
 			case 'recent-posts':
-				return Posts::listing( $slug, $data, $args, $portable );
+				return Posts::listing( $slug, $data, $args, $portable, $widget );
 			case 'author-box':
 				return Posts::author( $data, $portable, $args['sow_author'] ?? 0 );
 			case 'taxonomy':

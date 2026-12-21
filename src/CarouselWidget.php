@@ -2,6 +2,7 @@
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\CarouselPages;
 use SiteOrigin\Widgets\CarouselStyle;
+use SiteOrigin\Widgets\CarouselTheme;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
@@ -249,7 +250,7 @@ abstract class SiteOrigin_Widget_Base_Carousel extends SiteOrigin_Bundled_Widget
 			Assets::frontend( $slug );
 			$data = StyleVariables::apply( $this, $slug, $source, $data );
 		}
-		return $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, $portable ) : Slides::items( $data, (array) $args, $portable );
+		return $slug === 'post-carousel' ? Posts::listing( $slug, $data, (array) $args, $portable, $this ) : Slides::items( $data, (array) $args, $portable, $this );
 	}
 
 	public function render_navigation( $nav ) {
@@ -274,7 +275,7 @@ class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Widget_Base_
 		$settings                    = array(
 			'title'             => $instance['title'],
 			'items'             => $instance['items'],
-			'item_template'     => '',
+			'item_template'     => CarouselTheme::path( 'anything-carousel' ),
 			'item_title_tag'    => Html::heading( $instance['design']['item_title']['tag'], 'h4' ),
 			'navigation'        => $below ? 'container' : 'side',
 			'navigation_arrows' => $options['arrows'],
@@ -283,6 +284,9 @@ class SiteOrigin_Widget_Anything_Carousel_Widget extends SiteOrigin_Widget_Base_
 			'attributes'        => array(
 				'widget'            => 'anything',
 				'item_count'        => count( $instance['items'] ),
+				// Kept for themes that test this legacy flag. The controls JSON
+				// carries the user’s actual looping preference.
+				'loop'              => false,
 				'carousel_settings' => wp_json_encode( $controls ),
 				'responsive'        => $this->responsive_template_variables( $instance['responsive'] ),
 			),
@@ -385,7 +389,7 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 			'default_thumbnail' => $instance['default_thumbnail'] ?: false,
 			'image_size'        => $instance['image_size'],
 			'link_target'       => ( $instance['link_target'] ?? '' ) ?: 'same',
-			'item_template'     => apply_filters( 'siteorigin_post_carousel_item_template', '' ),
+			'item_template'     => apply_filters( 'siteorigin_post_carousel_item_template', CarouselTheme::path( 'post-carousel' ) ),
 			'navigation'        => 'title',
 			'navigation_arrows' => $options['arrows'] && empty( $controls['autoplay_continuous_scroll'] ),
 			'navigation_dots'   => Values::yes( $controls['dots'] ?? $options['dots'] ?? false ),
@@ -395,7 +399,8 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 				'widget'            => 'post',
 				'page'              => 1,
 				'fetching'          => 'false',
-				'item_count'        => $query->post_count,
+				'ajax-url'          => add_query_arg( '_widgets_nonce', wp_create_nonce( 'widgets_action' ), admin_url( 'admin-ajax.php' ) ),
+				'item_count'        => $query->found_posts,
 				'carousel_settings' => wp_json_encode( $controls ),
 				'responsive'        => $this->responsive_template_variables( $instance['responsive'] ),
 				'variable_width'    => 'true',

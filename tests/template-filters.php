@@ -342,4 +342,6 @@ try {
 	remove_filter( $map_option, $settings );
 }
 
+require __DIR__ . '/fixtures/carousel-templates.php';
+
 WP_CLI::success( $total . ' template filter checks passed.' );

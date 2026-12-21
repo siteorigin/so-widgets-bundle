@@ -30,7 +30,7 @@ final class Posts {
 		}
 	}
 
-	public static function listing( string $slug, array $data, array $args, bool $portable ): string {
+	public static function listing( string $slug, array $data, array $args, bool $portable, $widget = null ): string {
 		// A card or a full article can contain a different listing. Stop a
 		// repeated query in the same ancestry without hiding its siblings.
 		$key = md5(
@@ -79,7 +79,7 @@ final class Posts {
 			}
 			if ( ! $portable && $slug === 'post-carousel' && ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
 				$theme                  = $data['_sow_carousel_theme'];
-				list( $custom, $total ) = $theme->render( $query, $data, $args );
+				list( $custom, $total ) = $theme->render( $query, $data, $args, false, $widget );
 				$args['sow_more']       = CarouselPages::source( $data, $vars, $query );
 				return Slides::carousel( $data, $args, array_fill( 0, $total, '' ), false, $custom );
 			}
