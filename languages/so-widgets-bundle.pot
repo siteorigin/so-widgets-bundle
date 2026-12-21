@@ -1,0 +1,1602 @@
+# Copyright (C) 2026 SiteOrigin
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Project-Id-Version: SiteOrigin Widgets Bundle 2.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/so-widgets-bundle\n"
+"X-Domain: so-widgets-bundle\n"
+
+#. Plugin Name of the plugin
+#: so-widgets-bundle.php:3
+#: src/Abilities.php:31
+#: src/Admin.php:14
+#: src/Admin.php:38
+msgid "SiteOrigin Widgets Bundle"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: so-widgets-bundle.php:4
+msgid "https://siteorigin.com/widgets-bundle/"
+msgstr ""
+
+#. Description of the plugin
+#: so-widgets-bundle.php:5
+msgid "Create content with 28 SiteOrigin blocks and widgets in WordPress and Page Builder."
+msgstr ""
+
+#. Author of the plugin
+#: so-widgets-bundle.php:7
+#: src/Blocks.php:71
+msgid "SiteOrigin"
+msgstr ""
+
+#. Author URI of the plugin
+#: so-widgets-bundle.php:8
+msgid "https://siteorigin.com/"
+msgstr ""
+
+#: src/Abilities.php:32
+msgid "Discover active SiteOrigin widgets and work with saved widget blocks."
+msgstr ""
+
+#: src/Abilities.php:73
+msgid "List SiteOrigin widgets"
+msgstr ""
+
+#: src/Abilities.php:74
+msgid "List the widgets currently active on this site and their block names."
+msgstr ""
+
+#: src/Abilities.php:96
+msgid "Describe a SiteOrigin widget"
+msgstr ""
+
+#: src/Abilities.php:97
+msgid "Return the form schema for an active widget identified by slug, class or block name."
+msgstr ""
+
+#: src/Abilities.php:123
+msgid "You cannot view widget definitions."
+msgstr ""
+
+#: src/Abilities.php:171
+msgid "Choose a widget returned by the active widget list."
+msgstr ""
+
+#: src/Abilities.php:218
+msgid "You cannot read these widget settings."
+msgstr ""
+
+#: src/Abilities.php:231
+#: src/BlockAbilities.php:159
+msgid "Post unavailable."
+msgstr ""
+
+#: src/Actions.php:14
+msgid "Your request could not be verified. Reload the page to continue."
+msgstr ""
+
+#: src/Actions.php:161
+msgid "Image search is temporarily unavailable."
+msgstr ""
+
+#: src/Actions.php:204
+#: src/BlockData.php:186
+msgid "The widget is unavailable."
+msgstr ""
+
+#: src/Actions.php:254
+msgid "This post is unavailable."
+msgstr ""
+
+#: src/Actions.php:256
+msgid "(No Title)"
+msgstr ""
+
+#: src/Actions.php:278
+msgid "Enter a search term."
+msgstr ""
+
+#: src/Actions.php:296
+msgid "This image is unavailable."
+msgstr ""
+
+#: src/Actions.php:309
+msgid "The image could not be imported."
+msgstr ""
+
+#: src/Admin.php:14
+msgid "SiteOrigin Widgets"
+msgstr ""
+
+#: src/Admin.php:40
+msgid "Changes saved."
+msgstr ""
+
+#: src/Admin.php:46
+msgid "All widgets"
+msgstr ""
+
+#: src/Admin.php:51
+msgid "Choose the widgets that appear in your inserter. Existing pages continue to display their widgets."
+msgstr ""
+
+#: src/Admin.php:52
+msgid "Filter widgets"
+msgstr ""
+
+#: src/Admin.php:52
+msgid "Find a widget"
+msgstr ""
+
+#: src/Admin.php:53
+msgid "Enable all"
+msgstr ""
+
+#: src/Admin.php:54
+msgid "Disable all"
+msgstr ""
+
+#: src/Admin.php:55
+msgid "Save changes"
+msgstr ""
+
+#: src/Admin.php:71
+msgid "Settings"
+msgstr ""
+
+#: src/Admin.php:83
+msgid "You cannot manage these settings."
+msgstr ""
+
+#: src/Admin.php:95
+msgid "Invalid widget settings."
+msgstr ""
+
+#: src/BlockAbilities.php:46
+msgid "Read SiteOrigin widget blocks"
+msgstr ""
+
+#: src/BlockAbilities.php:47
+msgid "List the widgets in a post you can edit, in document order."
+msgstr ""
+
+#: src/BlockAbilities.php:74
+msgid "Update a SiteOrigin widget block"
+msgstr ""
+
+#: src/BlockAbilities.php:75
+msgid "Change selected settings of one widget in an unlocked draft or pending post. Supply widget_index when there is more than one widget."
+msgstr ""
+
+#: src/BlockAbilities.php:136
+msgid "Select a draft, not a revision."
+msgstr ""
+
+#: src/BlockAbilities.php:139
+msgid "Only drafts and pending posts are editable here."
+msgstr ""
+
+#: src/BlockAbilities.php:145
+msgid "A different editor has this post open."
+msgstr ""
+
+#: src/BlockAbilities.php:168
+msgid "No SiteOrigin widget blocks were found in this post."
+msgstr ""
+
+#: src/BlockAbilities.php:174
+msgid "Choose an index from the list of widgets in this post."
+msgstr ""
+
+#: src/BlockAbilities.php:179
+msgid "The selected block does not match this widget."
+msgstr ""
+
+#: src/BlockAbilities.php:183
+msgid "Activate the widget before updating it."
+msgstr ""
+
+#: src/BlockAbilities.php:199
+msgid "The selected block could not be isolated."
+msgstr ""
+
+#: src/BlockAbilities.php:209
+msgid "Reload the post before applying this edit."
+msgstr ""
+
+#: src/BlockAbilities.php:229
+msgid "Review the saved post to confirm the changes."
+msgstr ""
+
+#: src/BlockData.php:197
+msgid "Provide valid editable widget fields."
+msgstr ""
+
+#: src/Blocks.php:22
+#: src/WPBakery.php:52
+#: assets/editor.js:3
+msgid "SiteOrigin Widget"
+msgstr ""
+
+#: src/Bundle.php:306
+msgid "Manage widgets"
+msgstr ""
+
+#: src/BundleAdmin.php:101
+msgid "Settings could not be loaded."
+msgstr ""
+
+#: src/Catalog.php:19
+msgid "SiteOrigin Accordion"
+msgstr ""
+
+#: src/Catalog.php:20
+msgid "SiteOrigin Anything Carousel"
+msgstr ""
+
+#: src/Catalog.php:21
+msgid "SiteOrigin Author Box"
+msgstr ""
+
+#: src/Catalog.php:22
+msgid "SiteOrigin Blog"
+msgstr ""
+
+#: src/Catalog.php:23
+msgid "SiteOrigin Button"
+msgstr ""
+
+#: src/Catalog.php:24
+msgid "SiteOrigin Button Grid"
+msgstr ""
+
+#: src/Catalog.php:25
+msgid "SiteOrigin Contact Form"
+msgstr ""
+
+#: src/Catalog.php:26
+msgid "SiteOrigin Call To Action"
+msgstr ""
+
+#: src/Catalog.php:27
+msgid "SiteOrigin Editor"
+msgstr ""
+
+#: src/Catalog.php:28
+msgid "SiteOrigin Features"
+msgstr ""
+
+#: src/Catalog.php:29
+msgid "SiteOrigin Google Maps"
+msgstr ""
+
+#: src/Catalog.php:30
+msgid "SiteOrigin Headline"
+msgstr ""
+
+#: src/Catalog.php:31
+msgid "SiteOrigin Hero"
+msgstr ""
+
+#: src/Catalog.php:32
+msgid "SiteOrigin Icon"
+msgstr ""
+
+#: src/Catalog.php:33
+msgid "SiteOrigin Image"
+msgstr ""
+
+#: src/Catalog.php:34
+msgid "SiteOrigin Image Grid"
+msgstr ""
+
+#: src/Catalog.php:35
+msgid "SiteOrigin Layout Slider"
+msgstr ""
+
+#: src/Catalog.php:36
+msgid "SiteOrigin Lottie Player"
+msgstr ""
+
+#: src/Catalog.php:37
+msgid "SiteOrigin Post Carousel"
+msgstr ""
+
+#: src/Catalog.php:38
+msgid "SiteOrigin Price Table"
+msgstr ""
+
+#: src/Catalog.php:39
+msgid "SiteOrigin Recent Posts"
+msgstr ""
+
+#: src/Catalog.php:40
+msgid "SiteOrigin Simple Masonry"
+msgstr ""
+
+#: src/Catalog.php:41
+msgid "SiteOrigin Slider"
+msgstr ""
+
+#: src/Catalog.php:42
+msgid "SiteOrigin Social Media Buttons"
+msgstr ""
+
+#: src/Catalog.php:43
+msgid "SiteOrigin Tabs"
+msgstr ""
+
+#: src/Catalog.php:44
+msgid "SiteOrigin Taxonomy"
+msgstr ""
+
+#: src/Catalog.php:45
+msgid "SiteOrigin Testimonials"
+msgstr ""
+
+#: src/Catalog.php:46
+msgid "SiteOrigin Video Player"
+msgstr ""
+
+#: src/Collections.php:52
+msgid "Learn more"
+msgstr ""
+
+#: src/Collections.php:394
+msgid "Sections"
+msgstr ""
+
+#: src/Contact.php:50
+msgid "Open the contact form"
+msgstr ""
+
+#: src/Contact.php:54
+msgid "The contact form is currently unavailable."
+msgstr ""
+
+#: src/Contact.php:153
+msgid "Contact"
+msgstr ""
+
+#: src/Contact.php:367
+msgid "The image verification service is unavailable. Please try again later."
+msgstr ""
+
+#: src/Contact.php:388
+msgid "Enter the letters shown"
+msgstr ""
+
+#: src/Contact.php:416
+msgid "CAPTCHA could not be loaded. Please reload this page."
+msgstr ""
+
+#: src/ContactSubmission.php:33
+msgid "The form has expired. Reload the page to try again."
+msgstr ""
+
+#: src/ContactSubmission.php:57
+msgid "This field is required."
+msgstr ""
+
+#: src/ContactSubmission.php:63
+msgid "Please check this answer."
+msgstr ""
+
+#: src/ContactSubmission.php:68
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/ContactSubmission.php:73
+msgid "Enter a valid phone number."
+msgstr ""
+
+#: src/ContactSubmission.php:78
+msgid "Enter a number."
+msgstr ""
+
+#: src/ContactSubmission.php:85
+msgid "Choose one of the available options."
+msgstr ""
+
+#: src/ContactSubmission.php:119
+msgid "We could not send your message. Please try again later."
+msgstr ""
+
+#: src/ContactSubmission.php:133
+msgid "We could not verify the submission. Please reload and try again."
+msgstr ""
+
+#: src/ContactSubmission.php:142
+msgid "Too many messages. Please wait a few minutes."
+msgstr ""
+
+#: src/ContactSubmission.php:178
+msgid "Please complete the CAPTCHA before sending."
+msgstr ""
+
+#: src/ContactWidget.php:143
+msgid "A valid email is required"
+msgstr ""
+
+#: src/ContactWidget.php:145
+msgid "The email address is invalid"
+msgstr ""
+
+#: src/ContactWidget.php:148
+msgid "Missing subject"
+msgstr ""
+
+#: src/Content.php:195
+msgid "Open link"
+msgstr ""
+
+#: src/Description.php:10
+msgid "Group answers or instructions into expandable sections."
+msgstr ""
+
+#: src/Description.php:11
+msgid "Browse a collection of text and media one slide at a time."
+msgstr ""
+
+#: src/Description.php:12
+msgid "Display the current author’s profile, photo and archive link."
+msgstr ""
+
+#: src/Description.php:13
+msgid "Arrange posts in a list, grid or editorial layout."
+msgstr ""
+
+#: src/Description.php:14
+msgid "Add a link with custom colors, an optional icon and a clear call to action."
+msgstr ""
+
+#: src/Description.php:15
+msgid "Organize a group of links into responsive rows."
+msgstr ""
+
+#: src/Description.php:16
+msgid "Collect messages with custom fields and send them to a chosen inbox."
+msgstr ""
+
+#: src/Description.php:17
+msgid "Pair a heading and supporting text with an action button."
+msgstr ""
+
+#: src/Description.php:18
+msgid "Write text with links, headings and inline formatting."
+msgstr ""
+
+#: src/Description.php:19
+msgid "Describe products or services in columns with icons and links."
+msgstr ""
+
+#: src/Description.php:20
+msgid "Show an address, map markers and travel directions."
+msgstr ""
+
+#: src/Description.php:21
+msgid "Compose a heading, divider and subtitle."
+msgstr ""
+
+#: src/Description.php:22
+msgid "Layer text and buttons over a series of images or videos."
+msgstr ""
+
+#: src/Description.php:23
+msgid "Choose a symbol from the included icon libraries."
+msgstr ""
+
+#: src/Description.php:24
+msgid "Display a photo with a title, alternative text and an optional link."
+msgstr ""
+
+#: src/Description.php:25
+msgid "Show a gallery of images and captions."
+msgstr ""
+
+#: src/Description.php:26
+msgid "Place a Page Builder layout inside each slide."
+msgstr ""
+
+#: src/Description.php:27
+msgid "Play a Lottie animation with optional playback controls."
+msgstr ""
+
+#: src/Description.php:28
+msgid "Browse a row of posts with thumbnails and navigation."
+msgstr ""
+
+#: src/Description.php:29
+msgid "Compare plans side by side with features, prices and links."
+msgstr ""
+
+#: src/Description.php:30
+msgid "List recent posts with optional dates, images and excerpts."
+msgstr ""
+
+#: src/Description.php:31
+msgid "Build a gallery with images spanning different numbers of rows and columns."
+msgstr ""
+
+#: src/Description.php:32
+msgid "Create a slideshow of photos and video backgrounds."
+msgstr ""
+
+#: src/Description.php:33
+msgid "Link to social profiles using recognizable icons."
+msgstr ""
+
+#: src/Description.php:34
+msgid "Organize related information into keyboard-accessible tabs."
+msgstr ""
+
+#: src/Description.php:35
+msgid "Show terms associated with the current post."
+msgstr ""
+
+#: src/Description.php:36
+msgid "Publish quotes with author names, locations and portraits."
+msgstr ""
+
+#: src/Description.php:37
+msgid "Play a video from the media library or a supported video site."
+msgstr ""
+
+#: src/functions.php:297
+msgid "Reload this page to see more posts."
+msgstr ""
+
+#: src/ImageShapes.php:25
+msgid "Circle"
+msgstr ""
+
+#: src/ImageShapes.php:26
+msgid "Oval"
+msgstr ""
+
+#: src/ImageShapes.php:27
+msgid "Triangle"
+msgstr ""
+
+#: src/ImageShapes.php:28
+msgid "Square"
+msgstr ""
+
+#: src/ImageShapes.php:29
+msgid "Diamond"
+msgstr ""
+
+#: src/ImageShapes.php:30
+msgid "Rhombus"
+msgstr ""
+
+#: src/ImageShapes.php:31
+msgid "Parallelogram"
+msgstr ""
+
+#: src/ImageShapes.php:32
+msgid "Pentagon"
+msgstr ""
+
+#: src/ImageShapes.php:33
+msgid "Hexagon"
+msgstr ""
+
+#: src/Legacy.php:181
+msgid "Your name"
+msgstr ""
+
+#: src/Legacy.php:186
+msgid "Email address"
+msgstr ""
+
+#: src/Legacy.php:191
+msgid "Message"
+msgstr ""
+
+#: src/LottieFiles.php:51
+msgid "WordPress could not read the animation file."
+msgstr ""
+
+#: src/LottieFiles.php:56
+msgid "Choose a Lottie animation up to 8 MB."
+msgstr ""
+
+#: src/LottieFiles.php:61
+msgid "Choose a Lottie JSON file with a frame rate, dimensions and layers."
+msgstr ""
+
+#: src/Map.php:34
+msgid "View map"
+msgstr ""
+
+#: src/Media.php:282
+msgid "Watch video"
+msgstr ""
+
+#: src/Media.php:298
+msgid "Download video"
+msgstr ""
+
+#: src/Media.php:324
+msgid "View animation"
+msgstr ""
+
+#: src/Media.php:338
+msgid "Play animation"
+msgstr ""
+
+#: src/MetaBox.php:28
+msgid "SiteOrigin Widget Settings"
+msgstr ""
+
+#: src/Posts.php:288
+msgid "Read more"
+msgstr ""
+
+#: src/Posts.php:352
+msgid "View all posts"
+msgstr ""
+
+#: src/Recommendations.php:10
+msgid "Tooltips"
+msgstr ""
+
+#: src/Recommendations.php:11
+msgid "Lightbox Builder"
+msgstr ""
+
+#: src/Recommendations.php:12
+msgid "Map styling"
+msgstr ""
+
+#: src/Recommendations.php:13
+msgid "Bulk addresses"
+msgstr ""
+
+#: src/Recommendations.php:14
+msgid "Lightbox"
+msgstr ""
+
+#: src/Recommendations.php:15
+msgid "Image overlays"
+msgstr ""
+
+#: src/Recommendations.php:16
+msgid "Image shapes"
+msgstr ""
+
+#: src/Recommendations.php:17
+msgid "Multiple media selection"
+msgstr ""
+
+#: src/Recommendations.php:18
+msgid "Parallax sliders"
+msgstr ""
+
+#: src/Recommendations.php:19
+msgid "Carousel controls"
+msgstr ""
+
+#: src/Recommendations.php:20
+msgid "Web fonts"
+msgstr ""
+
+#: src/Recommendations.php:21
+msgid "Accordion layouts"
+msgstr ""
+
+#: src/Recommendations.php:22
+msgid "Anchor links"
+msgstr ""
+
+#: src/Recommendations.php:23
+msgid "Author profiles"
+msgstr ""
+
+#: src/Recommendations.php:24
+msgid "Blog pagination"
+msgstr ""
+
+#: src/Recommendations.php:25
+msgid "Related posts"
+msgstr ""
+
+#: src/Recommendations.php:26
+msgid "Additional form fields"
+msgstr ""
+
+#: src/Recommendations.php:27
+msgid "Contact log"
+msgstr ""
+
+#: src/Recommendations.php:28
+msgid "Cloudflare Turnstile"
+msgstr ""
+
+#: src/Recommendations.php:29
+msgid "Call to action options"
+msgstr ""
+
+#: src/Recommendations.php:30
+msgid "Hero settings"
+msgstr ""
+
+#: src/Recommendations.php:31
+msgid "Lottie animation controls"
+msgstr ""
+
+#: src/Recommendations.php:32
+msgid "Custom social networks"
+msgstr ""
+
+#: src/Recommendations.php:33
+msgid "Tab layouts"
+msgstr ""
+
+#: src/Recommendations.php:34
+msgid "Testimonial options"
+msgstr ""
+
+#: src/Recommendations.php:35
+msgid "Embed consent"
+msgstr ""
+
+#. translators: 1: Add-on name, 2 and 3: Opening and closing link tags.
+#: src/Recommendations.php:70
+#, php-format
+msgid "%1$s is available in %2$sSiteOrigin Premium%3$s."
+msgstr ""
+
+#: src/Resource.php:66
+msgid "You cannot edit widgets."
+msgstr ""
+
+#: src/Resource.php:80
+#: src/Rest.php:91
+#: src/WidgetBlock.php:177
+msgid "This widget is unavailable."
+msgstr ""
+
+#: src/Rollback.php:121
+msgid "Choose an editable document or widget area."
+msgstr ""
+
+#: src/Rollback.php:128
+msgid "This document is currently being edited."
+msgstr ""
+
+#: src/Rollback.php:134
+msgid "The document changed after the preview. Review the latest settings and try again."
+msgstr ""
+
+#: src/Rollback.php:139
+msgid "No rollback snapshot is available."
+msgstr ""
+
+#: src/Rollback.php:142
+msgid "The content changed after preparation. Restore newer snapshots first or review the changes manually."
+msgstr ""
+
+#: src/Rollback.php:152
+msgid "An earlier snapshot already exists. Restore it before preparing another downgrade."
+msgstr ""
+
+#: src/Rollback.php:182
+msgid "The rollback snapshot could not be stored. No changes were made."
+msgstr ""
+
+#: src/Rollback.php:197
+msgid "The database did not accept the unchanged source document. Check for concurrent edits."
+msgstr ""
+
+#: src/RollbackTools.php:125
+#: src/RollbackTools.php:159
+msgid "SiteOrigin Widgets rollback"
+msgstr ""
+
+#: src/RollbackTools.php:161
+msgid "The selected content has been updated."
+msgstr ""
+
+#: src/RollbackTools.php:163
+msgid "Use this only before returning to Widgets Bundle 1.x, or to undo an earlier preparation. Keep an independent site backup."
+msgstr ""
+
+#: src/RollbackTools.php:164
+msgid "Preparation saves a private copy and removes the generated HTML inside matching widget blocks. This lets the earlier editor open them. Their settings remain intact. If you deactivate the bundle after preparation, the widgets may have no visible content."
+msgstr ""
+
+#: src/RollbackTools.php:165
+msgid "For pages using both plugins, prepare Widgets Bundle before Page Builder. Restore in reverse order. Review skipped blocks separately before switching versions."
+msgstr ""
+
+#: src/RollbackTools.php:166
+msgid "Review preparation"
+msgstr ""
+
+#: src/RollbackTools.php:166
+msgid "Review saved snapshots"
+msgstr ""
+
+#: src/RollbackTools.php:167
+msgid "Restore version 2 content"
+msgstr ""
+
+#: src/RollbackTools.php:167
+msgid "Prepare for version 1"
+msgstr ""
+
+#: src/RollbackTools.php:169
+msgid "Document"
+msgstr ""
+
+#: src/RollbackTools.php:169
+msgid "Blocks to change"
+msgstr ""
+
+#: src/RollbackTools.php:169
+msgid "Skipped"
+msgstr ""
+
+#: src/RollbackTools.php:169
+msgid "Action"
+msgstr ""
+
+#: src/RollbackTools.php:174
+msgid "Block widget areas"
+msgstr ""
+
+#: src/RollbackTools.php:190
+msgid "Restore snapshot"
+msgstr ""
+
+#: src/RollbackTools.php:190
+msgid "Prepare for downgrade"
+msgstr ""
+
+#: src/RollbackTools.php:193
+msgid "No changes"
+msgstr ""
+
+#: src/RollbackTools.php:199
+msgid "No matching documents."
+msgstr ""
+
+#: src/RollbackTools.php:203
+msgid "Next documents"
+msgstr ""
+
+#: src/RollbackTools.php:211
+msgid "This tool requires administrator access."
+msgstr ""
+
+#: src/RollbackTools.php:219
+msgid "Invalid selection."
+msgstr ""
+
+#. translators: %d is a slide number.
+#. translators: %d is the one-based slide number.
+#: src/SliderWidget.php:204
+#: src/Slides.php:51
+#: src/Slides.php:62
+#, php-format
+msgid "Show slide %d"
+msgstr ""
+
+#: src/SliderWidget.php:206
+#: src/Slides.php:16
+msgid "Next slide"
+msgstr ""
+
+#: src/SliderWidget.php:206
+#: src/Slides.php:15
+msgid "Previous slide"
+msgstr ""
+
+#: src/Slides.php:73
+msgid "Pause slideshow"
+msgstr ""
+
+#: src/Slides.php:86
+msgid "carousel"
+msgstr ""
+
+#: src/Slides.php:248
+msgid "Load more posts"
+msgstr ""
+
+#: src/Slides.php:251
+msgid "Highlights"
+msgstr ""
+
+#: src/Slides.php:457
+#: src/Slides.php:461
+msgid "Open slide"
+msgstr ""
+
+#: src/Slides.php:496
+msgid "Sound"
+msgstr ""
+
+#: src/Slides.php:557
+msgid "Slides"
+msgstr ""
+
+#: src/Widget.php:482
+msgid "Save this page and reload it to finish loading the widget controls."
+msgstr ""
+
+#: src/WidgetBlock.php:181
+msgid "Invalid widget data."
+msgstr ""
+
+#: src/WidgetDescriber.php:46
+msgid "Alternative file URL when the media ID is unavailable."
+msgstr ""
+
+#: src/WPBakery.php:55
+msgid "Choose a widget and edit its settings."
+msgstr ""
+
+#: src/WPBakery.php:60
+msgid "Widget"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Add files"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Select a file"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Use this file"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Add images"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Select a JSON animation file."
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Media Library"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Remove"
+msgstr ""
+
+#: assets/editor.js:1
+#, js-format
+msgid "Media #%d"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "File URL or media ID"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Replace icon"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Choose icon"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Clear"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Search icons"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Icon family"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Icon style"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "All styles"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "The icon library could not be loaded."
+msgstr ""
+
+#: assets/editor.js:1
+msgid "No matching icons."
+msgstr ""
+
+#: assets/editor.js:1
+msgid "More icons"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "From"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "To"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "URL or post ID"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Find a page or post"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Page or post title"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Download file"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Bold"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Italic"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "Link"
+msgstr ""
+
+#: assets/editor.js:1
+msgid "List"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Quote"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Subheading"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Loading editor…"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Add media"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Editing mode for %s"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Visual"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "HTML"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "The visual editor could not start. You can still edit the HTML."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Edit these blocks or embeds as HTML to keep their original markup."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Find an author"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Find a category or tag"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Search by title or ID"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Selected for %s"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Move %s earlier"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Untitled"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Searching…"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Search unavailable. Edit the query directly under Advanced."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Press Enter to use this ID."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "No matches"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Post count unavailable"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Counting posts…"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "%d matching post"
+msgid_plural "%d matching posts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/editor.js:3
+msgid "All public types"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Hours"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Days"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Weeks"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Months"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Years"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Date range"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "All dates"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Specific dates"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Relative to today"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "From date"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Through date"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This date query contains extra rules. Edit the full query under Advanced."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Start"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "End"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "%s amount"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "%s unit"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "ago"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Clear dates"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Enter a JSON object with query settings."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Apply query"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Reset"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Post types"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Number of posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Maximum posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Order by"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Published date"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Modified date"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Author"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Title"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Comment count"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Random"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Selected post order"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Menu order"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "ID"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Slug"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Parent"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "None"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Custom field"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Numeric custom field"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Order"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Ascending"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Descending"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Include posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Exclude posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This query has custom taxonomy rules. Edit them under Advanced."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Categories and tags"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Match terms"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Any"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "All"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Authors"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Sticky posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Default"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Ignore status"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Only sticky posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Exclude sticky posts"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Search text"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Offset"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Custom field key"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Advanced"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Additional query parameters"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Query settings"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Query string"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Item"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Move %s up"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Move %s down"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Duplicate %s"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Add %s"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Undo removal"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Custom dimensions"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Choose…"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Undo preset"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Width"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Height"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Enforce both dimensions"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Font family"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Choose color"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Clear color"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Opacity"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Color palette"
+msgstr ""
+
+#: assets/editor.js:3
+#, js-format
+msgid "Use color %s"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Activate SiteOrigin Page Builder to edit this saved layout."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Address or coordinates"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This component is unavailable. Your values are preserved."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This item is nested too deeply."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Widget unavailable. Your data is preserved."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Choose a widget"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Select a widget"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Switch widgets? Only the selected widget will be saved."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Switch widget"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Cancel"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This widget could not be loaded. The saved data has been left unchanged."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Edit widget"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Preview unavailable. Your settings are preserved."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Retry"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Open full editor"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Convert widget"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Keep the visible content as WordPress blocks. Interactive features and widget settings will be removed. You can undo this change."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Convert to WordPress blocks"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Desktop"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Tablet"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Phone"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Preview"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Done"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Write text…"
+msgstr ""
+
+#: assets/editor.js:3
+msgid "This widget is unavailable. Its saved content will be preserved."
+msgstr ""
+
+#: assets/editor.js:3
+msgid "Text"
+msgstr ""

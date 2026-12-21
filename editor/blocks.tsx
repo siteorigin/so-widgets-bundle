@@ -2,7 +2,6 @@ import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
 import { Fields } from './fields.tsx';
-import { t, format } from './i18n.ts';
 
 const { useState, useEffect, useRef, RawHTML } = wp.element;
 const { Button, ToolbarButton, Modal, Spinner, PanelBody } = wp.components;
@@ -114,7 +113,7 @@ function Screen({
 					<strong>{definition.name}</strong>
 					{open && !busy && (
 						<Button variant="primary" onClick={open}>
-							{t('Edit widget')}
+							{wp.i18n.__('Edit widget', 'so-widgets-bundle')}
 						</Button>
 					)}
 				</div>
@@ -126,9 +125,14 @@ function Screen({
 			)}
 			{error && (
 				<div className="sowb-issue" role="alert">
-					<span>{t('Preview unavailable. Your settings are preserved.')}</span>
+					<span>
+						{wp.i18n.__(
+							'Preview unavailable. Your settings are preserved.',
+							'so-widgets-bundle',
+						)}
+					</span>
 					<Button variant="link" onClick={refresh}>
-						{t('Retry')}
+						{wp.i18n.__('Retry', 'so-widgets-bundle')}
 					</Button>
 				</div>
 			)}
@@ -158,20 +162,24 @@ function Inspector({
 			<PanelBody title={definition.name}>
 				<div className="sowb-inspector">
 					<Button variant="secondary" icon="editor-expand" onClick={expand}>
-						{t('Open full editor')}
+						{wp.i18n.__('Open full editor', 'so-widgets-bundle')}
 					</Button>
 					<Fields widgetClass={widgetClass} value={value} onChange={change} />
 				</div>
 			</PanelBody>
 			{portable && (
-				<PanelBody title={t('Convert widget')} initialOpen={false}>
+				<PanelBody
+					title={wp.i18n.__('Convert widget', 'so-widgets-bundle')}
+					initialOpen={false}
+				>
 					<p>
-						{t(
+						{wp.i18n.__(
 							'Keep the visible content as WordPress blocks. Interactive features and widget settings will be removed. You can undo this change.',
+							'so-widgets-bundle',
 						)}
 					</p>
 					<Button variant="secondary" onClick={convert}>
-						{t('Convert to WordPress blocks')}
+						{wp.i18n.__('Convert to WordPress blocks', 'so-widgets-bundle')}
 					</Button>
 				</PanelBody>
 			)}
@@ -195,9 +203,9 @@ function Workspace({
 }) {
 	const [size, setSize] = useState('100%');
 	const modes = [
-		['100%', t('Desktop'), 'desktop'],
-		['740px', t('Tablet'), 'tablet'],
-		['375px', t('Phone'), 'smartphone'],
+		['100%', wp.i18n.__('Desktop', 'so-widgets-bundle'), 'desktop'],
+		['740px', wp.i18n.__('Tablet', 'so-widgets-bundle'), 'tablet'],
+		['375px', wp.i18n.__('Phone', 'so-widgets-bundle'), 'smartphone'],
 	];
 	return (
 		<Modal
@@ -212,7 +220,7 @@ function Workspace({
 				</div>
 				<div className="sowb-stage">
 					<div className="sowb-workbar">
-						<strong>{t('Preview')}</strong>
+						<strong>{wp.i18n.__('Preview', 'so-widgets-bundle')}</strong>
 						<div className="sowb-modes">
 							{modes.map(([key, label, icon]) => (
 								<Button
@@ -225,7 +233,7 @@ function Workspace({
 							))}
 						</div>
 						<Button variant="primary" onClick={close}>
-							{t('Done')}
+							{wp.i18n.__('Done', 'so-widgets-bundle')}
 						</Button>
 					</div>
 					<div className="sowb-scroll">
@@ -249,7 +257,7 @@ function InlineText({ data, change }: { data: Instance; change: (value: Instance
 					value={scalar(data.title)}
 					onChange={(title: string) => change({ ...data, title })}
 					allowedFormats={[]}
-					placeholder={t('Title')}
+					placeholder={wp.i18n.__('Title', 'so-widgets-bundle')}
 				/>
 			)}
 			<RichText
@@ -257,7 +265,7 @@ function InlineText({ data, change }: { data: Instance; change: (value: Instance
 				className="siteorigin-widget-tinymce textwidget"
 				value={scalar(data.text)}
 				onChange={(text: string) => change({ ...data, text })}
-				placeholder={t('Write text…')}
+				placeholder={wp.i18n.__('Write text…', 'so-widgets-bundle')}
 			/>
 		</div>
 	);
@@ -293,7 +301,12 @@ function Editor({
 	if (!definition)
 		return (
 			<div {...props}>
-				<p>{t('This widget is unavailable. Its saved content will be preserved.')}</p>
+				<p>
+					{wp.i18n.__(
+						'This widget is unavailable. Its saved content will be preserved.',
+						'so-widgets-bundle',
+					)}
+				</p>
 			</div>
 		);
 	const convert = () => {
@@ -315,7 +328,11 @@ function Editor({
 	return (
 		<>
 			<BlockControls group="other">
-				<ToolbarButton icon="edit" label={t('Edit widget')} onClick={open} />
+				<ToolbarButton
+					icon="edit"
+					label={wp.i18n.__('Edit widget', 'so-widgets-bundle')}
+					onClick={open}
+				/>
 			</BlockControls>
 			{isSelected && !expanded && (
 				<Inspector
@@ -342,7 +359,7 @@ function Editor({
 				{isSelected && (
 					<div className="sowb-block-bar">
 						<Button variant="secondary" icon="edit" onClick={open}>
-							{t('Edit widget')}
+							{wp.i18n.__('Edit widget', 'so-widgets-bundle')}
 						</Button>
 					</div>
 				)}
@@ -435,7 +452,7 @@ export function registerBlocks() {
 		wp.blocks.registerBlockType(name, {
 			apiVersion: 3,
 			description: widget?.description,
-			title: widget?.name || t('SiteOrigin Widget'),
+			title: widget?.name || wp.i18n.__('SiteOrigin Widget', 'so-widgets-bundle'),
 			category: 'siteorigin',
 			icon: widget?.icon || 'screenoptions',
 			usesContext: ['postId', 'postType'],

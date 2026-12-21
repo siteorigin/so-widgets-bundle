@@ -1,6 +1,5 @@
 import type { Definition, Instance } from './model.ts';
 import { changeQuery, move, object, patchQuery, queryItems, queryValues, scalar } from './model.ts';
-import { t, format } from './i18n.ts';
 
 const { useEffect, useId, useState } = wp.element;
 type Suggestion = { label: string; value: string; type: string };
@@ -105,17 +104,23 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 	const manual = kind !== 'terms' && /^\d+$/.test(text.trim()) && !selected.includes(text.trim());
 	const hint =
 		kind === 'authors'
-			? t('Find an author')
+			? wp.i18n.__('Find an author', 'so-widgets-bundle')
 			: kind === 'terms'
-				? t('Find a category or tag')
-				: t('Search by title or ID');
+				? wp.i18n.__('Find a category or tag', 'so-widgets-bundle')
+				: wp.i18n.__('Search by title or ID', 'so-widgets-bundle');
 	return (
 		<div className="sowb-field sowb-finder">
 			<label htmlFor={id} className="sowb-label">
 				{label}
 			</label>
 			{selected.length > 0 && (
-				<ul className="sowb-selected" aria-label={format('Selected for %s', label)}>
+				<ul
+					className="sowb-selected"
+					aria-label={wp.i18n.sprintf(
+						wp.i18n.__('Selected for %s', 'so-widgets-bundle'),
+						label,
+					)}
+				>
 					{selected.map((key, i) => {
 						const name = names[key] || (kind === 'terms' ? key : '#' + key);
 						return (
@@ -125,7 +130,10 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 									<button
 										className="sowb-action"
 										type="button"
-										aria-label={format('Move %s earlier', name)}
+										aria-label={wp.i18n.sprintf(
+											wp.i18n.__('Move %s earlier', 'so-widgets-bundle'),
+											name,
+										)}
 										disabled={!i}
 										onClick={() => update(move(selected, i, i - 1))}
 									>
@@ -135,7 +143,10 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 								<button
 									className="sowb-action"
 									type="button"
-									aria-label={format('Remove %s', name)}
+									aria-label={wp.i18n.sprintf(
+										wp.i18n.__('Remove %s', 'so-widgets-bundle'),
+										name,
+									)}
 									onClick={() => update(selected.filter((item) => item !== key))}
 								>
 									×
@@ -213,7 +224,9 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => choose(row)}
 							>
-								<span>{row.label || t('Untitled')}</span>
+								<span>
+									{row.label || wp.i18n.__('Untitled', 'so-widgets-bundle')}
+								</span>
 								<small>{kind === 'terms' ? row.type : '#' + row.value}</small>
 							</li>
 						))}
@@ -221,14 +234,18 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 					{!remaining.length && (
 						<span role="status" className="sowb-helper">
 							{loading
-								? t('Searching…')
+								? wp.i18n.__('Searching…', 'so-widgets-bundle')
 								: failed
-									? t(
+									? wp.i18n.__(
 											'Search unavailable. Edit the query directly under Advanced.',
+											'so-widgets-bundle',
 										)
 									: manual
-										? t('Press Enter to use this ID.')
-										: t('No matches')}
+										? wp.i18n.__(
+												'Press Enter to use this ID.',
+												'so-widgets-bundle',
+											)
+										: wp.i18n.__('No matches', 'so-widgets-bundle')}
 						</span>
 					)}
 				</>
@@ -269,17 +286,26 @@ function Total({ value }: { value: unknown }) {
 	return (
 		<div className="sowb-query-total" role="status" aria-live="polite">
 			{problem
-				? t('Post count unavailable')
+				? wp.i18n.__('Post count unavailable', 'so-widgets-bundle')
 				: total === undefined
-					? t('Counting posts…')
-					: total === 1
-						? t('1 matching post')
-						: format('%d matching posts', total)}
+					? wp.i18n.__('Counting posts…', 'so-widgets-bundle')
+					: wp.i18n.sprintf(
+							wp.i18n._n(
+								'%d matching post',
+								'%d matching posts',
+								total,
+								'so-widgets-bundle',
+							),
+							total,
+						)}
 		</div>
 	);
 }
 function PostTypes({ value, change, label }: Input) {
-	const options = { ...window.sowbConfig.postTypes, _all: t('All public types') };
+	const options = {
+		...window.sowbConfig.postTypes,
+		_all: wp.i18n.__('All public types', 'so-widgets-bundle'),
+	};
 	const current = queryItems(value);
 	const selected = current.length ? current : ['post'];
 	function toggle(key: string, active: boolean) {
@@ -351,47 +377,56 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 		change({ date_query_relative: nested(settings.date_query_relative, next) });
 	};
 	const units: Record<string, string> = {
-		hours: t('Hours'),
-		days: t('Days'),
-		weeks: t('Weeks'),
-		months: t('Months'),
-		years: t('Years'),
+		hours: wp.i18n.__('Hours', 'so-widgets-bundle'),
+		days: wp.i18n.__('Days', 'so-widgets-bundle'),
+		weeks: wp.i18n.__('Weeks', 'so-widgets-bundle'),
+		months: wp.i18n.__('Months', 'so-widgets-bundle'),
+		years: wp.i18n.__('Years', 'so-widgets-bundle'),
 	};
 	return (
 		<div className="sowb-field">
 			<label className="sowb-field">
-				<span className="sowb-label">{t('Date range')}</span>
+				<span className="sowb-label">{wp.i18n.__('Date range', 'so-widgets-bundle')}</span>
 				<select value={mode} onChange={(event) => setRange(event.target.value)}>
-					<option value="">{t('All dates')}</option>
-					<option value="specific">{t('Specific dates')}</option>
-					<option value="relative">{t('Relative to today')}</option>
+					<option value="">{wp.i18n.__('All dates', 'so-widgets-bundle')}</option>
+					<option value="specific">
+						{wp.i18n.__('Specific dates', 'so-widgets-bundle')}
+					</option>
+					<option value="relative">
+						{wp.i18n.__('Relative to today', 'so-widgets-bundle')}
+					</option>
 				</select>
 			</label>
 			{mode === 'specific' &&
 				(simple ? (
 					<div className="sowb-query-pair">
-						{Object.entries({ after: t('From date'), before: t('Through date') }).map(
-							([key, name]) => (
-								<label key={key} className="sowb-field">
-									<span className="sowb-label">{name}</span>
-									<input
-										type="date"
-										value={scalar(absolute[key])}
-										onChange={(event) => setAbsolute(key, event.target.value)}
-									/>
-								</label>
-							),
-						)}
+						{Object.entries({
+							after: wp.i18n.__('From date', 'so-widgets-bundle'),
+							before: wp.i18n.__('Through date', 'so-widgets-bundle'),
+						}).map(([key, name]) => (
+							<label key={key} className="sowb-field">
+								<span className="sowb-label">{name}</span>
+								<input
+									type="date"
+									value={scalar(absolute[key])}
+									onChange={(event) => setAbsolute(key, event.target.value)}
+								/>
+							</label>
+						))}
 					</div>
 				) : (
 					<p className="sowb-helper">
-						{t(
+						{wp.i18n.__(
 							'This date query contains extra rules. Edit the full query under Advanced.',
+							'so-widgets-bundle',
 						)}
 					</p>
 				))}
 			{mode === 'relative' &&
-				Object.entries({ from: t('Start'), to: t('End') }).map(([key, name]) => {
+				Object.entries({
+					from: wp.i18n.__('Start', 'so-widgets-bundle'),
+					to: wp.i18n.__('End', 'so-widgets-bundle'),
+				}).map(([key, name]) => {
 					const row = object(relative[key]);
 					return (
 						<div className="sowb-controls" key={key}>
@@ -402,7 +437,10 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 								min={0}
 								max={9999}
 								value={scalar(row.value)}
-								aria-label={format('%s amount', name)}
+								aria-label={wp.i18n.sprintf(
+									wp.i18n.__('%s amount', 'so-widgets-bundle'),
+									name,
+								)}
 								onChange={(event) =>
 									setRelative(key, {
 										value: event.target.value,
@@ -411,7 +449,10 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 								}
 							/>
 							<select
-								aria-label={format('%s unit', name)}
+								aria-label={wp.i18n.sprintf(
+									wp.i18n.__('%s unit', 'so-widgets-bundle'),
+									name,
+								)}
 								value={scalar(row.unit) || 'days'}
 								onChange={(event) => setRelative(key, { unit: event.target.value })}
 							>
@@ -421,14 +462,16 @@ function Dates({ settings, change }: { settings: Instance; change: QueryChange }
 									</option>
 								))}
 							</select>
-							<span className="sowb-helper">{t('ago')}</span>
+							<span className="sowb-helper">
+								{wp.i18n.__('ago', 'so-widgets-bundle')}
+							</span>
 						</div>
 					);
 				})}
 			{mode && (
 				<div className="sowb-controls">
 					<button type="button" className="sowb-action" onClick={() => setRange('')}>
-						{t('Clear dates')}
+						{wp.i18n.__('Clear dates', 'so-widgets-bundle')}
 					</button>
 				</div>
 			)}
@@ -466,7 +509,11 @@ function JsonQuery({ value, change, label }: Input) {
 					onChange={(event) => setDraft(event.target.value)}
 				/>
 			</label>
-			{error && <span role="alert">{t('Enter a JSON object with query settings.')}</span>}
+			{error && (
+				<span role="alert">
+					{wp.i18n.__('Enter a JSON object with query settings.', 'so-widgets-bundle')}
+				</span>
+			)}
 			<div className="sowb-controls">
 				<button
 					type="button"
@@ -474,7 +521,7 @@ function JsonQuery({ value, change, label }: Input) {
 					disabled={draft === source}
 					onClick={apply}
 				>
-					{t('Apply query')}
+					{wp.i18n.__('Apply query', 'so-widgets-bundle')}
 				</button>
 				<button
 					type="button"
@@ -485,7 +532,7 @@ function JsonQuery({ value, change, label }: Input) {
 						setError(false);
 					}}
 				>
-					{t('Reset')}
+					{wp.i18n.__('Reset', 'so-widgets-bundle')}
 				</button>
 			</div>
 		</div>
@@ -567,57 +614,88 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 						<PostTypes
 							value={settings.post_type}
 							change={update('post_type')}
-							label={config.post_type?.label || t('Post types')}
+							label={
+								config.post_type?.label ||
+								wp.i18n.__('Post types', 'so-widgets-bundle')
+							}
 						/>
 					)}
 					<div className="sowb-query-pair">
-						{control('posts_per_page', t('Number of posts'), '10', undefined, 'number')}
+						{control(
+							'posts_per_page',
+							wp.i18n.__('Number of posts', 'so-widgets-bundle'),
+							'10',
+							undefined,
+							'number',
+						)}
 						{(field.posts_limit || settings.posts_limit !== undefined) &&
-							control('posts_limit', t('Maximum posts'), '', undefined, 'number')}
+							control(
+								'posts_limit',
+								wp.i18n.__('Maximum posts', 'so-widgets-bundle'),
+								'',
+								undefined,
+								'number',
+							)}
 					</div>
 					<div className="sowb-query-pair">
-						{control('orderby', t('Order by'), 'date', {
-							date: t('Published date'),
-							modified: t('Modified date'),
-							author: t('Author'),
-							title: t('Title'),
-							comment_count: t('Comment count'),
-							rand: t('Random'),
-							post__in: t('Selected post order'),
-							menu_order: t('Menu order'),
-							ID: t('ID'),
-							name: t('Slug'),
-							parent: t('Parent'),
-							none: t('None'),
-							meta_value: t('Custom field'),
-							meta_value_num: t('Numeric custom field'),
+						{control('orderby', wp.i18n.__('Order by', 'so-widgets-bundle'), 'date', {
+							date: wp.i18n.__('Published date', 'so-widgets-bundle'),
+							modified: wp.i18n.__('Modified date', 'so-widgets-bundle'),
+							author: wp.i18n.__('Author', 'so-widgets-bundle'),
+							title: wp.i18n.__('Title', 'so-widgets-bundle'),
+							comment_count: wp.i18n.__('Comment count', 'so-widgets-bundle'),
+							rand: wp.i18n.__('Random', 'so-widgets-bundle'),
+							post__in: wp.i18n.__('Selected post order', 'so-widgets-bundle'),
+							menu_order: wp.i18n.__('Menu order', 'so-widgets-bundle'),
+							ID: wp.i18n.__('ID', 'so-widgets-bundle'),
+							name: wp.i18n.__('Slug', 'so-widgets-bundle'),
+							parent: wp.i18n.__('Parent', 'so-widgets-bundle'),
+							none: wp.i18n.__('None', 'so-widgets-bundle'),
+							meta_value: wp.i18n.__('Custom field', 'so-widgets-bundle'),
+							meta_value_num: wp.i18n.__('Numeric custom field', 'so-widgets-bundle'),
 						})}
-						{control('order', t('Order'), 'DESC', {
-							ASC: t('Ascending'),
-							DESC: t('Descending'),
+						{control('order', wp.i18n.__('Order', 'so-widgets-bundle'), 'DESC', {
+							ASC: wp.i18n.__('Ascending', 'so-widgets-bundle'),
+							DESC: wp.i18n.__('Descending', 'so-widgets-bundle'),
 						})}
 					</div>
-					{search('post__in', 'posts', t('Include posts'))}
-					{search('post__not_in', 'posts', t('Exclude posts'))}
+					{search('post__in', 'posts', wp.i18n.__('Include posts', 'so-widgets-bundle'))}
+					{search(
+						'post__not_in',
+						'posts',
+						wp.i18n.__('Exclude posts', 'so-widgets-bundle'),
+					)}
 					{structured(settings.tax_query) ? (
 						<p className="sowb-helper">
-							{t('This query has custom taxonomy rules. Edit them under Advanced.')}
+							{wp.i18n.__(
+								'This query has custom taxonomy rules. Edit them under Advanced.',
+								'so-widgets-bundle',
+							)}
 						</p>
 					) : (
 						<>
-							{search('tax_query', 'terms', t('Categories and tags'))}
-							{control('tax_query_relation', t('Match terms'), 'OR', {
-								OR: t('Any'),
-								AND: t('All'),
-							})}
+							{search(
+								'tax_query',
+								'terms',
+								wp.i18n.__('Categories and tags', 'so-widgets-bundle'),
+							)}
+							{control(
+								'tax_query_relation',
+								wp.i18n.__('Match terms', 'so-widgets-bundle'),
+								'OR',
+								{
+									OR: wp.i18n.__('Any', 'so-widgets-bundle'),
+									AND: wp.i18n.__('All', 'so-widgets-bundle'),
+								},
+							)}
 						</>
 					)}
-					{search('author', 'authors', t('Authors'))}
-					{control('sticky', t('Sticky posts'), '', {
-						'': t('Default'),
-						ignore: t('Ignore status'),
-						only: t('Only sticky posts'),
-						exclude: t('Exclude sticky posts'),
+					{search('author', 'authors', wp.i18n.__('Authors', 'so-widgets-bundle'))}
+					{control('sticky', wp.i18n.__('Sticky posts', 'so-widgets-bundle'), '', {
+						'': wp.i18n.__('Default', 'so-widgets-bundle'),
+						ignore: wp.i18n.__('Ignore status', 'so-widgets-bundle'),
+						only: wp.i18n.__('Only sticky posts', 'so-widgets-bundle'),
+						exclude: wp.i18n.__('Exclude sticky posts', 'so-widgets-bundle'),
 					})}
 					{!config.date_type?.remove && (
 						<Dates
@@ -625,25 +703,36 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 							change={(changes) => change(patchQuery(value, changes))}
 						/>
 					)}
-					{control('s', t('Search text'))}
-					{control('offset', t('Offset'), '', undefined, 'number')}
+					{control('s', wp.i18n.__('Search text', 'so-widgets-bundle'))}
+					{control(
+						'offset',
+						wp.i18n.__('Offset', 'so-widgets-bundle'),
+						'',
+						undefined,
+						'number',
+					)}
 					{(settings.meta_key !== undefined ||
 						['meta_value', 'meta_value_num'].includes(scalar(settings.orderby))) &&
-						control('meta_key', t('Custom field key'))}
+						control('meta_key', wp.i18n.__('Custom field key', 'so-widgets-bundle'))}
 					<details className="sowb-compact">
-						<summary>{t('Advanced')}</summary>
+						<summary>{wp.i18n.__('Advanced', 'so-widgets-bundle')}</summary>
 						<div className="sowb-stack">
 							{!structured(settings.additional) &&
-								control('additional', t('Additional query parameters'))}
+								control(
+									'additional',
+									wp.i18n.__('Additional query parameters', 'so-widgets-bundle'),
+								)}
 							{typeof value === 'object' && value !== null ? (
 								<JsonQuery
-									label={t('Query settings')}
+									label={wp.i18n.__('Query settings', 'so-widgets-bundle')}
 									value={value}
 									change={change}
 								/>
 							) : (
 								<label className="sowb-field">
-									<span className="sowb-label">{t('Query string')}</span>
+									<span className="sowb-label">
+										{wp.i18n.__('Query string', 'so-widgets-bundle')}
+									</span>
 									<textarea
 										rows={5}
 										spellCheck={false}

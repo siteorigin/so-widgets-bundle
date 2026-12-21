@@ -1,5 +1,4 @@
 import { Fields } from './fields.tsx';
-import { t } from './i18n.ts';
 import { newDefaults, object, record, scalar } from './model.ts';
 import type { Instance } from './model.ts';
 
@@ -58,7 +57,7 @@ export function Bakery({ host, input }: { host: HTMLElement; input: HTMLInputEle
 		<div className="sowb-fields sowb-stack">
 			<div className="sowb-field">
 				<label className="sowb-label" htmlFor={id}>
-					{t('Choose a widget')}
+					{wp.i18n.__('Choose a widget', 'so-widgets-bundle')}
 				</label>
 				<select
 					id={id}
@@ -72,7 +71,7 @@ export function Bakery({ host, input }: { host: HTMLElement; input: HTMLInputEle
 					}}
 				>
 					<option disabled value="">
-						{t('Select a widget')}
+						{wp.i18n.__('Select a widget', 'so-widgets-bundle')}
 					</option>
 					{active && !selected && (
 						<option value={active} disabled>
@@ -91,24 +90,32 @@ export function Bakery({ host, input }: { host: HTMLElement; input: HTMLInputEle
 			</div>
 			{pending && (
 				<div role="group" className="sowb-field">
-					<p>{t('Switch widgets? Only the selected widget will be saved.')}</p>
+					<p>
+						{wp.i18n.__(
+							'Switch widgets? Only the selected widget will be saved.',
+							'so-widgets-bundle',
+						)}
+					</p>
 					<div className="sowb-controls">
 						<button
 							type="button"
 							className="sowb-button"
 							onClick={() => activate(pending)}
 						>
-							{t('Switch widget')}
+							{wp.i18n.__('Switch widget', 'so-widgets-bundle')}
 						</button>
 						<button type="button" className="sowb-button" onClick={() => choose('')}>
-							{t('Cancel')}
+							{wp.i18n.__('Cancel', 'so-widgets-bundle')}
 						</button>
 					</div>
 				</div>
 			)}
 			{unavailable && (
 				<p role="alert">
-					{t('This widget could not be loaded. The saved data has been left unchanged.')}
+					{wp.i18n.__(
+						'This widget could not be loaded. The saved data has been left unchanged.',
+						'so-widgets-bundle',
+					)}
 				</p>
 			)}
 			{selected && (

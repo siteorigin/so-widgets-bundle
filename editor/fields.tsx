@@ -23,7 +23,6 @@ import { RichField } from './rich.tsx';
 import { PostQuery } from './query.tsx';
 import { swatches, editableColor, withOpacity } from './color.ts';
 import { createVisibility } from './visibility.ts';
-import { t, format } from './i18n.ts';
 
 const { useId, useRef, useState } = wp.element;
 
@@ -81,7 +80,7 @@ function Repeater(ctx: Single) {
 	const items = rows(get(root, path) ?? field.default);
 	const [expanded, setExpanded] = useState<number[]>([]);
 	const [removed, setRemoved] = useState<{ item: Instance; index: number }>();
-	const itemTitle = field.item_name || t('Item');
+	const itemTitle = field.item_name || wp.i18n.__('Item', 'so-widgets-bundle');
 	const changed = (items: Instance[]) => commit(set(root, path, items));
 	const switchIndex = (from: number, to: number) => {
 		changed(move(items, from, to));
@@ -136,24 +135,36 @@ function Repeater(ctx: Single) {
 								<span>{title}</span>
 							</button>
 							<Tool
-								title={format('Move %s up', title)}
+								title={wp.i18n.sprintf(
+									wp.i18n.__('Move %s up', 'so-widgets-bundle'),
+									title,
+								)}
 								icon="arrow-up-alt2"
 								disabled={index === 0}
 								onClick={() => switchIndex(index, index - 1)}
 							/>
 							<Tool
-								title={format('Move %s down', title)}
+								title={wp.i18n.sprintf(
+									wp.i18n.__('Move %s down', 'so-widgets-bundle'),
+									title,
+								)}
 								icon="arrow-down-alt2"
 								disabled={index === items.length - 1}
 								onClick={() => switchIndex(index, index + 1)}
 							/>
 							<Tool
-								title={format('Duplicate %s', title)}
+								title={wp.i18n.sprintf(
+									wp.i18n.__('Duplicate %s', 'so-widgets-bundle'),
+									title,
+								)}
 								icon="admin-page"
 								onClick={() => add(item, index + 1)}
 							/>
 							<Tool
-								title={format('Remove %s', title)}
+								title={wp.i18n.sprintf(
+									wp.i18n.__('Remove %s', 'so-widgets-bundle'),
+									title,
+								)}
 								icon="trash"
 								onClick={() => remove(index)}
 							/>
@@ -177,7 +188,7 @@ function Repeater(ctx: Single) {
 					onClick={() => add(newDefaults(field.fields || {}))}
 				>
 					<span className="dashicons dashicons-plus-alt2" aria-hidden="true" />
-					{format('Add %s', itemTitle)}
+					{wp.i18n.sprintf(wp.i18n.__('Add %s', 'so-widgets-bundle'), itemTitle)}
 				</button>
 				{removed && (
 					<button
@@ -188,7 +199,7 @@ function Repeater(ctx: Single) {
 							setRemoved(undefined);
 						}}
 					>
-						{t('Undo removal')}
+						{wp.i18n.__('Undo removal', 'so-widgets-bundle')}
 					</button>
 				)}
 			</div>
@@ -323,13 +334,19 @@ function Control(ctx: Single) {
 								<div className="sowb-line" key={key}>
 									<span>{title}</span>
 									<Tool
-										title={format('Move %s up', title)}
+										title={wp.i18n.sprintf(
+											wp.i18n.__('Move %s up', 'so-widgets-bundle'),
+											title,
+										)}
 										icon="arrow-up-alt2"
 										disabled={!index}
 										onClick={() => change(move(order, index, index - 1))}
 									/>
 									<Tool
-										title={format('Move %s down', title)}
+										title={wp.i18n.sprintf(
+											wp.i18n.__('Move %s down', 'so-widgets-bundle'),
+											title,
+										)}
 										icon="arrow-down-alt2"
 										disabled={index === order.length - 1}
 										onClick={() => change(move(order, index, index + 1))}
@@ -356,7 +373,10 @@ function Control(ctx: Single) {
 							humanize(key),
 						]);
 				if (custom && !choices.some(([key]) => key === 'custom_size'))
-					choices.push(['custom_size', t('Custom dimensions')]);
+					choices.push([
+						'custom_size',
+						wp.i18n.__('Custom dimensions', 'so-widgets-bundle'),
+					]);
 				const update = (item: string) => {
 					if (type !== 'presets' && !field.presets && !field.values) return change(item);
 					const next = applyPreset(root, path, field, item);
@@ -382,7 +402,9 @@ function Control(ctx: Single) {
 							}
 						>
 							{!multi && !choices.some(([key]) => key === text) && (
-								<option value={text}>{text || t('Choose…')}</option>
+								<option value={text}>
+									{text || wp.i18n.__('Choose…', 'so-widgets-bundle')}
+								</option>
 							)}
 							{choices.map(([key, title]) => (
 								<option key={key} value={key}>
@@ -399,15 +421,15 @@ function Control(ctx: Single) {
 									setPresetUndo(undefined);
 								}}
 							>
-								{t('Undo preset')}
+								{wp.i18n.__('Undo preset', 'so-widgets-bundle')}
 							</button>
 						)}
 						{custom && text === 'custom_size' && (
 							<>
 								<div className="sowb-controls">
 									{Object.entries({
-										_width: t('Width'),
-										_height: t('Height'),
+										_width: wp.i18n.__('Width', 'so-widgets-bundle'),
+										_height: wp.i18n.__('Height', 'so-widgets-bundle'),
 									}).map(([suffix, caption], index) => (
 										<label key={suffix}>
 											{caption}
@@ -458,7 +480,7 @@ function Control(ctx: Single) {
 												)
 											}
 										/>
-										{t('Enforce both dimensions')}
+										{wp.i18n.__('Enforce both dimensions', 'so-widgets-bundle')}
 									</label>
 								)}
 							</>
@@ -514,7 +536,7 @@ function Control(ctx: Single) {
 							type="text"
 							list={id + '-choices'}
 							id={id}
-							placeholder={t('Font family')}
+							placeholder={wp.i18n.__('Font family', 'so-widgets-bundle')}
 							value={text}
 							onChange={(e) => change(e.target.value)}
 						/>
@@ -535,7 +557,7 @@ function Control(ctx: Single) {
 						<div className="sowb-controls">
 							<input
 								type="color"
-								aria-label={t('Choose color')}
+								aria-label={wp.i18n.__('Choose color', 'so-widgets-bundle')}
 								value={current?.base || '#000000'}
 								onChange={(e) =>
 									change(withOpacity(e.target.value, field.alpha ? opacity : 1))
@@ -545,12 +567,14 @@ function Control(ctx: Single) {
 								type="text"
 								id={id}
 								value={text}
-								placeholder={placeholder || t('Default')}
+								placeholder={
+									placeholder || wp.i18n.__('Default', 'so-widgets-bundle')
+								}
 								onChange={(e) => change(e.target.value)}
 							/>
 							{text && (
 								<Tool
-									title={t('Clear color')}
+									title={wp.i18n.__('Clear color', 'so-widgets-bundle')}
 									icon="no-alt"
 									onClick={() => change('')}
 								/>
@@ -558,7 +582,7 @@ function Control(ctx: Single) {
 						</div>
 						{field.alpha && current && (
 							<label className="sowb-controls">
-								{t('Opacity')}
+								{wp.i18n.__('Opacity', 'so-widgets-bundle')}
 								<input
 									type="range"
 									min={0}
@@ -578,14 +602,17 @@ function Control(ctx: Single) {
 							<div
 								className="sowb-palette"
 								role="group"
-								aria-label={t('Color palette')}
+								aria-label={wp.i18n.__('Color palette', 'so-widgets-bundle')}
 							>
 								{palette.map((color) => (
 									<button
 										type="button"
 										key={color}
 										title={color}
-										aria-label={format('Use color %s', color)}
+										aria-label={wp.i18n.sprintf(
+											wp.i18n.__('Use color %s', 'so-widgets-bundle'),
+											color,
+										)}
 										style={{ backgroundColor: color }}
 										aria-pressed={text.toLowerCase() === color.toLowerCase()}
 										onClick={() => change(color)}
@@ -607,13 +634,16 @@ function Control(ctx: Single) {
 						<input
 							type="text"
 							id={id}
-							placeholder={placeholder || t('Default')}
+							placeholder={placeholder || wp.i18n.__('Default', 'so-widgets-bundle')}
 							value={text}
 							onChange={(e) => change(e.target.value)}
 						/>
 						<select
 							className="sowb-short"
-							aria-label={format('%s unit', label)}
+							aria-label={wp.i18n.sprintf(
+								wp.i18n.__('%s unit', 'so-widgets-bundle'),
+								label,
+							)}
 							value={unit}
 							disabled={!match}
 							onChange={(e) => change((match?.[1] || '') + e.target.value)}
@@ -685,7 +715,10 @@ function Control(ctx: Single) {
 					<Layout value={value || {}} onChange={change} />
 				) : (
 					<p className="sowb-helper">
-						{t('Activate SiteOrigin Page Builder to edit this saved layout.')}
+						{wp.i18n.__(
+							'Activate SiteOrigin Page Builder to edit this saved layout.',
+							'so-widgets-bundle',
+						)}
 					</p>
 				);
 			}
@@ -699,7 +732,9 @@ function Control(ctx: Single) {
 					<textarea
 						rows={field.rows ?? 2}
 						id={id}
-						placeholder={placeholder || t('Address or coordinates')}
+						placeholder={
+							placeholder || wp.i18n.__('Address or coordinates', 'so-widgets-bundle')
+						}
 						value={location}
 						onChange={(e) => change(e.target.value)}
 					/>
@@ -776,7 +811,10 @@ function Control(ctx: Single) {
 					<Stack {...ctx} {...scope} schema={schema} />
 				) : (
 					<p className="sowb-helper">
-						{t('This component is unavailable. Your values are preserved.')}
+						{wp.i18n.__(
+							'This component is unavailable. Your values are preserved.',
+							'so-widgets-bundle',
+						)}
 					</p>
 				)}
 			</Group>
@@ -854,7 +892,8 @@ function show(ctx: Context, name: string, field: Definition): boolean {
 }
 
 function Stack(ctx: Context) {
-	if (ctx.path.length > 24) return <p>{t('This item is nested too deeply.')}</p>;
+	if (ctx.path.length > 24)
+		return <p>{wp.i18n.__('This item is nested too deeply.', 'so-widgets-bundle')}</p>;
 	return (
 		<div className="sowb-stack">
 			{Object.entries(ctx.schema).map(([name, field]) =>
@@ -875,7 +914,10 @@ function Stack(ctx: Context) {
 export function Fields({ widgetClass = '', schema, value, onChange }: Props) {
 	const widget = window.sowbConfig.widgets[widgetClass];
 	const fields = schema || widget?.fields;
-	if (!fields) return <p>{t('Widget unavailable. Your data is preserved.')}</p>;
+	if (!fields)
+		return (
+			<p>{wp.i18n.__('Widget unavailable. Your data is preserved.', 'so-widgets-bundle')}</p>
+		);
 	const initial = !schema && widget ? widget.defaults : {};
 	const saved = { ...initial, ...record(value) };
 	const root = Object.keys(record(value)).some((key) => Object.hasOwn(fields, key))

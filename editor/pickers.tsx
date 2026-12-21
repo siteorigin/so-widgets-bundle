@@ -1,6 +1,5 @@
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize } from './model.ts';
-import { t, format } from './i18n.ts';
 const { useEffect, useState } = wp.element;
 const { Modal, Spinner } = wp.components;
 
@@ -28,7 +27,9 @@ export function filePicker(
 	change: (items: MediaItem[]) => void,
 ) {
 	const frame = wp.media({
-		title: multi ? t('Add files') : t('Select a file'),
+		title: multi
+			? wp.i18n.__('Add files', 'so-widgets-bundle')
+			: wp.i18n.__('Select a file', 'so-widgets-bundle'),
 		multiple: multi ? 'add' : false,
 		library: {
 			type:
@@ -36,7 +37,11 @@ export function filePicker(
 					? ['application/json', 'text/plain']
 					: field.library || 'image',
 		},
-		button: { text: multi ? t('Add files') : t('Use this file') },
+		button: {
+			text: multi
+				? wp.i18n.__('Add files', 'so-widgets-bundle')
+				: wp.i18n.__('Use this file', 'so-widgets-bundle'),
+		},
 	});
 	frame.on('select', () => {
 		const selection = frame.state().get('selection').toJSON() as MediaItem[];
@@ -55,7 +60,7 @@ export function MultipleMedia({
 	if (!window.sowbConfig.media || !wp.media) return null;
 	return (
 		<button type="button" className="sowb-button" onClick={() => filePicker(true, field, add)}>
-			{field.label || t('Add images')}
+			{field.label || wp.i18n.__('Add images', 'so-widgets-bundle')}
 		</button>
 	);
 }
@@ -87,7 +92,7 @@ export function MediaPicker({
 			field.library === 'application/json' &&
 			!/\.json(?:$|[?#])/i.test(file.filename || file.url)
 		) {
-			setError(t('Select a JSON animation file.'));
+			setError(wp.i18n.__('Select a JSON animation file.', 'so-widgets-bundle'));
 			return;
 		}
 		setError('');
@@ -125,12 +130,12 @@ export function MediaPicker({
 						className="sowb-button"
 						onClick={() => filePicker(false, field, (items) => choose(items[0]))}
 					>
-						{t('Media Library')}
+						{wp.i18n.__('Media Library', 'so-widgets-bundle')}
 					</button>
 				)}
 				{(url || numeric) && (
 					<button type="button" className="sowb-action" onClick={() => change('')}>
-						{t('Remove')}
+						{wp.i18n.__('Remove', 'so-widgets-bundle')}
 					</button>
 				)}
 			</div>
@@ -139,7 +144,12 @@ export function MediaPicker({
 				id={id}
 				aria-label={label}
 				placeholder={
-					numeric ? format('Media #%d', Number(value)) : t('File URL or media ID')
+					numeric
+						? wp.i18n.sprintf(
+								wp.i18n.__('Media #%d', 'so-widgets-bundle'),
+								Number(value),
+							)
+						: wp.i18n.__('File URL or media ID', 'so-widgets-bundle')
 				}
 				onChange={(e) => {
 					setError('');
@@ -223,11 +233,13 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 		<>
 			<div className="sowb-controls">
 				<button type="button" className="sowb-button" id={id} onClick={() => setOpen(true)}>
-					{scalar(value) ? t('Replace icon') : t('Choose icon')}
+					{scalar(value)
+						? wp.i18n.__('Replace icon', 'so-widgets-bundle')
+						: wp.i18n.__('Choose icon', 'so-widgets-bundle')}
 				</button>
 				{scalar(value) && (
 					<button type="button" className="sowb-action" onClick={() => change('')}>
-						{t('Clear')}
+						{wp.i18n.__('Clear', 'so-widgets-bundle')}
 					</button>
 				)}
 			</div>
@@ -243,15 +255,15 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 						<input
 							type="search"
 							value={query}
-							aria-label={t('Search icons')}
-							placeholder={t('Search icons')}
+							aria-label={wp.i18n.__('Search icons', 'so-widgets-bundle')}
+							placeholder={wp.i18n.__('Search icons', 'so-widgets-bundle')}
 							onChange={(e) => {
 								setQuery(e.target.value);
 								setCount(96);
 							}}
 						/>
 						<select
-							aria-label={t('Icon family')}
+							aria-label={wp.i18n.__('Icon family', 'so-widgets-bundle')}
 							value={family}
 							onChange={(e) => {
 								setFamily(e.target.value);
@@ -268,10 +280,12 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 						{styles.size > 1 && (
 							<select
 								value={selected}
-								aria-label={t('Icon style')}
+								aria-label={wp.i18n.__('Icon style', 'so-widgets-bundle')}
 								onChange={(e) => setSelected(e.target.value)}
 							>
-								<option value="">{t('All styles')}</option>
+								<option value="">
+									{wp.i18n.__('All styles', 'so-widgets-bundle')}
+								</option>
 								{Array.from(styles).map((style) => (
 									<option value={style} key={style}>
 										{variant(style)}
@@ -281,11 +295,16 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 						)}
 					</div>
 					{error ? (
-						<p role="alert">{t('The icon library could not be loaded.')}</p>
+						<p role="alert">
+							{wp.i18n.__(
+								'The icon library could not be loaded.',
+								'so-widgets-bundle',
+							)}
+						</p>
 					) : !Object.keys(library).length ? (
 						<Spinner />
 					) : options.length === 0 ? (
-						<p>{t('No matching icons.')}</p>
+						<p>{wp.i18n.__('No matching icons.', 'so-widgets-bundle')}</p>
 					) : null}
 					<div className="sowb-glyphs">
 						{options.slice(0, count).map((glyph) => {
@@ -319,7 +338,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 							className="sowb-button"
 							onClick={() => setCount(count + 96)}
 						>
-							{t('More icons')}
+							{wp.i18n.__('More icons', 'so-widgets-bundle')}
 						</button>
 					)}
 				</Modal>
@@ -336,7 +355,10 @@ export function DateRange({ value, change }: PickerProps) {
 	};
 	return (
 		<div className="sowb-controls">
-			{Object.entries({ from: t('From'), to: t('To') }).map(([key, name]) => (
+			{Object.entries({
+				from: wp.i18n.__('From', 'so-widgets-bundle'),
+				to: wp.i18n.__('To', 'so-widgets-bundle'),
+			}).map(([key, name]) => (
 				<label key={key}>
 					{name}
 					<input
@@ -385,15 +407,15 @@ export function LinkPicker({ value, change, id, label, field }: PickerProps) {
 			<input
 				id={id}
 				value={scalar(value)}
-				placeholder={field.placeholder || t('URL or post ID')}
+				placeholder={field.placeholder || wp.i18n.__('URL or post ID', 'so-widgets-bundle')}
 				aria-label={label}
 				onChange={(e) => change(e.target.value)}
 			/>
 			<details className="sowb-compact">
-				<summary>{t('Find a page or post')}</summary>
+				<summary>{wp.i18n.__('Find a page or post', 'so-widgets-bundle')}</summary>
 				<input
 					type="search"
-					aria-label={t('Page or post title')}
+					aria-label={wp.i18n.__('Page or post title', 'so-widgets-bundle')}
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 				/>

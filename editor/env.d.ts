@@ -11,6 +11,7 @@ declare global {
 		};
 		i18n: {
 			__: (message: string, domain?: string) => string;
+			_n: (one: string, many: string, count: number, domain?: string) => string;
 			sprintf: (format: string, ...args: unknown[]) => string;
 		};
 		apiFetch: <T>(options: {

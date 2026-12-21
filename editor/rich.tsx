@@ -1,7 +1,6 @@
 import { filePicker, type MediaItem } from './pickers.tsx';
 import type { Definition, Instance } from './model.ts';
 import { scalar } from './model.ts';
-import { t, format } from './i18n.ts';
 
 const { useLayoutEffect, useState, useRef } = wp.element;
 
@@ -50,7 +49,8 @@ function attachment(item: MediaItem) {
 	}
 	const link = document.createElement('a');
 	link.href = url;
-	link.textContent = item.title || item.filename || t('Download file');
+	link.textContent =
+		item.title || item.filename || wp.i18n.__('Download file', 'so-widgets-bundle');
 	return link.outerHTML;
 }
 function wpUrl(value: string) {
@@ -96,12 +96,12 @@ function Source({
 		};
 	}, [insert, change]);
 	const actions = [
-		[t('Bold'), 'editor-bold', '<strong>', '</strong>'],
-		[t('Italic'), 'editor-italic', '<em>', '</em>'],
-		[t('Link'), 'admin-links', '<a href="">', '</a>'],
-		[t('List'), 'editor-ul', '<ul>\n<li>', '</li>\n</ul>'],
-		[t('Quote'), 'editor-quote', '<blockquote>', '</blockquote>'],
-		[t('Subheading'), 'heading', '<h3>', '</h3>'],
+		[wp.i18n.__('Bold', 'so-widgets-bundle'), 'editor-bold', '<strong>', '</strong>'],
+		[wp.i18n.__('Italic', 'so-widgets-bundle'), 'editor-italic', '<em>', '</em>'],
+		[wp.i18n.__('Link', 'so-widgets-bundle'), 'admin-links', '<a href="">', '</a>'],
+		[wp.i18n.__('List', 'so-widgets-bundle'), 'editor-ul', '<ul>\n<li>', '</li>\n</ul>'],
+		[wp.i18n.__('Quote', 'so-widgets-bundle'), 'editor-quote', '<blockquote>', '</blockquote>'],
+		[wp.i18n.__('Subheading', 'so-widgets-bundle'), 'heading', '<h3>', '</h3>'],
 	];
 	return (
 		<div className="sowb-rich">
@@ -279,7 +279,7 @@ function Visual({
 		<div
 			className="sowb-visual wp-core-ui"
 			data-editor={id}
-			data-wait={t('Loading editor…')}
+			data-wait={wp.i18n.__('Loading editor…', 'so-widgets-bundle')}
 			ref={container}
 		/>
 	);
@@ -310,32 +310,41 @@ export function RichField(props: RichProps) {
 				{media && (
 					<button type="button" className="sowb-button" onClick={choose}>
 						<span aria-hidden="true" className="dashicons dashicons-admin-media" />
-						{t('Add media')}
+						{wp.i18n.__('Add media', 'so-widgets-bundle')}
 					</button>
 				)}
 				{available && (
 					<div
 						className="sowb-edit-modes"
 						role="group"
-						aria-label={format('Editing mode for %s', label)}
+						aria-label={wp.i18n.sprintf(
+							wp.i18n.__('Editing mode for %s', 'so-widgets-bundle'),
+							label,
+						)}
 					>
 						<button type="button" aria-pressed={!html} onClick={() => mode(false)}>
-							{t('Visual')}
+							{wp.i18n.__('Visual', 'so-widgets-bundle')}
 						</button>
 						<button type="button" aria-pressed={html} onClick={() => mode(true)}>
-							{t('HTML')}
+							{wp.i18n.__('HTML', 'so-widgets-bundle')}
 						</button>
 					</div>
 				)}
 			</div>
 			{failed && (
 				<p role="status" className="sowb-helper">
-					{t('The visual editor could not start. You can still edit the HTML.')}
+					{wp.i18n.__(
+						'The visual editor could not start. You can still edit the HTML.',
+						'so-widgets-bundle',
+					)}
 				</p>
 			)}
 			{preserve && (
 				<p className="sowb-helper">
-					{t('Edit these blocks or embeds as HTML to keep their original markup.')}
+					{wp.i18n.__(
+						'Edit these blocks or embeds as HTML to keep their original markup.',
+						'so-widgets-bundle',
+					)}
 				</p>
 			)}
 			{html ? (
