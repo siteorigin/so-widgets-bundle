@@ -1152,6 +1152,27 @@ try {
 	remove_filter( 'siteorigin_widgets_button_attributes', $attrs );
 }
 
+$web_safe = array(
+	'Arial'           => 'Arial, Helvetica Neue, Helvetica, sans-serif',
+	'Courier New'     => 'Courier New, Courier, Lucida Sans Typewriter, Lucida Typewriter, monospace',
+	'Georgia'         => 'Georgia, Times, Times New Roman, serif',
+	'Helvetica Neue'  => 'Helvetica Neue, Helvetica, Arial, sans-serif',
+	'Lucida Grande'   => 'Lucida Grande, Lucida Sans Unicode, Lucida Sans, Geneva, Verdana, sans-serif',
+	'Times New Roman' => 'Times New Roman, Times, Baskerville, Georgia, serif',
+);
+foreach ( $web_safe as $name => $stack ) {
+	$expect( siteorigin_widget_get_font( $name ) === array( 'family' => $stack ), 'Theme stack for ' . $name );
+	$expect( siteorigin_widget_get_font( $stack ) === array( 'family' => $stack ), 'An already expanded family survives another lookup for ' . $name );
+	$with_font = $widget( 'button' )->html(
+		array(
+			'text'   => 'Map',
+			'url'    => '/walk',
+			'design' => array( 'font' => $name ),
+		)
+	);
+	$contains( $with_font, 'font-family:' . $stack, 'Button styles retain the full family for ' . $name );
+}
+
 $social   = $widget( 'social-media-buttons' );
 $networks = $social->get_widget_form()['networks']['fields']['name']['options'];
 foreach ( array_keys( $networks ) as $network ) {
