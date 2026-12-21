@@ -136,6 +136,11 @@ foreach ( $articles as $place ) {
 		)
 	);
 }
+$items['sow-video']['video']['self_sources']           = array( array( 'self_video_fallback' => home_url( '/sowb-test-frame.webm' ) ) );
+$items['sow-video']['playback']                        = array(
+	'hide_controls' => true,
+	'loop'          => true,
+);
 $items['sow-slider']['controls']                       = array(
 	'autoplay'                => false,
 	'speed'                   => 0,

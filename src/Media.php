@@ -223,10 +223,58 @@ final class Media {
 		);
 	}
 
+	public static function videoArgs( array $data, bool $portable = false ): array {
+		$video    = (array) ( $data['video'] ?? array() );
+		$play     = (array) ( $data['playback'] ?? array() );
+		$external = ( $data['host_type'] ?? '' ) === 'external';
+		$embed    = $external && Values::yes( $play['oembed'] ?? true );
+		$sources  = array();
+		$url      = '';
+		$provider = '';
+		if ( $external ) {
+			$url      = self::source( $video['external_video'] ?? '' );
+			$host     = preg_replace( '/^(?:www|player|m)\./', '', strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+			$provider = explode( '.', $host )[0];
+			if ( ! $embed && $url ) {
+				$sources[] = array(
+					'src'  => $url,
+					'type' => 'mp4',
+				);
+			}
+		} else {
+			foreach ( (array) ( $video['self_sources'] ?? array() ) as $item ) {
+				$file = self::source( $item['self_video'] ?? '', $item['self_video_fallback'] ?? '' );
+				if ( ! $file ) {
+					continue;
+				}
+				$type      = wp_check_filetype( (string) wp_parse_url( $file, PHP_URL_PATH ) );
+				$sources[] = array(
+					'src'        => $file,
+					'video_type' => $type['type'],
+				);
+			}
+		}
+		return array(
+			'player_id'               => wp_unique_id( 'sow-player-' ),
+			'host_type'               => $external ? 'external' : 'self',
+			'src'                     => $url,
+			'sources'                 => $sources,
+			'video_type'              => $external ? 'video/' . $provider : '',
+			'is_skinnable_video_host' => ! $external || ! $embed && in_array( $provider, array( 'youtube', 'youtu', 'vimeo' ), true ),
+			'poster'                  => self::source( $video['self_poster'] ?? '', $video['self_poster_fallback'] ?? '' ),
+			'autoplay'                => Values::yes( $play['autoplay'] ?? false ),
+			'loop'                    => Values::yes( $play['loop'] ?? false ),
+			'skin_class'              => 'default',
+			'fitvids'                 => Values::yes( $play['fitvids'] ?? true ),
+			'hide_controls'           => ( ! $external || $embed ) && Values::yes( $play['hide_controls'] ?? false ),
+			'show_cover_on_end'       => ! $portable && (bool) apply_filters( 'sow_video_show_cover_on_end', false, $data ),
+		);
+	}
+
 	/** Local player attributes are a theme integration point. */
 	private static function player( array $data, array $play ): array {
 		$defaults = array(
-			'id'      => wp_unique_id( 'sow-player-' ),
+			'id'      => $play['player_id'],
 			'class'   => 'sow-video-widget',
 			'preload' => 'auto',
 			'style'   => 'width:100%;height:100%;',
@@ -265,55 +313,79 @@ final class Media {
 	}
 
 	public static function video( array $data, array $args, bool $portable ): string {
-		$video   = $data['video'];
-		$play    = $data['playback'];
-		$title   = Html::title( $data['title'], $args );
-		$sources = array();
-		$format  = '';
-		if ( $data['host_type'] === 'external' ) {
-			$url = self::source( $video['external_video'] );
-			if ( $url ) {
-				if ( $play['oembed'] && ! $portable && ! defined( 'REST_REQUEST' ) ) {
-					$format = wp_oembed_get( $url, array( 'discover' => false ) ) ?: '';
+		$play  = $data['_sow_video'] ?? self::videoArgs( $data, $portable );
+		$play += array(
+			'player_id'     => '',
+			'hide_controls' => false,
+			'autoplay'      => false,
+			'loop'          => false,
+		);
+		foreach ( array( 'autoplay', 'loop', 'hide_controls' ) as $flag ) {
+			$play[ $flag ] = Values::yes( $play[ $flag ] );
+		}
+		$play['player_id'] = sanitize_html_class( Values::text( $play['player_id'] ) );
+		$title             = Html::title( $data['title'], $args );
+		$external          = ( $play['host_type'] ?? '' ) === 'external';
+		$sources           = (array) ( $play['sources'] ?? array() );
+		$format            = '';
+		if ( $external ) {
+			$src     = self::source( $play['src'] ?? '' );
+			$sources = array();
+			if ( preg_match( '/\.(mp4|webm|ogg|ogv|m4v|mov)(?:[?#]|$)/i', $src ) ) {
+				$sources[]             = array( 'src' => $src );
+				$play['hide_controls'] = false;
+			} elseif ( $src ) {
+				if ( ! $portable && ! Context::isPreview() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+					$provider = new \SiteOrigin_Video();
+					$format   = $data['playback']['oembed']
+						? $provider->get_video_oembed( $src, $play['autoplay'], false, $play['loop'] )
+						: $provider->direct( $src, $play['autoplay'], $play['loop'] );
 				}
-				if ( preg_match( '/\.(mp4|webm|ogg|ogv|m4v|mov)(\?|$)/i', $url ) ) {
-					$sources[] = $url;
-				} elseif ( ! $format ) {
-					$format = Html::link( $url, esc_html__( 'Watch video', 'so-widgets-bundle' ) );
-				}
-			}
-		} else {
-			foreach ( $video['self_sources'] as $item ) {
-				$src = self::source( $item['self_video'], $item['self_video_fallback'] ?? '' );
-				if ( $src ) {
-					$sources[] = $src;
+				if ( ! $format ) {
+					$format = Html::link( $src, esc_html__( 'Watch video', 'so-widgets-bundle' ) );
 				}
 			}
 		}
-		if ( $sources ) {
-			$inside = '';
-			foreach ( $sources as $url ) {
-				$inside .= '<source' . Html::attrs( array( 'src' => $url ) ) . '>';
+		$inside = '';
+		$first  = '';
+		foreach ( $sources as $source ) {
+			$url = self::source( $source['src'] ?? '' );
+			if ( ! $url ) {
+				continue;
 			}
-			$inside  .= Html::link( $sources[0], esc_html__( 'Download video', 'so-widgets-bundle' ) );
-			$filtered = ! $portable && $data['host_type'] === 'self' ? self::player( $data, $play ) : array();
-			$format   = Html::tag(
-				'video',
-				$filtered + array(
-					'class'           => 'sow-video-widget',
-					'data-show-cover' => ! $portable && apply_filters( 'sow_video_show_cover_on_end', false, $data ) ? '1' : '',
-					'poster'          => self::source( $video['self_poster'], $video['self_poster_fallback'] ?? '' ),
-					'controls'        => ! $play['hide_controls'] || $portable,
-					'autoplay'        => $play['autoplay'] && ! $portable,
-					'muted'           => $play['autoplay'] && ! $portable,
-					'loop'            => $play['loop'],
-					'playsinline'     => true,
-					'preload'         => 'metadata',
-				),
-				$inside
+			$first   = $first ?: $url;
+			$type    = Values::text( $source['video_type'] ?? '' );
+			$inside .= '<source' . Html::attrs(
+				array(
+					'src'  => $url,
+					'type' => preg_match( '~^video/[a-z0-9.+-]+$~iD', $type ) ? $type : '',
+				)
+			) . '>';
+		}
+		if ( $first ) {
+			$inside .= Html::link( $first, esc_html__( 'Download video', 'so-widgets-bundle' ) );
+			$attrs   = ! $portable && ! $external ? self::player( $data, $play ) : array();
+			$attrs  += array(
+				'class'           => 'sow-video-widget',
+				'id'              => $portable ? '' : $play['player_id'],
+				'data-show-cover' => ! $portable && ! empty( $play['show_cover_on_end'] ) ? '1' : '',
+				'poster'          => self::source( $play['poster'] ?? '' ),
+				'controls'        => ! $play['hide_controls'] || $portable,
+				'autoplay'        => $play['autoplay'] && ! $portable,
+				'muted'           => $play['autoplay'] && ! $portable,
+				'loop'            => $play['loop'],
+				'playsinline'     => true,
+				'preload'         => 'metadata',
 			);
+			if ( ! $attrs['controls'] ) {
+				$attrs['data-toggle-playback'] = __( 'Play or pause video', 'so-widgets-bundle' );
+				// Keep native controls until the keyboard and click handlers load.
+				$attrs['controls'] = true;
+			}
+			$format = Html::tag( 'video', $attrs, $inside );
 		}
-		return $title . Html::wrap( 'sow-video-wrapper', $format );
+		$class = 'sow-video-wrapper sow-video-' . sanitize_html_class( Values::text( $play['skin_class'] ?? 'default' ) );
+		return $title . Html::wrap( $class, $format, array(), array( 'data-fitvids' => ! empty( $play['fitvids'] ) ? '1' : '0' ) );
 	}
 
 	public static function lottie( array $data, bool $portable ): string {

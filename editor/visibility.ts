@@ -184,10 +184,15 @@ const rules: Record<string, Rule[]> = {
 		when('design.hover', 'networks.icon_color_hover networks.button_color_hover'),
 	],
 	video: [
+		when('host_type', 'video.self_sources playback.hide_controls', oneOf('self')),
 		when(
 			'host_type',
-			'video.self_sources video.self_poster playback.hide_controls',
-			oneOf('self'),
+			'video.self_poster',
+			(host, read) =>
+				host === 'self' ||
+				/\.(mp4|webm|ogg|ogv|m4v|mov)(?:[?#]|$)/i.test(
+					scalar(read('video.external_video')),
+				),
 		),
 		when('host_type', 'video.external_video playback.oembed', oneOf('external')),
 	],

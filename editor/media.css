@@ -115,7 +115,31 @@
 	max-width: 100%;
 	margin: auto;
 }
-.sow-video-wrapper iframe {
+.sow-video-wrapper {
+	position: relative;
+}
+.sow-video-wrapper button.sow-video-toggle,
+.sow-video-wrapper button.sow-video-toggle:is(:hover, :focus, :active) {
+	appearance: none;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	padding: 0;
+	cursor: pointer;
+}
+.sow-video-wrapper button.sow-video-toggle:focus-visible {
+	outline: 3px solid CanvasText;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 3px Canvas;
+}
+.sow-video-wrapper[data-fitvids='0'] iframe {
+	width: revert;
+}
+.sow-video-wrapper:not([data-fitvids='0']) iframe {
 	aspect-ratio: 16/9;
 	height: auto;
 	border: 0;

@@ -620,19 +620,23 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:282
+#: src/Media.php:345
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:298
+#: src/Media.php:366
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:324
+#: src/Media.php:381
+msgid "Play or pause video"
+msgstr ""
+
+#: src/Media.php:396
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:338
+#: src/Media.php:410
 msgid "Play animation"
 msgstr ""
 
@@ -3817,6 +3821,10 @@ msgstr ""
 
 #: src/Slides.php:557
 msgid "Slides"
+msgstr ""
+
+#: src/Video.php:190
+msgid "Video player"
 msgstr ""
 
 #: src/Widget.php:482

@@ -6,8 +6,36 @@ import { contact } from './contact.ts';
 
 type Setup = (node: HTMLElement, signal: AbortSignal) => void;
 const setups: Record<string, Setup> = {
-	'video.sow-video-widget[data-show-cover]': (node, signal) => {
-		if (isVideo(node))
+	'video[data-toggle-playback], video[data-show-cover]': (node, signal) => {
+		if (!isVideo(node)) return;
+		if (node.dataset.togglePlayback) {
+			const button = node.ownerDocument.createElement('button');
+			button.className = 'sow-video-toggle';
+			button.type = 'button';
+			button.setAttribute('aria-label', node.dataset.togglePlayback);
+			if (node.id) button.setAttribute('aria-controls', node.id);
+			const sync = () =>
+				button.setAttribute('aria-pressed', String(!node.paused && !node.ended));
+			const fallback = () => {
+				button.remove();
+				node.controls = true;
+			};
+			button.addEventListener(
+				'click',
+				() => {
+					if (!node.paused) node.pause();
+					else node.play().catch(fallback);
+				},
+				{ signal },
+			);
+			for (const name of ['play', 'pause', 'ended', 'emptied'])
+				node.addEventListener(name, sync, { signal });
+			signal.addEventListener('abort', fallback, { once: true });
+			sync();
+			node.after(button);
+			node.controls = false;
+		}
+		if (node.dataset.showCover === '1')
 			node.addEventListener(
 				'ended',
 				() => {

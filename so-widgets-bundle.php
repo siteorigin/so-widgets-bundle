@@ -43,6 +43,7 @@ require_once SOW_BUNDLE_DIR . 'src/Fields.php';
 require_once SOW_BUNDLE_DIR . 'src/ImageShapes.php';
 require_once SOW_BUNDLE_DIR . 'src/FieldFactory.php';
 require_once SOW_BUNDLE_DIR . 'src/MetaBox.php';
+require_once SOW_BUNDLE_DIR . 'src/Video.php';
 require_once SOW_BUNDLE_DIR . 'src/BuiltinWidgets.php';
 require_once SOW_BUNDLE_DIR . 'src/Actions.php';
 require_once SOW_BUNDLE_DIR . 'src/BundleAdmin.php';

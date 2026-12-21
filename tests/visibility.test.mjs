@@ -98,6 +98,15 @@ test('only the selected map, style and video controls appear', () => {
 		'video',
 		{ host_type: 'external' },
 		['playback.oembed', 'video.external_video'],
+		['video.self_sources', 'video.self_poster', 'playback.hide_controls'],
+	);
+	check(
+		'video',
+		{
+			host_type: 'external',
+			video: { external_video: 'https://cdn.example.org/film.webm?v=2' },
+		},
+		['video.self_poster', 'video.external_video'],
 		['video.self_sources', 'playback.hide_controls'],
 	);
 });

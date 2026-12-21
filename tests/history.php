@@ -740,4 +740,123 @@ remove_filter( 'siteorigin_widgets_sow-video_local_video_args', $local_player );
 $contains( $custom_player, 'style="max-width:96%;height:auto"', 'A theme can adjust local video dimensions.' );
 $contains( $custom_player, 'sow-video-widget custom-player', 'Theme video classes survive.' );
 $contains( $custom_player, 'preload="metadata"', 'Themes can select local video preload behavior.' );
+
+// Registered providers, intercepted before requests. Reuse a raw provider
+// response across several plugin policies without keeping the fixture.
+$movie          = new SiteOrigin_Video();
+$film_id        = 'WB' . wp_generate_password( 9, false, false );
+$short_url      = 'https://youtu.be/' . $film_id . '?feature=shared&t=83';
+$watch_url      = 'https://www.youtube.com/watch?v=' . $film_id;
+$vimeo_id       = (string) wp_rand( 10000000, 99999999 );
+$vimeo_url      = 'https://vimeo.com/' . $vimeo_id;
+$provider_calls = array();
+$provider       = static function ( $result, $url, $args ) use ( &$provider_calls, $watch_url, $vimeo_url, $film_id, $vimeo_id, $expect ) {
+	$provider_calls[] = $url;
+	$expect( in_array( $url, array( $watch_url, $vimeo_url ), true ) && $args['discover'] === false, 'oEmbed uses a registered provider and disables discovery.' );
+	$src = $url === $watch_url ? 'https://www.youtube.com/embed/' . $film_id . '?feature=oembed' : 'https://player.vimeo.com/video/' . $vimeo_id . '?dnt=1';
+	return '<iframe src="' . esc_url( $src ) . '" width="640" height="360" allow="autoplay; fullscreen" title="Sea and clouds"></iframe>';
+};
+$policy         = array( 'allow-forms', 'allow-presentation', 'allow-forms' );
+$filter_calls   = array();
+$permissions    = static function ( $defaults, $src, $params ) use ( &$policy, &$filter_calls, $expect ) {
+	$expect( $defaults === array( 'allow-scripts', 'allow-same-origin', 'allow-presentation' ), 'Sandbox policy starts from the same defaults on every render.' );
+	$filter_calls[] = array( $src, $params );
+	return $policy;
+};
+$read_player    = static function ( $markup ) use ( $expect ) {
+	$tags = new WP_HTML_Tag_Processor( $markup );
+	$expect( $tags->next_tag( 'iframe' ), 'A provider frame is present.' );
+	wp_parse_str( (string) wp_parse_url( $tags->get_attribute( 'src' ), PHP_URL_QUERY ), $params );
+	return array( $tags, $params );
+};
+$sandbox_filter = 'siteorigin_widgets_sow-video_oembed_iframe_sandbox';
+add_filter( 'pre_oembed_result', $provider, 20, 3 );
+try {
+	$expect( $movie->can_oembed( $short_url ) && $movie->can_oembed( $vimeo_url ) && ! $movie->can_oembed( 'https://example.test/film.mp4' ), 'Only registered video providers are resolved by oEmbed.' );
+	$external        = array(
+		'host_type' => 'external',
+		'video'     => array( 'external_video' => $short_url ),
+		'playback'  => array(
+			'autoplay' => true,
+			'loop'     => true,
+			'oembed'   => true,
+		),
+	);
+	$portable_player = $widget( 'video' )->html( $external, array(), true );
+	$expect( strpos( $portable_player, $film_id ) !== false && strpos( $portable_player, '<iframe' ) === false && ! $provider_calls, 'A portable player links to the video without requesting a frame.' );
+	$preview_player = SiteOrigin\Widgets\Context::preview(
+		static function () use ( $widget, $external ) {
+			return $widget( 'video' )->html( $external );
+		}
+	);
+	$expect( strpos( $preview_player, '<iframe' ) === false && ! $provider_calls, 'An editor preview never requests an external player.' );
+	list( $iframe, $params ) = $read_player( $widget( 'video' )->html( $external ) );
+	$expect( $provider_calls === array( $watch_url ), 'A short share link becomes a canonical watch URL.' );
+	$expect(
+		$params === array(
+			'feature'  => 'oembed',
+			'autoplay' => '1',
+			'mute'     => '1',
+			'playlist' => $film_id,
+			'loop'     => '1',
+		),
+		'A YouTube player retains provider options, mutes autoplay and loops the active video.'
+	);
+	$expect( $iframe->get_attribute( 'sandbox' ) === 'allow-scripts allow-same-origin allow-presentation', 'The default iframe sandbox contains the playback permissions.' );
+	$expect( $iframe->get_attribute( 'title' ) === 'Sea and clouds' && $iframe->get_attribute( 'allowfullscreen' ) && $iframe->get_attribute( 'mozallowfullscreen' ) && $iframe->get_attribute( 'webkitallowfullscreen' ), 'Embeds retain their title and fullscreen support.' );
+	add_filter( $sandbox_filter, $permissions, 10, 3 );
+	list( $iframe, $params ) = $read_player( $movie->get_video_oembed( $watch_url, false, false, false, true ) );
+	$expect(
+		$params === array(
+			'feature'     => 'oembed',
+			'enablejsapi' => '1',
+		),
+		'A second player can request controls without inheriting autoplay or loop options.'
+	);
+	$expect( $iframe->get_attribute( 'sandbox' ) === 'allow-forms allow-presentation', 'A changed sandbox policy applies to a cached frame with duplicates removed.' );
+	$expect(
+		$filter_calls[0] === array(
+			$watch_url,
+			array(
+				'autoplay' => false,
+				'loop'     => false,
+				'js_api'   => true,
+			),
+		),
+		'The sandbox filter receives the normalized URL and current options.'
+	);
+	$policy         = 'allow-presentation allow-scripts';
+	list( $iframe ) = $read_player( $movie->get_video_oembed( $short_url ) );
+	$expect( $iframe->get_attribute( 'sandbox' ) === $policy, 'Space-separated permission strings are supported.' );
+	$policy         = false;
+	list( $iframe ) = $read_player( $movie->get_video_oembed( $short_url ) );
+	$expect( $iframe->get_attribute( 'sandbox' ) === null && count( $provider_calls ) === 1 && count( $filter_calls ) === 3, 'A plugin can opt out on the next render, with no new network request.' );
+	remove_filter( $sandbox_filter, $permissions );
+	list( $iframe, $params ) = $read_player( $movie->get_video_oembed( $vimeo_url, true, false, true, true ) );
+	$expect( $params['dnt'] === '1' && $params['loop'] === '1' && $params['muted'] === '1' && $params['api'] === 'true' && ! isset( $params['playlist'] ), 'Vimeo preserves provider preferences and has independent loop and API controls.' );
+	$external['playback']['oembed'] = false;
+	list( $iframe )                 = $read_player( $widget( 'video' )->html( $external ) );
+	$contains( $iframe->get_attribute( 'src' ), 'youtube.com/embed/' . $film_id, 'The direct mode renders a provider URL without oEmbed.' );
+	$expect( count( $provider_calls ) === 2, 'Only one response is needed per provider URL.' );
+	$external['video'] = array(
+		'external_video'       => 'https://example.test/film.webm?v=3',
+		'self_poster_fallback' => 'https://example.test/poster.jpg',
+	);
+	$direct_player     = $widget( 'video' )->html( $external );
+	$contains( $direct_player, 'poster="https://example.test/poster.jpg"', 'A direct external file can have a cover.' );
+	$contains( $direct_player, '<source src="https://example.test/film.webm?v=3"', 'An external media file can have a version query.' );
+	$expect( count( $provider_calls ) === 2 && strpos( $direct_player, '<iframe' ) === false, 'A file URL uses a native player without provider lookup.' );
+	$match = array( '', 'https://www.youtube.com/embed/' . $film_id . '?feature=oembed' );
+	$contains( $movie->autoplay_callback( $match ), 'autoplay=1', 'Public autoplay callbacks retain an existing query.' );
+	$contains( $movie->loop_callback( $match ), 'playlist=' . $film_id, 'Public loop callbacks use the matched video ID.' );
+	$contains( $movie->js_api_callback( $match ), 'enablejsapi=1', 'Public JavaScript API callbacks support YouTube.' );
+} finally {
+	remove_filter( $sandbox_filter, $permissions );
+	remove_filter( 'pre_oembed_result', $provider, 20 );
+	foreach ( array( $watch_url, $vimeo_url ) as $source ) {
+		$dimensions             = wp_embed_defaults( $source );
+		$dimensions['discover'] = false;
+		delete_transient( 'sowb_player_' . md5( wp_json_encode( array( $source, $dimensions, get_locale() ) ) ) );
+	}
+}
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

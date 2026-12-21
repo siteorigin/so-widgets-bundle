@@ -217,8 +217,8 @@ async function value(slug) {
 		fixtures.classes[slug],
 	);
 }
-async function accessible(selector) {
-	const result = await new AxeBuilder({ page })
+async function accessible(selector, target = page) {
+	const result = await new AxeBuilder({ page: target })
 		.include(selector)
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
 		.analyze();
@@ -805,6 +805,23 @@ async function run() {
 	assert.equal(await more.count(), 0);
 	assert.equal(await carousel.getByText('Trail South').count(), 0);
 	console.log('Loaded additional post carousel pages up to a configured limit.');
+	const hiddenControls = front.getByRole('button', { name: 'Play or pause video' });
+	await hiddenControls.scrollIntoViewIfNeeded();
+	const player = front.locator('video[data-toggle-playback]');
+	await accessible('.sow-video-wrapper', front);
+	assert.equal(await player.evaluate((video) => video.controls), false);
+	for (const trigger of ['Enter', 'Space', 'click', 'click']) {
+		const wasPlaying = (await hiddenControls.getAttribute('aria-pressed')) === 'true';
+		if (trigger === 'click') await hiddenControls.click();
+		else await hiddenControls.press(trigger);
+		await front
+			.locator('button.sow-video-toggle[aria-pressed="' + String(!wasPlaying) + '"]')
+			.waitFor();
+		assert.equal(await player.evaluate((video) => video.paused), wasPlaying);
+	}
+	console.log(
+		'Used Enter, Space and pointer controls to play and pause a video with its controls hidden.',
+	);
 	const slider = front.locator('.so-widget-sow-slider .sow-slider-base');
 	await slider.scrollIntoViewIfNeeded();
 	const media = slider.locator('video');

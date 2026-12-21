@@ -23,6 +23,8 @@ final class TemplateData {
 
 	public static function export( string $slug, array $data, array $args ): array {
 		switch ( $slug ) {
+			case 'video':
+				return Media::videoArgs( $data, ! empty( $args['sow_portable'] ) );
 			case 'accordion':
 				$tag     = Html::heading( $data['design']['heading']['title_tag'] ?? 'div', 'div' );
 				$heading = (bool) preg_match( '/^h[1-6]$/', $tag );
@@ -88,12 +90,14 @@ final class TemplateData {
 			'taxonomy'             => array( 'title', 'label', 'display_format', 'new_window' ),
 			'blog'                 => array( 'title', 'settings', 'posts' ),
 			'simple-masonry'       => array( 'items' ),
-			'video'                => array( 'host_type' ),
 		);
 		return array_intersect_key( $data, array_flip( $keys[ $slug ] ?? array() ) );
 	}
 
 	public static function apply( string $slug, array $data, array $vars ): array {
+		if ( $slug === 'video' ) {
+			$data['_sow_video'] = $vars;
+		}
 		if ( $slug === 'headline' ) {
 			foreach ( array( 'headline', 'sub_headline' ) as $part ) {
 				$data[ $part ]['text'] = Values::text( $vars[ $part ] ?? $data[ $part ]['text'] );
