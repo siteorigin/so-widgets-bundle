@@ -75,6 +75,7 @@ final class Builders {
 	public static function preview() {
 		if ( self::canEdit() ) {
 			add_filter( 'siteorigin_widgets_is_preview', '__return_true' );
+			wp_enqueue_style( 'sowb-canvas' );
 			self::load( 'preview' );
 		}
 	}

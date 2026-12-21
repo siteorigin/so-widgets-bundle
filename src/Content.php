@@ -60,7 +60,7 @@ final class Content {
 		return Html::wrap( 'sow-headline-container', $inside );
 	}
 
-	public static function button( array $data ): string {
+	public static function button( array $data, bool $portable = false ): string {
 		$design    = $data['design'];
 		$icon      = $data['button_icon'];
 		$vars      = ButtonStyles::variables( $data );
@@ -82,8 +82,11 @@ final class Content {
 			'--sow-mobile-width' => $mobile === 'justify' ? '100%' : $width,
 		);
 		$pictogram = Html::image( $data['_sow_icon_source'] ?? '', '', 'thumbnail', array( 'alt' => '' ) );
-		if ( ! $pictogram && $icon['icon_selected'] ) {
+		if ( ! $portable && ! $pictogram && $icon['icon_selected'] ) {
 			$pictogram = Icons::render( $icon['icon_selected'], array( 'color' => Css::color( $icon['icon_color'] ) ) );
+		}
+		if ( ! $portable && $pictogram ) {
+			Assets::styles( 'button-icon' );
 		}
 		$label = Html::tag(
 			'span',

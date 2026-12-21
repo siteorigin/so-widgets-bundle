@@ -459,7 +459,13 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function enqueue_frontend_scripts( $instance ) {
-		Assets::frontend( $this->slug );
+		$style = $this->slug;
+		if ( ! $style && $this instanceof SiteOrigin_Widget_Base_Carousel ) {
+			$style = 'post-carousel';
+		} elseif ( ! $style && $this instanceof SiteOrigin_Widget_Base_Slider ) {
+			$style = 'slider';
+		}
+		Assets::frontend( $style );
 		$this->enqueue_registered_scripts( $instance );
 		$this->enqueue_registered_styles( $instance );
 		do_action( 'siteorigin_widgets_enqueue_frontend_scripts_' . $this->id_base, $instance, $this );

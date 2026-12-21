@@ -1,55 +1,5 @@
-.sow-slider-base,
-.sow-carousel-container {
-	position: relative;
-	max-width: 100%;
-	isolation: isolate;
-}
-.sow-slider-base > .sow-slider-images,
-.sow-carousel-wrapper > .sow-carousel-items {
-	display: flex;
-	align-items: stretch;
-	flex-wrap: nowrap;
-	width: 100%;
-	max-width: 100%;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	overflow-x: auto;
-	overflow-y: hidden;
-	overscroll-behavior-inline: contain;
-	scroll-snap-type: x mandatory;
-}
-.sow-slider-base[data-ready] > .sow-slider-images,
-.sow-carousel-container[data-ready] > .sow-carousel-wrapper > .sow-carousel-items {
-	scrollbar-width: none;
-}
 .sow-slider-base[data-ready][data-swipe='0'] > .sow-slider-images {
 	touch-action: pan-y;
-}
-.sow-slider-base > .sow-slider-images:focus-visible,
-.sow-carousel-wrapper > .sow-carousel-items:focus-visible {
-	outline-offset: -3px;
-}
-.sow-slider-images > .sow-slider-image,
-.sow-carousel-items > .sow-carousel-item {
-	box-sizing: border-box;
-	position: relative;
-	flex: 0 0 100%;
-	margin: 0;
-	min-width: 0;
-	scroll-snap-align: start;
-	list-style: none;
-	overflow-wrap: anywhere;
-}
-.sow-carousel-items > .sow-carousel-item {
-	flex-basis: calc(100% / var(--sow-visible, 1));
-	padding: var(--sow-item-margin, 0 8px);
-}
-.sow-carousel-item > .sow-carousel-item-title {
-	margin: 0.75em 0;
-}
-.sow-carousel-item > .sow-carousel-content > *:first-child {
-	margin-top: 0;
 }
 .sow-slider-images > .sow-slider-image {
 	display: grid;
@@ -168,79 +118,6 @@
 	flex-wrap: wrap;
 	justify-content: center;
 }
-.sow-slide-controls {
-	display: none;
-	pointer-events: none;
-	align-items: center;
-	gap: 5px;
-}
-[data-sow-slides][data-ready] > .sow-slide-controls {
-	display: flex;
-	z-index: 3;
-	position: absolute;
-	inset-inline: 0;
-	bottom: 0;
-	padding: 10px;
-	justify-content: flex-end;
-}
-.sow-slide-controls button {
-	display: grid;
-	place-content: center;
-	position: relative;
-	pointer-events: auto;
-	width: 36px;
-	height: 36px;
-	padding: 0;
-	color: var(--sow-nav, currentColor);
-	border: 0;
-	border-radius: 4px;
-	font: inherit;
-	line-height: 1;
-	background-color: var(--sow-nav-bg, #131a2166);
-}
-.sow-slide-controls button[data-action='prev'],
-.sow-slide-controls button[data-action='next'] {
-	font-size: var(--sow-nav-size, 25px);
-}
-.sow-slide-controls button:hover {
-	color: var(--sow-nav-hover, var(--sow-nav, currentColor));
-	background-color: var(--sow-nav-hover-bg, #131a2199);
-}
-.sow-slide-controls button:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-.sow-slide-controls ol {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	gap: 0;
-}
-.sow-slide-controls li {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.sow-slide-controls button[data-goto] {
-	width: 24px;
-	height: 28px;
-	background: transparent;
-}
-.sow-slide-controls button[data-goto]::before {
-	content: '';
-	display: block;
-	background: var(--sow-dot, #ffffff88);
-	width: 10px;
-	height: 10px;
-	border-radius: 50%;
-	box-shadow: 0 1px 3px #0004;
-}
-.sow-slide-controls button[aria-current='true']::before {
-	background: var(--sow-active-dot, #fff);
-}
 .sow-slider-base[data-nav-align='left'] > .sow-slide-controls {
 	justify-content: flex-start;
 }
@@ -262,26 +139,6 @@
 .sow-slider-base > .sow-slide-controls > .sow-slide-nav-next {
 	inset-inline-end: 10px;
 }
-.sow-carousel-container[data-ready] > .sow-slide-controls {
-	position: relative;
-	margin-top: 0.5em;
-	padding: 0;
-	justify-content: center;
-}
-.sow-carousel-container .sow-carousel-dots {
-	order: -1;
-	margin-inline-end: auto;
-}
-.sow-carousel-container .sow-carousel-dots button::before {
-	background: var(--sow-dot, #aaa);
-}
-.sow-carousel-container .sow-carousel-dots button[aria-current='true']::before {
-	background: var(--sow-active-dot, #333);
-}
-:dir(rtl) .sow-slide-controls button[data-action='prev'],
-:dir(rtl) .sow-slide-controls button[data-action='next'] {
-	direction: rtl;
-}
 @media (max-width: 780px) {
 	.sow-slider-base:not([data-ready]) {
 		--sow-current-height: var(--sow-small-height, var(--sow-height, auto));
@@ -302,17 +159,6 @@
 	> .sow-slider-image-container {
 	padding-inline: max(54px, var(--sow-current-inset, var(--sow-inset, 0px)));
 	padding-block-end: max(56px, var(--sow-current-pad, var(--sow-pad, 0px)));
-}
-.sow-carousel-container[data-location='bottom_right'] > .sow-slide-controls {
-	justify-content: flex-end;
-}
-@media (prefers-reduced-motion: reduce) {
-	.ow-button-base .sowb-button,
-	.sow-tabs-tab-container .sow-tabs-tab,
-	.sow-accordion-panel .sow-accordion-panel-header-container,
-	.social-media-button-container .sow-social-media-button {
-		transition: none;
-	}
 }
 .sow-slider-image-overlay.sow-slider-image-tile {
 	background-repeat: repeat;
@@ -368,36 +214,6 @@
 	> :is(.sow-slider-unmute, .sow-slider-background-video) {
 	display: none;
 }
-.sow-slide-nav span[class*='sow-sld-icon-'] {
-	width: 0.58em;
-	height: 0.58em;
-	border: solid currentColor;
-	border-width: 0.07em 0.07em 0 0;
-	font-variant-numeric: tabular-nums;
-	line-height: 0;
-	transform: translateX(-0.1em) rotate(45deg);
-	overflow: hidden;
-	text-indent: -99em;
-}
-.sow-slide-nav-prev span[class*='sow-sld-icon-'],
-:dir(rtl) .sow-slide-nav-next span[class*='sow-sld-icon-'] {
-	transform: translateX(0.1em) rotate(-135deg);
-}
-:dir(rtl) .sow-slide-nav-prev span[class*='sow-sld-icon-'] {
-	transform: translateX(-0.1em) rotate(45deg);
-}
-.sow-slide-nav span[class*='sow-sld-icon-ultra-thin'] {
-	border-width: 0.04em 0.04em 0 0;
-}
-.sow-slide-nav span[class*='sow-sld-icon-medium'] {
-	border-width: 0.12em 0.12em 0 0;
-}
-.sow-slide-nav span[class*='sow-sld-icon-thick'] {
-	border-width: 0.18em 0.18em 0 0;
-}
-.sow-slide-nav span[class*='-rounded-'] {
-	border-top-right-radius: 0.16em;
-}
 @media (hover: hover) {
 	.sow-slider-base[data-always-show='0']:not(:is(:hover, :focus-within))
 		> .sow-slide-controls
@@ -424,71 +240,4 @@
 	> .sow-slider-image-wrapper {
 	box-sizing: border-box;
 	padding-inline: var(--sow-current-inset, var(--sow-inset, 10px));
-}
-[data-sow-slides][data-ready] > .sow-slide-controls[hidden],
-[data-sow-slides] .sow-slide-controls :is(button, li)[hidden] {
-	display: none;
-}
-.sow-carousel-container[data-ready] > .sow-slide-controls {
-	margin-block-start: var(--sow-nav-top-margin, 0.5em);
-}
-.sow-carousel-container[data-ready][data-location='left_right'] > .sow-slide-controls {
-	position: static;
-	justify-content: center;
-}
-.sow-carousel-container[data-location='left_right'] > .sow-slide-controls .sow-carousel-dots {
-	margin-inline-end: 0;
-}
-.sow-carousel-container[data-location='left_right']
-	> .sow-slide-controls
-	> .sow-carousel-navigation {
-	position: absolute;
-	inset-block-start: 50%;
-	transform: translateY(-50%);
-}
-.sow-carousel-container[data-location='left_right'] .sow-carousel-navigation-prev {
-	inset-inline-start: var(--sow-arrow-margin, 0px);
-}
-.sow-carousel-container[data-location='left_right'] .sow-carousel-navigation-next {
-	inset-inline-end: var(--sow-arrow-margin, 0px);
-}
-.sow-carousel-container[data-location='left_right']:has(
-		> .sow-slide-controls:not([hidden]) > .sow-carousel-navigation:not([hidden])
-	)
-	> .sow-carousel-wrapper {
-	margin-inline: calc(var(--sow-arrow-margin, 0px) + 40px);
-}
-.sow-carousel-container[data-location='bottom_right'] .sow-carousel-navigation-prev {
-	margin-inline-end: var(--sow-arrow-margin, 0);
-}
-.sow-carousel-thumbnail:not(:empty) {
-	position: relative;
-	overflow: hidden;
-	aspect-ratio: var(--sow-thumbnail-ratio, 272 / 182);
-}
-.sow-carousel-thumbnail > a,
-.sow-carousel-thumbnail > a > img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-.sow-carousel-thumbnail > a::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background-color: var(--sow-thumbnail-color, transparent);
-	opacity: 0;
-}
-.sow-carousel-thumbnail > a:is(:hover, :focus-visible)::after {
-	opacity: var(--sow-thumbnail-opacity, 0);
-}
-.sow-carousel-thumbnail > a:focus-visible {
-	outline-offset: -3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-	.sow-carousel-thumbnail > a::after {
-		transition: opacity 0.18s;
-	}
 }

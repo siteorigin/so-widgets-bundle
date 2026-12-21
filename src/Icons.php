@@ -45,7 +45,7 @@ final class Icons {
 				'name'      => self::names()[ $name ],
 				'icons'     => apply_filters( 'siteorigin_widgets_icons_' . $name, $table ),
 				'styles'    => apply_filters( 'siteorigin_widgets_icon_styles_' . $name, $styles ),
-				'style_uri' => siteorigin_widgets_url( 'assets/front.css' ),
+				'style_uri' => siteorigin_widgets_url( 'assets/front-fonts.css' ),
 			);
 		}
 		return self::$families[ $name ];
@@ -168,7 +168,7 @@ final class Icons {
 			return '';
 		}
 		if ( isset( self::names()[ $name ] ) ) {
-			wp_enqueue_style( 'sowb-front' );
+			Assets::styles( 'icon' );
 		} elseif ( ! empty( $font['style_uri'] ) ) {
 			wp_enqueue_style( 'siteorigin-widget-icon-font-' . sanitize_key( $name ), $font['style_uri'] );
 		}

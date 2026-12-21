@@ -219,13 +219,13 @@ class SiteOrigin_Widget_PostCarousel_Widget extends SiteOrigin_Widget_Base_Carou
 	}
 
 	public function register_theme_assets() {
-		wp_register_style( 'sow-post-carousel-base', false, array( 'sowb-front' ), SOW_BUNDLE_VERSION );
+		wp_register_style( 'sow-post-carousel-base', false, array( 'sowb-front-slides', 'sowb-front-carousel' ), SOW_BUNDLE_VERSION );
 		do_action( 'siteorigin_widgets_post_carousel_theme_assets' );
 	}
 
-	/** Ratio styles are included in the main stylesheet, with dimensions scoped per instance. */
+	/** Ratio styles use the carousel sheet. Dimensions are scoped per instance. */
 	public function prevent_potential_shifts() {
-		wp_enqueue_style( 'sowb-front' );
+		Assets::styles( 'post-carousel' );
 	}
 
 	public function override_carousel_settings() {

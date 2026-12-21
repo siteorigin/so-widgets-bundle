@@ -1,0 +1,35 @@
+.social-media-button-container .sow-social-media-button {
+	border: 1px solid var(--sow-border, transparent);
+	line-height: 1;
+}
+.social-media-button-container[data-theme='wire'] .sow-social-media-button {
+	color: var(--sow-text, var(--sow-background));
+	background-color: var(--sow-bg, transparent);
+	border-color: var(--sow-border, currentColor);
+}
+.social-media-button-container[data-theme='wire'] .ow-button-hover:is(:hover, :focus-visible) {
+	color: var(--sow-active-text, var(--sow-foreground));
+	background-color: var(--sow-active-bg, var(--sow-background));
+	border-color: var(--sow-active-border, var(--sow-border, currentColor));
+}
+.sow-social-media-button[class*='button-rss-'] {
+	--sow-background: var(--sow-bg, #e4771b);
+}
+.sow-social-media-button[class*='button-x-twitter-'] {
+	--sow-background: var(--sow-bg, #121212);
+}
+.sow-social-media-button[class*='button-facebook-'] {
+	--sow-background: var(--sow-bg, #1467c9);
+}
+.sow-social-media-button[class*='button-instagram-'] {
+	--sow-background: var(--sow-bg, #b22668);
+}
+.sow-social-media-button[class*='button-youtube-'] {
+	--sow-background: var(--sow-bg, #d40000);
+}
+.sow-social-media-button[class*='button-pinterest-'] {
+	--sow-background: var(--sow-bg, #bd081c);
+}
+.sow-social-media-button[class*='button-linkedin-'] {
+	--sow-background: var(--sow-bg, #0863ab);
+}

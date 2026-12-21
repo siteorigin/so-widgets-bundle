@@ -113,3 +113,12 @@
 	vertical-align: middle;
 	-webkit-font-smoothing: antialiased;
 }
+.sow-icon-container a {
+	color: inherit;
+	display: inline-block;
+	line-height: 1;
+	text-decoration: none;
+}
+.sow-icon-container .sow-icon {
+	line-height: 1;
+}

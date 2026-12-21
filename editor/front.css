@@ -1,87 +1,25 @@
-@import './fonts.css';
-@import './content.css';
-@import './collections.css';
-@import './media.css';
-@import './posts.css';
-@import './slides.css';
-
-[class*='so-widget-sow-'] :where(img, video, iframe) {
-	max-width: 100%;
-}
-[class*='so-widget-sow-'] :where(img, video) {
-	height: auto;
-}
-[class*='so-widget-sow-'] :is(a, button, summary, [tabindex]):focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 4px;
-}
-[class*='so-widget-sow-'] :is(button, summary) {
-	cursor: pointer;
-}
-[class*='so-widget-sow-']
-	:where(
-		.textwidget:not(.siteorigin-widget-tinymce),
-		.sow-accordion-panel-content,
-		.sow-tabs-panel
-	):last-child
-	> :last-child {
-	margin-bottom: 0;
-}
-[class*='so-widget-sow-'] [hidden] {
-	display: none !important;
-}
-.sow-contact-form,
-.sow-contact-form * {
-	box-sizing: border-box;
-}
-.sow-contact-form .sow-form-field {
-	padding: 0;
-	border: none;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 0.4em;
-}
-.sow-contact-form .sow-form-field-label {
-	display: block;
-}
-.sow-contact-form .sow-text-field {
-	display: block;
-	max-width: 100%;
-	width: 100%;
-	font: inherit;
-	padding: 0.45em 0.6em;
-}
-.sow-contact-form .sow-choice,
-.sow-contact-form .sow-form-field-description {
-	display: block;
-}
-.sow-contact-form .sow-field-container {
-	flex: 1;
-	min-width: 0;
-}
-.sow-contact-form .sow-form-errors {
-	border: 1px solid;
-}
-.sow-contact-form .sow-labels-below .sow-form-field-label,
-.sow-contact-form.sow-labels-below .sow-form-field-label {
-	order: 1;
-}
-.sow-contact-form .sow-text-field:focus-visible {
-	outline: var(--sow-focus-width, 2px) var(--sow-focus-style, solid)
-		var(--sow-focus-color, currentColor);
-	outline-offset: 2px;
-}
-.sow-contact-form .sow-submit:hover {
-	background-color: var(--sow-hover-bg) !important;
-	color: var(--sow-hover-text) !important;
-	border-color: var(--sow-hover-border) !important;
-}
-@media (min-width: 780px) {
-	.sow-contact-form.sow-labels-left .sow-form-field {
-		flex-direction: row;
-	}
-	.sow-contact-form.sow-labels-right .sow-form-field {
-		flex-direction: row-reverse;
-	}
-}
+/* The editor canvas can insert any widget. Public pages request individual sheets. */
+@import './front-fonts.css';
+@import './front-headline.css';
+@import './front-button.css';
+@import './front-button-icon.css';
+@import './front-button-grid.css';
+@import './front-cta.css';
+@import './front-social.css';
+@import './front-features.css';
+@import './front-price-table.css';
+@import './front-testimonial.css';
+@import './front-panels.css';
+@import './front-image.css';
+@import './front-gallery.css';
+@import './front-video.css';
+@import './front-lottie.css';
+@import './front-map.css';
+@import './front-blog.css';
+@import './front-recent-posts.css';
+@import './front-author-box.css';
+@import './front-taxonomy.css';
+@import './front-slides.css';
+@import './front-slider.css';
+@import './front-carousel.css';
+@import './front-contact.css';

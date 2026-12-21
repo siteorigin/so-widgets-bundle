@@ -1,0 +1,6 @@
+.sow-taxonomy a {
+	color: var(--sow-term-color, inherit);
+}
+.sow-taxonomy a:hover {
+	color: var(--sow-link-hover, currentColor);
+}

@@ -6,12 +6,58 @@ defined( 'ABSPATH' ) || exit;
 final class Assets {
 	private static $localized = false;
 	private static $icon_config;
+	private static $styles = array();
+
+	/**
+	 * Shared sheets are requested once, even for repeated or nested widgets. The
+	 * editor widget uses the base rules only. Other widgets can request icons
+	 * while rendering, independently of their own control styles.
+	 */
+	const SHEETS = array(
+		'fonts'        => array( 'icon' ),
+		'headline'     => array( 'headline' ),
+		'button'       => array( 'button', 'social-media-buttons' ),
+		'button-grid'  => array( 'button-grid' ),
+		'button-icon'  => array( 'button-icon' ),
+		'cta'          => array( 'cta' ),
+		'social'       => array( 'social-media-buttons' ),
+		'features'     => array( 'features' ),
+		'price-table'  => array( 'price-table' ),
+		'testimonial'  => array( 'testimonial' ),
+		'panels'       => array( 'accordion', 'tabs' ),
+		'image'        => array( 'image' ),
+		'gallery'      => array( 'simple-masonry', 'image-grid' ),
+		'video'        => array( 'video' ),
+		'lottie'       => array( 'lottie-player' ),
+		'map'          => array( 'google-map' ),
+		'blog'         => array( 'blog' ),
+		'recent-posts' => array( 'recent-posts' ),
+		'author-box'   => array( 'author-box' ),
+		'taxonomy'     => array( 'taxonomy' ),
+		'slides'       => array( 'hero', 'slider', 'layout-slider', 'post-carousel', 'anything-carousel' ),
+		'slider'       => array( 'hero', 'slider', 'layout-slider' ),
+		'carousel'     => array( 'post-carousel', 'anything-carousel' ),
+		'contact'      => array( 'contact' ),
+	);
 
 	public static function register() {
-		$base    = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
-		$version = SOW_BUNDLE_VERSION;
-		wp_register_style( 'sowb-front', $base . 'front.css', array(), $version );
-		wp_register_style( 'sowb-editor', $base . 'editor.css', array( 'wp-components', 'sowb-front' ), $version );
+		$base         = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
+		$version      = SOW_BUNDLE_VERSION;
+		self::$styles = array();
+		$prefix       = 'sowb-front';
+		foreach ( array( 'base' => array() ) + self::SHEETS as $sheet => $slugs ) {
+			$handle   = $sheet === 'base' ? $prefix : $prefix . '-' . $sheet;
+			$filename = 'front-' . $sheet . '.css';
+			if ( wp_register_style( $handle, $base . $filename, $sheet === 'base' ? array() : array( $prefix ), $version ) ) {
+				// WordPress decides which small files to inline in the head or footer.
+				wp_style_add_data( $handle, 'path', SOW_BUNDLE_DIR . 'assets/' . $filename );
+			}
+			foreach ( $slugs as $slug ) {
+				self::$styles[ $slug ][] = $handle;
+			}
+		}
+		wp_register_style( 'sowb-canvas', $base . 'front.css', array( $prefix ), $version );
+		wp_register_style( 'sowb-editor', $base . 'editor.css', array( 'wp-components', 'sowb-canvas' ), $version );
 		wp_register_script(
 			'sowb-front',
 			$base . 'front.js',
@@ -70,8 +116,19 @@ final class Assets {
 		}
 	}
 
-	public static function frontend( string $slug ) {
+	/** Rendering determines the widget set, including nested widgets and late sidebars. */
+	public static function styles( string $slug ) {
 		wp_enqueue_style( 'sowb-front' );
+		if ( wp_style_is( 'sowb-canvas' ) || wp_style_is( 'sowb-canvas', 'done' ) ) {
+			return;
+		}
+		foreach ( self::$styles[ $slug ] ?? array() as $handle ) {
+			wp_enqueue_style( $handle );
+		}
+	}
+
+	public static function frontend( string $slug ) {
+		self::styles( $slug );
 		if ( ! Context::amp() && in_array( $slug, array( 'accordion', 'tabs', 'post-carousel', 'anything-carousel', 'slider', 'layout-slider', 'hero', 'video', 'google-map', 'lottie-player', 'contact', 'headline', 'simple-masonry', 'blog' ), true ) ) {
 			wp_enqueue_script( 'sowb-front' );
 		}

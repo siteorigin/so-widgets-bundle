@@ -18,7 +18,7 @@ final class Render {
 			case 'headline':
 				return Content::headline( $data );
 			case 'button':
-				return Content::button( $data );
+				return Content::button( $data, $portable );
 			case 'button-grid':
 				return Content::buttons( $data, $portable );
 			case 'cta':

@@ -59,6 +59,9 @@ for (const file of [
 	'assets/editor.css',
 	'assets/front.js',
 	'assets/front.css',
+	...readdirSync('editor')
+		.filter((name) => /^front-[a-z-]+\.css$/.test(name))
+		.map((name) => 'assets/' + name),
 	'assets/lottie.js',
 	'assets/lottie-license.txt',
 	'widgets/social-media-buttons/data/networks.php',

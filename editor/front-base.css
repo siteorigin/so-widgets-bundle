@@ -1,0 +1,25 @@
+[class*='so-widget-sow-'] :where(img, video, iframe) {
+	max-width: 100%;
+}
+[class*='so-widget-sow-'] :where(img, video) {
+	height: auto;
+}
+[class*='so-widget-sow-'] :is(a, button, summary, [tabindex]):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 4px;
+}
+[class*='so-widget-sow-'] :is(button, summary) {
+	cursor: pointer;
+}
+[class*='so-widget-sow-']
+	:where(
+		.textwidget:not(.siteorigin-widget-tinymce),
+		.sow-accordion-panel-content,
+		.sow-tabs-panel
+	):last-child
+	> :last-child {
+	margin-bottom: 0;
+}
+[class*='so-widget-sow-'] [hidden] {
+	display: none !important;
+}

@@ -617,6 +617,28 @@ async function run() {
 	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
 	console.log('Saved all 28 blocks and verified non-default settings after reload.');
 	const front = await context.newPage();
+	const styles = () =>
+		front
+			.locator(':is(link,style)[id^="sowb-front"], :is(link,style)[id^="sowb-canvas"]')
+			.evaluateAll((nodes) =>
+				nodes.map((node) => node.id.replace(/(?:-inline)?-css$/, '')).sort(),
+			);
+	await front.goto(fixtures.posts.ordinary.url);
+	assert.deepEqual(await styles(), [], 'Ordinary WordPress text does not enqueue widget styles.');
+	await front.goto(fixtures.posts.static.url);
+	assert.deepEqual(await styles(), ['sowb-front', 'sowb-front-button']);
+	assert.equal(
+		await front.locator('#sowb-front-js').count(),
+		0,
+		'No interaction script for static content.',
+	);
+	const guides = front.locator('.ow-button-base .sowb-button');
+	assert.equal(await guides.count(), 10);
+	assert.equal(await front.locator('.siteorigin-widget-tinymce').count(), 10);
+	assert.equal(await guides.last().evaluate((el) => getComputedStyle(el).display), 'inline-flex');
+	console.log(
+		'Only base and button styles for 20 static widgets. No bundle styles for ordinary paragraphs.',
+	);
 	// A deterministic cross-origin player fixture receives public player
 	// commands from the script, entirely inside the local browser.
 	await front.route('https://www.youtube-nocookie.com/embed/ACoastalWay**', (route) =>

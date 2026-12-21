@@ -1,5 +1,5 @@
 import { context } from 'esbuild';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readdirSync } from 'node:fs';
 copyFileSync('node_modules/lottie-web/LICENSE.md', 'assets/lottie-license.txt');
 const job = await context({
 	entryPoints: [
@@ -8,6 +8,10 @@ const job = await context({
 		'editor/front.ts',
 		'editor/lottie.ts',
 		'editor/front.css',
+		...readdirSync('editor')
+			.filter((name) => /^front-[a-z-]+\.css$/.test(name))
+			.sort()
+			.map((name) => 'editor/' + name),
 	],
 	outdir: 'assets',
 	external: ['./fonts/*', './shapes/*'],

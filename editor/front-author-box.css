@@ -1,0 +1,33 @@
+.sow-author-box {
+	display: flex;
+	gap: 1em;
+	align-items: flex-start;
+}
+.sow-author-box[data-avatar='right'] {
+	flex-direction: row-reverse;
+}
+.sow-author-box-description {
+	flex: 1;
+	min-width: 0;
+}
+.sow-author-box-title-wrapper .sow-author-box-title {
+	margin-top: 0;
+}
+.sow-author-box {
+	border-style: solid;
+}
+.sow-author-box-avatar {
+	flex: none;
+}
+.sow-author-box-avatar img {
+	display: block;
+	border-radius: var(--sow-avatar-radius, 0);
+}
+.sow-author-box a:hover {
+	color: var(--sow-link-hover, currentColor);
+}
+@media (max-width: 780px) {
+	.sow-author-box {
+		flex-wrap: wrap;
+	}
+}

@@ -210,7 +210,7 @@ function siteorigin_widget_preview_widget_action() {
 	);
 	nocache_headers();
 	echo '<!doctype html><html ' . get_language_attributes() . '><head><meta charset="' . esc_attr( get_bloginfo( 'charset' ) ) . '">';
-	wp_print_styles( 'sowb-front' );
+	wp_print_styles( 'sowb-canvas' );
 	echo '</head><body>' . $markup . '</body></html>';
 	wp_die();
 }

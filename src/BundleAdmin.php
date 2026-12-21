@@ -167,6 +167,9 @@ trait SiteOrigin_Widgets_Bundle_Admin {
 	}
 
 	public function enqueue_registered_widgets_scripts( $front_end = true, $admin = true ) {
+		if ( $front_end ) {
+			wp_enqueue_style( 'sowb-canvas' );
+		}
 		foreach ( $GLOBALS['wp_widget_factory']->widgets as $widget ) {
 			if ( ! $widget instanceof SiteOrigin_Widget ) {
 				continue;

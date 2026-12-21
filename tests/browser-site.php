@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'ordinary' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -297,6 +297,19 @@ foreach ( Catalog::all() as $slug => $definition ) {
 	$contents['upgrade'] .= $content;
 	if ( in_array( $slug, array( 'button', 'editor', 'image' ), true ) ) {
 		$contents['conversion'] .= $content;
+	}
+}
+$contents['ordinary'] = '<!-- wp:paragraph --><p>Ordinary WordPress text</p><!-- /wp:paragraph -->';
+for ( $i = 1; $i <= 10; ++$i ) {
+	foreach ( array( 'button', 'editor' ) as $slug ) {
+		$attrs               = array(
+			'widgetClass' => $classes[ $slug ],
+			'widgetData'  => $slug === 'button' ? array(
+				'text' => 'Trail guide ' . $i,
+				'url'  => '/walk/',
+			) : array( 'text' => 'Trail notes ' . $i ),
+		);
+		$contents['static'] .= get_comment_delimited_block_content( Catalog::block( $classes[ $slug ] ), $attrs, '' ) . "\n";
 	}
 }
 // Page Builder 2 stored blank controls explicitly for several widget families.
