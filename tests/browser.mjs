@@ -1,0 +1,341 @@
+/**
+ * Exercise a local WordPress installation with Chromium. The test creates and
+ * removes its own posts. External resources are never requested by the browser.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+
+const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
+const user = process.env.SOWB_TEST_USER;
+const password = process.env.SOWB_TEST_PASS;
+assert(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname), 'Use a local installation.');
+assert(user && password, 'Provide SOWB_TEST_USER and SOWB_TEST_PASS.');
+const session = randomBytes(8).toString('hex');
+const file = fileURLToPath(new URL('browser-site.php', import.meta.url));
+function wp(...args) {
+	const flags = ['--user=' + user];
+	if (process.env.SOWB_TEST_PATH) flags.push('--path=' + process.env.SOWB_TEST_PATH);
+	return execFileSync(process.env.SOWB_TEST_WP || 'wp', [...args, ...flags], {
+		encoding: 'utf8',
+	});
+}
+
+const browser = await chromium.launch();
+const context = await browser.newContext({
+	baseURL: url.href,
+	viewport: { width: 1480, height: 1020 },
+	locale: 'en-US',
+});
+await context.route('**/*', (route) => {
+	const destination = new URL(route.request().url());
+	if (destination.origin === url.origin || ['blob:', 'data:'].includes(destination.protocol))
+		return route.continue();
+	return route.fulfill({ status: 204 });
+});
+const page = await context.newPage();
+page.setDefaultTimeout(process.env.SOWB_TEST_SCREEN ? 5000 : 15000);
+const failures = [];
+const previews = new Set();
+page.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
+page.on('console', (message) => {
+	if (
+		message.type() === 'error' &&
+		/block validation|invalid block|uncaught|react-dom/i.test(message.text())
+	)
+		failures.push(message.text().slice(0, 120));
+});
+page.on('response', (response) => {
+	const address = new URL(response.url());
+	if (address.origin !== url.origin) return;
+	if (response.status() >= 400) failures.push(response.status() + ' ' + address.pathname);
+	if (
+		address.pathname.endsWith('/sowb/v2/preview') ||
+		address.searchParams.get('rest_route') === '/sowb/v2/preview'
+	) {
+		const payload = response.request().postDataJSON();
+		if (response.ok()) previews.add(payload.widgetClass);
+	}
+});
+let fixtures;
+const inspector = page.locator('.sowb-inspector');
+const side = page.locator('.sowb-workspace-modal .sowb-side');
+function field(parent, name) {
+	return parent.locator('[data-field="' + name + '"]').first();
+}
+async function openGroup(parent, label) {
+	const group = parent
+		.locator('details')
+		.filter({ has: page.locator(':scope > summary').filter({ hasText: label }) })
+		.first();
+	if ((await group.getAttribute('open')) === null)
+		await group.locator(':scope > summary').click();
+	return group;
+}
+async function login() {
+	await page.goto('/wp-login.php');
+	await page.locator('#user_login').fill(user);
+	await page.locator('#user_pass').fill(password);
+	await page.locator('#wp-submit').click();
+	await page.waitForURL('**/wp-admin/**');
+}
+async function load(post, expected) {
+	await page.goto('/wp-admin/post.php?post=' + post.id + '&action=edit');
+	await page.waitForFunction(
+		() => window.wp?.data?.select('core/block-editor')?.getBlocks().length > 0,
+	);
+	const welcome = page
+		.getByRole('dialog')
+		.getByRole('button', { name: /^close$/i })
+		.last();
+	if (await welcome.isVisible()) await welcome.click();
+	const status = await page.evaluate(() => {
+		const blocks = wp.data.select('core/block-editor').getBlocks();
+		const widgets = blocks.filter((block) => block.name.startsWith('sowb/'));
+		return {
+			length: widgets.length,
+			invalid: blocks
+				.filter((block) => !block.isValid || block.name === 'core/missing')
+				.map((block) => block.name),
+			dirty: wp.data.select('core/editor').isEditedPostDirty(),
+			portable: widgets.filter((block) => block.attributes.fallback).length,
+		};
+	});
+	assert.equal(status.length, expected, 'Saved widgets reopen as editable blocks.');
+	assert.deepEqual(status.invalid, []);
+	assert.equal(status.dirty, false, 'Opening an existing page leaves it unchanged.');
+	return status;
+}
+async function select(slug) {
+	await page.evaluate((name) => {
+		const editor = wp.data.select('core/block-editor');
+		const block = editor.getBlocks().find((b) => b.attributes.widgetClass === name);
+		if (!block) throw Error('Expected block ' + name);
+		wp.data.dispatch('core/block-editor').selectBlock(block.clientId);
+		const ui = wp.data.dispatch('core/interface');
+		if (ui?.enableComplementaryArea) ui.enableComplementaryArea('core', 'edit-post/block');
+	}, fixtures.classes[slug]);
+	await inspector.getByRole('button', { name: 'Open full editor' }).waitFor();
+	await page.waitForFunction((name) => {
+		const selected = wp.data.select('core/block-editor').getSelectedBlock();
+		const widget = window.sowbConfig.widgets[name];
+		return (
+			selected?.attributes?.widgetClass === name &&
+			document
+				.querySelector('.sowb-inspector')
+				?.closest('.components-panel__body')
+				?.textContent.includes(widget.name)
+		);
+	}, fixtures.classes[slug]);
+}
+async function expand(slug) {
+	await select(slug);
+	await inspector.getByRole('button', { name: 'Open full editor' }).click();
+	await side.waitFor();
+}
+async function close() {
+	await page.locator('.sowb-workbar').getByRole('button', { name: 'Done' }).click();
+	await side.waitFor({ state: 'detached' });
+}
+async function save() {
+	const error = await page.evaluate(async () => {
+		await wp.data.dispatch('core/editor').savePost();
+		return wp.data.select('core/editor').didPostSaveRequestFail();
+	});
+	assert.equal(error, false, 'WordPress accepted the edited document.');
+}
+async function value(slug) {
+	return page.evaluate(
+		(name) =>
+			wp.data
+				.select('core/block-editor')
+				.getBlocks()
+				.find((b) => b.attributes.widgetClass === name)?.attributes.widgetData,
+		fixtures.classes[slug],
+	);
+}
+async function accessible(selector) {
+	const result = await new AxeBuilder({ page })
+		.include(selector)
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+		.analyze();
+	const issues = result.violations.map((item) => item.id + ' (' + item.nodes.length + ')');
+	assert.deepEqual(issues, [], 'Editor accessibility rules');
+}
+
+async function run() {
+	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
+	await login();
+	const { upgrade, conversion } = fixtures.posts;
+	const initial = await load(upgrade, 28);
+	assert.equal(initial.portable, 0);
+	console.log('Opened 28 previously saved widgets with both block formats.');
+	await expand('button');
+	await field(side, 'text').locator('input').fill('A day on the bay');
+	await openGroup(side, /^Icon$/);
+	await side.getByRole('button', { name: 'Replace icon' }).click();
+	const picker = page.locator('.sowb-icon-modal');
+	await picker.getByRole('searchbox', { name: 'Search icons' }).fill('anchor');
+	await picker.locator('.sowb-glyphs button').first().click();
+	assert.match((await value('button')).button_icon.icon_selected, /anchor/);
+	await openGroup(side, /Design and Layout/);
+	await field(side, 'button_color').locator('input[type="text"]').fill('#047857');
+	await page.locator('.sowb-workbar').getByRole('button', { name: 'Phone' }).click();
+	assert.equal(await page.locator('.sowb-canvas').evaluate((el) => el.style.maxWidth), '375px');
+	await accessible('.sowb-workspace-modal .sowb-side');
+	await close();
+	console.log('Edited button design and an icon in nested editor dialogs.');
+	await expand('image');
+	const size = field(side, 'size');
+	await size.locator('select').selectOption('custom_size');
+	await size.getByLabel('Width').fill('362');
+	await size.getByLabel('Height').fill('258');
+	await size.getByLabel('Enforce both dimensions').check();
+	await openGroup(side, /^Image Shape$/);
+	await field(side, 'enable').locator('input').check();
+	await field(side, 'shape').locator('select').selectOption('hexagon');
+	await accessible('.sowb-workspace-modal .sowb-side');
+	await close();
+	console.log('Set custom image dimensions and a non-default shape.');
+	await expand('accordion');
+	const panels = side.locator('.sowb-item');
+	assert.equal(await panels.count(), 2);
+	await panels
+		.first()
+		.getByRole('button', { name: /^Duplicate / })
+		.click();
+	const copy = panels.nth(1);
+	await field(copy, 'title').locator('input').fill('Sunset route');
+	await copy.getByRole('button', { name: /^Move .* up$/ }).click();
+	await panels
+		.first()
+		.getByRole('button', { name: /^Remove / })
+		.click();
+	await side.getByRole('button', { name: /Undo/ }).click();
+	assert.equal((await value('accordion')).panels[0].title, 'Sunset route');
+	await close();
+	console.log('Duplicated, moved, removed and restored a repeated item.');
+	await expand('contact');
+	const fields = side.locator('.sowb-repeater').first();
+	await fields.getByRole('button', { name: 'Add Field' }).click();
+	const last = fields.locator(':scope > .sowb-item').last();
+	await field(last, 'type').locator('select').selectOption('select');
+	await field(last, 'label').locator('input').fill('Places');
+	await field(last, 'multiple_select').locator('input').check();
+	await last.getByRole('button', { name: 'Add Option' }).click();
+	await field(last, 'value').locator('input').fill('River mouth');
+	await close();
+	await expand('blog');
+	await field(side, 'template').locator('select').selectOption('portfolio');
+	const query = await openGroup(side, /Posts Query|Posts query|Post Query|^Posts$/);
+	await query.getByLabel('Number of posts').fill('6');
+	await query.getByLabel('Order by').selectOption('modified');
+	await close();
+	console.log('Edited a multiple-selection contact field and portfolio query.');
+	await expand('hero');
+	const frame = side.locator('.sowb-item').first();
+	await frame.locator('.sowb-item-title').first().click();
+	const child = frame.locator('.sowb-item').first();
+	await child.locator('.sowb-item-title').first().click();
+	await openGroup(child, /^Button$/);
+	await field(child, 'text').locator('input').fill('Pack a picnic');
+	await close();
+	await save();
+	const restored = await load(upgrade, 28);
+	assert(restored.portable >= 23, 'Newly saved widgets retain a portable representation.');
+	assert.equal((await value('button')).text, 'A day on the bay');
+	assert.match((await value('button')).button_icon.icon_selected, /anchor/);
+	assert.equal((await value('button')).design.button_color, '#047857');
+	assert.equal(Number((await value('image')).size_width), 362);
+	assert.equal(Number((await value('image')).size_height), 258);
+	assert.equal((await value('image')).size_enforce, true);
+	assert.equal((await value('image')).image_shape.shape, 'hexagon');
+	assert.equal((await value('accordion')).panels[0].title, 'Sunset route');
+	assert.equal((await value('contact')).fields.at(-1).options[0].value, 'River mouth');
+	assert.equal((await value('contact')).fields.at(-1).multiple_select, true);
+	assert.equal((await value('blog')).settings.columns, 3);
+	assert.equal(new URLSearchParams((await value('blog')).posts).get('posts_per_page'), '6');
+	assert.equal((await value('hero')).frames[0].buttons[0].button.text, 'Pack a picnic');
+	assert.equal(previews.size, 28, 'Server previews succeeded for all 28 widget types.');
+	console.log('Saved all 28 blocks and verified non-default settings after reload.');
+	const front = await context.newPage();
+	await front.goto(upgrade.url);
+	assert.equal(
+		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),
+		'A day on the bay',
+	);
+	assert.equal(await front.getByText('Sunset route', { exact: true }).count(), 1);
+	await front.close();
+	await load(conversion, 3);
+	await select('editor');
+	await page.getByRole('button', { name: 'Convert widget', exact: true }).click();
+	await page.getByRole('button', { name: 'Convert to WordPress blocks' }).click();
+	await save();
+	await load(conversion, 2);
+	const converted = await page.evaluate(() =>
+		wp.blocks.serialize(wp.data.select('core/block-editor').getBlocks()),
+	);
+	assert.match(converted, /On the trail above the sea/);
+	assert.match(converted, /wp:(?:paragraph|html|group)/);
+	console.log('Converted a widget to native WordPress blocks, then reopened the document.');
+	if (process.env.SOWB_TEST_TOGGLE === '1') {
+		await page.goto('about:blank');
+		let inactive = false;
+		try {
+			wp('plugin', 'deactivate', 'so-widgets-bundle');
+			inactive = true;
+			const visitor = await browser.newPage();
+			await visitor.route('**/*', (route) =>
+				new URL(route.request().url()).origin === url.origin
+					? route.continue()
+					: route.fulfill({ status: 204 }),
+			);
+			await visitor.goto(upgrade.url);
+			const content = await visitor.locator('body').textContent();
+			for (const phrase of [
+				'A day on the bay',
+				'Sunset route',
+				'On the trail above the sea',
+				'South of the bay',
+			])
+				assert(content.includes(phrase), 'Portable content remained visible: ' + phrase);
+			assert.equal(
+				await visitor
+					.locator('.so-widget-sow-button, #sowb-front-css, #sowb-front-js')
+					.count(),
+				0,
+			);
+			assert.equal(
+				await visitor.locator('#visit-the-bay.route-link a').getAttribute('href'),
+				'/coast/',
+			);
+			await visitor.close();
+		} finally {
+			if (inactive) wp('plugin', 'activate', 'so-widgets-bundle');
+		}
+		await load(upgrade, 28);
+		console.log(
+			'Verified portable content with the plugin disabled and restored editing afterward.',
+		);
+	}
+	assert.deepEqual(failures, [], 'Browser and local HTTP errors');
+}
+try {
+	await run();
+} catch (error) {
+	if (process.env.SOWB_TEST_SCREEN && !page.isClosed()) {
+		await page.screenshot({ path: process.env.SOWB_TEST_SCREEN });
+		console.error(
+			'Editor controls:',
+			(await side.allInnerTexts()).join(' ').slice(0, 340).replaceAll(/\s+/g, ' '),
+		);
+		console.error('Local failures:', failures);
+	}
+	throw error;
+} finally {
+	await browser.close();
+	wp('eval-file', file, 'cleanup', session);
+}

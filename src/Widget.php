@@ -1,6 +1,7 @@
 <?php
 
 use SiteOrigin\Widgets\Assets;
+use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
@@ -220,6 +221,18 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			$body  = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
 			$body  = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
 			if ( $portable ) {
+				$wrapper = Blocks::wrapper( $args );
+				if ( $wrapper ) {
+					$align = isset( $wrapper['align'] ) ? ' align' . $wrapper['align'] : '';
+					$body  = Html::tag(
+						'div',
+						array(
+							'id'    => $wrapper['anchor'] ?? '',
+							'class' => trim( ( $wrapper['className'] ?? '' ) . $align ),
+						),
+						$body
+					);
+				}
 				return Render::portable( $body );
 			}
 			$classes = array( 'so-widget-' . $this->id_base, 'so-widget-' . $style );

@@ -654,9 +654,15 @@ function Control(ctx: Single) {
 	if (type === 'posts' || type === 'multiple-media' || type === 'multiple_media')
 		return control();
 	const check = ['checkbox', 'toggle', 'message', 'label', 'information'].includes(type);
-	const group = ['builder', 'radio', 'checkboxes', 'order', 'date_range', 'date-range'].includes(
-		type,
-	);
+	const group = [
+		'builder',
+		'radio',
+		'checkboxes',
+		'order',
+		'date_range',
+		'date-range',
+		'icon',
+	].includes(type);
 	return (
 		<div
 			className={'sowb-field sowb-field-' + type}

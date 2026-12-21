@@ -1,0 +1,95 @@
+<?php
+/**
+ * Create or clean up isolated browser fixtures in a disposable WordPress site.
+ * This file runs only through WP-CLI and does not access existing post data.
+ */
+use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+$action  = $args[0] ?? '';
+$session = $args[1] ?? '';
+$host    = wp_parse_url( home_url(), PHP_URL_HOST );
+if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
+	! current_user_can( 'manage_options' ) || ! preg_match( '/^[a-f0-9]{16}$/D', $session ) ) {
+	WP_CLI::error( 'Use an administrator on a local disposable installation.' );
+}
+
+$prefix = 'sowb-browser-' . $session . '-';
+$modes  = array( 'upgrade', 'conversion' );
+if ( $action === 'cleanup' ) {
+	foreach ( $modes as $mode ) {
+		$post = get_page_by_path( $prefix . $mode );
+		if ( $post && get_post_meta( $post->ID, '_sowb_browser_test', true ) === $session ) {
+			wp_delete_post( $post->ID, true );
+		}
+	}
+	return;
+}
+if ( $action !== 'seed' ) {
+	WP_CLI::error( 'Unknown browser test operation.' );
+}
+
+// Seed the same data shapes as earlier versions, before v2 save hooks run.
+remove_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18 );
+$legacy_file   = getenv( 'SOWB_TEST_LEGACY' );
+$legacy        = $legacy_file ? json_decode( file_get_contents( $legacy_file ), true ) : array();
+$items         = require __DIR__ . '/examples.php';
+$contents      = array_fill_keys( $modes, '' );
+$classes       = array();
+$default_image = includes_url( 'images/media/default.png' );
+foreach ( Catalog::all() as $slug => $definition ) {
+	list( $class, $id ) = $definition;
+	$classes[ $slug ]   = $class;
+	$data               = map_deep(
+		$items[ $id ],
+		static function ( $item ) use ( $default_image ) {
+			if ( $item === '/coast.jpg' ) {
+				return $default_image;
+			}
+			return in_array( $item, array( '/coast.mp4', '/coast.json' ), true ) ? '' : $item;
+		}
+	);
+	$attrs              = array(
+		'widgetClass'  => $class,
+		'widgetData'   => $data,
+		'widgetMarkup' => $legacy[ $id ] ?? '<p>Earlier preview</p>',
+		'widgetIcons'  => array(),
+	);
+	$name               = $slug === 'button' ? Blocks::LEGACY : Catalog::block( $class );
+	if ( $slug === 'button' ) {
+		$attrs['anchor']    = 'visit-the-bay';
+		$attrs['className'] = 'route-link';
+	}
+	$content              = get_comment_delimited_block_content( $name, $attrs, '' ) . "\n\n";
+	$contents['upgrade'] .= $content;
+	if ( in_array( $slug, array( 'button', 'editor', 'image' ), true ) ) {
+		$contents['conversion'] .= $content;
+	}
+}
+$posts = array();
+foreach ( $contents as $mode => $content ) {
+	$page = array(
+		'post_type'    => 'page',
+		'post_title'   => 'SiteOrigin browser test ' . $mode,
+		'post_name'    => $prefix . $mode,
+		'post_content' => $content,
+		'post_status'  => 'publish',
+		'meta_input'   => array( '_sowb_browser_test' => $session ),
+	);
+	$key  = wp_insert_post( wp_slash( $page ), true );
+	if ( is_wp_error( $key ) ) {
+		WP_CLI::error( $key->get_error_message() );
+	}
+	$posts[ $mode ] = array(
+		'id'  => $key,
+		'url' => get_permalink( $key ),
+	);
+}
+echo wp_json_encode(
+	array(
+		'posts'   => $posts,
+		'classes' => $classes,
+	)
+);
