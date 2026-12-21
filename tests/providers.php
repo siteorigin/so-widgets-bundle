@@ -1,0 +1,239 @@
+<?php
+/**
+ * Exercise the installed SEO or language plugin in a local WordPress lab.
+ * Use a fresh token on each run. Only the test's marked pages are removed.
+ */
+use SiteOrigin\Widgets\BlockContent;
+use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+$mode     = $args[0] ?? '';
+$provider = $args[1] ?? '';
+$token    = $args[2] ?? '';
+if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
+	! current_user_can( 'manage_options' ) || ! preg_match( '/^[a-f0-9]{16}$/D', $token ) ) {
+	WP_CLI::error( 'Use a disposable local site and a unique test token.' );
+}
+$plugins = array(
+	'yoast'    => 'wordpress-seo',
+	'rankmath' => 'seo-by-rank-math',
+	'aioseo'   => 'all-in-one-seo-pack',
+	'seopress' => 'wp-seopress',
+	'polylang' => 'polylang',
+);
+if ( ! isset( $plugins[ $provider ] ) ) {
+	WP_CLI::error( 'Choose a supported provider.' );
+}
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+$active = null;
+foreach ( get_plugins() as $file => $metadata ) {
+	if ( dirname( $file ) === $plugins[ $provider ] && is_plugin_active( $file ) ) {
+		$active = $metadata['Version'];
+		break;
+	}
+}
+if ( ! $active ) {
+	WP_CLI::error( 'Activate ' . $plugins[ $provider ] . ' first.' );
+}
+
+$assertions = 0;
+$expect     = static function ( $condition, $message ) use ( &$assertions ) {
+	if ( ! $condition ) {
+		throw new RuntimeException( $message );
+	}
+	++$assertions;
+};
+$prefix     = 'sowb-provider-' . $token;
+$key        = '_sowb_provider_fixture';
+if ( $mode === 'cleanup' ) {
+	$matches = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'any',
+			'posts_per_page' => 20,
+			'lang'           => '',
+			'meta_key'       => $key,
+			'meta_value'     => $token,
+		)
+	);
+	foreach ( $matches as $post ) {
+		if ( strpos( $post->post_name, $prefix ) === 0 && get_post_meta( $post->ID, $key, true ) === $token ) {
+			wp_delete_post( $post->ID, true );
+		}
+	}
+	return;
+}
+if ( $mode !== 'seed' ) {
+	WP_CLI::error( 'Choose seed or cleanup.' );
+}
+$languages = array(
+	'en' => array( 'Quiet dune paths', 'Explore the coastal meadow', 'Plan the walk', 'Shore birds in the reeds' ),
+);
+if ( $provider === 'polylang' ) {
+	$languages['fr'] = array( 'Les dunes paisibles', 'Découvrir la prairie côtière', 'Préparer la balade', 'Les oiseaux dans les roseaux' );
+	$languages['ar'] = array( 'ممرات الكثبان الهادئة', 'اكتشف المروج الساحلية', 'خطط للمشي', 'الطيور بين القصب' );
+	$expect( ! array_diff( array_keys( $languages ), pll_languages_list() ), 'Configure English, French and Arabic before the test.' );
+}
+$sites   = array();
+$targets = array();
+foreach ( $languages as $language => $copy ) {
+	foreach ( array( 'route', 'trailhead' ) as $kind ) {
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_name'    => $prefix . '-' . $kind . '-' . $language,
+				'post_title'   => ( $kind === 'route' ? $copy[0] : 'Trailhead ' . $token ) . ' ' . $language,
+				'post_content' => '',
+				'meta_input'   => array( $key => $token ),
+			),
+			true
+		);
+		$expect( ! is_wp_error( $id ), 'Creating a fixture page should succeed.' );
+		if ( $provider === 'polylang' ) {
+			pll_set_post_language( $id, $language );
+		}
+		if ( $kind === 'route' ) {
+			$sites[ $language ] = $id;
+		} else {
+			$targets[ $language ] = $id;
+		}
+	}
+}
+if ( $provider === 'polylang' ) {
+	pll_save_post_translations( $sites );
+	pll_save_post_translations( $targets );
+}
+$widget_block = static function ( $slug, $data, $legacy = false ) {
+	$class = Catalog::all()[ $slug ][0];
+	return get_comment_delimited_block_content(
+		$legacy ? Blocks::LEGACY : Catalog::block( $class ),
+		array(
+			'widgetClass'  => $class,
+			'widgetData'   => $data,
+			'widgetMarkup' => '<p>Earlier language copy</p>',
+		),
+		''
+	);
+};
+$request      = static function ( $method, $id, $body = array() ) use ( $expect ) {
+	$query = new WP_REST_Request( $method, '/wp/v2/pages/' . $id );
+	$query->set_param( 'context', 'edit' );
+	foreach ( $body as $key => $item ) {
+		$query->set_param( $key, $item );
+	}
+	$response = rest_do_request( $query );
+	$expect( $response->get_status() === 200, 'The page route must accept a normal editor request.' );
+	return $response->get_data();
+};
+$urls         = array();
+foreach ( $languages as $language => $copy ) {
+	$id       = $sites[ $language ];
+	$content  = array(
+		$widget_block( 'editor', array( 'text' => '<p>' . esc_html( $copy[1] ) . '</p>' ) ),
+		$widget_block(
+			'hero',
+			array(
+				'frames' => array(
+					array(
+						'content'    => '<h2>' . esc_html( $copy[0] ) . '</h2>',
+						'background' => array( 'color' => '#354556' ),
+					),
+				),
+			)
+		),
+		$widget_block(
+			'button',
+			array(
+				'text' => $copy[2],
+				'url'  => 'post: ' . $targets[ $language ],
+			),
+			true
+		),
+		$widget_block(
+			'image',
+			array(
+				'image_fallback' => includes_url( 'images/media/default.png' ),
+				'alt'            => $copy[3],
+			)
+		),
+	);
+	$content  = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . implode( "\n\n", $content ) . '</div>' );
+	$first    = $request( 'POST', $id, array( 'content' => $content ) );
+	$after    = $request( 'GET', $id );
+	$raw      = $after['content']['raw'];
+	$rendered = $after['content']['rendered'];
+	$expect( $raw === $first['content']['raw'], 'The REST response should match the subsequently read content.' );
+	$expect( count( iterator_to_array( BlockContent::tokens( $raw ) ) ) === 4, 'The saved page should retain its four widget blocks.' );
+	$expect( strpos( $raw, 'Earlier language copy' ) === false, 'Stale rendered copy must not be reused.' );
+	$portable = preg_replace( '/<!--[\s\S]*?-->/', '', $raw );
+	foreach ( $copy as $sample ) {
+		$expect( strpos( $portable, $sample ) !== false, 'The portable fragment should include the translated content.' );
+		$expect( strpos( $rendered, $sample ) !== false, 'The rendered page should include the translated content.' );
+	}
+	$repeat = $request( 'POST', $id, array( 'content' => $raw ) );
+	$expect( $raw === $repeat['content']['raw'], 'Re-saving the same document must be idempotent.' );
+	if ( $provider === 'polylang' ) {
+		$expect( pll_get_post_language( $id ) === $language, 'Saving a widget page should retain its selected language.' );
+		$expect( pll_get_post( $sites['en'], $language ) === $id, 'Post translations should remain linked.' );
+		$results = SiteOrigin_Widgets_Bundle_Actions::postResults( 'Trailhead ' . $token, 'page', $language );
+		$expect( wp_list_pluck( $results, 'value' ) === array( $targets[ $language ] ), 'Autocomplete should return the selected language.' );
+	}
+	$link_request = new WP_REST_Request( 'GET', '/sowb/v2/links' );
+	$link_request->set_param( 'postId', $id );
+	$link_request->set_param( 'query', 'Trailhead ' . $token );
+	$results = rest_do_request( $link_request );
+	$expect( $results->get_status() === 200 && wp_list_pluck( $results->get_data(), 'id' ) === array( $targets[ $language ] ), 'The editor route should offer the target in this document language.' );
+	if ( $provider !== 'polylang' ) {
+		$current              = get_post( $id );
+		$legacy               = clone $current;
+		$image                = includes_url( 'images/media/default.png' );
+		$legacy->post_content = $widget_block(
+			'image',
+			array(
+				'image_fallback' => $image,
+				'alt'            => $copy[3],
+			),
+			true
+		);
+		foreach ( array( $legacy, $current ) as $test_post ) {
+			$images = array();
+			if ( $provider === 'yoast' || $provider === 'rankmath' ) {
+				$parser = $provider === 'yoast' ? new WPSEO_Sitemap_Image_Parser() : new RankMath\Sitemap\Image_Parser();
+				$images = wp_list_pluck( $parser->get_images( $test_post ), 'src' );
+			} elseif ( $provider === 'aioseo' ) {
+				$record = static function ( $urls ) use ( &$images ) {
+					$images = $urls;
+					return $urls;
+				};
+				add_filter( 'aioseo_sitemap_images', $record, 999 );
+				try {
+					aioseo()->sitemap->image->scanPost( $test_post );
+				} finally {
+					remove_filter( 'aioseo_sitemap_images', $record, 999 );
+				}
+			} elseif ( $provider === 'seopress' ) {
+				$xml = apply_filters( 'seopress_sitemaps_single_img', '<url>', $test_post );
+				$xml = apply_filters( 'seopress_sitemaps_single_img', $xml, $test_post );
+				preg_match_all( '~<image:loc>(.*?)</image:loc>~', $xml, $paths );
+				$images = $paths[1];
+			}
+			$expect( count( array_keys( $images, $image, true ) ) === 1, 'Sitemaps include the image exactly once in both current and legacy documents.' );
+		}
+	}
+	$urls[ $language ] = array(
+		'id'     => $id,
+		'url'    => get_permalink( $id ),
+		'target' => get_permalink( $targets[ $language ] ),
+		'text'   => $copy,
+	);
+}
+echo wp_json_encode(
+	array(
+		'version'    => $active,
+		'assertions' => $assertions,
+		'pages'      => $urls,
+	)
+);

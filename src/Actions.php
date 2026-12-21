@@ -71,7 +71,13 @@ class SiteOrigin_Widgets_Bundle_Actions {
 			if ( $language ) {
 				$args['lang'] = sanitize_key( $language );
 			}
-			foreach ( ( new WP_Query( $args ) )->posts as $post ) {
+			$matches = SiteOrigin\Widgets\Languages::query(
+				$language,
+				static function () use ( $args ) {
+					return ( new WP_Query( $args ) )->posts;
+				}
+			);
+			foreach ( $matches as $post ) {
 				if ( current_user_can( 'read_post', $post->ID ) && ( $post->post_status === 'publish' || current_user_can( 'edit_post', $post->ID ) ) ) {
 					$rows[] = array(
 						'value' => $post->ID,

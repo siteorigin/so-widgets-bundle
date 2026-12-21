@@ -96,6 +96,7 @@ final class Assets {
 		}
 		$config = array(
 			'widgets'   => $definitions,
+			'postId'    => get_the_ID() ?: 0,
 			'ajax'      => admin_url( 'admin-ajax.php' ),
 			'nonces'    => array(
 				'widgets' => current_user_can( 'edit_posts' ) ? wp_create_nonce( 'widgets_action' ) : '',

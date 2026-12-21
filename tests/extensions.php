@@ -549,4 +549,74 @@ try {
 } finally {
 	remove_filter( 'siteorigin_widgets_google_maps_widget_styles', $map_filter );
 }
+
+$search = new WP_REST_Request( 'GET', '/sowb/v2/links' );
+$search->set_param( 'query', 'Walking' );
+wp_set_current_user( 0 );
+$check( rest_do_request( $search )->get_status() === 401, 'Anonymous requests do not get editor link suggestions.' );
+wp_set_current_user( $user );
+$check( rest_do_request( $search )->get_status() === 200, 'An editor can search for links.' );
+if ( ! function_exists( 'pll_get_post_language' ) && ! has_action( 'wpml_switch_language' ) ) {
+	$switches = array();
+	$lang     = static function ( $code ) use ( &$switches ) {
+		$switches[] = $code;
+	};
+	$current  = static function ( $details, $id ) {
+		return $id === 31 ? array( 'language_code' => 'fr' ) : $details;
+	};
+	add_filter( 'wpml_post_language_details', $current, 10, 2 );
+	add_action( 'wpml_switch_language', $lang );
+	try {
+		$check( SiteOrigin\Widgets\Languages::page( 31 ) === 'fr', 'Page-aware autocomplete uses the document language.' );
+		try {
+			SiteOrigin\Widgets\Languages::query(
+				'fr',
+				static function () {
+					return SiteOrigin\Widgets\Languages::query(
+						'de',
+						static function () {
+							throw new RuntimeException( 'Test query interruption' );
+						}
+					);
+				}
+			);
+		} catch ( RuntimeException $interruption ) {
+			$check( $interruption->getMessage() === 'Test query interruption', 'The query exception reaches its caller.' );
+		}
+		$check( $switches === array( 'fr', 'de', null, null ), 'Each nested WPML scope closes independently, even on failure.' );
+	} finally {
+		remove_filter( 'wpml_post_language_details', $current );
+		remove_action( 'wpml_switch_language', $lang );
+	}
+}
+
+$legacy_editor = get_comment_delimited_block_content(
+	'sowb/widget-block',
+	array(
+		'widgetClass'  => 'SiteOrigin_Widget_Editor_Widget',
+		'widgetData'   => array( 'text' => '<p>Les dunes paisibles [sowb_provider_example]</p>' ),
+		'widgetMarkup' => '<p>Old text</p>',
+	),
+	''
+);
+$earlier_post  = $GLOBALS['post'] ?? null;
+$invocations   = 0;
+add_shortcode(
+	'sowb_provider_example',
+	static function () use ( &$invocations ) {
+		++$invocations;
+		return 'Preview';
+	}
+);
+try {
+	$prefix = '<!-- wp:siteorigin-panels/layout /--><p>Before</p>';
+	$result = SiteOrigin\Widgets\Indexing::content( $prefix . $legacy_editor . '<p>After</p>' );
+	$contains( $result, $prefix, 'Other providers retain the original block bytes.' );
+	$contains( $result, 'Les dunes paisibles', 'Analysis reads the visible text in a legacy block.' );
+	$contains( $result, '<p>After</p>', 'Following content is retained.' );
+	$check( strpos( $result, 'Old text' ) === false && $invocations === 0, 'Indexing never uses cached markup or runs shortcodes.' );
+	$check( ( $GLOBALS['post'] ?? null ) === $earlier_post && ! SiteOrigin\Widgets\Context::isPreview(), 'The search provider restores the post and preview context.' );
+} finally {
+	remove_shortcode( 'sowb_provider_example' );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

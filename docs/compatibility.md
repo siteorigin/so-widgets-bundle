@@ -1,0 +1,42 @@
+# Plugin compatibility
+
+Use a staging copy when testing a migration. Each row distinguishes the behavior exercised on a local installation from behavior still awaiting an installation or service. The checks use disposable fixtures, never production visitor data. A successful run covers the stated cases, not every product configuration or future release.
+
+## Search and translated pages
+
+| Plugin | Scope | Evidence |
+| --- | --- | --- |
+| Yoast SEO 29.1 | Gutenberg content analysis, legacy and current block images in sitemaps, canonical URL and Open Graph title | A live observer received one copy of the updated paragraph. The plugin's image parser returned one image for each representation. |
+| Rank Math SEO 1.0.285 | Gutenberg content analysis, sitemap images, canonical URL and Open Graph title | Local setup used Skip Registration. A live `rank_math_content` observer received the edited text once. The image parser also passed. |
+| All in One SEO 5.0.7 | Public description and social title, canonical URL, image scanning and editor coexistence | The provider's image scan ran against both block versions. A local empty emoji dictionary replaced a CDN request, and the optional remote spell checker was disabled. |
+| SEOPress 10.5.2 | Public description and social title, canonical URL and sitemap XML integration | The installed plugin produced the metadata. Invoking the image XML filter a second time preserved a single image entry. Full sitemap crawl pending. |
+| Polylang 3.9.3 | English, French and Arabic pages and linked target pages, page-aware autocomplete, language switch links, right-to-left text | Real plugin, REST round trips, browser content edits and public HTML. Fixtures set the language and translations using [Polylang functions](https://polylang.pro/documentation/support/developers/function-reference/). |
+| WPML | Nested widget paths for Gutenberg, classic widgets and the shared legacy block. Language-restricted link lookup | Generated XML validates against the WPML 4.7.4 schema. It retains 150 block and 91 classic paths and adds three classic Button Grid paths. Filter tests cover language restoration after an exception. The commercial translation editor still needs a real installation. |
+
+WordPress saves visible fallback HTML inside each widget block. Server-side analysis can also render an older self-closing block in a read-only preview scope. It ignores obsolete cached widget markup. It leaves other blocks in place, allowing Page Builder to handle its own layouts. The JavaScript API `window.SiteOriginWidgets.analysis(serializedDocument)` replaces resolved widgets with the latest matching portable preview. It leaves the editor document alone. A fresh preview emits the `siteorigin.widgets.analysisUpdated` action via `wp.hooks`.
+
+The integration uses [Yoast's custom content analysis interface](https://developer.yoast.com/customization/yoast-seo/adding-custom-data-analysis/) and [Rank Math's analysis API](https://rankmath.com/kb/content-analysis-api/). A priority of 7 allows Page Builder's priority 5 filter to process layouts first.
+
+Regenerate `wpml-config.xml` with `npm run translations`. Review the diff before committing. The generator separates text and links from purely visual settings, email recipients and service keys. Consult [WPML language configuration](https://wpml.org/documentation/support/language-configuration-files/), [Gutenberg field configuration](https://wpml.org/documentation/support/language-configuration-files/make-custom-gutenberg-blocks-translatable/) and the [language-switch action](https://wpml.org/wpml-hook/wpml_switch_language/) for the supported formats.
+
+### Reproducing the provider checks
+
+1. Prepare a disposable installation on localhost with a working WordPress CLI and a local administrator. Enable the bundle and one provider. On the Polylang site, create English (`en`), French (`fr`) and Arabic (`ar`) languages.
+2. Install dependencies and a browser with `npm ci`, `npm run build` and `npx playwright install chromium`.
+3. Set `SOWB_TEST_URL`, `SOWB_TEST_USER`, `SOWB_TEST_PASS` and `SOWB_TEST_PATH` in the test environment. `SOWB_TEST_WP` optionally points to a CLI executable or local wrapper.
+4. Choose `SOWB_TEST_PROVIDER` from `yoast`, `rankmath`, `aioseo`, `seopress` and `polylang`, then run `npm run test:providers`.
+
+The suite creates temporary published pages marked with a unique token. It checks repeated REST saves, preserved markup, current and legacy blocks, and public metadata. It then edits a translated or English paragraph in Chromium, saves and verifies the public response. Finally it deletes its own marked pages. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
+
+## Other integrations
+
+| Area | Current coverage |
+| --- | --- |
+| SiteOrigin Page Builder and Premium | Companion editor embeds `SiteOriginWidgets.Fields`. Nested layouts, slider navigation, contact fields and carousel overlays have additional integration coverage in the companion projects. |
+| Block editor and Gutenberg | Native block registrations, legacy shared block, repeatable server saves, inspector edits, conversion to core blocks and readable fallback when the bundle is disabled. |
+| WordPress classic widgets and third-party widgets | Public registration, folder discovery, form callbacks, templates, field sanitization and legacy field factories. Some external widgets use their own scripts or styles and need individual checks. |
+| WooCommerce | Shop archive content recognizes nested widget blocks and respects password protection, searches and subsequent pages. Full storefront testing pending. |
+| Elementor, Beaver Builder and WPBakery | Builder detection is present. Form editing and builder-specific previews need additional integration checks. |
+| Cache providers | Legacy stylesheet events bridge to LiteSpeed, Hummingbird, W3 Total Cache, WP Rocket and Breeze. No live cache service was flushed during development. |
+| AMP and Jetpack Photon | Review of responsive media and slider behavior pending. |
+| Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |

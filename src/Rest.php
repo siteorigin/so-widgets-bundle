@@ -7,6 +7,27 @@ final class Rest {
 	public static function routes() {
 		register_rest_route(
 			'sowb/v2',
+			'/links',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'permission_callback' => array( self::class, 'edit' ),
+				'callback'            => array( self::class, 'links' ),
+				'args'                => array(
+					'query'  => array(
+						'type'      => 'string',
+						'required'  => true,
+						'maxLength' => 256,
+					),
+					'postId' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'default' => 0,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			'sowb/v2',
 			'/preview',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -29,6 +50,23 @@ final class Rest {
 				),
 			)
 		);
+	}
+
+	public static function links( $request ) {
+		$language = Languages::page( (int) $request['postId'] );
+		$results  = array();
+		foreach ( \SiteOrigin_Widgets_Bundle_Actions::postResults( $request['query'], '', $language ) as $row ) {
+			if ( is_array( $row ) && isset( $row['label'], $row['value'] ) ) {
+				$results[] = array(
+					'id'    => (int) $row['value'],
+					'title' => wp_strip_all_tags( $row['label'] ),
+				);
+			}
+			if ( count( $results ) === 8 ) {
+				break;
+			}
+		}
+		return rest_ensure_response( $results );
 	}
 
 	public static function edit( $request ) {

@@ -56,6 +56,7 @@ export type Props = {
 };
 export interface Settings {
 	widgets: Record<string, Widget>;
+	postId?: number;
 	fonts: string[];
 	icons: string;
 	families: Record<string, string>;

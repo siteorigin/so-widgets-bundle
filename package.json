@@ -14,7 +14,8 @@
     "format": "prettier --write 'editor/**/*.{ts,tsx,css}' 'tests/*.mjs' 'tools/*.mjs' build.mjs package.mjs",
     "translations": "node tools/wpml.mjs",
     "package": "npm run build && node package.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:providers": "node tests/providers.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

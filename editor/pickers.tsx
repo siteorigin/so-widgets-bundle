@@ -408,8 +408,12 @@ export function LinkPicker({ value, change, id, label, field }: PickerProps) {
 				setResults([]);
 				return;
 			}
+			const postId =
+				Number(wp.data.select('core/editor')?.getCurrentPostId?.()) ||
+				window.sowbConfig.postId ||
+				0;
 			wp.apiFetch<typeof results>({
-				path: '/wp/v2/search?per_page=8&search=' + encodeURIComponent(query),
+				path: '/sowb/v2/links?' + new URLSearchParams({ query, postId: String(postId) }),
 				signal: controller.signal,
 			})
 				.then((items) => {
