@@ -2,6 +2,15 @@
 defined( 'ABSPATH' ) || exit;
 
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_style_name( $instance ) {
+		return sanitize_key( \SiteOrigin\Widgets\Values::text( $instance['template'] ?? '' ) ) ?: 'standard';
+	}
+
+	public function get_less_variables( $instance ) {
+		$breakpoint = \SiteOrigin\Widgets\Css::length( $this->get_global_settings( 'responsive_breakpoint' ) ) ?: '780px';
+		return \SiteOrigin\Widgets\BlogStyle::values( (array) $instance, $breakpoint );
+	}
+
 	/** Register named crops used in saved templates and theme image pickers. */
 	public function register_image_sizes() {
 		$sizes = apply_filters(

@@ -1428,4 +1428,41 @@ try {
 		add_image_size( $name, $size['width'], $size['height'], $size['crop'] );
 	}
 }
+
+// Public style names, variable order and units from the 1.77.1 test site.
+// Older pagination links address these exact presentation identifiers.
+$theme_breakpoint = static function () {
+	return array( 'responsive_breakpoint' => '780px' );
+};
+$settings_option  = 'pre_option_so_widget_settings[SiteOrigin_Widget_Blog_Widget]';
+add_filter( $settings_option, $theme_breakpoint );
+try {
+	$styles = array(
+		'standard'  => '86ec3c690dbd',
+		'grid'      => '04644a605259',
+		'alternate' => '86ec3c690dbd',
+		'offset'    => 'c84c62cf1cf8',
+		'masonry'   => 'ea5a2a974d1f',
+		'portfolio' => 'b4efbc81f55d',
+	);
+	foreach ( $styles as $layout => $style_id ) {
+		$raw   = array(
+			'template' => $layout,
+			'settings' => array(
+				'columns'           => 3,
+				'filter_categories' => true,
+			),
+		);
+		$style = $blog_widget->add_defaults( $blog_widget->get_widget_form(), $raw );
+		$check( $blog_widget->get_style_name( $style ) === $layout, 'The style helper identifies the ' . $layout . ' template.' );
+		$check( $blog_widget->get_style_hash( $style ) === $style_id, 'Previously generated ' . $layout . ' pagination identifiers must be readable.' );
+	}
+	$style['template']                = 'grid';
+	$style['design']['title']['font'] = 'Lato:700italic';
+	$variables                        = $blog_widget->get_less_variables( $style );
+	$check( $variables['title_font'] === 'Lato' && $variables['title_font_weight'] === '700' && $variables['title_font_style'] === 'italic', 'The old Blog style filter receives the family, weight and style.' );
+	$check( $variables['column_spacing'] === '1.5%' && $variables['pagination_link_margin_offset'] === '-8px', 'Blog measurements use the units expected in custom CSS.' );
+} finally {
+	remove_filter( $settings_option, $theme_breakpoint );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
