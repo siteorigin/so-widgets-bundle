@@ -47,48 +47,85 @@ final class UploadLookup {
 		return $files;
 	}
 
-	/** Return original URL => confirmed IDs, preserving exact files over derived sizes. */
-	public static function identify( array $urls ): array {
-		if ( ! $urls ) {
-			return array();
+	/** File ownership is valid only for the copy currently being prepared. */
+	private static $scope;
+	private static $revision = 0;
+
+	/**
+	 * Prepare Media Library records only if a public copy actually emits a
+	 * local upload. Do not prefetch source URLs, save results between renders,
+	 * or retain an editor's visibility decision. The same callback can nest.
+	 */
+	public static function withAttachments( array $ids, callable $render ) {
+		$ids = array_filter(
+			array_unique( array_map( 'intval', $ids ) ),
+			static function ( $id ) {
+				return $id > 0;
+			}
+		);
+		if ( count( $ids ) < 2 ) {
+			return $render();
 		}
-		$base = wp_parse_url( wp_get_upload_dir()['baseurl'] ?? '' );
-		if ( ! $base || empty( $base['path'] ) || ! self::local( $base, (array) wp_parse_url( home_url( '/' ) ) ) ) {
-			return array();
+		$previous = self::$scope;
+		$blog     = get_current_blog_id();
+		if ( $previous && $previous->blog === $blog && ! array_diff( $ids, $previous->ids ) ) {
+			return $render();
 		}
-		$prefix     = trailingslashit( rawurldecode( $base['path'] ) );
-		$paths      = array();
+		self::$scope = (object) array(
+			'blog'     => $blog,
+			'ids'      => array_values( $ids ),
+			'revision' => -1,
+			'busy'     => false,
+		);
+		if ( ! $previous ) {
+			$changed = static function ( $meta, $object, $key ) {
+				if ( in_array( $key, array( '_wp_attached_file', '_wp_attachment_metadata' ), true ) ) {
+					++self::$revision;
+				}
+			};
+			$reset   = static function () {
+				++self::$revision;
+			};
+			foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+				add_action( $hook, $changed, 0, 3 );
+			}
+			add_action( 'switch_blog', $reset, 0, 0 );
+			add_action( 'clean_post_cache', $reset, 0, 0 );
+		}
+		try {
+			return $render();
+		} finally {
+			self::$scope = $previous;
+			if ( ! $previous ) {
+				foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+					remove_action( $hook, $changed, 0 );
+				}
+				remove_action( 'switch_blog', $reset, 0 );
+				remove_action( 'clean_post_cache', $reset, 0 );
+			}
+		}
+	}
+
+	/**
+	 * Query exact files and their potential parent images together. Intermediate
+	 * sizes can also be independently uploaded files, so their exact names
+	 * need the same duplicate-owner check as a full resolution image.
+	 */
+	private static function owners( array $files ): array {
 		$candidates = array();
-		foreach ( $urls as $url ) {
-			$parts = is_string( $url ) ? wp_parse_url( $url ) : false;
-			if ( ! $parts || empty( $parts['path'] ) || ! self::local( $parts, $base ) ) {
-				continue;
-			}
-			$path = rawurldecode( $parts['path'] );
-			if ( 0 !== strpos( $path, $prefix ) || strlen( $path ) > 4096 ) {
-				continue;
-			}
-			$file = substr( $path, strlen( $prefix ) );
-			if ( '' === $file || preg_match( '~(?:^|/)\.\.?(?:/|$)|[\x00-\x1f]~', $file ) ) {
-				continue;
-			}
-			$paths[ $url ] = $file;
-			foreach ( self::candidates( $file ) as $candidate ) {
+		foreach ( $files as $file => $unused ) {
+			foreach ( self::candidates( (string) $file ) as $candidate ) {
 				$candidates[ $candidate ] = true;
 			}
 		}
-		if ( ! $paths ) {
-			return array();
-		}
-
 		global $wpdb;
 		$exact = array();
 		$sizes = array();
-		foreach ( array_chunk( array_keys( $candidates ), 200 ) as $files ) {
+		foreach ( array_chunk( array_keys( $candidates ), 512 ) as $chunk ) {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value IN (" . implode( ',', array_fill( 0, count( $files ), '%s' ) ) . ')',
-					$files
+					"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value IN (" . implode( ',', array_fill( 0, count( $chunk ), '%s' ) ) . ')',
+					$chunk
 				)
 			);
 			if ( ! $rows ) {
@@ -109,8 +146,88 @@ final class UploadLookup {
 			}
 		}
 		$found = array();
+		foreach ( $files as $file => $unused ) {
+			$found[ $file ] = $exact[ $file ] ?? $sizes[ $file ] ?? array();
+		}
+		return $found;
+	}
+
+	/** Keep prepared scopes small even for galleries with many registered crops. */
+	private static function resolve( array $files ): array {
+		$scope = self::$scope;
+		if ( ! $scope || $scope->busy || get_current_blog_id() !== $scope->blog ) {
+			return self::owners( $files );
+		}
+		$scope->busy = true;
+		try {
+			if ( $scope->revision !== self::$revision ) {
+				$scope->revision = self::$revision;
+				$scope->owners   = array();
+				$scope->offset   = 0;
+			}
+			$missing = array_diff_key( $files, $scope->owners );
+			if ( ! $missing ) {
+				return $scope->owners;
+			}
+			$batch = array_slice( $scope->ids, $scope->offset, 128 );
+			if ( $batch ) {
+				$scope->offset += count( $batch );
+				_prime_post_caches( $batch, false, true );
+				foreach ( $batch as $id ) {
+					$file = get_post_meta( $id, '_wp_attached_file', true );
+					if ( ! is_string( $file ) || '' === $file || strlen( $file ) > 4096 ) {
+						continue;
+					}
+					$missing[ $file ] = true;
+					foreach ( self::sizes( $id, $file ) as $size ) {
+						$missing[ $size ] = true;
+					}
+				}
+			}
+			$scope->owners += self::owners( $missing );
+			if ( $scope->revision !== self::$revision ) {
+				// A metadata filter or multisite callback changed the context.
+				return self::owners( $files );
+			}
+			return $scope->owners;
+		} finally {
+			$scope->busy = false;
+		}
+	}
+
+	/** Return original URL => confirmed IDs, preserving exact files over derived sizes. */
+	public static function identify( array $urls ): array {
+		if ( ! $urls ) {
+			return array();
+		}
+		$base = wp_parse_url( wp_get_upload_dir()['baseurl'] ?? '' );
+		if ( ! $base || empty( $base['path'] ) || ! self::local( $base, (array) wp_parse_url( home_url( '/' ) ) ) ) {
+			return array();
+		}
+		$prefix = trailingslashit( rawurldecode( $base['path'] ) );
+		$paths  = array();
+		foreach ( $urls as $url ) {
+			$parts = is_string( $url ) ? wp_parse_url( $url ) : false;
+			if ( ! $parts || empty( $parts['path'] ) || ! self::local( $parts, $base ) ) {
+				continue;
+			}
+			$path = rawurldecode( $parts['path'] );
+			if ( 0 !== strpos( $path, $prefix ) || strlen( $path ) > 4096 ) {
+				continue;
+			}
+			$file = substr( $path, strlen( $prefix ) );
+			if ( '' === $file || preg_match( '~(?:^|/)\.\.?(?:/|$)|[\x00-\x1f]~', $file ) ) {
+				continue;
+			}
+			$paths[ $url ] = $file;
+		}
+		if ( ! $paths ) {
+			return array();
+		}
+		$owners = self::resolve( array_fill_keys( $paths, true ) );
+		$found  = array();
 		foreach ( $paths as $url => $file ) {
-			$ids = $exact[ $file ] ?? $sizes[ $file ] ?? array();
+			$ids = $owners[ $file ] ?? array();
 			if ( $ids ) {
 				$found[ $url ] = $ids;
 			}

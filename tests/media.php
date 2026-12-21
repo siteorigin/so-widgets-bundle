@@ -246,6 +246,8 @@ try {
 		);
 		$expect( strpos( $markup, $filename ) !== false, 'The Image widget should display ' . $name );
 	}
+	$upload_scope = require __DIR__ . '/fixtures/upload-scope.php';
+	$upload_scope( $attachment, $expect );
 	$media_visibility = require __DIR__ . '/portable-media.php';
 	$media_visibility( $attachment, $expect );
 } finally {
