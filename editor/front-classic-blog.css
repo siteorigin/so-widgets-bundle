@@ -168,7 +168,10 @@
 	color: var(--sow-page-link-color);
 }
 .sow-page-classic .page-numbers.dots {
-	margin-inline-start: calc(-1 * var(--sow-page-link-margin, 0px));
+	margin-inline-start: var(
+		--sow-page-link-margin-offset,
+		calc(-1 * var(--sow-page-link-margin, 0px))
+	);
 	color: var(--sow-page-dots-color, inherit);
 }
 .sow-page-classic .page-numbers:is(:hover, :focus-visible, .current):not(.dots) {

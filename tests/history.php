@@ -954,20 +954,67 @@ try {
 		'posts'    => 'posts_per_page=2&offset=1&orderby=post__in&post__in=' . implode( ',', $ids ),
 		'template' => 'standard',
 	);
-	$saved_get     = $_GET;
-	$old_hash      = $archive->get_style_hash( $archive->add_defaults( $archive->form_options(), $archive_input ) );
-	$vars_seen     = array();
-	$inspect_vars  = static function ( $vars, $data ) use ( &$vars_seen ) {
+	// Theme style filters may change presentation but cannot switch the
+	// selector, post visibility, excerpt settings or the template type.
+	$grid_input    = array(
+		'template' => 'grid',
+		'settings' => array(
+			'content'    => 'excerpt',
+			'author'     => false,
+			'columns'    => 2,
+			'pagination' => 'standard',
+		),
+	) + $archive_input;
+	$grid_original = $archive->html( $grid_input );
+	$theme_blog    = static function ( $vars ) {
+		return array(
+			'responsive_breakpoint'         => '41em',
+			'columns'                       => 4,
+			'column_spacing'                => '13px',
+			'post_border_color'             => '#412b32',
+			'post_background'               => '#f6f0ef',
+			'title_font'                    => 'Georgia',
+			'title_font_size'               => '28px',
+			'title_color'                   => '#254324',
+			'content_link'                  => '#143650',
+			'content_link_hover'            => '#731529',
+			'pagination_width'              => '47px',
+			'pagination_link_margin_offset' => '-13px',
+			'author'                        => true,
+			'posts'                         => 'posts_per_page=0',
+			'template'                      => 'portfolio',
+			'content'                       => 'none',
+		) + $vars;
+	};
+	add_filter( 'siteorigin_widgets_less_variables_sow-blog', $theme_blog, 99 );
+	try {
+		$styled = $archive->html( $grid_input );
+		foreach ( array( 'sow-blog-size-41em', '--sow-cols:4', '--sow-grid-space:13px', 'border-color:#412b32', 'background-color:#f6f0ef', 'font-family:Georgia', 'font-size:28px', '#254324', '--sow-entry-link:#143650', '--sow-entry-hover:#731529', 'Original article 1', 'sow-blog-layout-grid' ) as $mark ) {
+			$contains( $styled, $mark, 'A Blog style filter changes only the intended view values. Missing ' . $mark );
+		}
+		if ( false !== strpos( $styled, 'sow-post-navigation' ) ) {
+			$contains( $styled, '--sow-page-width:47px', 'Pagination honors filtered width.' );
+			$contains( $styled, '--sow-page-link-margin-offset:-13px', 'The gap around a filtered ellipsis can be set independently.' );
+		}
+		$expect( substr_count( $styled, 'sow-blog-entry' ) === substr_count( $grid_original, 'sow-blog-entry' ) && substr_count( $styled, 'sow-entry-author' ) === substr_count( $grid_original, 'sow-entry-author' ), 'A style filter cannot change the post query or reveal author metadata.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_less_variables_sow-blog', $theme_blog, 99 );
+	}
+	$expect( false === strpos( $archive->html( $grid_input ), 'sow-blog-size-41em' ), 'Removing the filter restores the saved breakpoint.' );
+	$saved_get    = $_GET;
+	$old_hash     = $archive->get_style_hash( $archive->add_defaults( $archive->form_options(), $archive_input ) );
+	$vars_seen    = array();
+	$inspect_vars = static function ( $vars, $data ) use ( &$vars_seen ) {
 		$vars_seen[] = array( $data['paged_id'], $vars['offset'], $vars['paged'] );
 		return $vars;
 	};
-	$custom        = static function ( $html, $design, $query, $data ) use ( $expect, $archive ) {
+	$custom       = static function ( $html, $design, $query, $data ) use ( $expect, $archive ) {
 		$expect( $query instanceof WP_Query && $query->found_posts === 5 && $query->get( 'offset' ) === 3, 'The filtered query keeps native found_posts and arguments.' );
 		$expect( $archive->total_pages( $query ) === 2, 'The first skipped post is omitted from the page count.' );
 		$expect( $data['paged_id'] === 'selected-archive' && is_string( $data['posts'] ), 'The original selector and the extension page key survive the loop.' );
 		return '<span>Older entries</span>';
 	};
-	$change_key    = static function ( $data ) {
+	$change_key   = static function ( $data ) {
 		$data['paged_id'] = 'selected-archive';
 		$data['paged']    = 2;
 		return $data;

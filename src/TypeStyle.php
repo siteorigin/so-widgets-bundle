@@ -18,6 +18,8 @@ final class TypeStyle {
 			case 'simple-masonry':
 				return self::parts( 'preloader_', 'preloader', 'enabled height color' )
 					+ self::parts( 'title_', 'title', 'alignment font font_size color padding' );
+			case 'blog':
+				return BlogStyle::paths();
 			case 'post-carousel':
 			case 'anything-carousel':
 				return CarouselStyle::paths( $slug );

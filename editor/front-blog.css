@@ -1,6 +1,6 @@
 .sow-blog .sow-blog-posts {
 	display: grid;
-	gap: 2em 1.4em;
+	gap: 2em var(--sow-grid-space, 1.4em);
 	grid-template-columns: repeat(var(--sow-blog-count, var(--sow-cols, 1)), minmax(0, 1fr));
 }
 .sow-blog .sow-blog-entry {
@@ -91,7 +91,7 @@
 .sow-blog-layout-masonry .sow-blog-posts {
 	display: block;
 	columns: var(--sow-blog-count, var(--sow-cols, 3));
-	column-gap: 1.5em;
+	column-gap: var(--sow-grid-space, 1.5em);
 }
 .sow-blog-layout-masonry .sow-blog-entry {
 	break-inside: avoid;
@@ -168,6 +168,12 @@
 .sow-blog-layout-alternate .sow-entry-thumbnail {
 	margin: 0;
 }
+.sow-blog-layout-portfolio .sow-blog-posts {
+	grid-template-columns: repeat(
+		var(--sow-blog-count, var(--sow-cols, 1)),
+		minmax(0, var(--sow-blog-responsive-track, var(--sow-blog-track, 1fr)))
+	);
+}
 .sow-blog-layout-portfolio .sow-blog-entry:has(.sow-entry-thumbnail) {
 	display: grid;
 }
@@ -194,6 +200,7 @@
 @media (max-width: 780px) {
 	.sow-blog:not(.sow-blog-custom) {
 		--sow-blog-count: 1;
+		--sow-blog-responsive-track: 1fr;
 		--sow-blog-flow: block;
 		--sow-blog-overflow: visible;
 		--sow-blog-direction: column;

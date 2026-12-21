@@ -186,7 +186,7 @@ final class BlogPaging {
 		foreach ( Css::font( $options['font'] ?? '' ) as $property => $value ) {
 			$styles[ $classic ? '--sow-page-' . $property : $property ] = $value;
 		}
-		foreach ( array( 'width', 'height', 'border_radius', 'font_size', 'top_margin', 'link_margin' ) as $name ) {
+		foreach ( array( 'width', 'height', 'border_radius', 'font_size', 'top_margin', 'link_margin', 'link_margin_offset' ) as $name ) {
 			$styles[ '--sow-page-' . strtr( $name, '_', '-' ) ] = Css::length( $options[ $name ] ?? '' );
 		}
 		foreach ( array( 'background', 'background_hover', 'border_color', 'border_color_hover', 'link_color', 'link_color_hover', 'dots_color' ) as $name ) {

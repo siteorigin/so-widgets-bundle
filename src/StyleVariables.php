@@ -135,7 +135,10 @@ final class StyleVariables {
 		}
 		if ( $slug === 'image-grid' || ! isset( self::MAP[ $slug ] ) ) {
 			$changed = TypeStyle::changes( $slug, $paths, $original, $changed );
-			if ( $slug === 'contact' ) {
+			if ( $slug === 'blog' && isset( $changed['filter_categories_text_transform'] ) ) {
+				$value                                       = $changed['filter_categories_text_transform'];
+				$changed['filter_categories_text_transform'] = 'uppercase' === $value || Values::yes( $value );
+			} elseif ( $slug === 'contact' ) {
 				$changed = ContactStyle::changes( $changed );
 			} elseif ( 'post-carousel' === $slug || 'anything-carousel' === $slug ) {
 				$changed = CarouselStyle::changes( $changed );

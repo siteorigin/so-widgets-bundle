@@ -13,14 +13,15 @@ final class Blog {
 		return $custom || in_array( $requested, self::LAYOUTS, true ) ? $requested : 'standard';
 	}
 
-	public static function responsive(): string {
+	public static function responsive( array $data = array() ): string {
 		$widget     = Context::active();
 		$breakpoint = $widget instanceof \SiteOrigin_Widget_Blog_Widget ? Css::length( $widget->get_global_settings( 'responsive_breakpoint' ) ) : '';
+		$breakpoint = Css::length( $data['_sow_breakpoint'] ?? '' ) ?: $breakpoint;
 		if ( $breakpoint === '780px' || ! preg_match( '/^\d+(?:\.\d+)?(?:px|em|rem)?$/D', $breakpoint ) ) {
 			return '';
 		}
 		$selector = 'sow-blog-size-' . sanitize_html_class( str_replace( '.', '-', $breakpoint ) );
-		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-direction:column;--sow-blog-offset:1fr;--sow-blog-flow:block;--sow-blog-overflow:visible}' );
+		Responsive::media( $breakpoint, '.' . $selector . '{--sow-blog-count:1;--sow-blog-responsive-track:1fr;--sow-blog-direction:column;--sow-blog-offset:1fr;--sow-blog-flow:block;--sow-blog-overflow:visible}' );
 		return ' sow-blog-custom ' . $selector;
 	}
 

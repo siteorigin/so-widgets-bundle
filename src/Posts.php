@@ -108,19 +108,14 @@ final class Posts {
 				$args['sow_more'] = CarouselPages::source( $data, $vars, $query );
 				return Slides::carousel( $data, $args, $items, false );
 			}
-			$layout  = $data['template'];
-			$title   = $title ? Html::wrap( 'sow-blog-title', $title ) : '';
-			$columns = in_array( $layout, array( 'standard', 'offset', 'alternate' ), true ) ? 1 : (int) Values::number( $data['settings']['columns'], 1, 12, 3 );
-			$body    = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
-			$grid    = array( '--sow-cols' => $columns );
-			if ( 'grid' === $layout && Context::legacy() ) {
-				$grid['--sow-grid-space'] = $columns > 2 ? ( $columns / 2 ) . '%' : '3.5%';
-			}
-			$body  .= Html::wrap( 'sow-blog-posts', implode( '', $items ), $grid );
+			$layout = $data['template'];
+			$title  = $title ? Html::wrap( 'sow-blog-title', $title ) : '';
+			$body   = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
+			$body  .= Html::wrap( 'sow-blog-posts', implode( '', $items ), BlogStyle::grid( $data ) );
 			$client = BlogClient::attributes( $data, $query );
 			$body  .= BlogPaging::navigation( $data['settings'], $query, $data, $client['data-hash'] !== '' );
 			$after  = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
-			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive() . ( Context::legacy() ? ' sow-blog-classic' : '' ), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
+			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout . Blog::responsive( $data ) . ( Context::legacy() ? ' sow-blog-classic' : '' ), $before . $body . $after, array(), $client + BlogPaging::scroll( $data, Context::active() ) );
 		} finally {
 			unset( self::$rendering[ $key ] );
 		}
