@@ -53,6 +53,28 @@ final class Classic {
 				// A new Editor uses the configured insertion default. An older
 				// native block with no flag displayed its original text verbatim.
 				return $block ? $data + array( 'autop' => false ) : $data;
+			case 'social-media-buttons':
+				if ( $block ) {
+					$design = Values::data( $data['design'] ?? array() );
+					// Old native blocks selected numeric presets. A missing padding
+					// field left a row of inline theme links with no button styles.
+					$data['_sow_social_plain'] = '' === Values::text( $design['padding'] ?? '' );
+					$fields                    = Catalog::schema( 'social-media-buttons' )['design']['fields'];
+					foreach ( array( 'icon_size', 'padding', 'margin', 'rounding' ) as $field ) {
+						if ( isset( $design[ $field ] ) && ! isset( $fields[ $field ]['options'][ Values::text( $design[ $field ] ) ] ) ) {
+							$design[ $field ] = $fields[ $field ]['default'] ?? '1';
+						}
+					}
+					$design        += array(
+						'rounding'   => '0',
+						'margin'     => '0',
+						'align'      => '',
+						'hover'      => false,
+						'new_window' => false,
+					);
+					$data['design'] = $design;
+				}
+				break;
 			case 'author-box':
 				if ( $block ) {
 					$data['settings'] = Values::data( $data['settings'] ?? array() ) + array_fill_keys(

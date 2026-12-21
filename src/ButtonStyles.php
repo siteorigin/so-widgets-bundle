@@ -46,6 +46,50 @@ final class ButtonStyles {
 		return $style;
 	}
 
+	/** A network may specify only its icon, leaving link colors to the theme. */
+	public static function social( array $style, string $theme ): array {
+		$base               = $style['--sow-bg'];
+		$active             = $style['--sow-active-bg'] ?: $base;
+		$style['--sow-pad'] = $style['padding'];
+		unset( $style['padding'] );
+		switch ( $theme ) {
+			case 'wire':
+				$style['--sow-active-text']   = $style['--sow-active-text'] ?: $style['--sow-text'] ?: $base;
+				$style['--sow-text']          = $base ?: $style['--sow-text'];
+				$style['--sow-border']        = $style['--sow-border'] ?: $base;
+				$style['--sow-active-border'] = $style['--sow-active-border'] ?: $style['--sow-border'];
+				$style['--sow-active-bg']     = $active;
+				unset( $style['--sow-bg'] );
+				break;
+			case 'flat':
+				$style['--sow-border']        = $base;
+				$style['--sow-active-border'] = $active;
+				break;
+			case 'atom':
+				$style['--sow-shade']         = Css::lightness( $base, -10 );
+				$style['--sow-active-bg']     = Css::lightness( $active, 2 );
+				$style['--sow-active-shade']  = Css::lightness( $active, -8 );
+				$style['--sow-border']        = self::edge( $base, 0 );
+				$style['--sow-active-border'] = self::edge( $active, 2 );
+				break;
+		}
+		return $style;
+	}
+
+	private static function edge( string $base, int $light ): string {
+		if ( $base === '' ) {
+			return '';
+		}
+		return implode(
+			' ',
+			array(
+				Css::lightness( $base, $light - 13 ),
+				Css::lightness( $base, $light - 15 ),
+				Css::lightness( $base, $light - 18 ),
+			)
+		);
+	}
+
 	/** Return the same class for every instance sharing this media query. */
 	public static function responsive( array $vars, string $kind ): string {
 		$breakpoint = Css::length( $vars['responsive_breakpoint'] ?? '' );

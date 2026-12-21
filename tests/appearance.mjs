@@ -423,6 +423,61 @@ async function compareFeatures(preview, classic) {
 	if (classic) assert(mobile.stacked);
 }
 
+async function compareSocial(preview, classic) {
+	const buttons = (suffix) =>
+		preview.locator('#appearance-profiles' + suffix + ' .sow-social-media-button');
+	await preview.setViewportSize({ width: 1200, height: 800 });
+	assert.equal(
+		await buttons('')
+			.first()
+			.evaluate((button) => getComputedStyle(button).display),
+		classic ? 'inline' : 'inline-flex',
+	);
+	const metrics = async (button) =>
+		button.evaluate((el) => {
+			const style = getComputedStyle(el);
+			return {
+				content:
+					(el.getBoundingClientRect().width - 2 * parseFloat(style.borderLeftWidth)) /
+					parseFloat(style.fontSize),
+				border: style.borderTopWidth,
+				color: style.color,
+				background: style.backgroundColor,
+				gradient: style.backgroundImage,
+				edge: style.borderTopColor,
+				align: getComputedStyle(el.parentElement).textAlign,
+			};
+		});
+	for (const theme of ['atom', 'flat', 'wire']) {
+		await preview.mouse.move(0, 0);
+		const group = buttons('-' + theme);
+		const button = group.first();
+		assert.equal(await group.count(), 2);
+		const idle = await metrics(button);
+		assert.equal(idle.align, 'left');
+		if (classic) {
+			assert.ok(Math.abs(idle.content - 2) < 0.01);
+			assert.equal(idle.border, theme === 'wire' ? '2px' : '1px');
+			assert.equal((await metrics(group.last())).border, theme === 'atom' ? '1px' : '0px');
+			assert.equal(idle.color, theme === 'wire' ? 'rgb(24, 103, 130)' : 'rgb(254, 222, 170)');
+			if (theme === 'atom') assert.match(idle.gradient, /rgb\(16, 69, 87\)/);
+			if (theme === 'wire') assert.equal(idle.edge, 'rgb(102, 136, 34)');
+		}
+		await button.hover();
+		await button.evaluate((el) =>
+			Promise.all(el.getAnimations().map((effect) => effect.finished)),
+		);
+		const hot = await metrics(button);
+		assert.equal(hot.color, 'rgb(242, 231, 221)');
+		if (classic && theme === 'atom') {
+			assert.match(hot.gradient, /rgb\(102, 41, 122\)/);
+			assert.equal(hot.edge, 'rgb(93, 37, 111)');
+		} else assert.equal(hot.background, 'rgb(128, 51, 153)');
+	}
+	await preview.setViewportSize({ width: 390, height: 800 });
+	assert.equal((await metrics(buttons('-wire').first())).align, 'right');
+}
+
 async function compareAuthor(preview, classic) {
 	const host = preview.locator('#appearance-byline .sow-author-box');
 	assert.equal(await host.locator('.sow-author-box-avatar').count(), 0);
@@ -547,6 +602,7 @@ export async function compareAppearance(preview, url, mode) {
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');
 		await compareAuthor(preview, mode === 'legacy');
+		await compareSocial(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

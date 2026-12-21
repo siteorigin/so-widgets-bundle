@@ -255,11 +255,14 @@ final class Content {
 	}
 
 	public static function social( array $data, array $args, bool $portable = false ): string {
-		$design = $data['design'];
-		$vars   = ButtonStyles::variables( $data );
-		$labels = Catalog::schema( 'social-media-buttons' )['networks']['fields']['name']['options'];
-		$site   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-		$links  = '';
+		$design  = $data['design'];
+		$vars    = ButtonStyles::variables( $data );
+		$classic = Context::legacy();
+		$plain   = $classic && ! empty( $data['_sow_social_plain'] );
+		$theme   = Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'atom' );
+		$labels  = Catalog::schema( 'social-media-buttons' )['networks']['fields']['name']['options'];
+		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$links   = '';
 		foreach ( $data['networks'] as $index => $network ) {
 			if ( ! is_array( $network ) ) {
 				continue;
@@ -296,8 +299,16 @@ final class Content {
 				'padding'             => Css::length( $vars['padding'], 4 ),
 				'font-size'           => Css::length( $vars['icon_size'] ),
 			);
-			$class  = 'sow-social-media-button sow-social-media-button-' . sanitize_html_class( $network['css_class_name'] ?? $name . '-' . $index );
-			$attrs  = array(
+			if ( $classic ) {
+				$styles = $plain ? array() : ButtonStyles::social( $styles, $theme );
+				if ( $plain ) {
+					$glyph .= ' ';
+				} elseif ( '' !== $links ) {
+					$links .= ' ';
+				}
+			}
+			$class = 'sow-social-media-button sow-social-media-button-' . sanitize_html_class( $network['css_class_name'] ?? $name . '-' . $index );
+			$attrs = array(
 				'class'      => $class . ( $design['hover'] ? ' ow-button-hover' : '' ),
 				'aria-label' => $label,
 				'title'      => $label,
@@ -313,13 +324,13 @@ final class Content {
 			$links .= Html::url( $url ) === '' ? Html::tag( 'span', $attrs, $glyph ) : Html::link( $url, $glyph, $name !== 'phone' && $design['new_window'], $attrs );
 		}
 		return Html::title( $data['title'], $args ) . Html::wrap(
-			'social-media-button-container' . ButtonStyles::responsive( $vars, 'social' ),
+			'social-media-button-container' . ( $classic ? ' sow-social-classic' : '' ) . ( $plain ? ' sow-social-inline' : '' ) . ButtonStyles::responsive( $vars, 'social' ),
 			$links,
 			array(
-				'--sow-align'        => Css::align( $vars['align'] ),
-				'--sow-mobile-align' => Css::align( $vars['mobile_align'] ),
+				'--sow-align'        => $plain ? '' : Css::align( $vars['align'] ),
+				'--sow-mobile-align' => $plain ? '' : Css::align( $vars['mobile_align'] ),
 			),
-			array( 'data-theme' => Values::choices( $design['theme'], array( 'atom', 'flat', 'wire' ), 'atom' ) )
+			array( 'data-theme' => $theme )
 		);
 	}
 }

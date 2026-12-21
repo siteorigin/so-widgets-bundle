@@ -252,8 +252,9 @@ class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Wid
 	}
 
 	public static function network_icon( $name ) {
-		$solid   = in_array( $name, array( 'envelope', 'rss', 'phone', 'suitcase' ), true );
+		$solid   = in_array( $name, array( 'envelope', 'mail', 'rss', 'phone', 'suitcase' ), true );
 		$aliases = array(
+			'mail'            => 'envelope',
 			'skype'           => 'microsoft',
 			'twitter-classic' => 'twitter',
 			'telegram-plane'  => 'telegram',
@@ -291,6 +292,9 @@ class SiteOrigin_Widget_SocialMediaButtons_Widget extends SiteOrigin_Bundled_Wid
 		$space  = $margin . 'em';
 		$side   = $align === 'center' ? ( $margin / 2 ) . 'em' : $space;
 		$edges  = array( $space, $align === 'right' ? '0' : $side, $space, $align === 'left' ? '0' : $side );
+		if ( SiteOrigin\Widgets\Context::legacy() && '' === ( $design['align'] ?? null ) ) {
+			$edges = array( $space );
+		}
 		return array(
 			'icon_size'             => Values::number( $design['icon_size'] ?? 1, 0, 20, 1 ) . 'em',
 			'rounding'              => Values::number( $design['rounding'] ?? 0.25, 0, 20, 0.25 ) . 'em',

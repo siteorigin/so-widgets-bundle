@@ -270,7 +270,7 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
-	$items = array(
+	$items    = array(
 		array(
 			'title'        => 'Directions',
 			'content_text' => '<p>Start at the harbour.</p>',
@@ -281,6 +281,37 @@ return ( static function ( int $media, array $articles ) {
 			'initial_state' => 'closed',
 		),
 	);
+	$profiles = array(
+		'networks' => array(
+			array(
+				'name'               => 'facebook',
+				'url'                => '/community/',
+				'icon_color'         => '#fedeaa',
+				'button_color'       => '#186782',
+				'border_color'       => '#668822',
+				'button_color_hover' => '#803399',
+				'icon_color_hover'   => '#f2e7dd',
+				'border_hover_color' => '#98557a',
+			),
+			array(
+				'name' => 'instagram',
+				'url'  => '/photos/',
+			),
+		),
+	);
+	$add( 'social-media-buttons', 'profiles', $profiles );
+	foreach ( array( 'atom', 'flat', 'wire' ) as $theme ) {
+		$profiles['design'] = array(
+			'theme'        => $theme,
+			'align'        => 'left',
+			'mobile_align' => 'right',
+			'icon_size'    => '1.33',
+			'padding'      => '0.5',
+			'margin'       => '0.2',
+			'hover'        => true,
+		);
+		$add( 'social-media-buttons', 'profiles-' . $theme, $profiles );
+	}
 	$add(
 		'author-box',
 		'byline',

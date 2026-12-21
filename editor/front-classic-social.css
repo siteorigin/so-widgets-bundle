@@ -1,0 +1,53 @@
+/* In the original design the horizontal padding contributed to width, while
+   the glyph controlled height. Unconfigured networks keep the theme link color. */
+.sow-social-classic:not(.sow-social-inline) .sow-social-media-button {
+	box-sizing: content-box;
+	display: inline-block;
+	vertical-align: middle;
+	line-height: 1;
+	text-decoration: none;
+	text-align: center;
+	padding: var(--sow-pad, 1em) 0;
+	width: calc(1em + 2 * var(--sow-pad, 1em));
+	max-width: calc(100% - 4px);
+	border: 0;
+	background: transparent;
+	overflow-wrap: anywhere;
+}
+.sow-social-classic .sow-social-media-button [data-sow-icon]::before {
+	vertical-align: baseline;
+}
+.sow-social-classic .sow-social-media-button[style*='--sow-text:'] {
+	color: var(--sow-text);
+}
+.sow-social-classic[data-theme='flat'] .sow-social-media-button[style*='--sow-bg:'] {
+	background: var(--sow-bg);
+	border: 1px solid var(--sow-border);
+}
+.sow-social-classic[data-theme='wire'] .sow-social-media-button[style*='--sow-border:'] {
+	border: 2px solid var(--sow-border);
+}
+.sow-social-classic[data-theme='atom']:not(.sow-social-inline) .sow-social-media-button {
+	border: 1px solid;
+	border-color: var(--sow-border, currentColor);
+	box-shadow:
+		inset 0 1px 0 #fff3,
+		0 1px 2px #0001;
+}
+.sow-social-classic[data-theme='atom'] .sow-social-media-button[style*='--sow-bg:'] {
+	background-image: linear-gradient(var(--sow-bg), var(--sow-shade));
+}
+.sow-social-classic .ow-button-hover[style*='--sow-active-text:']:is(:hover, :focus-visible) {
+	color: var(--sow-active-text);
+}
+.sow-social-classic .ow-button-hover[style*='--sow-active-border:']:is(:hover, :focus-visible) {
+	border-color: var(--sow-active-border);
+}
+.sow-social-classic:not([data-theme='atom'])
+	.ow-button-hover[style*='--sow-active-bg:']:is(:hover, :focus-visible) {
+	background-color: var(--sow-active-bg);
+}
+.sow-social-classic[data-theme='atom']
+	.ow-button-hover[style*='--sow-active-bg:']:is(:hover, :focus-visible) {
+	background-image: linear-gradient(var(--sow-active-bg), var(--sow-active-shade));
+}
