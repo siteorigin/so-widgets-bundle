@@ -72,3 +72,7 @@ SiteOrigin\Widgets\RollbackTools::register();
 SiteOrigin_Widgets_Abilities::single();
 SiteOrigin_Widgets_Block_Abilities::single();
 SiteOrigin_Widgets_Bundle_AI_Exposure::single();
+
+if ( is_admin() && ! class_exists( 'SiteOrigin_Installer' ) ) {
+	require_once __DIR__ . '/src/Installer/Loader.php';
+}
