@@ -92,6 +92,21 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$saved = get_post_field( 'post_content', $pattern, 'raw' );
 		$page  = get_post( $id );
 		register_block_type( 'sowb-test/counter', array( 'render_callback' => $action ) );
+		foreach ( array( 'block', 'core/block' ) as $spelling ) {
+			$reference = "<!--\n\twp:$spelling\n" . wp_json_encode( array( 'ref' => $pattern ) ) . "\r\n/-->";
+			$check( IndexPatterns::possible( $reference ) && substr_count( Indexing::content( $reference ), 'Eastern shore' ) === 1, 'Multiline pattern delimiters including explicit core namespace.' );
+			$alternate = $insert( $reference, array( 'post_type' => 'page' ) );
+			$check( count( Indexing::entries( array(), $alternate ) ) === 2, 'Sitemap images for a page containing only a multiline pattern.' );
+			$entry = Indexing::remember(
+				array(
+					'loc'    => get_permalink( $alternate ),
+					'images' => array(),
+				),
+				$alternate
+			);
+			$check( count( Indexing::listings( array( $entry ) )[0]['images'] ) === 2, 'AIOSEO includes multiline pattern candidates during bulk lookup.' );
+		}
+		$check( ! IndexPatterns::possible( '<!-- wp:blockquote {"text":"block"} /-->' ), 'A longer block name cannot match a synced pattern.' );
 		$result = Indexing::content( $page->post_content, $page );
 		$check( substr_count( $result, 'Eastern shore' ) === 2 && substr_count( $result, 'Towpath' ) === 2, 'A shared pattern can be used repeatedly through different parents.' );
 		$check( substr_count( $result, 'Mountain pass' ) === 1 && substr_count( $result, 'River district' ) === 1, 'Pattern text bindings apply to an individual occurrence.' );

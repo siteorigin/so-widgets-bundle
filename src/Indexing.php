@@ -317,7 +317,7 @@ final class Indexing {
 			$selected = $wpdb->get_col(
 				$wpdb->prepare(
 					"SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s)',
-					array_merge( $ids, array( '%wp:sowb/%', '%wp:block %', '%wp:core/block %' ) )
+					array_merge( $ids, array( '%wp:sowb/%', '%wp:block%', '%wp:core/block%' ) )
 				)
 			);
 			if ( ! $selected ) {

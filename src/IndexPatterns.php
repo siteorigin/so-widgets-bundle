@@ -18,13 +18,13 @@ final class IndexPatterns {
 	private $bytes     = 0;
 
 	public static function possible( string $source ): bool {
-		return strpos( $source, 'wp:sowb/' ) !== false || has_block( 'core/block', $source );
+		return strpos( $source, 'wp:sowb/' ) !== false || BlockContent::mentions( $source, 'core/block' );
 	}
 
 	public static function view( string $source, bool $restricted, bool $reconcile = false ): self {
 		$index       = new self();
 		$index->body = $source;
-		if ( ! has_block( 'core/block', $source ) ) {
+		if ( ! BlockContent::mentions( $source, 'core/block' ) ) {
 			return $index;
 		}
 		$index->reconcile = $reconcile;

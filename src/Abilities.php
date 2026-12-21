@@ -1,4 +1,5 @@
 <?php
+use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Values;
 
@@ -282,7 +283,7 @@ class SiteOrigin_Widgets_Bundle_AI_Exposure {
 
 	public function post_has_unscanned_refs( $post ) {
 		foreach ( array( 'core/block', 'core/template-part', 'core/pattern' ) as $type ) {
-			if ( has_block( $type, $post ) ) {
+			if ( BlockContent::mentions( $post->post_content, $type ) ) {
 				return true;
 			}
 		}

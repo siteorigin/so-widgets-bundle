@@ -1,5 +1,6 @@
 <?php
 
+use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
@@ -46,7 +47,7 @@ class SiteOrigin_Widgets_Bundle_Widget_Block {
 		if ( ! $enabled || ! $post || empty( $post->post_content ) || strpos( $post->post_content, 'wp:sowb/' ) === false ) {
 			return $enabled;
 		}
-		if ( has_block( 'siteorigin-panels/layout-block', $post ) ) {
+		if ( BlockContent::mentions( $post->post_content, 'siteorigin-panels/layout-block' ) ) {
 			return $enabled;
 		}
 		foreach ( parse_blocks( $post->post_content ) as $item ) {

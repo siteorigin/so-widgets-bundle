@@ -8,6 +8,45 @@ defined( 'ABSPATH' ) || exit;
  * leaf widgets, leaving parent block delimiters and sibling blocks untouched.
  */
 final class BlockContent {
+	/** Accept the complete whitespace grammar, including multiline block names. */
+	public static function mentions( string $source, string $type ): bool {
+		$core = 0 === strpos( $type, 'core/' );
+		$name = $core ? substr( $type, 5 ) : $type;
+		return false !== strpos( $source, $name ) && (bool) preg_match( '~<!--\s+wp:' . ( $core ? '(?:core/)?' : '' ) . preg_quote( $name, '~' ) . '\s~', $source );
+	}
+
+	/** Stream offsets from core, avoiding WP_Block_Parser::next_token on WordPress 7.2+. */
+	public static function delimiters( string $source ): \Generator {
+		if ( class_exists( '\WP_Block_Processor' ) ) {
+			$reader = new \WP_Block_Processor( $source );
+			$types  = array(
+				\WP_Block_Processor::OPENER => 'block-opener',
+				\WP_Block_Processor::CLOSER => 'block-closer',
+				\WP_Block_Processor::VOID   => 'void-block',
+			);
+			while ( $reader->next_delimiter() ) {
+				$span = $reader->get_span();
+				$data = $reader->allocate_and_return_parsed_attributes();
+				if ( null === $data && JSON_ERROR_NONE === $reader->get_last_json_error() ) {
+					$data = array();
+				}
+				yield array( $types[ $reader->get_delimiter_type() ], $reader->get_block_type(), $data, $span->start, $span->length );
+			}
+			return;
+		}
+		$parser           = new \WP_Block_Parser();
+		$parser->offset   = 0;
+		$parser->document = $source;
+		for ( ;; ) {
+			$token = $parser->next_token();
+			if ( 'no-more-tokens' === $token[0] || ! $token[4] || $token[3] < $parser->offset ) {
+				return;
+			}
+			$parser->offset = $token[3] + $token[4];
+			yield $token;
+		}
+	}
+
 	public static function tokens( string $content ): \Generator {
 		yield from self::leaves( $content, false );
 	}
@@ -18,22 +57,15 @@ final class BlockContent {
 	}
 
 	private static function leaves( string $content, bool $references ): \Generator {
-		$parser           = new \WP_Block_Parser();
-		$parser->offset   = 0;
-		$parser->document = $content;
-		$pending          = null;
-		$parents          = array();
-		$conditional      = false;
-		for ( ;; ) {
-			list( $kind, $name, $attrs, $start, $length ) = $parser->next_token();
-			if ( $kind === 'no-more-tokens' || ! $length || $start < $parser->offset ) {
-				return;
-			}
-			$parser->offset = $start + $length;
+		$pending     = null;
+		$parents     = array();
+		$conditional = false;
+		foreach ( self::delimiters( $content ) as $token ) {
+			list( $kind, $name, $attrs, $start, $length ) = $token;
 			if ( $pending && $kind === 'block-closer' && $name === $pending['name'] ) {
 				$pending['opening'] = $pending['length'];
 				$pending['closing'] = $length;
-				$pending['length']  = $parser->offset - $pending['start'];
+				$pending['length']  = $start + $length - $pending['start'];
 				yield $pending;
 			}
 			$pending = null;

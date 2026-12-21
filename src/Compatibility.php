@@ -1,5 +1,6 @@
 <?php
 
+use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Values;
 use SiteOrigin\Widgets\Context;
 
@@ -124,7 +125,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		}
 		$template = get_block_template( $id, 'wp_template' );
 		if ( ! $template || $template->source !== 'plugin' || ! empty( $template->wp_id ) ||
-			( $title && has_block( 'core/term-description', $template->content ) ) || has_block( 'core/post-content', $template->content ) ||
+			( $title && BlockContent::mentions( $template->content, 'core/term-description' ) ) || BlockContent::mentions( $template->content, 'core/post-content' ) ||
 			strpos( $template->content, 'wp:woocommerce/product-collection' ) === false ) {
 			return $content;
 		}
