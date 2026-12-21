@@ -46,6 +46,36 @@ add_shortcode(
 );
 
 try {
+	// Premium e52a121f changed the direction keys and left a named default.
+	$animation          = $widget( 'lottie-player' );
+	$original_direction = static function ( $fields ) {
+		$fields['direction'] = array(
+			'type'    => 'select',
+			'default' => 'forward',
+			'options' => array(
+				'1'  => 'Forwards',
+				'-1' => 'Backwards',
+			),
+		);
+		return $fields;
+	};
+	add_filter( 'siteorigin_widgets_form_options_sow-lottie-player', $original_direction, PHP_INT_MAX );
+	try {
+		$playback = $animation->form_options();
+		$expected = array( 'direction' => 'backward' );
+		$expect( '-1' === Assets::publicFields( $playback )['direction']['value_aliases']['backward'], 'The inspector can select a saved direction by its current key.' );
+		$expect( '-1' === $animation->add_defaults( $playback, $expected )['direction'], 'Historical reversed animations still play backwards.' );
+		$expect( '1' === $animation->add_defaults( $playback, array() )['direction'], 'The named default resolves to the numeric direction.' );
+		$expect( '-1' === $animation->update( $expected, array() )['direction'], 'A new import accepts the old backward value.' );
+		$expect( 'backward' === $animation->update( $expected, $expected )['direction'], 'An unrelated change need not rewrite the original value.' );
+		$playback['direction']['options']['backward'] = 'Separate option';
+		$expect( 'backward' === Values::clean( $playback, $expected )['direction'], 'The exact choice takes priority over an alias.' );
+		unset( $playback['direction']['options']['backward'], $playback['direction']['options']['-1'] );
+		$expect( '1' === Values::clean( $playback, $expected )['direction'], 'An alias cannot introduce a value missing from the field options.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_form_options_sow-lottie-player', $original_direction, PHP_INT_MAX );
+	}
+
 	// 96506bf4 and theme-specific selectors for CTA typography.
 	$cta = $widget( 'cta' )->html(
 		array(

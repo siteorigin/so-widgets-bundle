@@ -366,6 +366,7 @@ async function extensionDateField() {
 		const input = {
 			date_output_format: 'default',
 			date_format: 'Y-m-d',
+			direction: 'backward',
 			vendor: { untouched: true },
 		};
 		const render = async (value) => {
@@ -377,6 +378,12 @@ async function extensionDateField() {
 							label: 'Display date',
 							options: { '': 'Site date', 'Y-m-d': 'Year first' },
 							default: 'default',
+						},
+						direction: {
+							type: 'select',
+							label: 'Playback direction',
+							options: { 1: 'Forwards', '-1': 'Backwards' },
+							value_aliases: { forward: '1', backward: '-1' },
 						},
 						other: { type: 'select', label: 'External choices', options: {} },
 					},
@@ -396,6 +403,8 @@ async function extensionDateField() {
 				sentinel.selectedOptions[0]?.text,
 				sentinel.options.length,
 			];
+			const direction = el.querySelector('[data-field=direction] select');
+			const playback = [direction.value, direction.options.length];
 			const other = [...el.querySelectorAll('[data-field=other] option')].map((o) => o.value);
 			const alias = await render({ date_format: 'Y-m-d' });
 			const previous = alias.value;
@@ -403,17 +412,23 @@ async function extensionDateField() {
 			const date = el.querySelector('[data-field=date_output_format] select');
 			date.value = '';
 			date.dispatchEvent(new Event('change', { bubbles: true }));
-			return { first, other, previous, changes };
+			return { first, other, previous, changes, playback };
 		} finally {
 			root.unmount();
 			el.remove();
 		}
 	});
 	assert.deepEqual(result.first, ['', 'Site date', 2]);
+	assert.deepEqual(result.playback, ['-1', 2]);
 	assert.deepEqual(result.other, ['']);
 	assert.equal(result.previous, 'Y-m-d');
 	assert.deepEqual(result.changes, [
-		{ date_output_format: '', date_format: 'Y-m-d', vendor: { untouched: true } },
+		{
+			date_output_format: '',
+			date_format: 'Y-m-d',
+			direction: 'backward',
+			vendor: { untouched: true },
+		},
 	]);
 }
 async function load(post, expected) {

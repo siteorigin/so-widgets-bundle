@@ -4,6 +4,18 @@ import type { Instance } from './model.ts';
 const sizes = ['height', 'padding', 'extra_top_padding', 'padding_sides', 'width'];
 const unit = /^(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|cqw|lh)$/i;
 
+/** A saved label is a choice only when the schema still offers its replacement. */
+export function selectChoice(
+	current: string,
+	options: readonly (readonly string[])[],
+	aliases?: Record<string, string>,
+) {
+	if (!aliases || !Object.hasOwn(aliases, current) || options.some(([key]) => key === current))
+		return current;
+	const next = aliases[current];
+	return options.some(([key]) => key === next) ? next : current;
+}
+
 /** Blog and Recent Posts used both a sentinel and an empty key for the site date. */
 export function dateChoice(current: string, options: readonly (readonly string[])[]) {
 	if (current !== 'default' || options.some(([key]) => key === current)) return current;

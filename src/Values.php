@@ -110,6 +110,19 @@ final class Values {
 		return $data;
 	}
 
+	/** A compatibility alias cannot replace a real choice or supply a custom value. */
+	private static function alias( array $field, $value ) {
+		if ( ! is_scalar( $value ) || empty( $field['value_aliases'] ) || ! is_array( $field['value_aliases'] ) ) {
+			return $value;
+		}
+		$alias   = $field['value_aliases'][ (string) $value ] ?? null;
+		$options = (array) ( $field['options'] ?? array() );
+		if ( is_scalar( $alias ) && ! array_key_exists( (string) $value, $options ) && array_key_exists( (string) $alias, $options ) ) {
+			return (string) $alias;
+		}
+		return $value;
+	}
+
 	public static function defaults( array $fields, $value, int $depth = 0, $widget = null ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
 			return array();
@@ -138,6 +151,8 @@ final class Values {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
+			} elseif ( 'select' === $kind && is_scalar( $raw ) ) {
+				$raw = self::alias( $field, $raw );
 			} elseif ( in_array( $kind, array( 'image-size', 'image_size' ), true ) && is_array( $raw ) ) {
 				$raw = self::imageSize( $raw );
 			} elseif ( ! is_scalar( $raw ) && ! in_array( $kind, array( 'posts', 'location', 'builder' ), true ) ) {
@@ -311,11 +326,14 @@ final class Values {
 			case 'image_radio':
 			case 'presets':
 			case 'select':
+				if ( 'select' === $type && $old !== $text ) {
+					$text = self::alias( $field, $text );
+				}
 				if ( ! empty( $field['allow_missing_taxonomy'] ) && Terms::missing( $text, $options ) ) {
 					return $text;
 				}
 				if ( $options && ! array_key_exists( $text, $options ) && $old !== $text ) {
-					return $field['default'] ?? '';
+					return 'select' === $type ? self::alias( $field, $field['default'] ?? '' ) : ( $field['default'] ?? '' );
 				}
 				return sanitize_text_field( $text );
 			case 'tinymce':

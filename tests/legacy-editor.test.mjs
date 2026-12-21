@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { builderSource, dateChoice, measurementUnit, slideFields } from '../editor/legacy.ts';
+import {
+	builderSource,
+	dateChoice,
+	measurementUnit,
+	selectChoice,
+	slideFields,
+} from '../editor/legacy.ts';
+
+test('Only display a mapped selection when a key is absent and its replacement is offered', () => {
+	const options = [
+		['1', 'Forwards'],
+		['-1', 'Backwards'],
+	];
+	const aliases = Object.freeze({ forward: '1', backward: '-1', other: '2' });
+	assert.equal(selectChoice('backward', options, aliases), '-1');
+	assert.equal(selectChoice('forward', options, aliases), '1');
+	assert.equal(selectChoice('other', options, aliases), 'other');
+	assert.equal(selectChoice('backward', options), 'backward');
+	assert.equal(
+		selectChoice('backward', [...options, ['backward', 'Custom']], aliases),
+		'backward',
+	);
+	assert.equal(selectChoice('backward', options, {}), 'backward');
+});
 
 test('The site date sentinel is a display alias only when its exact choice is missing', () => {
 	const choices = Object.freeze([

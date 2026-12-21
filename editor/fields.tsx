@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { trackForm, rememberForm } from './validation.ts';
 import { conflictingMailbox } from './form-data.ts';
-import { dateChoice, measurementUnit, slideFields } from './legacy.ts';
+import { dateChoice, measurementUnit, selectChoice, slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
 	checked,
@@ -266,11 +266,11 @@ function Control(ctx: Single) {
 		(type === 'image-size' || type === 'image_size') && Array.isArray(value)
 			? value
 			: undefined;
-	const text = dimensions
-		? 'custom_size'
-		: siteDate
-			? dateChoice(scalar(value), options)
+	const selected =
+		type === 'select' && !multi
+			? selectChoice(scalar(value), options, field.value_aliases)
 			: scalar(value);
+	const text = dimensions ? 'custom_size' : siteDate ? dateChoice(selected, options) : selected;
 	const raw = object(value);
 	const control = () => {
 		switch (type) {

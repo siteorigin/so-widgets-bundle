@@ -285,6 +285,9 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( 'select' === $field['type'] && is_array( $field['value_aliases'] ?? null ) && empty( $field['multiple'] ) ) {
+				$out[ $key ]['value_aliases'] = array_map( 'strval', array_filter( $field['value_aliases'], 'is_scalar' ) );
+			}
 			if ( 'builder' === $field['type'] ) {
 				$type                        = Values::text( $field['builder_type'] ?? '' );
 				$out[ $key ]['builder_type'] = preg_match( '/^[A-Za-z0-9_-]+$/D', $type ) ? $type : 'sow-builder-field';

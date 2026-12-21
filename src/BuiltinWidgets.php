@@ -105,6 +105,19 @@ class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {
 	}
 }
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {
+	/** Premium 1 retained a named default after moving playback direction to numeric keys. */
+	public function form_options( $parent = false ) {
+		$fields    = parent::form_options( $parent );
+		$direction = $fields['direction'] ?? array();
+		if ( 'select' === ( $direction['type'] ?? '' ) && isset( $direction['options']['1'], $direction['options']['-1'] ) && ! isset( $direction['value_aliases'] ) ) {
+			$fields['direction']['value_aliases'] = array(
+				'forward'  => '1',
+				'backward' => '-1',
+			);
+		}
+		return $fields;
+	}
+
 	/** Keep the callable legacy map for hosts reading old attachment metadata. */
 	public function add_json_mime( $types ) {
 		return (array) $types + array( 'json' => 'text/plain' );

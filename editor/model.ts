@@ -14,6 +14,7 @@ export type Definition = {
 	state?: unknown;
 	placeholder?: string;
 	default?: unknown;
+	value_aliases?: Record<string, string>;
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
 	fields?: Schema;
 	multiple?: boolean;
