@@ -1376,4 +1376,56 @@ $check( preg_match( '/class="sowb-value"[^>]* value="([^"]+)"/', $editor_markup,
 $editor_json = html_entity_decode( $matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 $check( json_decode( $editor_json, true )['text'] === $encoded_text, 'A browser pass over JSON preserves named, numeric and hexadecimal entities.' );
 $check( $editor_widget->update( array( '_sow_data' => $editor_json ), array() )['text'] === $encoded_text, 'The legacy widget update path keeps formatted text exactly.' );
+
+$blog_widget   = Catalog::widget( 'blog' );
+$recent_widget = Catalog::widget( 'recent-posts' );
+$check( $recent_widget->exclude_from_widgets_block_cache( false, get_class( $recent_widget ) ) && ! $recent_widget->exclude_from_widgets_block_cache( false, $recent_widget->id_base ), 'Recent Posts identifies the cache exception by its PHP class.' );
+$check( $recent_widget->exclude_from_widgets_block_cache( true, 'WP_Widget_Text' ), 'Other plugins can still exclude their own classes.' );
+$existing_sizes  = wp_get_additional_image_sizes();
+$requested_sizes = null;
+$custom_sizes    = static function ( $sizes ) use ( &$requested_sizes ) {
+	$requested_sizes = $sizes;
+	return array(
+		'grid'  => array( 440, 271 ),
+		'coast' => array( 512, 0 ),
+	);
+};
+add_filter( 'siteorigin_widgets_blog_image_sizes', $custom_sizes );
+try {
+	$blog_widget->register_image_sizes();
+	$check(
+		$requested_sizes === array(
+			'portfolio' => array( 375, 375 ),
+			'grid'      => array( 720, 480 ),
+			'alternate' => array( 950, 630 ),
+		),
+		'A theme can override all named Blog crops.'
+	);
+	$check(
+		siteorigin_widgets_get_image_size( 'sow-blog-grid' ) === array(
+			'width'  => 440,
+			'height' => 271,
+			'crop'   => true,
+		),
+		'A theme can resize Blog grid images.'
+	);
+	$check(
+		siteorigin_widgets_get_image_size( 'sow-blog-coast' ) === array(
+			'width'  => 512,
+			'height' => 0,
+			'crop'   => true,
+		),
+		'A theme can provide additional Blog crops.'
+	);
+} finally {
+	remove_filter( 'siteorigin_widgets_blog_image_sizes', $custom_sizes );
+	foreach ( array( 'sow-blog-grid', 'sow-blog-coast' ) as $name ) {
+		if ( ! isset( $existing_sizes[ $name ] ) ) {
+			remove_image_size( $name );
+			continue;
+		}
+		$size = $existing_sizes[ $name ];
+		add_image_size( $name, $size['width'], $size['height'], $size['crop'] );
+	}
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

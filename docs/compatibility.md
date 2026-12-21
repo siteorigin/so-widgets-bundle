@@ -76,3 +76,15 @@ The plugin uses `so-widgets-bundle` in PHP and JavaScript. English source string
 ## Icon identity
 
 The alias map is public compatibility data from released widget lookups. A catalog of candidate names came from [Font Awesome Free 6.7.2](https://www.npmjs.com/package/@fortawesome/fontawesome-free/v/6.7.2) metadata. Five intermediate spellings need a final lookup in the installed font. See the [Font Awesome license](https://fontawesome.com/license/free) and `assets/fonts/licenses.txt`. Rendering leaves the saved identifier intact.
+## Image generation
+
+The Media Library test requires a local installation with GD or Imagick, WP-CLI, a user with upload permissions and a recent WordPress installation with its about-page texture or Twenty Twenty-Five installed. It reads an existing WordPress image and deletes only its own test upload. Run the current site's profile with `wp eval-file tests/media.php --user=builder`. The optional fixture below changes the active widget list for one CLI request, without updating saved settings.
+
+```sh
+for profile in all none blog recent-posts post-carousel
+do
+  SOWB_TEST_CROP_PROFILE="$profile" wp eval-file tests/media.php --user=builder --require=tests/fixtures/crop-profile.php
+done
+```
+
+These checks exercise five saved image names, physical dimensions, the public image helpers and rendering in the Image widget. Post Carousel registers its crop at init. Blog and Recent Posts register theirs at wp_loaded so themes can filter the Blog sizes. A theme or form that lists every crop should refresh that list after wp_loaded.

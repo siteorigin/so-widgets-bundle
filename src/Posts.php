@@ -123,7 +123,7 @@ final class Posts {
 		$new       = $options['new_window'];
 		$media     = '';
 		if ( $options['featured_image'] && has_post_thumbnail( $post ) ) {
-			$src   = get_the_post_thumbnail( $post, 'thumbnail' );
+			$src   = get_the_post_thumbnail( $post, has_image_size( 'sow-recent-post' ) ? 'sow-recent-post' : 'thumbnail' );
 			$media = Html::link(
 				$url,
 				$src,

@@ -1,0 +1,37 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
+	/** Register named crops used in saved templates and theme image pickers. */
+	public function register_image_sizes() {
+		$sizes = apply_filters(
+			'siteorigin_widgets_blog_image_sizes',
+			array(
+				'portfolio' => array( 375, 375 ),
+				'grid'      => array( 720, 480 ),
+				'alternate' => array( 950, 630 ),
+			)
+		);
+		foreach ( (array) $sizes as $key => $dimensions ) {
+			if ( ! is_string( $key ) || ! sanitize_key( $key ) || ! is_array( $dimensions ) ||
+				! is_numeric( $dimensions[0] ?? null ) || ! is_numeric( $dimensions[1] ?? null ) ) {
+				continue;
+			}
+			$width  = absint( $dimensions[0] );
+			$height = absint( $dimensions[1] );
+			if ( $width || $height ) {
+				add_image_size( 'sow-blog-' . sanitize_key( $key ), $width, $height, true );
+			}
+		}
+	}
+}
+
+class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {
+	public function register_image_size() {
+		add_image_size( 'sow-recent-post', 216, 216, array( 'center', 'center' ) );
+	}
+
+	public function exclude_from_widgets_block_cache( $exclude, $widget_class ) {
+		return $widget_class === self::class ? true : $exclude;
+	}
+}

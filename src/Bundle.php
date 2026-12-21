@@ -143,7 +143,7 @@ class SiteOrigin_Widgets_Bundle {
 		add_action( 'unload_textdomain', array( Catalog::class, 'clearLocale' ) );
 		SiteOrigin_Widgets_Widget_Manager::single();
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
-		add_action( 'init', 'sow_carousel_register_image_sizes' );
+		add_action( 'widgets_init', array( $this, 'publishing' ), 20 );
 		add_action( 'wp_ajax_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_action( 'wp_ajax_nopriv_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_action( 'init', array( Blocks::class, 'register' ), 12 );
@@ -236,6 +236,25 @@ class SiteOrigin_Widgets_Bundle {
 				);
 		}
 		return $widgets;
+	}
+
+	/**
+	 * Register only the crops a site needs. An inactive widget can still render
+	 * a saved page without adding image files to every future upload.
+	 */
+	public function publishing() {
+		$active = $this->get_active_widgets();
+		if ( ! empty( $active['post-carousel'] ) ) {
+			add_action( 'init', 'sow_carousel_register_image_sizes' );
+		}
+		if ( ! empty( $active['blog'] ) ) {
+			add_action( 'wp_loaded', array( Catalog::widget( SiteOrigin_Widget_Blog_Widget::class ), 'register_image_sizes' ) );
+		}
+		if ( ! empty( $active['recent-posts'] ) ) {
+			$recent = Catalog::widget( SiteOrigin_Widget_Recent_Posts_Widget::class );
+			add_action( 'wp_loaded', array( $recent, 'register_image_size' ) );
+			add_filter( 'siteorigin_widgets_block_exclude_widget', array( $recent, 'exclude_from_widgets_block_cache' ), 10, 2 );
+		}
 	}
 
 	public function load_widget_plugins() {
