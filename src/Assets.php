@@ -48,6 +48,8 @@ final class Assets {
 		'classic-carousel' => array( 'classic-post-carousel' ),
 		'classic-anything' => array( 'classic-anything-carousel' ),
 		'contact'          => array( 'contact' ),
+		'contact-select'   => array( 'contact-select' ),
+		'classic-contact'  => array( 'classic-contact' ),
 	);
 
 	public static function register() {
@@ -82,6 +84,16 @@ final class Assets {
 			'sowb-classic-cta',
 			$base . 'classic-cta.js',
 			array(),
+			$version,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		wp_register_script(
+			'sowb-contact-select',
+			$base . 'contact-select.js',
+			array( 'sowb-front' ),
 			$version,
 			array(
 				'in_footer' => true,

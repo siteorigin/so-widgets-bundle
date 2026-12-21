@@ -701,7 +701,7 @@ async function slideSizing() {
 async function contactOptions(front) {
 	await front.goto(fixtures.posts['contact-options'].url);
 	const forms = front.locator('form.sow-contact-form');
-	assert.equal(await forms.count(), 4);
+	assert.equal(await forms.count(), 5);
 	const first = forms.first();
 	const submit = first.locator('.sow-submit');
 	const rendered = (node) =>
@@ -774,9 +774,83 @@ async function contactOptions(front) {
 	assert.equal(await forms.locator('.sow-form-errors').count(), 1);
 	assert.equal(await duplicate.locator('input:checked').count(), 1);
 	assert.equal(await first.locator('input:checked').count(), 0);
+	const selection = forms.nth(3);
+	const choices = selection.locator('select[multiple]');
+	const field = selection.getByRole('combobox', { name: 'Routes' });
+	const list = selection.getByRole('listbox', { name: 'Routes' });
+	const chosen = () => selection.evaluate((form) => new FormData(form).getAll('routes-1[]'));
+	await field.waitFor();
+	assert.equal(await choices.isVisible(), false);
+	assert.equal(await selection.locator('.sow-submit').textContent(), 'Contact Us');
+	assert(
+		await selection
+			.locator('.sow-submit')
+			.evaluate((node) => parseFloat(getComputedStyle(node).fontSize) > 0),
+	);
+	assert.equal(
+		await selection
+			.locator('label[for]')
+			.first()
+			.evaluate((node) => getComputedStyle(node.querySelector('strong') || node).fontSize),
+		'18px',
+	);
+	assert.equal(await field.evaluate((input) => input.checkValidity()), false);
+	await field.fill('zzz');
+	assert.match(await selection.getByRole('status').textContent(), /No matching choices/);
+	assert.deepEqual(await chosen(), []);
+	assert.equal(await field.evaluate((input) => input.checkValidity()), false);
+	await field.press('Escape');
+	assert.equal(await list.isVisible(), false);
+	assert.equal(await field.inputValue(), '');
+	await field.fill('rock');
+	await field.press('Enter');
+	assert.deepEqual(await chosen(), ['Rock pool']);
+	assert.equal(await field.evaluate((input) => input.checkValidity()), true);
+	await field.press('Backspace');
+	assert.deepEqual(await chosen(), []);
+	await field.press('ArrowDown');
+	await field.press('ArrowDown');
+	await field.press('Enter');
+	assert.deepEqual(await chosen(), ['0']);
+	await field.click();
+	await accessible('.sow-choice-picker', front);
+	await list.getByRole('option', { name: 'Acacia & Pine' }).click();
+	assert.deepEqual(await chosen(), ['0', 'Acacia & Pine']);
+	await selection.getByRole('button', { name: 'Remove 0' }).click();
+	assert.deepEqual(await chosen(), ['Acacia & Pine']);
+	await selection.evaluate((form) => form.reset());
+	assert.deepEqual(await chosen(), []);
+	assert.equal(await selection.locator('.sow-choice-values button').count(), 0);
+	assert.equal(await field.evaluate((input) => input.checkValidity()), false);
+	await field.fill('pine');
+	await field.press('Enter');
+	await field.fill('0');
+	await field.press('Enter');
+	// Submission uses the native select order, including a valid zero value.
+	assert.deepEqual(await chosen(), ['0', 'Acacia & Pine']);
+	await selection.locator('.sow-submit').click();
+	await selection.locator('.sow-form-errors').waitFor();
+	assert.match(await selection.locator('.sow-form-errors').textContent(), /Select a service/);
+	assert.equal(await forms.locator('.sow-form-errors').count(), 1);
+	await selection.getByRole('button', { name: 'Remove 0' }).waitFor();
+	assert.deepEqual(await chosen(), ['0', 'Acacia & Pine']);
+	assert.equal(await selection.locator('.sow-choice-values button').count(), 2);
+	// The original named field remains available when enhancement does not load.
+	const unavailable = '**/assets/contact-select.js*';
+	await front.route(unavailable, (route) => route.fulfill({ status: 204 }));
+	try {
+		await front.goto(fixtures.posts['contact-options'].url);
+		assert.equal(await choices.isVisible(), true);
+		assert.equal(await field.count(), 0);
+		assert.equal(await choices.evaluate((node) => node.required), true);
+		await choices.selectOption(['Rock pool', 'Cove']);
+		assert.deepEqual(await chosen(), ['Rock pool', 'Cove']);
+	} finally {
+		await front.unroute(unavailable);
+	}
 	await front.setViewportSize({ width: 1480, height: 1020 });
 	console.log(
-		'Verified linked consent, validation, contact styles, theme hover and the 780px boundary.',
+		'Verified linked consent, searchable choices, restored answers, contact styles, theme hover and the 780px boundary.',
 	);
 }
 async function typography() {

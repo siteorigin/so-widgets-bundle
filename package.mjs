@@ -60,6 +60,7 @@ for (const file of [
 	'assets/editor.css',
 	'assets/front.js',
 	'assets/classic-cta.js',
+	'assets/contact-select.js',
 	'assets/front.css',
 	...readdirSync('editor')
 		.filter((name) => /^front-[a-z-]+\.css$/.test(name))

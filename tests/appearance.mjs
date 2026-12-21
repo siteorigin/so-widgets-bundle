@@ -1,5 +1,91 @@
 import assert from 'node:assert/strict';
 
+async function compareContact(preview, classic) {
+	const form = (profile) =>
+		preview.locator('#appearance-contact-' + profile + ' .sow-contact-form');
+	const style = (profile, selector, ...keys) =>
+		form(profile)
+			.locator(selector)
+			.first()
+			.evaluate((node, keys) => {
+				const css = getComputedStyle(node);
+				return keys.map((key) => css[key]);
+			}, keys);
+	const field = '.sow-form-field-text';
+	const label = field + ' label';
+	const box = field + ' .sow-field-container';
+	const button = '.sow-submit';
+	const sparse = form('sparse');
+	assert.equal(await sparse.locator(button).textContent(), 'Contact Us');
+	assert.equal(await sparse.locator('.sow-submit-styled').count(), classic ? 0 : 1);
+	assert(
+		await sparse
+			.locator(button)
+			.evaluate((node) => parseFloat(getComputedStyle(node).fontSize) > 0),
+	);
+	assert.equal(
+		await sparse.locator('.sow-submit').evaluate((node) => node.style.length === 0),
+		classic,
+	);
+	const detailed = form('side');
+	assert.equal(await detailed.locator(button).textContent(), 'Request details');
+	assert.deepEqual(await style('side', button, 'fontSize', 'padding'), [
+		'18px',
+		classic ? '8px 16px' : '8px',
+	]);
+	assert.deepEqual(await style('side', label + (classic ? ' strong' : ''), 'fontSize', 'color'), [
+		'17px',
+		'rgb(101, 67, 33)',
+	]);
+	assert.deepEqual(await style('side', classic ? box : field, 'margin'), ['8px 3px 16px 4px']);
+	assert.deepEqual(
+		await style(
+			'side',
+			field + ' .sow-form-field-description',
+			'marginTop',
+			'color',
+			'fontSize',
+		),
+		['7px', 'rgb(187, 51, 51)', '12px'],
+	);
+	assert.deepEqual(
+		await style(
+			'side',
+			field + ' input',
+			'padding',
+			'borderStyle',
+			'borderColor',
+			'borderRadius',
+		),
+		['6px 9px', 'dashed', 'rgb(81, 178, 41)', '4px'],
+	);
+	for (const width of [780, 779, 390]) {
+		await preview.setViewportSize({ width, height: 1000 });
+		assert.deepEqual(await style('side', field + ' input', 'maxWidth'), [
+			width >= 780 ? '340px' : '100%',
+		]);
+		assert.deepEqual(await style('side', label, 'float'), [classic ? 'left' : 'none']);
+		assert.deepEqual(await style('side', field, 'display'), [classic ? 'block' : 'flex']);
+	}
+	assert.equal(
+		await form('below')
+			.locator('.sow-submit-wrapper')
+			.evaluate((node) => node.style.textAlign),
+		classic ? '' : 'right',
+	);
+	assert.equal(
+		await form('below')
+			.locator('.sow-form-field-checkboxes')
+			.evaluate((node) => node.lastElementChild.classList.contains('sow-form-field-label')),
+		classic,
+	);
+	assert.equal(await form('inside').getByRole('textbox', { name: 'Route' }).count(), 1);
+	assert.equal(
+		await form('inside').locator('.sow-submit-theme-background').count(),
+		classic ? 1 : 0,
+	);
+}
+
 async function compareButtons(preview, classic) {
 	const button = (name) => preview.locator('#appearance-' + name + ' .sowb-button');
 	const style = async (name, ...keys) =>
@@ -1177,6 +1263,8 @@ export async function compareAppearance(preview, url, mode) {
 	try {
 		await preview.goto(url);
 		await preview.evaluate(() => document.fonts.ready);
+		await compareContact(preview, mode === 'legacy');
+		await preview.setViewportSize(initial);
 		await compareButtons(preview, mode === 'legacy');
 		await preview.setViewportSize(initial);
 		await compareText(preview, mode === 'legacy');

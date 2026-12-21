@@ -546,6 +546,7 @@ foreach ( $old_slides as $slug => $slide_data ) {
 }
 $button_styles = array(
 	array(
+		'styled'                 => true,
 		'background_color'       => '#116699',
 		'background_color_hover' => '#28aa7b',
 		'border_color_hover'     => '#213243',
@@ -554,6 +555,7 @@ $button_styles = array(
 		'inset_highlight'        => 60,
 	),
 	array(
+		'styled'              => true,
 		'background_gradient' => 0,
 		'inset_highlight'     => 0,
 	),
@@ -608,6 +610,44 @@ foreach ( $button_styles as $index => $appearance ) {
 	}
 	$contents['contact-options'] .= $booking;
 }
+$choices                      = array(
+	'widgetClass' => $classes['contact'],
+	'widgetData'  => array(
+		'title'    => 'Choose a route',
+		'settings' => array( 'to' => 'bookings@example.test' ),
+		'design'   => array(
+			'labels' => array( 'size' => '18px' ),
+			'submit' => array(
+				'font_size' => '0px',
+				'styled'    => true,
+			),
+		),
+		'fields'   => array(
+			array(
+				'type'            => 'select',
+				'label'           => 'Routes',
+				'multiple_select' => true,
+				'options'         => array(
+					array( 'value' => 'Rock pool' ),
+					array( 'value' => '0' ),
+					array( 'value' => 'Acacia & Pine' ),
+					array( 'value' => 'Cove' ),
+				),
+				'required'        => array( 'required' => true ),
+			),
+			array(
+				'type'     => 'checkboxes',
+				'label'    => 'Transport',
+				'options'  => array( array( 'value' => 'Ferry' ) ),
+				'required' => array(
+					'required'        => true,
+					'missing_message' => 'Select a service',
+				),
+			),
+		),
+	),
+);
+$contents['contact-options'] .= get_comment_delimited_block_content( Catalog::block( $classes['contact'] ), $choices, '' ) . "\n";
 $contents['contact-options'] .= $duplicate_booking;
 // Page Builder 2 stored blank controls explicitly for several widget families.
 $blank = array(

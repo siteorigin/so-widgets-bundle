@@ -84,6 +84,7 @@ npm('test');
 const generated = [
 	'front.js',
 	'classic-cta.js',
+	'contact-select.js',
 	'visibility-schema.js',
 	'editor.js',
 	'front.css',

@@ -38,6 +38,49 @@ final class ContactStyle {
 		return $map;
 	}
 
+	/** An untouched native form delegated input borders and the submit button to the theme. */
+	public static function classic( array $data ): array {
+		$design              = Values::data( $data['design'] ?? array() );
+		$design['container'] = Values::data( $design['container'] ?? array() ) + array( 'background' => '' );
+		$design['labels']    = Values::data( $design['labels'] ?? array() ) + array( 'align' => '' );
+		$design['fields']    = Values::data( $design['fields'] ?? array() ) + array(
+			'multi_margin'  => '',
+			'border_color'  => '',
+			'border_width'  => '',
+			'border_style'  => '',
+			'border_radius' => '',
+		);
+		$design['submit']    = Values::data( $design['submit'] ?? array() ) + array( 'styled' => false );
+		$data['design']      = $design;
+		$data['settings']    = Values::data( $data['settings'] ?? array() ) + array( 'required_field_indicator_message' => '' );
+		return $data;
+	}
+
+	/** Some native blocks stored an empty/default size as a zero measurement. */
+	public static function readable( $input ): string {
+		$length = Css::length( $input );
+		if ( 0 === strpos( $length, 'var(' ) || 'inherit' === $length ) {
+			return $length;
+		}
+		return (float) $length > 0 ? $length : '';
+	}
+
+	public static function typography( array $settings ): array {
+		$type              = Css::type( $settings );
+		$type['font-size'] = self::readable( $type['font-size'] );
+		return $type;
+	}
+
+	public static function buttonPadding( string $padding ): string {
+		if ( '' === $padding ) {
+			return '10px 20px';
+		}
+		if ( preg_match( '/^(\d+(?:\.\d+)?|\.\d+)([a-z]+|%)$/iD', $padding, $match ) ) {
+			return $padding . ' ' . ( 2 * (float) $match[1] ) . $match[2];
+		}
+		return $padding;
+	}
+
 	public static function percent( $input ) {
 		return Values::number( rtrim( Values::text( $input ), '%' ), 0, 100, 0 );
 	}

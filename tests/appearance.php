@@ -5,8 +5,8 @@ use SiteOrigin\Widgets\Catalog;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 return ( static function ( int $media, array $articles ) {
-	$page   = '';
-	$add    = static function ( string $slug, string $name, array $values ) use ( &$page ) {
+	$page    = '';
+	$add     = static function ( string $slug, string $name, array $values ) use ( &$page ) {
 		$class = get_class( Catalog::widget( $slug ) );
 		$attrs = array(
 			'widgetClass' => $class,
@@ -15,6 +15,62 @@ return ( static function ( int $media, array $articles ) {
 		);
 		$page .= get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' ) . "\n\n";
 	};
+	$contact = array(
+		'settings' => array( 'to' => 'test@example.test' ),
+		'fields'   => array(
+			array(
+				'type'        => 'text',
+				'label'       => 'Route',
+				'description' => 'Give a route name.',
+			),
+			array(
+				'type'    => 'checkboxes',
+				'label'   => 'Transport',
+				'options' => array( array( 'value' => 'Ferry' ) ),
+			),
+		),
+	);
+	$add( 'contact', 'contact-sparse', $contact );
+	$contact['settings']['submit_text'] = 'Request details';
+	$contact['design']                  = array(
+		'container'    => array( 'background' => '#f6f2d0' ),
+		'labels'       => array(
+			'position' => 'left',
+			'size'     => '17px',
+			'color'    => '#654321',
+			'width'    => '24%',
+		),
+		'fields'       => array(
+			'multi_margin'  => '8px 3px 16px 4px',
+			'padding'       => '6px 9px',
+			'max_width'     => '340px',
+			'border_color'  => '#51b229',
+			'border_width'  => '2px',
+			'border_style'  => 'dashed',
+			'border_radius' => 4,
+		),
+		'descriptions' => array(
+			'size'       => '12px',
+			'color'      => '#bb3333',
+			'top_margin' => '7px',
+		),
+		'submit'       => array(
+			'styled'    => true,
+			'padding'   => '8px',
+			'align'     => 'right',
+			'font_size' => '18px',
+		),
+	);
+	$add( 'contact', 'contact-side', $contact );
+	$contact['design']['labels']['position'] = 'below';
+	$contact['design']['submit']['styled']   = false;
+	$add( 'contact', 'contact-below', $contact );
+	$contact['design']['labels']['position'] = 'inside';
+	$contact['design']['submit']             = array(
+		'styled'              => true,
+		'background_gradient' => '',
+	);
+	$add( 'contact', 'contact-inside', $contact );
 	$button = array(
 		'text' => 'Walk the trail',
 		'url'  => '/walk/',

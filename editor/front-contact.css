@@ -13,7 +13,7 @@
 .sow-contact-form .sow-form-field-label {
 	display: block;
 }
-.sow-contact-form .sow-text-field {
+.sow-contact-form:where(:not(.sow-contact-classic)) .sow-text-field {
 	display: block;
 	max-width: 100%;
 	width: 100%;
@@ -43,16 +43,20 @@
 .sow-contact-form-success > :last-child {
 	margin-bottom: 0;
 }
-.sow-contact-form .sow-submit-styled .sow-submit {
+.sow-contact-form .sow-submit-styled:where(:not(.sow-submit-theme-background)) .sow-submit {
 	background-image: var(--sow-submit-shade, none);
+}
+.sow-contact-form .sow-submit-styled .sow-submit {
 	box-shadow: none;
 }
 .sow-contact-form .sow-submit-highlight .sow-submit {
 	box-shadow: inset 0 -1px 0 rgba(255, 255, 255, var(--sow-submit-inset));
 }
-.sow-contact-form .sow-submit-styled .sow-submit:hover {
+.sow-contact-form .sow-submit-styled:where(:not(.sow-submit-theme-background)) .sow-submit:hover {
 	background-color: var(--sow-hover-bg) !important;
 	background-image: var(--sow-submit-hover-shade, var(--sow-submit-shade, none));
+}
+.sow-contact-form .sow-submit-styled .sow-submit:hover {
 	color: var(--sow-hover-text) !important;
 	border-color: var(--sow-hover-border) !important;
 }

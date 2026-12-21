@@ -124,7 +124,8 @@ const setups: Record<string, Setup> = {
 		if (host.dataset.scroll !== '0') target.scrollIntoView({ block: 'start' });
 	},
 };
-const selector = Object.keys(setups).join(',');
+// The optional contact multi-select script uses the same mount and removal events.
+const selector = [...Object.keys(setups), 'select[data-sow-choices]'].join(',');
 const controllers = new Map<HTMLElement, AbortController>();
 function mount(node: Element) {
 	if (!isHTML(node) || controllers.has(node)) return;

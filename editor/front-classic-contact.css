@@ -1,0 +1,54 @@
+/* Contact forms. Side labels keep their own width on phones. Only a text
+ * field’s maximum width changes at the configured breakpoint. */
+.sow-contact-form.sow-contact-classic .sow-form-field {
+	display: block;
+	margin: 0;
+}
+.sow-contact-classic .sow-form-field::after {
+	display: table;
+	content: '';
+	clear: both;
+}
+.sow-contact-form.sow-contact-classic .sow-form-field-label {
+	margin: 0 0 5px;
+	padding: 0;
+}
+.sow-contact-classic .sow-field-container {
+	display: flow-root;
+}
+.sow-contact-classic.sow-labels-left .sow-form-field-label {
+	float: left;
+	margin-right: 10px;
+}
+.sow-contact-classic.sow-labels-right .sow-form-field-label {
+	float: right;
+	margin-left: 10px;
+}
+.sow-contact-classic :is(input, textarea).sow-text-field {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+.sow-contact-classic select.sow-text-field {
+	max-width: 100%;
+}
+.sow-contact-classic .sow-form-field-description {
+	margin-inline-start: 0.2em;
+}
+.sow-contact-classic .sow-choice {
+	display: flex;
+	align-items: center;
+}
+.sow-contact-classic .sow-choice > input {
+	margin: 0;
+	margin-inline-end: 0.5em;
+	flex: none;
+}
+.sow-contact-classic :is(.sow-choice > label, label.sow-choice) {
+	text-align: var(--sow-option-align, inherit);
+	color: var(--sow-option-color, inherit);
+	width: var(--sow-option-width, auto);
+}
+.sow-contact-classic .sow-submit-styled .sow-submit {
+	text-shadow: none;
+}

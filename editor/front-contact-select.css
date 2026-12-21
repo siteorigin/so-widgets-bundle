@@ -1,0 +1,115 @@
+/* The unenhanced select remains usable if JavaScript is unavailable. */
+.sow-contact-form select[data-sow-choices][hidden] {
+	display: none;
+}
+.sow-contact-form .sow-choice-placeholder {
+	position: absolute;
+	block-size: 1px;
+	inline-size: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+}
+.sow-contact-form .sow-choice-picker {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+	background-color: white;
+	color: #25282c;
+	border: 1px solid #777;
+}
+.sow-contact-classic .sow-choice-picker {
+	background-color: transparent;
+	color: inherit;
+	border: none;
+}
+.sow-contact-form .sow-choice-picker:focus-within {
+	outline: var(--sow-focus-width, 2px) var(--sow-focus-style, solid)
+		var(--sow-focus-color, currentColor);
+	outline-offset: 2px;
+}
+.sow-choice-picker .sow-choice-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 3px;
+	min-height: 32px;
+	border-radius: inherit;
+	padding-inline: 3px;
+	background-color: #fff;
+	color: #25282c;
+	cursor: text;
+}
+.sow-choice-picker .sow-choice-values {
+	display: contents;
+}
+.sow-choice-picker .sow-choice-line input[role='combobox'] {
+	flex: 1 1 6em;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	font: inherit;
+	height: auto;
+	min-height: 24px;
+	width: auto;
+	background: transparent;
+	color: inherit;
+	box-shadow: none;
+	border: 0;
+	outline: none;
+}
+.sow-choice-picker .sow-choice-values button {
+	max-width: 100%;
+	line-height: 1.2;
+	padding: 3px 6px;
+	margin: 0;
+	min-height: 26px;
+	background: #edf1f3;
+	font: inherit;
+	cursor: pointer;
+	color: #232a31;
+	border: 1px solid #a6adb5;
+	border-radius: 3px;
+	overflow-wrap: anywhere;
+	text-shadow: none;
+	box-shadow: none;
+}
+.sow-choice-picker .sow-choice-values button::after {
+	content: '×';
+	margin-inline-start: 0.5em;
+}
+.sow-choice-picker .sow-choice-values button:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+}
+.sow-choice-picker .sow-choice-list,
+.sow-choice-picker .sow-choice-status:not(:empty) {
+	position: absolute;
+	inset: 100% 0 auto;
+	z-index: 50;
+	max-height: 13rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid #777;
+	background: #fff;
+	color: #25282c;
+}
+.sow-choice-picker .sow-choice-list[hidden],
+.sow-choice-picker .sow-choice-list:empty {
+	display: none;
+}
+.sow-choice-picker .sow-choice-entry,
+.sow-choice-picker .sow-choice-status:not(:empty) {
+	padding: 0.45em 0.7em;
+	overflow-wrap: anywhere;
+}
+.sow-choice-picker .sow-choice-entry {
+	cursor: pointer;
+}
+.sow-choice-picker .sow-choice-entry[aria-selected='true']::after {
+	content: '✓';
+	margin-inline-start: 0.45em;
+}
+.sow-choice-picker .sow-choice-entry:is(.sow-active, :hover) {
+	background: #174477;
+	color: #fff;
+}

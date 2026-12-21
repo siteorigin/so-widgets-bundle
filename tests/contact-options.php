@@ -85,6 +85,15 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 add_filter( 'pre_wp_mail', $local, PHP_INT_MAX, 2 );
 try {
 	$markup = $widget->html( $editable );
+	$expect( ! wp_script_is( 'sowb-contact-select', 'enqueued' ) && ! wp_style_is( 'sowb-front-contact-select', 'enqueued' ), 'Ordinary fields skip the search script and its styles.' );
+	$variables                      = $sample;
+	$variables['fields'][0]['type'] = 'select';
+	$widget->html( $variables );
+	$expect( ! wp_script_is( 'sowb-contact-select', 'enqueued' ) && ! wp_style_is( 'sowb-front-contact-select', 'enqueued' ), 'Single selection keeps the native browser control.' );
+	$variables['fields'][0]['multiple_select'] = true;
+	$multiselect                               = $widget->html( $variables );
+	$expect( wp_script_is( 'sowb-contact-select', 'enqueued' ) && wp_style_is( 'sowb-front-contact-select', 'enqueued' ), 'Multiple selection loads its own assets.' );
+	$expect( false !== strpos( $multiselect, 'data-sow-choices=' ) && false !== strpos( $multiselect, ' multiple' ), 'Multiple selection has a usable native field before the script runs.' );
 	$expect( strpos( $markup, 'href="/terms/"' ) !== false && strpos( $markup, 'rel="noopener"' ) !== false, 'The external-window checkbox link remains separate and opener-safe.' );
 	$expect( strpos( $markup, '<strong>today</strong>' ) !== false && strpos( $markup, 'href="/trip-guide/"' ) !== false, 'Inline emphasis and the guide link survive.' );
 	$expect( preg_match( '~<input [^>]*type="checkbox"[^>]*>\s*<label for="[^"]+">I accept~', $markup ), 'Each linked label is a sibling of its input.' );
@@ -118,6 +127,67 @@ try {
 	$text = html_entity_decode( wp_strip_all_tags( $messages[0]['message'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	$expect( strpos( $text, 'I accept the conditions today., Acacia & Pine' ) !== false, 'Email contains the readable answer and decoded ampersand.' );
 	$expect( strpos( $messages[0]['message'], '/terms/' ) === false, 'A presentation link is not part of the submitted answer.' );
+	// Sparse widgets, malformed zero sizes and intentionally supplied text.
+	$language    = static function ( $translated, $original ) {
+		return 'Contact Us' === $original ? 'Nous contacter' : $translated;
+	};
+	$appearance  = 'legacy';
+	$select_mode = static function () use ( &$appearance ) {
+		return $appearance;
+	};
+	add_filter( 'gettext_so-widgets-bundle', $language, 10, 2 );
+	add_filter( 'siteorigin_css_mode', $select_mode, PHP_INT_MAX );
+	Catalog::clearLocale();
+	try {
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_POST                     = array();
+		foreach ( array( 'legacy', 'modern' ) as $appearance ) {
+			foreach ( array( null, '', 'default', '0px', 0, '18px' ) as $size ) {
+				$styled  = array(
+					'fields'   => array(
+						array(
+							'type'  => 'text',
+							'label' => 'Route',
+						),
+					),
+					'settings' => array( 'to' => 'forms@example.test' ),
+				);
+				$defined = '18px' === $size;
+				$caption = $defined ? 'Send booking' : 'Nous contacter';
+				if ( null !== $size ) {
+					$styled['design']['labels']['size']      = $size;
+					$styled['design']['submit']['styled']    = true;
+					$styled['design']['submit']['font_size'] = $size;
+					$styled['settings']['submit_text']       = $defined ? $caption : '';
+				}
+				$attrs  = array(
+					'widgetClass' => get_class( $widget ),
+					'widgetData'  => $styled,
+				);
+				$native = do_blocks( get_comment_delimited_block_content( Catalog::block( get_class( $widget ) ), $attrs, '' ) );
+				foreach ( array(
+					'direct' => $widget->html( $styled ),
+					'block'  => $native,
+				) as $mode => $markup ) {
+					$expect( false !== strpos( $markup, '>' . $caption . '</button>' ), "Readable translated or explicit $mode submit text for size '$size'." );
+					$expect( ! preg_match( '/font-size:\s*0(?:px|em|rem|%|;|")/', $markup ), "Readable $mode font sizes for '$size'." );
+					if ( null === $size ) {
+						$theme = 'legacy' === $appearance && 'block' === $mode;
+						$expect( $theme === ( false === strpos( $markup, 'sow-submit-styled' ) ), "Unstyled submit only for sparse Classic blocks in $appearance $mode." );
+						$expect( $theme === ( false === strpos( $markup, 'background-color:#f2f2f2' ) ), "Sparse Classic blocks use the theme background in $appearance $mode." );
+						$expect( $theme === ( false === strpos( $markup, 'margin:0px 0px 15px 0px' ) ), "Sparse Classic blocks omit unconfigured field margins in $appearance $mode." );
+					}
+					if ( $defined ) {
+						$expect( 2 <= substr_count( $markup, 'font-size:18px' ), "Both chosen sizes remain in $mode." );
+					}
+				}
+			}
+		}
+	} finally {
+		remove_filter( 'gettext_so-widgets-bundle', $language );
+		remove_filter( 'siteorigin_css_mode', $select_mode, PHP_INT_MAX );
+		Catalog::clearLocale();
+	}
 	// #471. Only the submitted copy should echo answers or a confirmation.
 	foreach ( array( false, true ) as $complete ) {
 		$duplicate                                 = $editable;

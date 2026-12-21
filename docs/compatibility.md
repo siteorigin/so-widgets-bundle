@@ -159,6 +159,12 @@ The contact widget exposes the original design names through `get_less_variables
 
 Links in checkbox labels remain interactive. When validation fails, each selected answer is matched against its exact configured value. Email receives plain text for linked options. The action `siteorigin_widgets_contact_post_var_field` passes the same submitted value and field to each observer. It does not replace input.
 
+Classic uses the theme button and input borders for unconfigured native forms. Direct widget output keeps its insertion defaults. The left and right label widths remain independent of the input maximum width at the 780px breakpoint. The theme controls alignment when button styling is off. A blank gradient leaves the background to the theme. A numeric zero requests a solid color.
+
+There is an intentional readability difference in older native blocks. Version 1.77.1 could render a blank submit button, zero-size labels or a description in 0.9 pixels. The button now falls back to the translated **Contact Us** when it has no text. Unusable sizes inherit a readable font. Explicit text and valid sizes keep their configured units. An inside label also stays available to assistive technology.
+
+A multiple-choice list retains its original named select control. When search is available, type or use arrow keys to select an option and press Enter to toggle it. Escape closes the list. Backspace on an empty search removes the last selected item in option order. Search terms are never submitted. Validation failures restore selected values, including the literal value `0`. A browser without the enhancement can use the native control.
+
 ### Legacy Blog pagination
 
 Set `SOWB_LEGACY_HTTP=1` when running `npm run test:legacy-premium` on a local upgrade clone with its own HTTP server. The test publishes a temporary index and four articles marked with a unique identifier. It requests page two as a guest through the earlier Premium AJAX endpoint in Standard, Previous/Next, Load More and Infinite modes. It checks that no data is returned for the same request after changing the index to private. It removes only its own marked documents at the end.

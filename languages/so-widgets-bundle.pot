@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Project-Id-Version: SiteOrigin Widgets Bundle 2.0.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wb-stage-pot.0f61n8zq\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/so-widgets-bundle\n"
 "X-Domain: so-widgets-bundle\n"
 
 #. Plugin Name of the plugin
@@ -463,19 +463,39 @@ msgstr ""
 msgid "The contact form is currently unavailable."
 msgstr ""
 
-#: src/Contact.php:182
+#: src/Contact.php:161
+#: src/SchemaText.php:267
+msgid "Contact Us"
+msgstr ""
+
+#: src/Contact.php:200
 msgid "Contact"
 msgstr ""
 
-#: src/Contact.php:430
+#. Translators: %s is one selected choice in the contact form.
+#: src/Contact.php:421
+#: assets/editor.js:6
+#, js-format,php-format
+msgid "Remove %s"
+msgstr ""
+
+#: src/Contact.php:422
+msgid "No matching choices"
+msgstr ""
+
+#: src/Contact.php:423
+msgid "Select one or more options."
+msgstr ""
+
+#: src/Contact.php:476
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:451
+#: src/Contact.php:497
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:479
+#: src/Contact.php:525
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
@@ -1735,10 +1755,6 @@ msgstr ""
 
 #: src/SchemaText.php:265
 msgid "Consent prompt text"
-msgstr ""
-
-#: src/SchemaText.php:267
-msgid "Contact Us"
 msgstr ""
 
 #: src/SchemaText.php:269
@@ -4387,11 +4403,6 @@ msgstr ""
 #: assets/editor.js:6
 #, js-format
 msgid "Move %s earlier"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "Remove %s"
 msgstr ""
 
 #: assets/editor.js:6

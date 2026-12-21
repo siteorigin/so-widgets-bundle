@@ -98,7 +98,7 @@ final class Contact {
 			return $title . Html::wrap(
 				'sow-contact-form-success sow-contact-submitted',
 				wp_kses_post( $message ),
-				Css::type( $design['success'] ) + self::box( $design['success'], true ) + array( 'scroll-margin-top' => $offset ),
+				ContactStyle::typography( $design['success'] ) + self::box( $design['success'], true ) + array( 'scroll-margin-top' => $offset ),
 				array(
 					'id'          => $id,
 					'role'        => 'status',
@@ -134,7 +134,8 @@ final class Contact {
 			);
 		}
 		if ( $settings['required_field_indicator'] ) {
-			$body .= '<p class="sow-required-message">' . esc_html( $settings['required_field_indicator_message'] ) . '</p>';
+			$notice = esc_html( $settings['required_field_indicator_message'] );
+			$body  .= '<p class="sow-required-message">' . ( Context::legacy() ? '<em>' . $notice . '</em>' : $notice ) . '</p>';
 		}
 		$body .= self::controls( $data, $fields, $id, $result );
 		if ( ! $preview ) {
@@ -146,9 +147,18 @@ final class Contact {
 		$wrapper = 'sow-submit-wrapper';
 		if ( $styled ) {
 			$wrapper .= ' sow-submit-styled';
+			if ( Context::legacy() && '' === Values::text( $submit['background_gradient'] ) ) {
+				// A clear setting left the background to the theme. Zero is an
+				// explicit request for a solid fill.
+				$wrapper .= ' sow-submit-theme-background';
+			}
 			if ( ContactStyle::percent( $submit['inset_highlight'] ) ) {
 				$wrapper .= ' sow-submit-highlight';
 			}
+		}
+		$caption = Values::text( $settings['submit_text'] );
+		if ( '' === trim( $caption ) ) {
+			$caption = __( 'Contact Us', 'so-widgets-bundle' );
 		}
 		$button = Html::tag(
 			'button',
@@ -158,25 +168,33 @@ final class Contact {
 				'disabled' => $preview,
 				'style'    => $styled ? self::button( $submit ) : array(),
 			) + ( $data['_sow_submit'] ?? array() ),
-			esc_html( $settings['submit_text'] )
+			esc_html( $caption )
 		);
-		$body  .= Html::wrap( $wrapper, $button, array( 'text-align' => Css::align( $submit['align'] ) ) );
+		$body  .= Html::wrap( $wrapper, $button, Context::legacy() && ! $styled ? array() : array( 'text-align' => Css::align( $submit['align'] ) ) );
 		if ( ! $preview ) {
 			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $result );
 		}
-		$style      = self::box( $design['container'] ) + array(
+		$style = self::box( $design['container'] ) + array(
 			'color'             => Css::color( $design['container']['text_color'] ),
 			'--sow-focus-width' => Css::length( $design['focus']['width'] ),
 			'--sow-focus-color' => Css::color( $design['focus']['color'] ),
 			'--sow-focus-style' => self::border( $design['focus']['style'] ),
 		);
+		if ( Context::legacy() ) {
+			$style['--sow-option-width'] = Css::length( $design['labels']['width'] );
+			$style['--sow-option-color'] = Css::color( $design['labels']['color'] );
+			$style['--sow-option-align'] = Css::align( $design['labels']['align'] );
+			$style['padding']            = $style['padding'] === '' ? '10px' : $style['padding'];
+			$style['border-width']       = $style['border-width'] === '' ? '1px' : $style['border-width'];
+			$style['border-color']       = $style['border-color'] ?: '#c0c0c0';
+		}
 		$label      = Values::choices( $design['labels']['position'], array( 'left', 'right', 'above', 'below', 'inside' ), 'above' );
 		$responsive = Responsive::classes( 'contact', $data );
 		return $title . Html::tag(
 			$preview ? 'div' : 'form',
 			array(
 				'id'          => $id,
-				'class'       => 'sow-contact-form sow-labels-' . $label . $responsive . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
+				'class'       => 'sow-contact-form sow-labels-' . $label . $responsive . ( Context::legacy() ? ' sow-contact-classic' : '' ) . ( $result['submitted'] ? ' sow-contact-submitted' : '' ),
 				'method'      => $preview ? '' : 'post',
 				'data-scroll' => $scroll,
 				'aria-label'  => $data['title'] ?: __( 'Contact', 'so-widgets-bundle' ),
@@ -217,17 +235,27 @@ final class Contact {
 	public static function label( string $id, string $label, array $settings, bool $required, bool $group = false, bool $hidden = false ): string {
 		$position = sanitize_html_class( Values::text( $settings['position'] ?? 'above' ) );
 		$marker   = '<span class="sow-form-field-required" aria-hidden="true">*</span>';
+		$content  = esc_html( $label ) . ( $required ? ' ' . $marker : '' );
+		$type     = ContactStyle::typography( $settings );
+		if ( Context::legacy() ) {
+			// Earlier labels inherited the line box of the theme. Only the text
+			// inside the label used the chosen family, weight and size.
+			$content = Html::tag( 'strong', array( 'style' => $type ), $content );
+			$type    = array( 'color' => $type['color'] );
+		}
+		$group_label = $group && Context::legacy();
 		return Html::tag(
-			$group ? 'legend' : 'label',
+			$group ? ( $group_label ? 'span' : 'legend' ) : 'label',
 			array(
+				'id'    => $group_label ? $id . '-group-label' : '',
 				'for'   => $group ? '' : $id,
 				'class' => 'sow-form-field-label sow-form-field-label-' . $position . ( $hidden ? ' screen-reader-text' : '' ),
-				'style' => Css::type( $settings ) + array(
+				'style' => $type + array(
 					'text-align' => Css::align( $settings['align'] ?? '' ),
 					'width'      => Css::length( $settings['width'] ?? '' ),
 				),
 			),
-			esc_html( $label ) . ( $required ? ' ' . $marker : '' )
+			$content
 		);
 	}
 
@@ -238,13 +266,13 @@ final class Contact {
 		$options  = $design['fields'];
 		$required = $field['required']['required'];
 		$group    = in_array( $type, array( 'checkboxes', 'radio' ), true );
-		$inside   = $labels['position'] === 'inside' && ! $group && ! ( $type === 'select' && $field['multiple_select'] );
+		$inside   = $labels['position'] === 'inside' && ! $group && ( Context::legacy() || ! ( $type === 'select' && $field['multiple_select'] ) );
 		$multi    = $type === 'select' && $field['multiple_select'] || $type === 'checkboxes';
 		$prefill  = empty( $result['submitted'] ) && isset( $field['value'] );
 		$values   = (array) ( $result['values'][ $name ] ?? ( $prefill ? $field['value'] : array() ) );
 		$values   = array_map( array( Values::class, 'text' ), $values );
 		$invalid  = isset( $result['errors'][ $name ] );
-		$label    = self::label( $id, $field['label'], $labels, $data['settings']['required_field_indicator'] && $required, $group, $inside );
+		$label    = self::label( $id, $field['label'], $labels, $data['settings']['required_field_indicator'] && $required, $group, $inside && ! $multi );
 		$value    = $multi || count( $values ) > 1 ? $values : ( $values ? reset( $values ) : '' );
 		$control  = \SiteOrigin_Widget_ContactForm_Field_Base::display(
 			$type,
@@ -258,9 +286,9 @@ final class Contact {
 				'has_description'  => $field['description'] !== '',
 				'sow_invalid'      => $invalid,
 				'sow_has_value'    => ! empty( $result['submitted'] ) || $prefill,
-				'sow_style'        => self::box( $options, true ) + Css::type( $options ) + array(
-					'border-radius'   => TypeStyle::pixels( $options['border_radius'], '0px' ),
-					'height'          => Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
+				'sow_style'        => self::box( $options, true ) + ContactStyle::typography( $options ) + array(
+					'border-radius'   => TypeStyle::pixels( $options['border_radius'], Context::legacy() ? '' : '0px' ),
+					'height'          => ( Context::legacy() && 'select' === $type ) ? '' : Css::length( $type === 'textarea' ? $options['height_textarea'] : $options['height'] ),
 					'--sow-field-max' => Css::length( $options['max_width'] ),
 				),
 			)
@@ -281,7 +309,7 @@ final class Contact {
 				array(
 					'id'    => $id . '-description',
 					'class' => 'sow-form-field-description',
-					'style' => Css::type( $description ) + array(
+					'style' => ContactStyle::typography( $description ) + array(
 						'font-style' => Values::choices( $description['style'], array( 'normal', 'italic' ) ),
 						'margin-top' => Css::length( $description['top_margin'] ),
 					),
@@ -292,13 +320,22 @@ final class Contact {
 		if ( $invalid ) {
 			$control .= Html::wrap( 'sow-error', esc_html( Values::text( $result['errors'][ $name ] ) ), self::errorStyle( $design['errors'] ), array( 'id' => $id . '-error' ) );
 		}
+		$margin  = array( 'margin' => Css::length( $options['multi_margin'], 4 ) );
+		$legacy  = Context::legacy();
+		$control = Html::wrap( 'sow-field-container', $control, $legacy ? $margin : array() );
+		$below   = $legacy && 'below' === $labels['position'];
+		// Named groups let the caption follow the choices in Classic's below
+		// layout. A legend would always render before the first choice.
+		$role = $group && $legacy ? ( 'radio' === $type ? 'radiogroup' : 'group' ) : '';
 		return Html::tag(
-			$group ? 'fieldset' : 'div',
+			$group && ! $legacy ? 'fieldset' : 'div',
 			array(
-				'class' => 'sow-form-field sow-form-field-' . sanitize_html_class( $type ),
-				'style' => array( 'margin' => Css::length( $options['multi_margin'], 4 ) ),
+				'role'            => $role,
+				'aria-labelledby' => $role ? $id . '-group-label' : '',
+				'class'           => 'sow-form-field sow-form-field-' . sanitize_html_class( $type ),
+				'style'           => $legacy ? array() : $margin,
 			),
-			$label . Html::wrap( 'sow-field-container', $control )
+			$below ? $control . $label : $label . $control
 		);
 	}
 
@@ -376,6 +413,15 @@ final class Contact {
 							'disabled' => $required,
 						)
 					) . '>' . $caption . '</option>' . $control;
+				}
+				if ( $multi && ! is_admin() && ! Context::amp() && ! Context::isPreview() ) {
+					Assets::styles( 'contact-select' );
+					wp_enqueue_script( 'sowb-contact-select' );
+					// Translators: %s is one selected choice in the contact form.
+					$attr['data-sow-choices']     = __( 'Remove %s', 'so-widgets-bundle' );
+					$attr['data-sow-empty']       = __( 'No matching choices', 'so-widgets-bundle' );
+					$attr['data-sow-required']    = __( 'Select one or more options.', 'so-widgets-bundle' );
+					$attr['data-sow-placeholder'] = $inside ? Values::text( $args['label'] ?? '' ) : '';
 				}
 				$control = Html::tag( 'select', $attr + array( 'multiple' => $multi ), $control );
 			}
@@ -517,13 +563,22 @@ final class Contact {
 	private static function button( array $settings ): array {
 		$depth     = $settings['background_gradient'];
 		$highlight = ContactStyle::percent( $settings['inset_highlight'] );
-		return self::box( $settings ) + array(
+		$box       = self::box( $settings );
+		if ( Context::legacy() ) {
+			$box['padding'] = ContactStyle::buttonPadding( $box['padding'] );
+			if ( '' === Values::text( $depth ) ) {
+				unset( $box['background-color'] );
+			} elseif ( ContactStyle::gradient( $settings['background_color'], $depth ) ) {
+				$box['background-color'] = 'transparent';
+			}
+		}
+		return $box + array(
 			'--sow-submit-shade'       => ContactStyle::gradient( $settings['background_color'], $depth ),
 			'--sow-submit-hover-shade' => ContactStyle::gradient( $settings['background_color_hover'], $depth ),
 			'--sow-submit-inset'       => $highlight ? $highlight / 100 : '',
 			'color'                    => Css::color( $settings['text_color'] ),
 			'width'                    => Css::length( $settings['width'] ),
-			'font-size'                => Css::length( $settings['font_size'] ),
+			'font-size'                => ContactStyle::readable( $settings['font_size'] ),
 			'font-weight'              => Values::choices( $settings['weight'], array( 'normal', '500', 'bold' ) ),
 			'border-radius'            => Css::length( $settings['border_radius'] ),
 			'--sow-hover-border'       => Css::color( $settings['border_color_hover'] ?: $settings['border_color'] ),
