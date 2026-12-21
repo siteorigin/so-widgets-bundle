@@ -269,3 +269,6 @@ The Post Carousel and Anything Carousel headings and item names remain literal. 
 ## Encoded destinations
 
 The URL control used in older Testimonials and Social Media Buttons forms remains a text field. Saving preserves international path segments, spaces, query strings and percent-encoded values. The same applies to the background video controls in Slider, Layout Slider and Hero. Sites that supply an explicit contact scheme keep it. A phone network given a bare telephone number now dials the number and an email network given a bare address opens the mail application. The older widget interpreted those two unqualified values as HTTP addresses. Registered `siteorigin_esc_url_protocols` schemes are allowed in a widget's saved copy as well as its active output.
+## Dialog shortcuts
+
+Use `SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser` on a disposable site configured with the browser test environment above. Select `chromium` or `webkit` to run the same checks in those engines. The focused run types into a Button field and the icon search dialog, checks Undo and Redo with the platform’s primary key, then verifies the original Gutenberg block still exists. The same run exercises the real widget variable endpoint and the restricted link picker on both editor and PHP controls.

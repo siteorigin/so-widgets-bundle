@@ -1,3 +1,4 @@
+import { localHistory } from './form-extensions.ts';
 import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
@@ -259,7 +260,7 @@ function Workspace({
 			onRequestClose={close}
 		>
 			<div className="sowb-workspace">
-				<div className="sowb-side">
+				<div className="sowb-side" onKeyDown={localHistory}>
 					<Fields widgetClass={widgetClass} value={value} onChange={change} />
 				</div>
 				<div className="sowb-stage">

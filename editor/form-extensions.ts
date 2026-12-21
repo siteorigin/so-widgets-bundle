@@ -194,3 +194,26 @@ export function displayNotice(
 	if (next && next !== root && root.contains(next)) next.before(notice);
 	else root.prepend(notice);
 }
+
+/**
+ * Gutenberg listens on the enclosing editor for document Undo and Redo.
+ * Let the focused control handle its native history, including when another
+ * editor has already handled the key. The workspace still forwards Save.
+ */
+export function localHistory(
+	event: Pick<
+		KeyboardEvent,
+		'target' | 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'stopPropagation'
+	>,
+) {
+	if (event.altKey || (!event.ctrlKey && !event.metaKey) || !/^[zy]$/i.test(event.key)) return;
+	const node = event.target;
+	if (!isHTML(node)) return;
+	if (
+		node.isContentEditable ||
+		node.localName === 'textarea' ||
+		(node.localName === 'input' &&
+			/^(text|search|url|email|number|tel|password)$/.test((node as HTMLInputElement).type))
+	)
+		event.stopPropagation();
+}

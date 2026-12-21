@@ -1,3 +1,4 @@
+import { localHistory } from './form-extensions.ts';
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize, mediaId } from './model.ts';
 const { useEffect, useState } = wp.element;
@@ -263,7 +264,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 					title={label}
 					onRequestClose={() => setOpen(false)}
 				>
-					<div className="sowb-controls">
+					<div className="sowb-controls" onKeyDown={localHistory}>
 						<input
 							type="search"
 							value={query}

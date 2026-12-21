@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { compareAppearance } from './appearance.mjs';
 
@@ -42,7 +42,12 @@ function wp(...args) {
 	});
 }
 
-const browser = await chromium.launch();
+const engine = process.env.SOWB_TEST_BROWSER || 'chromium';
+assert(
+	['chromium', 'firefox', 'webkit'].includes(engine),
+	'Select a supported Playwright browser.',
+);
+const browser = await { chromium, firefox, webkit }[engine].launch();
 const context = await browser.newContext({
 	baseURL: url.href,
 	viewport: { width: 1480, height: 1020 },
@@ -1227,6 +1232,59 @@ async function editImageDimensions() {
 	);
 }
 
+async function historyInsideDialog(input) {
+	const order = () =>
+		page.evaluate(() =>
+			wp.data
+				.select('core/block-editor')
+				.getBlocks()
+				.map((item) => item.clientId),
+		);
+	const original = await order();
+	const label = await input.inputValue();
+	const stable = async (expected) => {
+		assert.deepEqual(
+			await order(),
+			original,
+			'An editing shortcut must not add or remove a Gutenberg block.',
+		);
+		assert.equal(await input.inputValue(), expected);
+	};
+	await input.evaluate((node) => {
+		node.focus();
+		node.setSelectionRange(node.value.length, node.value.length);
+	});
+	await input.press('x');
+	await stable(label + 'x');
+	for (const [key, expected] of [
+		['ControlOrMeta+z', label],
+		['ControlOrMeta+Shift+z', label + 'x'],
+		['ControlOrMeta+z', label],
+	]) {
+		await page.keyboard.press(key);
+		await stable(expected);
+	}
+}
+
+async function editorShortcuts() {
+	await load(fixtures.posts.single, 1);
+	await extensionVariables();
+	await extensionLinkField();
+	await expand('button');
+	await historyInsideDialog(field(side, 'text').locator('input'));
+	assert.equal((await value('button')).text, 'Trail guide 1');
+	await openGroup(side, /^Icon$/);
+	await side.getByRole('button', { name: /^(Choose|Replace) icon$/ }).click();
+	const modal = page.locator('.sowb-icon-modal');
+	await historyInsideDialog(modal.getByRole('searchbox', { name: 'Search icons' }));
+	await page.keyboard.press('Escape');
+	await modal.waitFor({ state: 'hidden' });
+	await close();
+	assert.equal((await value('button')).text, 'Trail guide 1');
+	assert.deepEqual(failures, [], 'Editor shortcut checks completed without browser errors.');
+	console.log('Dialog undo, redo, link search and extension data passed in ' + engine + '.');
+}
+
 async function extensionLinkField() {
 	const selected = fixtures.posts.conversion;
 	await page.evaluate((html) => {
@@ -1374,6 +1432,7 @@ async function extensionVariables() {
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	await previewRequests();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();

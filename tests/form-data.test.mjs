@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { localHistory } from '../editor/form-extensions.ts';
 import { mediaId } from '../editor/model.ts';
 import {
 	conflictingMailbox,
@@ -174,4 +175,45 @@ test('Media Library previews request the exact selected record or no record', ()
 	]) {
 		assert.equal(mediaId(item), '');
 	}
+});
+test('dialog text editing keeps native Undo and Redo local without preventing Save', () => {
+	const target = {
+		nodeType: 1,
+		namespaceURI: 'http://www.w3.org/1999/xhtml',
+		localName: 'input',
+		type: 'text',
+	};
+	let calls = 0;
+	const event = {
+		target,
+		stopPropagation() {
+			++calls;
+		},
+		preventDefault() {
+			assert.fail('Native history must remain available.');
+		},
+	};
+	for (const gesture of [
+		{ ctrlKey: true, key: 'z' },
+		{ metaKey: true, key: 'Z', shiftKey: true },
+		{ ctrlKey: true, key: 'y', defaultPrevented: true },
+	]) {
+		localHistory({ ...event, ...gesture });
+	}
+	assert.equal(calls, 3);
+	for (const gesture of [
+		{ key: 'z' },
+		{ metaKey: true, key: 's' },
+		{ ctrlKey: true, altKey: true, key: 'z' },
+		{ ctrlKey: true, key: 'z', target: { ...target, type: 'checkbox' } },
+	])
+		localHistory({ ...event, ...gesture });
+	assert.equal(calls, 3);
+	for (const editable of [
+		{ localName: 'textarea' },
+		{ localName: 'span', isContentEditable: true },
+	]) {
+		localHistory({ ...event, metaKey: true, key: 'z', target: { ...target, ...editable } });
+	}
+	assert.equal(calls, 5);
 });
