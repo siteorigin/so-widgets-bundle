@@ -174,6 +174,60 @@ async function login() {
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
 }
+async function linkedPreview() {
+	const link = '.sowb-editable .sowb-result a[href="/walk/"]';
+	await page.waitForFunction((selector) => {
+		const canvas =
+			document.querySelector('iframe[name="editor-canvas"]')?.contentDocument || document;
+		return canvas.querySelector(selector);
+	}, link);
+	const frame = page.frames().find((item) => item.name() === 'editor-canvas') || page.mainFrame();
+	const original = await page.evaluate(() => {
+		const editor = wp.data.select('core/block-editor');
+		const [block] = editor.getBlocks();
+		if (editor.getSelectedBlockClientId())
+			wp.data.dispatch('core/block-editor').clearSelectedBlock();
+		return block.clientId;
+	});
+	const anchor = frame.locator(link);
+	await anchor.scrollIntoViewIfNeeded();
+	const navigations = [];
+	const watch = (request) => {
+		if (request.isNavigationRequest() && new URL(request.url()).pathname === '/walk/')
+			navigations.push(request.url());
+	};
+	page.on('request', watch);
+	try {
+		assert.equal(
+			await anchor.evaluate((node) => {
+				node.focus();
+				return node.ownerDocument.activeElement === node;
+			}),
+			false,
+			'The preview link cannot receive keyboard focus.',
+		);
+		// The link has no action target in edit mode. Use a real pointer
+		// at its visible center, including when the canvas is an iframe.
+		const bounds = await anchor.boundingBox();
+		assert(bounds && bounds.width > 0 && bounds.height > 0);
+		await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+		await page.waitForFunction(
+			(id) => wp.data.select('core/block-editor').getSelectedBlockClientId() === id,
+			original,
+		);
+		await frame.locator('.sowb-editable .sowb-block-bar button').waitFor();
+		assert.equal(frame.isDetached(), false, 'The current editor document stays mounted.');
+		assert.equal(await anchor.count(), 1);
+		assert.equal(
+			await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
+			false,
+		);
+		assert.deepEqual(navigations, [], 'Selecting a linked preview never navigates.');
+	} finally {
+		page.off('request', watch);
+	}
+}
+
 async function previewRequests() {
 	const requests = [];
 	const record = (request) => {
@@ -209,6 +263,7 @@ async function previewRequests() {
 		requests.length = 0;
 		await load(fixtures.posts.single, 1);
 		await page.waitForFunction(visible, { count: 1, text: 'Trail guide 1' });
+		await linkedPreview();
 		assert.deepEqual(requests, ['Trail guide 1']);
 		assert.equal(
 			await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
@@ -1268,6 +1323,7 @@ async function historyInsideDialog(input) {
 
 async function editorShortcuts() {
 	await load(fixtures.posts.single, 1);
+	await linkedPreview();
 	await extensionVariables();
 	await extensionLinkField();
 	await expand('button');
@@ -1282,7 +1338,11 @@ async function editorShortcuts() {
 	await close();
 	assert.equal((await value('button')).text, 'Trail guide 1');
 	assert.deepEqual(failures, [], 'Editor shortcut checks completed without browser errors.');
-	console.log('Dialog undo, redo, link search and extension data passed in ' + engine + '.');
+	console.log(
+		'Linked preview, dialog undo, redo, link search and extension data passed in ' +
+			engine +
+			'.',
+	);
 }
 
 async function unavailablePanelSource() {

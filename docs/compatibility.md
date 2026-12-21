@@ -277,3 +277,5 @@ Button’s Destination URL also accepts a shortcode that returns an address or p
 ## Dialog shortcuts
 
 Use `SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser` on a disposable site configured with the browser test environment above. Select `chromium` or `webkit` to run the same checks in those engines. The focused run types into a Button field and the icon search dialog, checks Undo and Redo with the platform’s primary key, then verifies the original Gutenberg block still exists. The same run exercises the real widget variable endpoint and the restricted link picker on both editor and PHP controls.
+
+A rendered link in the block editor acts as part of its block for selection. The preview stays outside keyboard navigation, so following an actual destination requires the public page or WordPress preview. The same test checks real pointer selection in the current canvas, a single mounted link, no navigation to its target and unchanged post data.

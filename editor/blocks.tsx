@@ -7,7 +7,7 @@ import { Fields } from './fields.tsx';
 import { connectCanvas } from './validation.ts';
 import { FontNotice, previewFonts } from './font.tsx';
 
-const { useState, useEffect, useRef, RawHTML } = wp.element;
+const { useState, useEffect, useLayoutEffect, useRef, RawHTML } = wp.element;
 const { Button, ToolbarButton, Modal, Spinner, PanelBody } = wp.components;
 const legacy = 'sowb/widget-block';
 interface Attributes {
@@ -128,8 +128,12 @@ function Screen({
 }) {
 	const view = useRef<HTMLDivElement>(null);
 	const { preview, busy, error, refresh } = state;
-	useEffect(() => {
+	// Make the inserted markup inert before the canvas can paint or focus
+	// a link. Gutenberg owns selection and keyboard navigation here.
+	useLayoutEffect(() => {
 		view.current?.setAttribute('inert', '');
+	}, [preview]);
+	useEffect(() => {
 		if (view.current) connectCanvas(view.current);
 		if (view.current && preview?.fonts?.length)
 			previewFonts(view.current.ownerDocument, preview.fonts);
