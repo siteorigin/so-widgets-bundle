@@ -12,6 +12,15 @@ test('Button selectors reflect historical em values while respecting separate un
 	assert.equal(measurementUnit('hero', 'padding', '0.75', undefined), '');
 });
 
+test('An extension can supply numeric measurements and stored unit selectors without a widget slug', () => {
+	assert.equal(measurementUnit('', 'width', '44', '%'), '%');
+	assert.equal(measurementUnit('', 'blur', '0.75', 'rem'), 'rem');
+	assert.equal(measurementUnit('custom', 'blur', '14', 'em'), 'em');
+	assert.equal(measurementUnit('', 'blur', '4em', 'px'), '');
+	assert.equal(measurementUnit('', 'padding', '1', undefined), '');
+	assert.equal(measurementUnit('', 'blur', '14', 'unknown'), '');
+});
+
 for (const slug of ['hero', 'layout-slider']) {
 	test(slug + ' reads older design keys before editing without modifying the original', () => {
 		const source = {

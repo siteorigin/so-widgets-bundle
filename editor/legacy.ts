@@ -6,10 +6,10 @@ const unit = /^(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|c
 
 /** Keep the selector in sync with the saved measurement without changing the input during typing. */
 export function measurementUnit(slug: string, name: string, number: string, selector: unknown) {
-	if (slug !== 'button' || !/^-?(?:\d+|\d*\.\d+)$/.test(number)) return '';
+	if (!/^-?(?:\d+|\d*\.\d+)$/.test(number)) return '';
 	const saved = scalar(selector);
 	if (unit.test(saved)) return saved;
-	return ['font_size', 'padding', 'rounding'].includes(name) ? 'em' : '';
+	return slug === 'button' && ['font_size', 'padding', 'rounding'].includes(name) ? 'em' : '';
 }
 
 /**
