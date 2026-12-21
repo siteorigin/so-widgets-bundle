@@ -718,6 +718,34 @@ async function run() {
 	console.log(
 		'Followed independent Blog links with the same style, an offset, keyboard focus and a retained language parameter.',
 	);
+	const portfolio = front.locator('.sow-blog-layout-portfolio');
+	const filters = portfolio.getByRole('group', { name: 'Filter posts by category' });
+	await filters.waitFor();
+	const cliff = filters.getByRole('button', { name: /Cliff paths/ });
+	assert.equal(
+		await filters.getByRole('button', { name: /Forest paths/ }).count(),
+		0,
+		'A category assigned only to page two stays off page one.',
+	);
+	await cliff.focus();
+	await front.keyboard.press('Space');
+	assert.equal(await cliff.getAttribute('aria-pressed'), 'true');
+	const displayed = () => portfolio.locator('article:visible .sow-entry-title').allTextContents();
+	assert.deepEqual(await displayed(), ['Trail East']);
+	assert.deepEqual(await archiveIndexes(), [{ page: '3', title: 'Trail South' }, first]);
+	await filters.getByRole('button', { name: /Marsh walks/ }).click();
+	assert.equal(await cliff.getAttribute('aria-pressed'), 'false');
+	assert.deepEqual(await displayed(), ['Trail West']);
+	await filters.getByRole('button', { name: 'All', exact: true }).click();
+	assert.deepEqual(await displayed(), ['Trail North', 'Trail East', 'Trail West']);
+	const gardenPage = await portfolio.locator('.sow-blog-pagination .next').getAttribute('href');
+	await front.goto(gardenPage);
+	await filters.getByRole('button', { name: /Forest paths/ }).waitFor();
+	assert.equal(await cliff.count(), 0);
+	assert.deepEqual(await displayed(), ['Trail South']);
+	console.log(
+		'Verified page-specific portfolio categories, keyboard activation and independent neighboring widgets.',
+	);
 	await front.goto(upgrade.url);
 	assert.equal(
 		await front.locator('#visit-the-bay.route-link .sowb-button').innerText(),

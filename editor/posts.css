@@ -30,6 +30,33 @@
 	font-size: 0.85em;
 	margin-bottom: 1em;
 }
+.sow-blog .sow-portfolio-filter-terms[hidden],
+.sow-blog .sow-blog-posts > article[hidden] {
+	display: none !important;
+}
+.sow-portfolio-filter-terms {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75em;
+	margin-block-end: 1em;
+}
+.sow-portfolio-filter-terms button {
+	background: transparent;
+	border: 0;
+	border-bottom: var(--sow-selected-width, 2px) solid transparent;
+	border-radius: 0;
+	color: inherit;
+	font: inherit;
+	padding: 0.5em 0.25em;
+	text-transform: inherit;
+	cursor: pointer;
+}
+.sow-portfolio-filter-terms button:is(:hover, :focus-visible, [aria-pressed='true']) {
+	color: var(--sow-term-hover, inherit);
+}
+.sow-portfolio-filter-terms button[aria-pressed='true'] {
+	border-bottom-color: var(--sow-selected-border, currentColor);
+}
 .sow-blog .sow-blog-pagination {
 	margin-top: var(--sow-page-top-margin, 2em);
 	font-size: var(--sow-page-font-size, inherit);

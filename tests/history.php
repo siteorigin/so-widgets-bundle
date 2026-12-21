@@ -815,6 +815,79 @@ try {
 		remove_filter( 'siteorigin_widgets_blog_pagination_markup', $custom );
 		remove_filter( 'siteorigin_widgets_blog_pagination_enabled', '__return_false' );
 	}
+	// 4304466e, 6ae2e8ca and 27aa6d03. Resolve each post's terms and the
+	// current page menu separately, including queries filtering another taxonomy.
+	$made              = array();
+	$previous_taxonomy = get_query_var( 'siteorigin_widgets_portfolio_taxonomy' );
+	$extend_layout     = static function ( $choices ) {
+		$choices[] = 'masonry';
+		return $choices;
+	};
+	try {
+		$slugs = array();
+		foreach ( array( 'harbour', 'bay', 'mountains' ) as $i => $name ) {
+			$slug = $name . '-' . wp_generate_uuid4();
+			$term = wp_insert_term( $slug, 'post_tag' );
+			$expect( ! is_wp_error( $term ), 'Synthetic portfolio term created.' );
+			$made[]  = (int) $term['term_id'];
+			$slugs[] = $slug;
+			wp_set_post_terms( $ids[ $i ], array( $slug ), 'post_tag' );
+		}
+		$selector  = array(
+			'post__in'       => $ids,
+			'orderby'        => 'post__in',
+			'posts_per_page' => 2,
+			'tax_query'      => array(
+				array(
+					'taxonomy' => 'post_tag',
+					'field'    => 'slug',
+					'terms'    => $slugs,
+				),
+			),
+		);
+		$facets    = array(
+			'template' => 'portfolio',
+			'posts'    => $selector,
+			'settings' => array(
+				'filter_categories'    => true,
+				'featured_image_empty' => false,
+			),
+		);
+		$variables = $archive->get_template_variables( $facets, array() );
+		$links     = $variables['template_settings']['terms'];
+		$expect( $links === array_slice( $slugs, 0, 2 ), 'A page contains only matching terms for its displayed entries.' );
+		$expect( $archive->portfolio_get_terms( $facets ) === $slugs, 'A query helper returns the full selected term list.' );
+		$attached = $archive->get_query_terms( $facets, $variables['query'], $ids[1] );
+		$expect( wp_list_pluck( $attached, 'slug' ) === array( $slugs[1] ), 'The post helper returns its own WP_Term objects.' );
+		$expect( get_query_var( 'siteorigin_widgets_portfolio_taxonomy' ) === 'post_tag', 'The public helper publishes the selected taxonomy for theme code.' );
+		$expect( $archive->get_terms_for_taxonomy( 'sowb_no_such_taxonomy' ) === false && is_wp_error( $archive->get_terms_for_taxonomy( 'sowb_no_such_taxonomy', 0, false ) ), 'Term errors can be handled by the caller.' );
+		$facets['template'] = 'masonry';
+		$expect( strpos( $archive->html( $facets ), 'sow-portfolio-filter-terms' ) === false, 'Switching the layout ignores a stale unsupported filter choice.' );
+		add_filter( 'siteorigin_widgets_blog_filter_categories_templates', $extend_layout );
+		$contains( $archive->html( $facets ), 'sow-portfolio-filter-terms', 'A companion extension enables masonry filters.' );
+		$fields = $archive->get_widget_form();
+		$expect( ! empty( $fields['settings']['fields']['filter_categories']['state_handler']['active_template[portfolio,masonry]'] ), 'Enabled layouts become the editor visibility rules.' );
+		$selector['tax_query'][0]['field'] = 'term_id';
+		$selector['tax_query'][0]['terms'] = $made;
+		$facets['posts']                   = $selector;
+		$expect( $archive->portfolio_get_terms( $facets ) === $slugs, 'Numeric taxonomy selectors map to the corresponding slugs.' );
+		$facets['settings']['featured_image_empty'] = true;
+		$facets['template']                         = 'portfolio';
+		$original                                   = array(
+			array(
+				'key'     => 'sowb_history',
+				'compare' => 'EXISTS',
+			),
+		);
+		$filtered_query                             = $archive->portfolio_filter_posts( array( 'meta_query' => $original ), $facets );
+		$expect( $filtered_query['meta_query'][0] === $original && $filtered_query['meta_query'][1]['key'] === '_thumbnail_id', 'Only requiring a thumbnail preserves existing metadata conditions.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_blog_filter_categories_templates', $extend_layout );
+		set_query_var( 'siteorigin_widgets_portfolio_taxonomy', $previous_taxonomy );
+		foreach ( $made as $term_id ) {
+			wp_delete_term( $term_id, 'post_tag' );
+		}
+	}
 } finally {
 	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe );
 	foreach ( $ids as $id ) {

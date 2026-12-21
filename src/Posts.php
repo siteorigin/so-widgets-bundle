@@ -90,7 +90,8 @@ final class Posts {
 			}
 			$layout  = Values::choices( $data['template'], array( 'grid', 'masonry', 'portfolio', 'alternate', 'offset', 'standard' ), 'standard' );
 			$columns = in_array( $layout, array( 'standard', 'offset', 'alternate' ), true ) ? 1 : (int) Values::number( $data['settings']['columns'], 1, 12, 3 );
-			$body    = Html::wrap( 'sow-blog-posts', implode( '', $items ), array( '--sow-cols' => $columns ) );
+			$body    = BlogTerms::menu( $data['template_settings'] ?? array(), (array) $data['design']['filter_categories'] );
+			$body   .= Html::wrap( 'sow-blog-posts', implode( '', $items ), array( '--sow-cols' => $columns ) );
 			$body   .= BlogPaging::navigation( $data['settings'], $query, $data );
 			$after   = Html::action( 'siteorigin_widgets_blog_output_after', $data['settings'] );
 			return $title . Html::wrap( 'sow-blog sow-blog-layout-' . $layout, $before . $body . $after, array(), BlogPaging::scroll( $data, Context::active() ) );
@@ -206,11 +207,19 @@ final class Posts {
 			}
 			$article = Html::wrap( 'sow-entry-content', $body, Css::type( $design['content'] ) );
 		}
+		$taxonomy = Values::text( $data['template_settings']['taxonomy'] ?? '' );
+		$terms    = $taxonomy ? BlogTerms::attached( $post, $taxonomy ) : array();
+		$slugs    = wp_list_pluck( $terms, 'slug' );
+		$classes  = array( 'sow-blog-entry' );
+		if ( $data['template'] === 'portfolio' ) {
+			$classes[] = 'sow-portfolio-item';
+		}
 		return Html::tag(
 			'article',
 			array(
-				'class' => 'sow-blog-entry',
-				'style' => array(
+				'class'          => get_post_class( array_merge( $classes, $slugs ), $post->ID ),
+				'data-sow-terms' => implode( ' ', $slugs ),
+				'style'          => array(
 					'background-color' => Css::color( $design['post']['background'] ),
 					'border-color'     => Css::color( $design['post']['border'] ),
 				),

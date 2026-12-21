@@ -55,6 +55,35 @@ const setups: Record<string, Setup> = {
 	'.sow-masonry-grid': masonry,
 	'.sow-google-map-canvas': map,
 	'form.sow-contact-form': contact,
+	'.sow-portfolio-filter-terms': (menu, signal) => {
+		const blog = menu.closest('.sow-blog');
+		const buttons = menu.querySelectorAll<HTMLButtonElement>('button[data-sow-term]');
+		if (!blog || !buttons.length) return;
+		const entries = () =>
+			blog.querySelectorAll<HTMLElement>(':scope > .sow-blog-posts > article');
+		const show = (choice: HTMLButtonElement) => {
+			for (const button of buttons) {
+				button.setAttribute('aria-pressed', String(button === choice));
+				button.classList.toggle('active', button === choice);
+			}
+			const slug = choice.dataset.sowTerm || '*';
+			for (const article of entries()) {
+				const tags = (article.dataset.sowTerms || '').split(/\s+/);
+				article.hidden = slug !== '*' && !tags.includes(slug);
+			}
+		};
+		for (const button of buttons)
+			button.addEventListener('click', () => show(button), { signal });
+		menu.hidden = false;
+		signal.addEventListener(
+			'abort',
+			() => {
+				menu.hidden = true;
+				show(buttons[0]);
+			},
+			{ once: true },
+		);
+	},
 	'[data-sow-blog-scroll]': (host, signal) => {
 		const view = host.ownerDocument.defaultView;
 		const key = host.dataset.sowBlogScroll;

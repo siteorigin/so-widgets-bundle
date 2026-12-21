@@ -19,6 +19,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 $prefix   = 'sowb-browser-' . $session . '-';
 $modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience' );
 $articles = array( 'North', 'East', 'West', 'South' );
+$paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
 if ( $action === 'bakery' ) {
 	$encoded    = $args[2] ?? '';
@@ -45,6 +46,12 @@ if ( $action === 'cleanup' ) {
 		$post = get_page_by_path( $prefix . strtolower( $mode ), OBJECT, array( 'page', 'post' ) );
 		if ( $post && get_post_meta( $post->ID, '_sowb_browser_test', true ) === $session ) {
 			wp_delete_post( $post->ID, true );
+		}
+	}
+	foreach ( array_keys( $paths ) as $index ) {
+		$term = get_term_by( 'slug', $prefix . 'trail-' . $index, 'category' );
+		if ( $term && get_term_meta( $term->term_id, '_sowb_browser_test', true ) === $session ) {
+			wp_delete_term( $term->term_id, 'category' );
 		}
 	}
 	return;
@@ -137,6 +144,14 @@ foreach ( $articles as $place ) {
 	);
 }
 set_post_thumbnail( $article_ids[0], $media );
+foreach ( $paths as $index => $path ) {
+	$term = wp_insert_term( $path . ' ' . $session, 'category', array( 'slug' => $prefix . 'trail-' . $index ) );
+	if ( is_wp_error( $term ) ) {
+		WP_CLI::error( 'Could not prepare portfolio filters.' );
+	}
+	add_term_meta( $term['term_id'], '_sowb_browser_test', $session, true );
+	wp_set_post_terms( $article_ids[ $index + 1 ], array( (int) $term['term_id'] ), 'category', true );
+}
 $items['sow-recent-posts']['recent_query']                       = 'post__in=' . $article_ids[0] . '&posts_per_page=1';
 $items['sow-recent-posts']['recent_settings']                    = array(
 	'new_window'     => true,
@@ -341,6 +356,18 @@ $archive              = array(
 	),
 );
 $contents['archive']  = str_repeat( get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $archive, '' ) . "\n\n", 2 );
+$portfolio            = array(
+	'widgetClass' => $classes['blog'],
+	'widgetData'  => array(
+		'template' => 'portfolio',
+		'posts'    => 'posts_per_page=3&orderby=post__in&post__in=' . implode( ',', $article_ids ),
+		'settings' => array(
+			'filter_categories'    => true,
+			'featured_image_empty' => false,
+		),
+	),
+);
+$contents['archive'] .= get_comment_delimited_block_content( Catalog::block( $classes['blog'] ), $portfolio, '' );
 $contents['audience'] = get_comment_delimited_block_content(
 	Blocks::LEGACY,
 	array(
