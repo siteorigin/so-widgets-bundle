@@ -73,6 +73,10 @@ final class Catalog {
 			self::$schemas[ $slug ] = json_decode( $data, true ) ?: array();
 		}
 		$fields = self::$schemas[ $slug ][ $set ] ?? array();
+		if ( $slug === 'image' && $set === 'fields' ) {
+			$fields['image_shape']['fields']['shape']['options'] = \SiteOrigin_Widget_Image_Shapes::single()->get_shapes();
+			$fields['image_shape']['fields']['shape']['default'] = 'circle';
+		}
 		if ( $slug === 'taxonomy' && $set === 'fields' ) {
 			$fields['taxonomy']['options'] = wp_list_pluck( get_taxonomies( array( 'public' => true ), 'objects' ), 'label' );
 		}

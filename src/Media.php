@@ -15,6 +15,41 @@ final class Media {
 		return esc_url_raw( $source, array( 'http', 'https' ) );
 	}
 
+	public static function imageArgs( array $data, \SiteOrigin_Widget $widget ): array {
+		$id    = is_numeric( $data['image'] ) ? absint( $data['image'] ) : 0;
+		$title = $data['title'];
+		if ( $title === '' && $id && apply_filters( 'siteorigin_widgets_auto_title', true, 'sow-image' ) ) {
+			$title = wp_get_attachment_caption( $id ) ?: '';
+			if ( ! $title && get_post_type( $id ) === 'attachment' ) {
+				$label = get_the_title( $id );
+				$file  = get_post_meta( $id, '_wp_attached_file', true );
+				if ( sanitize_title( $label ) !== sanitize_title( pathinfo( Values::text( $file ), PATHINFO_FILENAME ) ) ) {
+					$title = $label;
+				}
+			}
+		}
+		$attrs = array(
+			'title' => $title,
+			'alt'   => $data['alt'] === '' && $id ? get_post_meta( $id, '_wp_attachment_image_alt', true ) : $data['alt'],
+		);
+		$attrs = apply_filters( 'siteorigin_widgets_image_attr', $attrs, $data, $widget );
+		if ( ! apply_filters( 'siteorigin_widgets_image_lazy_load', 'lazy', $data, $widget ) ) {
+			$attrs['loading'] = false;
+		}
+		$link = array( 'rel' => $data['rel'] );
+		$vars = array(
+			'title'           => $title,
+			'title_position'  => $data['title_position'],
+			'url'             => $data['url'],
+			'link_title'      => $data['link_title'],
+			'new_window'      => $data['new_window'],
+			'link_attributes' => $link,
+			'attributes'      => $attrs,
+			'classes'         => array( 'so-widget-image' ),
+		);
+		return (array) apply_filters( 'siteorigin_widgets_image_args', $vars, $data, $widget );
+	}
+
 	public static function image( array $data, array $args ): string {
 		$style      = array(
 			'width'     => $data['full_width'] ? '100%' : '',
@@ -37,32 +72,32 @@ final class Media {
 			}
 		}
 		$shape = $data['image_shape'];
-		if ( $shape['enable'] && $shape['shape'] !== '' ) {
+		$mask  = $shape['enable'] && \SiteOrigin_Widget_Image_Shapes::single()->prepare( $shape['shape'] );
+		if ( $mask ) {
 			$style['--sow-mask-size']     = Css::length( $shape['size'] );
 			$style['--sow-mask-position'] = Css::align( $shape['alignment'] );
 			$style['--sow-mask-repeat']   = Css::keyword( $shape['repeat'], array( 'repeat', 'repeat-x', 'repeat-y', 'no-repeat', 'space' ) );
 		}
-		$picture = Html::image(
-			$data['image'],
-			$data['image_fallback'] ?? '',
-			$size,
-			$dimensions + array(
-				'class' => 'so-widget-image',
-				'alt'   => $data['alt'],
-				'title' => $data['title'],
-				'style' => Css::style( $style ),
-			)
+		$classes        = $data['_sow_image_classes'] ?? array( 'so-widget-image' );
+		$classes        = implode( ' ', array_map( 'sanitize_html_class', array_filter( $classes, 'is_string' ) ) );
+		$attrs          = ( $data['_sow_image_attributes'] ?? array() ) + array(
+			'class' => $classes,
+			'alt'   => $data['alt'],
+			'title' => $data['title'],
 		);
-		$image   = Html::link( $data['url'], $picture, $data['new_window'], array( 'rel' => $data['rel'] ) );
-		$image   = Html::wrap(
+		$attrs['style'] = trim( Css::style( $style ) . ';' . Values::text( $attrs['style'] ?? '' ), ';' );
+		$picture        = Html::image( $data['image'], $data['image_fallback'] ?? '', $size, $dimensions + $attrs );
+		$link           = $data['_sow_image_link'] ?? array( 'rel' => $data['rel'] );
+		$image          = Html::link( $data['url'], $picture, $data['new_window'], $link );
+		$image          = Html::wrap(
 			'sow-image-container',
 			$image,
 			array( 'text-align' => Css::align( $data['align'] ) ),
 			array(
-				'data-shape' => $shape['enable'] ? sanitize_key( $shape['shape'] ) : '',
+				'data-shape' => $mask ? sanitize_key( $shape['shape'] ) : '',
 			)
 		);
-		$title   = esc_html( $data['title'] );
+		$title          = esc_html( $data['title'] );
 		if ( $data['link_title'] && $title !== '' ) {
 			$title = Html::link( $data['url'], $title, $data['new_window'] );
 		}

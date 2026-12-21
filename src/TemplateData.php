@@ -109,6 +109,11 @@ final class TemplateData {
 			$data['order'] = $vars['order'] ?? $data['order'];
 			return $data;
 		}
+		if ( $slug === 'image' ) {
+			$data['_sow_image_attributes'] = (array) ( $vars['attributes'] ?? array() );
+			$data['_sow_image_classes']    = (array) ( $vars['classes'] ?? array() );
+			$data['_sow_image_link']       = (array) ( $vars['link_attributes'] ?? array() );
+		}
 		if ( $slug === 'button' ) {
 			$data['url']                          = $vars['href'] ?? $data['url'];
 			$data['design']['align']              = $vars['align'] ?? $data['design']['align'];

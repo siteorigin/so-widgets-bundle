@@ -10,7 +10,7 @@ const job = await context({
 		'editor/front.css',
 	],
 	outdir: 'assets',
-	external: ['./fonts/*'],
+	external: ['./fonts/*', './shapes/*'],
 	target: ['firefox109', 'chrome110', 'safari16'],
 	bundle: true,
 	legalComments: 'eof',

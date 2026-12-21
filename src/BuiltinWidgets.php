@@ -63,7 +63,27 @@ class SiteOrigin_Widget_GoogleMap_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Headline_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Hero_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Icon_Widget extends SiteOrigin_Bundled_Widget {}
-class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {}
+class SiteOrigin_Widget_Image_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_template_variables( $instance, $args ) {
+		return SiteOrigin\Widgets\Media::imageArgs( $this->add_defaults( $this->form_options(), $instance ), $this );
+	}
+
+	public function get_less_variables( $instance ) {
+		$shape = $instance['image_shape'] ?? array();
+		return array(
+			'image_alignment'      => $instance['align'] ?? 'default',
+			'image_shape'          => ! empty( $shape['enable'] ) ? ( $shape['shape'] ?? 'circle' ) : '',
+			'image_shape_size'     => $shape['size'] ?? '',
+			'image_shape_position' => $shape['alignment'] ?? '',
+			'image_shape_repeat'   => $shape['repeat'] ?? '',
+			'title_alignment'      => $instance['title_align'] ?? 'default',
+		);
+	}
+
+	public function generate_anchor_open( $url, $link_attributes ) {
+		echo '<a' . SiteOrigin\Widgets\Html::attrs( array( 'href' => SiteOrigin\Widgets\Html::url( $url ) ) + (array) $link_attributes ) . '>';
+	}
+}
 class SiteOrigin_Widgets_ImageGrid_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_LayoutSlider_Widget extends SiteOrigin_Bundled_Widget {}
 class SiteOrigin_Widget_Lottie_Player_Widget extends SiteOrigin_Bundled_Widget {}

@@ -3,32 +3,41 @@
 	vertical-align: middle;
 }
 .sow-image-container[data-shape='circle'] img {
-	clip-path: circle(closest-side);
-}
-.sow-image-container[data-shape='oval'] img {
-	border-radius: 50%;
-}
-.sow-image-container[data-shape='square'] img {
-	aspect-ratio: 1;
-	object-fit: cover;
+	--sow-image-mask: url('./shapes/circle.svg');
 }
 .sow-image-container[data-shape='diamond'] img {
-	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.sow-image-container[data-shape='triangle'] img {
-	clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-.sow-image-container[data-shape='rhombus'] img {
-	clip-path: polygon(36% 0, 100% 0, 64% 100%, 0 100%);
-}
-.sow-image-container[data-shape='parallelogram'] img {
-	clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
-}
-.sow-image-container[data-shape='pentagon'] img {
-	clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+	--sow-image-mask: url('./shapes/diamond.svg');
 }
 .sow-image-container[data-shape='hexagon'] img {
-	clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	--sow-image-mask: url('./shapes/hexagon.svg');
+}
+.sow-image-container[data-shape='oval'] img {
+	--sow-image-mask: url('./shapes/oval.svg');
+}
+.sow-image-container[data-shape='parallelogram'] img {
+	--sow-image-mask: url('./shapes/parallelogram.svg');
+}
+.sow-image-container[data-shape='pentagon'] img {
+	--sow-image-mask: url('./shapes/pentagon.svg');
+}
+.sow-image-container[data-shape='rhombus'] img {
+	--sow-image-mask: url('./shapes/rhombus.svg');
+}
+.sow-image-container[data-shape='square'] img {
+	--sow-image-mask: url('./shapes/square.svg');
+}
+.sow-image-container[data-shape='triangle'] img {
+	--sow-image-mask: url('./shapes/triangle.svg');
+}
+.sow-image-container[data-shape] img {
+	-webkit-mask-image: var(--sow-image-mask);
+	mask-image: var(--sow-image-mask);
+	-webkit-mask-repeat: var(--sow-mask-repeat, no-repeat);
+	mask-repeat: var(--sow-mask-repeat, no-repeat);
+	-webkit-mask-size: var(--sow-mask-size, contain);
+	mask-size: var(--sow-mask-size, contain);
+	-webkit-mask-position: var(--sow-mask-position, center);
+	mask-position: var(--sow-mask-position, center);
 }
 .sow-image-grid-wrapper {
 	display: flex;

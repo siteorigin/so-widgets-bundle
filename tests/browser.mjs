@@ -270,6 +270,10 @@ async function run() {
 		'A day on the bay',
 	);
 	assert.equal(await front.getByText('Sunset route', { exact: true }).count(), 1);
+	const mask = await front
+		.locator('.sow-image-container[data-shape="hexagon"] img')
+		.evaluate((el) => getComputedStyle(el).maskImage);
+	assert.match(mask, /hexagon\.svg/);
 	await front.close();
 	await load(conversion, 3);
 	await select('editor');

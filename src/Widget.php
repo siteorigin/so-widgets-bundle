@@ -306,6 +306,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	public function get_style_hash( $instance ) {
 		$custom = apply_filters( 'siteorigin_widgets_widget_style_hash', '', $this );
 		$vars   = method_exists( $this, 'get_style_hash_variables' ) ? $this->get_style_hash_variables( $instance ) : $this->get_less_variables( $instance );
+		$vars   = apply_filters( 'siteorigin_widgets_less_variables_' . $this->id_base, $vars, $instance, $this );
 		return $custom ?: substr( md5( wp_json_encode( $vars ) . ( $this->version ?? '' ) ), 0, 12 );
 	}
 

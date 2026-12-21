@@ -289,4 +289,46 @@ $updated = SiteOrigin\Widgets\Values::clean(
 $check( $updated['card']['text'] === 'Test', 'Embedded widgets inherit their form fields.' );
 $check( $updated['card']['position'] === 4 && $updated['card']['inset'] === '1.2em', 'Embedded settings are validated with their resolved schema.' );
 $check( ! isset( $updated['card']['download'] ), 'Removed settings cannot be saved.' );
+
+$registry = SiteOrigin_Widget_Image_Shapes::single();
+foreach ( array( 'circle', 'oval', 'triangle', 'square', 'diamond', 'rhombus', 'parallelogram', 'pentagon', 'hexagon' ) as $shape ) {
+	$check( $registry->is_valid_shape( $shape ), 'Image shape registration for ' . $shape );
+	$contains( $registry->get_image_shape( $shape ), '/shapes/' . $shape . '.svg', 'The shape file is available.' );
+}
+$check( $registry->get_image_shape( 'custom' ) === false, 'Custom shapes are handled by their extension.' );
+$image          = Catalog::widget( 'image' );
+$photo_settings = array(
+	'image_fallback' => '/travel.jpg',
+	'url'            => '/visit/',
+	'image_shape'    => array(
+		'enable'    => 1,
+		'shape'     => 'pentagon',
+		'repeat'    => 'space',
+		'size'      => '35px',
+		'alignment' => 'left',
+	),
+);
+$filtered       = static function ( $vars ) {
+	$vars['classes'][]                = 'travel-illustration';
+	$vars['attributes']['alt']        = 'Harbour at dawn';
+	$vars['link_attributes']['title'] = 'Trip details';
+	return $vars;
+};
+$style_vars     = static function ( $vars ) {
+	$vars['extension_color'] = '#ff0099';
+	return $vars;
+};
+$hash           = $image->get_style_hash( $photo_settings );
+add_filter( 'siteorigin_widgets_image_args', $filtered );
+add_filter( 'siteorigin_widgets_less_variables_sow-image', $style_vars );
+try {
+	$html = $image->html( $photo_settings );
+	$check( $hash !== $image->get_style_hash( $photo_settings ), 'Style identifiers include filtered presentation data.' );
+	foreach ( array( 'travel-illustration', 'alt="Harbour at dawn"', 'title="Trip details"', 'data-shape="pentagon"', '--sow-mask-size:35px', '--sow-mask-position:left', '--sow-mask-repeat:space' ) as $part ) {
+		$contains( $html, $part, 'Image options retain ' . $part );
+	}
+} finally {
+	remove_filter( 'siteorigin_widgets_image_args', $filtered );
+	remove_filter( 'siteorigin_widgets_less_variables_sow-image', $style_vars );
+}
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
