@@ -106,11 +106,11 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function add_defaults( $form, $instance = array(), $level = 0 ) {
-		return Values::defaults( (array) $form, $instance, $level );
+		return Values::defaults( (array) $form, $instance, $level, $this );
 	}
 
 	protected function normalize_container_values( $form, $instance, $level = 0 ) {
-		return Values::containers( (array) $form, $instance, $level );
+		return Values::containers( (array) $form, $instance, $level, $this );
 	}
 
 	private function prepare( $input, $schema ) {

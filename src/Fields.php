@@ -250,7 +250,7 @@ abstract class SiteOrigin_Widget_Field_Container_Base extends SiteOrigin_Widget_
 			'type' => $this->type,
 		);
 		$factory  = SiteOrigin_Widget_Field_Factory::single();
-		foreach ( Values::children( $this->field_options ) as $key => $definition ) {
+		foreach ( Values::children( $this->field_options, $this->for_widget ) as $key => $definition ) {
 			$control = $factory->create_field( $key, $definition, $this->for_widget, $parent, $is_template );
 			$control->render( $values[ $key ] ?? null, $values );
 		}

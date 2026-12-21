@@ -255,4 +255,38 @@ try {
 		wp_delete_post( $draft, true );
 	}
 }
+$embedded = array(
+	'card' => array(
+		'type'        => 'widget',
+		'class'       => $class,
+		'fields'      => array(
+			'position' => array( 'type' => 'number' ),
+		),
+		'form_filter' => static function ( $schema ) {
+			$schema['inset'] = array( 'type' => 'measurement' );
+			unset( $schema['download'] );
+			return $schema;
+		},
+	),
+);
+$config   = SiteOrigin\Widgets\Assets::publicFields( $embedded, $button );
+$check( isset( $config['card']['fields']['position'], $config['card']['fields']['text'], $config['card']['fields']['inset'] ), 'Nested field options reach the editor.' );
+$check( ! isset( $config['card']['fields']['download'], $config['card']['form_filter'] ), 'Filtered children and server callbacks stay out of the editor.' );
+$updated = SiteOrigin\Widgets\Values::clean(
+	$embedded,
+	array(
+		'card' => array(
+			'text'     => 'Test',
+			'position' => '4',
+			'inset'    => '1.2em',
+			'download' => true,
+		),
+	),
+	array(),
+	0,
+	$button
+);
+$check( $updated['card']['text'] === 'Test', 'Embedded widgets inherit their form fields.' );
+$check( $updated['card']['position'] === 4 && $updated['card']['inset'] === '1.2em', 'Embedded settings are validated with their resolved schema.' );
+$check( ! isset( $updated['card']['download'] ), 'Removed settings cannot be saved.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

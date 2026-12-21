@@ -90,7 +90,7 @@ final class Assets {
 				'active'      => $slug === '' || ! empty( $active[ $slug ] ),
 				'blockName'   => Catalog::block( $class ),
 				'icon'        => Catalog::all()[ $slug ][3] ?? 'screenoptions',
-				'fields'      => self::publicFields( $widget->form_options() ),
+				'fields'      => self::publicFields( $widget->form_options(), $widget ),
 				'defaults'    => Legacy::upgrade( $slug, array() ),
 			);
 		}
@@ -112,7 +112,10 @@ final class Assets {
 		wp_add_inline_script( 'sowb-editor', 'window.sowbConfig=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 
-	public static function publicFields( array $schema ): array {
+	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
+		if ( $depth >= Values::MAX_DEPTH ) {
+			return array();
+		}
 		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'required', 'state_emitter', 'state_handler' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
@@ -120,8 +123,14 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
-			if ( isset( $field['fields'] ) && is_array( $field['fields'] ) && $field['type'] !== 'posts' ) {
-				$out[ $key ]['fields'] = self::publicFields( $field['fields'] );
+			if ( $field['type'] === 'widget' ) {
+				$class = Values::text( $field['class'] ?? '' );
+				if ( $class && ! in_array( $class, $stack, true ) ) {
+					$nested                = Values::children( $field, $widget );
+					$out[ $key ]['fields'] = self::publicFields( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
+				}
+			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) && $field['type'] !== 'posts' ) {
+				$out[ $key ]['fields'] = self::publicFields( $field['fields'], $widget, $stack, $depth + 1 );
 			}
 			if ( isset( $field['label'] ) && is_string( $field['label'] ) ) {
 				$out[ $key ]['label'] = wp_strip_all_tags( get_translations_for_domain( 'so-widgets-bundle' )->translate( $field['label'] ) );

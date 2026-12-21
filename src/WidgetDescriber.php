@@ -79,7 +79,7 @@ class SiteOrigin_Widgets_Widget_Describer {
 				if ( $widget ) {
 					$this->stack[] = $class;
 					try {
-						$schema = $this->translate_form( $widget->form_options( $this->root ), $depth + 1 );
+						$schema = $this->translate_form( Values::children( $field, $this->root ), $depth + 1 );
 					} finally {
 						array_pop( $this->stack );
 					}

@@ -33,11 +33,18 @@ final class Values {
 		return is_numeric( $value ) && is_finite( (float) $value ) ? min( $max, max( $min, $value + 0 ) ) : $default;
 	}
 
-	public static function children( array $field ): array {
+	public static function children( array $field, $widget = null ): array {
 		if ( ( $field['type'] ?? '' ) === 'widget' && isset( $field['class'] ) ) {
 			$child = Catalog::widget( $field['class'] );
 			if ( $child ) {
-				return $child->form_options();
+				$fields = $child->form_options( $widget );
+				if ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
+					$fields = array_replace( $fields, $field['fields'] );
+				}
+				if ( is_callable( $field['form_filter'] ?? null ) ) {
+					$fields = (array) call_user_func( $field['form_filter'], $fields, $child );
+				}
+				return $fields;
 			}
 		}
 		if ( ( $field['type'] ?? '' ) === 'toggle' && ! empty( $field['fields'] ) ) {
@@ -47,7 +54,7 @@ final class Values {
 	}
 
 	/** Normalize container types before old instance migrations run. */
-	public static function containers( array $fields, $value, int $depth = 0 ): array {
+	public static function containers( array $fields, $value, int $depth = 0, $widget = null ): array {
 		$data = self::data( $value );
 		if ( $depth >= self::MAX_DEPTH ) {
 			return array();
@@ -61,18 +68,18 @@ final class Values {
 				$items = array();
 				foreach ( self::data( $data[ $name ] ) as $key => $item ) {
 					if ( is_array( $item ) ) {
-						$items[ $key ] = self::containers( self::children( $field ), $item, $depth + 1 );
+						$items[ $key ] = self::containers( self::children( $field, $widget ), $item, $depth + 1, $widget );
 					}
 				}
 				$data[ $name ] = $items;
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-				$data[ $name ] = self::containers( self::children( $field ), $data[ $name ], $depth + 1 );
+				$data[ $name ] = self::containers( self::children( $field, $widget ), $data[ $name ], $depth + 1, $widget );
 			}
 		}
 		return $data;
 	}
 
-	public static function defaults( array $fields, $value, int $depth = 0 ): array {
+	public static function defaults( array $fields, $value, int $depth = 0, $widget = null ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
 			return array();
 		}
@@ -87,12 +94,12 @@ final class Values {
 				$items = array();
 				foreach ( self::data( $raw ) as $key => $item ) {
 					if ( is_array( $item ) ) {
-						$items[ $key ] = self::defaults( self::children( $field ), $item, $depth + 1 );
+						$items[ $key ] = self::defaults( self::children( $field, $widget ), $item, $depth + 1, $widget );
 					}
 				}
 				$raw = $items;
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-				$raw = self::defaults( self::children( $field ), $raw, $depth + 1 );
+				$raw = self::defaults( self::children( $field, $widget ), $raw, $depth + 1, $widget );
 			} elseif ( in_array( $kind, array( 'checkbox', 'toggle' ), true ) ) {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
@@ -134,12 +141,12 @@ final class Values {
 					$list = array();
 					foreach ( self::data( $value ) as $key => $row ) {
 						if ( is_array( $row ) ) {
-							$list[] = self::clean( self::children( $field ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1, $widget );
+							$list[] = self::clean( self::children( $field, $widget ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1, $widget );
 						}
 					}
 					$out[ $name ] = $list;
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
-					$out[ $name ] = self::clean( self::children( $field ), self::data( $value ), self::data( $old ), $depth + 1, $widget );
+					$out[ $name ] = self::clean( self::children( $field, $widget ), self::data( $value ), self::data( $old ), $depth + 1, $widget );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}
