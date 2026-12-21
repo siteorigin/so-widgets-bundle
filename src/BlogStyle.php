@@ -8,6 +8,34 @@ defined( 'ABSPATH' ) || exit;
  * same units and field order even though the new renderer uses CSS Grid.
  */
 final class BlogStyle {
+	/**
+	 * In 1.x a native block passed through the field sanitizer before being
+	 * rendered. Unset inputs became empty instead of inheriting new controls.
+	 * Restrict that convention to the original schema, leaving extension
+	 * options, explicit values and the saved post untouched.
+	 */
+	public static function block( array $instance ): array {
+		$instance['settings'] = Values::data( $instance['settings'] ?? array() ) + array_fill_keys(
+			array( 'columns', 'featured_image', 'featured_image_empty', 'content', 'excerpt_length', 'date', 'author', 'categories', 'comment_count' ),
+			''
+		);
+		$instance['design']   = Values::data( $instance['design'] ?? array() );
+		foreach ( Catalog::schema( 'blog' )['design']['fields'] as $area => $group ) {
+			$values = Values::data( $instance['design'][ $area ] ?? array() );
+			foreach ( $group['fields'] as $name => $control ) {
+				$value = $values[ $name ] ?? '';
+				// The block editor also accepted numeric presets without units.
+				if ( 'measurement' === $control['type'] && is_numeric( $value ) ) {
+					$unit  = Values::text( $values[ $name . '_unit' ] ?? '' ) ?: 'px';
+					$value = Css::length( $value . $unit );
+				}
+				$values[ $name ] = $value;
+			}
+			$instance['design'][ $area ] = $values;
+		}
+		return $instance;
+	}
+
 	private static function font( array $source, string $prefix, string $name = 'font' ): array {
 		if ( empty( $source[ $name ] ) ) {
 			return array();
@@ -38,6 +66,13 @@ final class BlogStyle {
 			}
 			if ( $name === 'text_transform' ) {
 				$value = Values::yes( $source[ $name ] ?? false ) ? 'uppercase' : '';
+			}
+			if ( 'overlay_post_category' === $prefix && '' === $value ) {
+				if ( 'background' === $name ) {
+					$value = 'rgba(0,0,0,0.80)';
+				} elseif ( 'background_hover' === $name ) {
+					$value = 'rgba(0,0,0,0.75)';
+				}
 			}
 			$target                            = is_string( $key ) ? $key : $name;
 			$output[ $prefix . '_' . $target ] = $value;
@@ -153,6 +188,14 @@ final class BlogStyle {
 		} elseif ( $layout === 'grid' && $columns > 2 ) {
 			$map['column_spacing'] = ( $columns / 2 ) . '%';
 		} elseif ( $layout === 'portfolio' ) {
+			// An additional WordPress crop contributed its registered width,
+			// while a built-in media size contributed its name. A custom pair
+			// has no 1.x signature and is handled separately by ImageSize.
+			$image = $settings['featured_image_size'] ?? '';
+			if ( ! empty( $image ) && is_scalar( $image ) ) {
+				$registered        = wp_get_additional_image_sizes();
+				$map['image_size'] = isset( $registered[ $image ]['width'] ) ? absint( $registered[ $image ]['width'] ) . 'px' : $image;
+			}
 			$map['column_width'] = round( 98.83 / $columns, 2 ) . '%';
 		}
 		foreach ( self::groups( $layout ) as $group => $names ) {

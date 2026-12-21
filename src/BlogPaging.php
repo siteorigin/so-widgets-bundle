@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 /** Address independent Blog widgets without changing the site's main loop. */
 final class BlogPaging {
 	private static $instances = array();
+	private static $bookmarks = array();
 
 	private static function identifier( $value ): string {
 		$key = Values::text( $value );
@@ -40,8 +41,48 @@ final class BlogPaging {
 				$base .= '-' . $count;
 			}
 		}
+		// Original URLs used the style before form defaults. An old key may
+		// select this page, but subsequent links must still be independent.
+		unset( self::$bookmarks[ $base ] );
+		if ( ! isset( $_GET[ 'sow-' . $old ] ) && ! isset( $_GET[ 'sow-' . $base ] ) ) {
+			$prior = self::bookmark( $widget, $instance, ! empty( $args['sow_block'] ) );
+			if ( '' !== $prior ) {
+				self::$bookmarks[ $base ] = $prior;
+			}
+		}
 		$instance['paged_id'] = $base;
 		return $instance;
+	}
+
+	private static function bookmark( \SiteOrigin_Widget $widget, array $source, bool $block ): string {
+		// Do not run style filters an extra time on ordinary requests.
+		if ( ! preg_grep( '/^sow-[0-9a-f]{12}$/D', array_keys( $_GET ) ) ) {
+			return '';
+		}
+		if ( $block ) {
+			$source = BlogStyle::block( $source );
+		}
+		$is_portfolio = ( $source['template'] ?? '' ) === 'portfolio';
+		if ( $is_portfolio && ! isset( $source['settings']['featured_image_size'] ) ) {
+			$source['settings']['featured_image_size'] = 'sow-blog-portfolio';
+		}
+		$key = 'sow-' . self::identifier( $widget->get_style_hash( $source ) );
+		if ( isset( $_GET[ $key ] ) ) {
+			return $key;
+		}
+		if ( $is_portfolio && 'sow-blog-portfolio' === $source['settings']['featured_image_size'] ) {
+			// An inactive Blog still renders saved blocks but no longer adds
+			// upload sizes. Imported pages can also predate a theme crop change.
+			$width = Blog::CROPS['portfolio'][0];
+			if ( ( wp_get_additional_image_sizes()['sow-blog-portfolio']['width'] ?? null ) !== $width ) {
+				$source['settings']['featured_image_size'] = $width . 'px';
+				$key                                       = 'sow-' . self::identifier( $widget->get_style_hash( $source ) );
+				if ( isset( $_GET[ $key ] ) ) {
+					return $key;
+				}
+			}
+		}
+		return '';
 	}
 
 	private static function key( array $data ): string {
@@ -53,6 +94,9 @@ final class BlogPaging {
 		$keys = array( 'sow-' . $id );
 		if ( preg_match( '/^([0-9a-f]{12})-[0-9a-f]{10}(?:-\d+)?$/D', $id, $parts ) ) {
 			$keys[] = 'sow-' . $parts[1];
+		}
+		if ( isset( self::$bookmarks[ $id ] ) ) {
+			$keys[] = self::$bookmarks[ $id ];
 		}
 		foreach ( $keys as $key ) {
 			if ( isset( $_GET[ $key ] ) && is_scalar( $_GET[ $key ] ) && preg_match( '/^\d+$/D', (string) $_GET[ $key ] ) ) {

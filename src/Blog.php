@@ -5,6 +5,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** Blog query data and layout used by the public widget and theme templates. */
 final class Blog {
+	const CROPS   = array(
+		'portfolio' => array( 375, 375 ),
+		'grid'      => array( 720, 480 ),
+		'alternate' => array( 950, 630 ),
+	);
 	const LAYOUTS = array( 'standard', 'grid', 'alternate', 'offset', 'masonry', 'portfolio' );
 
 	public static function layout( array $data ): string {

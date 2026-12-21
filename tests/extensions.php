@@ -1595,6 +1595,7 @@ try {
 		$check( $blog_widget->get_style_name( $style ) === $layout, 'The style helper identifies the ' . $layout . ' template.' );
 		$check( $blog_widget->get_style_hash( $style ) === $style_id, 'Previously generated ' . $layout . ' pagination identifiers must be readable.' );
 	}
+	require __DIR__ . '/fixtures/blog-bookmarks.php';
 	// Numeric style choices are part of the old query string. These were
 	// observed on a fresh release installation with three style profiles.
 	$variants  = array(

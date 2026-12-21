@@ -191,11 +191,7 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 	public function register_image_sizes() {
 		$sizes = apply_filters(
 			'siteorigin_widgets_blog_image_sizes',
-			array(
-				'portfolio' => array( 375, 375 ),
-				'grid'      => array( 720, 480 ),
-				'alternate' => array( 950, 630 ),
-			)
+			\SiteOrigin\Widgets\Blog::CROPS
 		);
 		foreach ( (array) $sizes as $key => $dimensions ) {
 			if ( ! is_string( $key ) || ! sanitize_key( $key ) || ! is_array( $dimensions ) ||
