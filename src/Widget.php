@@ -210,7 +210,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$input  = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
 		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
 		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '">';
-		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input ) ) . '">';
+		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input, JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 		return '';
 	}
@@ -303,7 +303,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 				'class' => (array) apply_filters( 'siteorigin_widgets_wrapper_classes_' . $this->id_base, $classes, $data, $this ),
 			);
 			foreach ( (array) apply_filters( 'siteorigin_widgets_wrapper_data_' . $this->id_base, $wrapper['data'], $data, $this ) as $name => $value ) {
-				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value ) : $value;
+				$attrs[ 'data-' . sanitize_key( $name ) ] = is_array( $value ) ? wp_json_encode( $value, JSON_HEX_AMP ) : $value;
 			}
 			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );
 			$html = $args['before_widget'] . Html::tag( 'div', $attrs, $body ) . $args['after_widget'];

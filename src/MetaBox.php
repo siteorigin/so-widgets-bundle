@@ -78,8 +78,8 @@ class SiteOrigin_Widget_Meta_Box_Manager extends SiteOrigin_Widget {
 		$schema = Assets::publicFields( $fields );
 		$values = array_intersect_key( $values, $fields );
 		wp_nonce_field( 'widget_post_meta_save', '_widget_post_meta_nonce' );
-		echo '<div class="sowb-mount" data-sow-schema="' . esc_attr( wp_json_encode( $schema ) ) . '">';
-		echo '<input type="hidden" id="widget_post_meta" name="widget_post_meta" class="sowb-value" value="' . esc_attr( wp_json_encode( $values ) ) . '">';
+		echo '<div class="sowb-mount" data-sow-schema="' . esc_attr( wp_json_encode( $schema, JSON_HEX_AMP ) ) . '">';
+		echo '<input type="hidden" id="widget_post_meta" name="widget_post_meta" class="sowb-value" value="' . esc_attr( wp_json_encode( $values, JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 	}
 

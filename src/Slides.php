@@ -253,7 +253,7 @@ final class Slides {
 			'data-sow-more'   => $more,
 			'data-animation'  => strtolower( Values::text( $controls['animation'] ?? '' ) ) === 'linear' ? 'linear' : 'ease',
 			'data-continuous' => $controls['autoplay'] === 'continuous' ? '1' : '0',
-			'data-responsive' => wp_json_encode( Values::safeTree( $data['responsive'] ) ),
+			'data-responsive' => wp_json_encode( Values::safeTree( $data['responsive'] ), JSON_HEX_AMP ),
 			'data-step'       => (int) Values::number( $desktop['slides_to_scroll'], 1, 20, 1 ),
 			'data-adaptive'   => ! empty( $controls['adaptive_height'] ) ? '1' : '0',
 		);

@@ -144,7 +144,7 @@ abstract class SiteOrigin_Widget_Field_Base {
 			}
 			echo Html::tag( 'select', $attrs, $choices );
 		} else {
-			$text = is_array( $value ) ? wp_json_encode( $value ) : Values::text( $value );
+			$text = is_array( $value ) ? wp_json_encode( $value, JSON_HEX_AMP ) : Values::text( $value );
 			echo '<input type="text" value="' . esc_attr( $text ) . '"' . Html::attrs( $attrs ) . '>';
 		}
 	}
@@ -291,7 +291,7 @@ class SiteOrigin_Widget_Field_Color extends SiteOrigin_Widget_Field_Text_Input_B
 		$data   = array( 'default-color' => SiteOrigin\Widgets\Css::color( $this->default ) );
 		$colors = Assets::palette( $this->palettes );
 		if ( $colors === false || $colors ) {
-			$data['palettes'] = wp_json_encode( $colors );
+			$data['palettes'] = wp_json_encode( $colors, JSON_HEX_AMP );
 		}
 		if ( $this->alpha ) {
 			$data['alpha-enabled']    = 'true';
@@ -412,7 +412,7 @@ class SiteOrigin_Widget_Field_TinyMCE extends SiteOrigin_Widget_Field_Text_Input
 			array(
 				'class'                => 'sowb-mount',
 				'data-sow-type'        => 'rich',
-				'data-editor-settings' => wp_json_encode( $settings ),
+				'data-editor-settings' => wp_json_encode( $settings, JSON_HEX_AMP ),
 			)
 		) . '>';
 		echo Html::tag(

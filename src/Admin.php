@@ -21,8 +21,8 @@ final class Admin {
 	}
 
 	public static function settings( $widget ) {
-		echo '<div class="sowb-mount sowb-settings" data-sow-type="settings" data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $widget->get_form( 'settings' ) ) ) ) . '" data-sow-class="' . esc_attr( get_class( $widget ) ) . '">';
-		echo '<input class="sowb-value" type="hidden" name="settings" value="' . esc_attr( wp_json_encode( $widget->get_global_settings() ) ) . '">';
+		echo '<div class="sowb-mount sowb-settings" data-sow-type="settings" data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $widget->get_form( 'settings' ) ), JSON_HEX_AMP ) ) . '" data-sow-class="' . esc_attr( get_class( $widget ) ) . '">';
+		echo '<input class="sowb-value" type="hidden" name="settings" value="' . esc_attr( wp_json_encode( $widget->get_global_settings(), JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 	}
 

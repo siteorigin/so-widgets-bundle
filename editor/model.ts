@@ -111,6 +111,17 @@ export function record(value: unknown): Instance {
 		? (value as Instance)
 		: {};
 }
+/** An unreadable classic form must not be edited as a new empty instance. */
+export function readForm(value: string): Instance | undefined {
+	if (value === '') return {};
+	try {
+		const data: unknown = JSON.parse(value);
+		if (Array.isArray(data)) return data.length ? undefined : {};
+		return data !== null && typeof data === 'object' ? (data as Instance) : undefined;
+	} catch {
+		return undefined;
+	}
+}
 export function object(value: unknown): Instance {
 	if (typeof value === 'string') {
 		try {

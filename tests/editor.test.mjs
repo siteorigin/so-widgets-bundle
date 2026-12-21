@@ -12,6 +12,7 @@ import {
 	merge,
 	move,
 	object,
+	readForm,
 	rows,
 	set,
 	queryValues,
@@ -36,6 +37,18 @@ test('editing one nested widget keeps unchanged rows and old snapshots intact', 
 	assert.equal(updated.frames[0].buttons[0].button.url, 'post: 5');
 	assert.equal(updated.frames[1], initial.frames[1]);
 	assert.equal(updated.extension, initial.extension);
+});
+
+test('classic forms preserve HTML entities and distinguish unreadable JSON from an empty form', () => {
+	assert.deepEqual(readForm('[]'), {});
+	assert.deepEqual(readForm(' {} '), {});
+	assert.deepEqual(readForm(''), {});
+	assert.equal(readForm('{"text":"before"quote"after"}'), undefined);
+	assert.equal(readForm('null'), undefined);
+	assert.equal(readForm('[1]'), undefined);
+	assert.deepEqual(readForm('{"text":"\\u0026quot;Waves\\u0026quot;"}'), {
+		text: '&quot;Waves&quot;',
+	});
 });
 
 test('classic objects, sparse repeaters and nested insertions retain values', () => {

@@ -4,17 +4,19 @@ import { analysis, registerAnalysis } from './analysis.ts';
 import { registerBlocks } from './blocks.tsx';
 import { Fields } from './fields.tsx';
 import { RichField } from './rich.tsx';
-import { object } from './model.ts';
+import { object, readForm } from './model.ts';
 import type { Schema } from './model.ts';
 
 const config = window.sowbConfig;
 const { useState } = wp.element;
 
 function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
-	const [state, setState] = useState(() => object(input.value));
+	const [state, setState] = useState(() => readForm(input.value));
 	if (host.dataset.sowType === 'wpbakery') return <Bakery host={host} input={input} />;
-	const schema = host.dataset.sowSchema ? (object(host.dataset.sowSchema) as Schema) : undefined;
-	if (input.value && !input.value.startsWith('{') && input.value !== '[]') {
+	const schema = host.dataset.sowSchema
+		? (readForm(host.dataset.sowSchema) as Schema | undefined)
+		: undefined;
+	if (!state || (host.dataset.sowSchema && !schema)) {
 		return (
 			<p role="alert">
 				{wp.i18n.__(

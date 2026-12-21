@@ -108,6 +108,21 @@ try {
 	assert.match(await visual.innerText(), /Bring binoculars\./);
 	await field.getByRole('button', { name: 'HTML', exact: true }).click();
 	assert.match(await source.inputValue(), /Bring binoculars\./);
+	const formatted =
+		'<p><span data-font-info="{&quot;font&quot;:&quot;Work Sans&quot;}">Sand &amp; Sea</span></p>';
+	await source.fill(formatted);
+	await save();
+	assert.equal(saved()[item].text, formatted);
+	await open(true);
+	assert.equal(await source.inputValue(), formatted);
+	await field.getByRole('button', { name: 'Visual', exact: true }).click();
+	assert.equal(
+		await visual.locator('span[data-font-info]').getAttribute('data-font-info'),
+		'{"font":"Work Sans"}',
+	);
+	assert.equal(await visual.innerText(), 'Sand & Sea');
+	await field.getByRole('button', { name: 'HTML', exact: true }).click();
+	assert.equal(await source.inputValue(), formatted);
 	await source.fill(original);
 	await field.getByRole('button', { name: 'Visual', exact: true }).click();
 	await visual.waitFor();

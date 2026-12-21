@@ -1366,4 +1366,14 @@ $adjacent = \SiteOrigin\Widgets\RichEditor::settings( $editor_id . '-other', arr
 $check( strpos( $adjacent['toolbar1'], 'italic' ) !== false && $adjacent['toolbar2'] !== 'undo,redo', 'A field callback affects its own editor only.' );
 remove_filter( 'user_can_richedit', '__return_true' );
 $check( contactform_fields_class_paths( array( 'local-contact-fields' ) ) === array( 'local-contact-fields' ), 'Contact field setup preserves extension paths.' );
+
+$encoded_text  = '<p><span data-font-info="{&quot;font&quot;:&quot;Work Sans&quot;}">Rock &amp; Tide &#8212; &#x2605;</span></p>';
+$editor_widget = Catalog::widget( 'editor' );
+ob_start();
+$editor_widget->form( array( 'text' => $encoded_text ) );
+$editor_markup = ob_get_clean();
+$check( preg_match( '/class="sowb-value"[^>]* value="([^"]+)"/', $editor_markup, $matches ), 'Classic widget markup includes the saved value.' );
+$editor_json = html_entity_decode( $matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+$check( json_decode( $editor_json, true )['text'] === $encoded_text, 'A browser pass over JSON preserves named, numeric and hexadecimal entities.' );
+$check( $editor_widget->update( array( '_sow_data' => $editor_json ), array() )['text'] === $encoded_text, 'The legacy widget update path keeps formatted text exactly.' );
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
