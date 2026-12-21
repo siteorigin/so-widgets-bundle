@@ -188,7 +188,6 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		}
 		if (pause) {
 			pause.setAttribute('aria-pressed', String(paused));
-			pause.textContent = paused ? '▶' : 'Ⅱ';
 		}
 	}
 	function schedule() {

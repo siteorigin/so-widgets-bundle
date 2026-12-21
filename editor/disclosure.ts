@@ -149,8 +149,13 @@ export function fitText(host: HTMLElement, signal: AbortSignal) {
 			const baseline = item.dataset.sowFontSize ?? item.style.fontSize;
 			item.dataset.sowFontSize = baseline;
 			item.style.fontSize = baseline;
-			const max = parseFloat(getComputedStyle(item).fontSize);
-			const limit = item.clientWidth / (compressor * 10);
+			const style = getComputedStyle(item);
+			const max = parseFloat(style.fontSize);
+			// Legacy FitText sized percentage-width slides to the fractional pixel.
+			const width = item.closest('.sow-slider-classic')
+				? parseFloat(style.width) || item.clientWidth
+				: item.clientWidth;
+			const limit = width / (compressor * 10);
 			if (limit > 0 && max > limit) item.style.fontSize = Math.max(12, limit) + 'px';
 		});
 	};

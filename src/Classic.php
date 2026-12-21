@@ -11,6 +11,23 @@ defined( 'ABSPATH' ) || exit;
 final class Classic {
 	public static function design( string $slug, array $data, array $source = array(), bool $block = false ): array {
 		switch ( $slug ) {
+			case 'hero':
+				if ( $block ) {
+					foreach ( Values::data( $data['frames'] ?? array() ) as $index => $frame ) {
+						if ( ! is_array( $frame ) ) {
+							continue;
+						}
+						foreach ( Values::data( $frame['buttons'] ?? array() ) as $key => $item ) {
+							if ( isset( $item['button'] ) ) {
+								$data['frames'][ $index ]['buttons'][ $key ]['button'] = self::button( Values::data( $item['button'] ), true, true );
+							}
+						}
+					}
+				}
+				return SlideStyle::classic( $slug, $data, $block );
+			case 'layout-slider':
+			case 'slider':
+				return SlideStyle::classic( $slug, $data, $block );
 			case 'accordion':
 			case 'tabs':
 				$design = Values::data( $data['design'] ?? array() );

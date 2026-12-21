@@ -61,6 +61,55 @@ final class SlideStyle {
 		return $data;
 	}
 
+	/**
+	 * Native 1.x blocks filled blank controls differently from direct widget
+	 * calls. Keep those defaults on the render copy only.
+	 */
+	public static function classic( string $kind, array $data, bool $block ): array {
+		if ( 'slider' === $kind ) {
+			// A plain Slider has its own height controls in the design group.
+			unset( $data['layout'] );
+			return $data;
+		}
+		$layout  = Values::data( $data['layout'] ?? array() );
+		$desktop = Values::data( $layout['desktop'] ?? array() );
+		$mobile  = Values::data( $layout['mobile'] ?? array() );
+		if ( ( $block && ! isset( $desktop['padding_sides'] ) ) || ( $desktop['padding_sides'] ?? null ) === '' ) {
+			$desktop['padding_sides'] = '10px';
+		}
+		if ( ( $desktop['padding'] ?? null ) === '' ) {
+			$desktop['padding'] = '50px';
+		}
+		if ( ( $desktop['width'] ?? null ) === '' ) {
+			$desktop['width'] = '1280px';
+		}
+		if ( 'layout-slider' === $kind ) {
+			foreach ( array( 'padding', 'padding_extra_top' ) as $name ) {
+				if ( ! isset( $mobile[ $name ] ) || $mobile[ $name ] === '' ) {
+					$mobile[ $name ] = '0px';
+				}
+			}
+		}
+		$layout['desktop'] = $desktop;
+		$layout['mobile']  = $mobile;
+		$data['layout']    = $layout;
+		if ( $block ) {
+			foreach ( Values::data( $data['frames'] ?? array() ) as $index => $frame ) {
+				if ( is_array( $frame ) ) {
+					$data['frames'][ $index ]['background'] = Values::data( $frame['background'] ?? array() ) + array( 'color' => '' );
+				}
+			}
+			if ( 'hero' === $kind ) {
+				$data['design'] = Values::data( $data['design'] ?? array() ) + array(
+					'heading_shadow' => 0,
+					'text_shadow'    => 0,
+					'fittext'        => false,
+				);
+			}
+		}
+		return $data;
+	}
+
 	public static function paths( string $kind ): array {
 		$paths = array(
 			'nav_color_hex'   => 'controls.nav_color_hex',

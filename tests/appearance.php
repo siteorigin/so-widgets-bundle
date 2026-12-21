@@ -570,5 +570,69 @@ return ( static function ( int $media, array $articles ) {
 			'more_text_bottom_align' => true,
 		)
 	);
+	$nested = $button + array(
+		'design' => array(
+			'font_size'      => '16',
+			'font_size_unit' => 'px',
+			'padding'        => '8',
+			'padding_unit'   => 'px',
+		),
+	);
+	$add(
+		'hero',
+		'harbour',
+		array(
+			'frames'   => array(
+				array(
+					'content' => '<h2>Harbour</h2><p>Choose a route.</p><p>[buttons]</p>',
+					'buttons' => array( array( 'button' => $nested ) ),
+				),
+				array( 'content' => '<h2>Overlook</h2>' ),
+			),
+			'controls' => array(
+				'autoplay'                => false,
+				'nav_always_show_desktop' => true,
+				'nav_always_show_mobile'  => true,
+				'nav_size'                => 31,
+				'nav_align'               => 'center',
+				'nav_color_hex'           => '#dcefe8',
+			),
+			'design'   => array(
+				'fittext'        => false,
+				'heading_size'   => '32px',
+				'heading_shadow' => 63,
+				'text_color'     => '#e1e9d8',
+			),
+			'layout'   => array(
+				'desktop' => array(
+					'height'            => '340px',
+					'width'             => '436px',
+					'padding'           => '17px',
+					'padding_extra_top' => '7px',
+				),
+				'mobile'  => array(
+					'height_responsive' => '318px',
+					'padding'           => '8px',
+					'padding_sides'     => '7px',
+				),
+			),
+		)
+	);
+	$frames = array(
+		array( 'background_image' => $media ),
+		array( 'foreground_image' => $media ),
+	);
+	$add(
+		'slider',
+		'slides',
+		array(
+			'frames'   => $frames,
+			'design'   => array(
+				'height'            => '190px',
+				'height_responsive' => '112px',
+			),
+			'controls' => array( 'autoplay' => false ),
+		)
+	);
 	return $page;
 } )( $media, $article_ids );

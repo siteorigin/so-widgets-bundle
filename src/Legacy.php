@@ -29,9 +29,21 @@ final class Legacy {
 				if ( isset( $data['design']['align'] ) && empty( $data['design']['mobile_align'] ) ) {
 					$data['design']['mobile_align'] = $data['design']['align'];
 				}
-				foreach ( array( 'font_size', 'padding' ) as $setting ) {
-					if ( is_numeric( $data['design'][ $setting ] ?? '' ) ) {
-						$data['design'][ $setting ] .= 'em';
+				// The first controls stored bare em values. Newer forms stored
+				// a separate unit or a complete CSS length. A complete length
+				// wins over stale unit metadata left by the old form defaults.
+				foreach ( array( 'font_size', 'padding', 'rounding', 'icon_size', 'width' ) as $setting ) {
+					$number = $data['design'][ $setting ] ?? '';
+					if ( ! is_numeric( $number ) ) {
+						continue;
+					}
+					$key  = $setting . '_unit';
+					$unit = Values::text( $data['design'][ $key ] ?? $data[ $key ] ?? '' );
+					$pair = preg_match( '/^(?:[a-z]{2,5}|%)$/iD', $unit ) ? Css::length( $number . $unit ) : '';
+					if ( $pair !== '' ) {
+						$data['design'][ $setting ] = $pair;
+					} elseif ( in_array( $setting, array( 'font_size', 'padding', 'rounding' ), true ) ) {
+						$data['design'][ $setting ] = $number . 'em';
 					}
 				}
 				break;

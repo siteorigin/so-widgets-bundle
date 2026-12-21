@@ -108,6 +108,39 @@ try {
 	);
 	$expect( $moved['design']['align'] === 'right' && $moved['design']['mobile_align'] === 'right', 'Flat button alignment becomes responsive.' );
 	$expect( $moved['design']['button_color'] === '#16686a', 'A legacy button color survives filtering.' );
+	// f87a19b8. A parent widget used to clean its nested measurements separately.
+	foreach ( array(
+		array( '1em', 'px', '1em' ),
+		array( 16, 'px', '16px' ),
+		array( '1.25', 'rem', '1.25rem' ),
+		array( '0.75', '', '0.75em' ),
+	) as list( $number, $selector, $length ) ) {
+		$source = array(
+			'text'   => 'Read more',
+			'design' => array(
+				'font_size'      => $number,
+				'font_size_unit' => $selector,
+				'padding'        => $number,
+				'padding_unit'   => $selector,
+			),
+		);
+		$nested = array(
+			'frames' => array(
+				array(
+					'content' => '[buttons]',
+					'buttons' => array( array( 'button' => $source ) ),
+				),
+			),
+		);
+		$given  = $button->update_without_saving( $source );
+		$saved  = $widget( 'hero' )->update_without_saving( $nested );
+		$inside = $saved['frames'][0]['buttons'][0]['button']['design'];
+		$expect( $given['design']['font_size'] === $length && $given['design']['padding'] === $length, 'Standalone Button saves ' . $length );
+		$expect( $inside['font_size'] === $length && $inside['padding'] === $length, 'Hero Button saves ' . $length );
+		$markup = $widget( 'hero' )->html( $saved, array( 'sow_block' => true ) );
+		$contains( $markup, 'font-size:' . $length, 'Reopened Hero retains the button text size.' );
+		$contains( $markup, '--sow-padding:' . $length, 'Reopened Hero retains the button padding.' );
+	}
 	$encoded = $button->update_without_saving( array( 'design' => '{"align":"left"}' ) );
 	$expect( $encoded['design']['align'] === 'left', 'A JSON group can be edited.' );
 	$empty = $widget( 'hero' )->update_without_saving( array( 'design' => '' ) );
@@ -1162,6 +1195,12 @@ $contains( $output, 'opacity:0.25', 'The overlay respects fractional opacity.' )
 $expect( substr_count( $output, 'sow-slider-image-overlay' ) === 1, 'A frame without an image has no empty overlay.' );
 $contains( $output, 'so-widget-fittext-wrapper', 'Legacy fit text selector is present.' );
 $contains( $output, 'data-fit-text-compressor="0.85"', 'Fit text settings survive in the wrapper.' );
+
+foreach ( array( false, true ) as $carousel ) {
+	$controls = SiteOrigin\Widgets\Slides::nav( 2, true, true, true, $carousel );
+	$expect( wp_strip_all_tags( $controls, true ) === '', 'Decorative slideshow controls do not become feed or search text.' );
+	$expect( substr_count( $controls, 'aria-label=' ) === 5, 'Two arrows, two slide buttons and the pause control have accessible names.' );
+}
 
 $layout = $examples['sow-layout-slider'];
 $contains( $widget( 'layout-slider' )->html( $layout ), '--sow-inset:20px', 'Layout Slider starts with the saved side padding.' );

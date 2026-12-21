@@ -100,6 +100,11 @@ final class Values {
 			} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 				$source        = $kind === 'toggle' ? self::toggle( $data[ $name ], $field ) : $data[ $name ];
 				$data[ $name ] = self::containers( self::children( $field, $widget ), $source, $depth + 1, $widget );
+				// Saving the parent also sanitizes nested values. Recover the
+				// old Button units before a measurement field assigns pixels.
+				if ( $kind === 'widget' && ( $field['class'] ?? '' ) === 'SiteOrigin_Widget_Button_Widget' ) {
+					$data[ $name ] = Legacy::upgrade( 'button', $data[ $name ] );
+				}
 			}
 		}
 		return $data;

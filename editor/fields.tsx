@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { trackForm, rememberForm } from './validation.ts';
 import { conflictingMailbox } from './form-data.ts';
-import { slideFields } from './legacy.ts';
+import { measurementUnit, slideFields } from './legacy.ts';
 import type { Definition, Instance, Props, Row, Schema } from './model.ts';
 import {
 	checked,
@@ -643,7 +643,12 @@ function Control(ctx: Single) {
 							)
 						: ['px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'ex'];
 				const match = text.match(/^(-?[\d.]+)([a-z%]*)$/i);
-				const unit = match?.[2] || field.unit || units[0] || 'px';
+				const unit =
+					match?.[2] ||
+					measurementUnit(slug, name, text, get(root, child(name + '_unit'))) ||
+					field.unit ||
+					units[0] ||
+					'px';
 				return (
 					<div className="sowb-controls">
 						<input

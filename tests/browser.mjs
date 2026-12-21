@@ -385,9 +385,13 @@ async function slideSizing() {
 				const wrapper = root.querySelector('.sow-slider-image-wrapper');
 				const child = root.querySelector('.sow-slider-image');
 				const top = (element) => element.getBoundingClientRect().top;
+				const classic = root.classList.contains('sow-slider-classic');
+				const inner = getComputedStyle(wrapper);
 				return {
+					classic,
+					centered: inner.display === 'flex' && inner.justifyContent === 'center',
 					frame: Math.round(child.getBoundingClientRect().height),
-					padding: getComputedStyle(container).paddingTop,
+					padding: classic ? inner.paddingTop : getComputedStyle(container).paddingTop,
 					offset: Math.round(top(wrapper) - top(container)),
 					width: getComputedStyle(wrapper).maxWidth,
 					side: getComputedStyle(wrapper).paddingLeft,
@@ -399,7 +403,8 @@ async function slideSizing() {
 		assert.equal(await background.evaluate((image) => image.naturalWidth), 1024);
 		const wide = await measure(hero);
 		assert.equal(wide.frame, 340);
-		assert.equal(wide.offset, 19);
+		assert.equal(wide.offset, wide.classic ? 0 : 19);
+		assert.equal(wide.padding, '19px');
 		assert.equal(wide.width, '81%');
 		const fonts = await hero.locator('h2,p').evaluateAll((els) =>
 			els.map((node) => {
@@ -408,14 +413,17 @@ async function slideSizing() {
 			}),
 		);
 		assert.deepEqual(fonts, [
-			['700', 'italic', '24px'],
+			['700', 'italic', wide.classic ? '20.4px' : '24px'],
 			['300', 'normal', '16px'],
 		]);
 		const frame = await measure(layout);
 		assert.equal(frame.frame, 320);
 		assert.equal(frame.padding, '21px');
-		assert(frame.offset > 100, 'Vertically aligned layout is centered.');
-		assert.equal(frame.side, '20px');
+		assert(
+			frame.classic ? frame.centered : frame.offset > 100,
+			'Vertically aligned layout is centered.',
+		);
+		assert.equal(frame.side, frame.classic ? '10px' : '20px');
 		for (const [width, small] of [
 			[781, false],
 			[780, true],
@@ -434,7 +442,7 @@ async function slideSizing() {
 			const aligned = await measure(layout);
 			assert.equal(aligned.frame, 320);
 			assert.equal(aligned.padding, small ? '13px' : '21px');
-			assert.equal(aligned.side, small ? '0px' : '20px');
+			assert.equal(aligned.side, small ? '0px' : frame.side);
 			if (small) assert.equal((await measure(slider)).frame, 114);
 			else {
 				const natural = await background.evaluate(
@@ -1315,7 +1323,11 @@ async function run() {
 	const guides = front.locator('.ow-button-base .sowb-button');
 	assert.equal(await guides.count(), 10);
 	assert.equal(await front.locator('.siteorigin-widget-tinymce').count(), 10);
-	assert.equal(await guides.last().evaluate((el) => getComputedStyle(el).display), 'inline-flex');
+	const classic = (await front.locator('.sow-button-classic').count()) > 0;
+	assert.equal(
+		await guides.last().evaluate((el) => getComputedStyle(el).display),
+		classic ? 'inline-block' : 'inline-flex',
+	);
 	console.log(
 		'Only base and button styles for 20 static widgets. No bundle styles for ordinary paragraphs.',
 	);

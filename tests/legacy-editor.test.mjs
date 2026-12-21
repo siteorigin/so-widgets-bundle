@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { slideFields } from '../editor/legacy.ts';
+import { measurementUnit, slideFields } from '../editor/legacy.ts';
+
+test('Button selectors reflect historical em values while respecting separate units and explicit lengths', () => {
+	assert.equal(measurementUnit('button', 'padding', '0.75', undefined), 'em');
+	assert.equal(measurementUnit('button', 'font_size', '16', 'px'), 'px');
+	assert.equal(measurementUnit('button', 'font_size', '1', 'rem'), 'rem');
+	assert.equal(measurementUnit('button', 'font_size', '1em', 'px'), '');
+	assert.equal(measurementUnit('button', 'font_size', '', 'rem'), '');
+	assert.equal(measurementUnit('button', 'padding', '2', 'unknown'), 'em');
+	assert.equal(measurementUnit('hero', 'padding', '0.75', undefined), '');
+});
 
 for (const slug of ['hero', 'layout-slider']) {
 	test(slug + ' reads older design keys before editing without modifying the original', () => {

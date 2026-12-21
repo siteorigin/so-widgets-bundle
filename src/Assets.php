@@ -43,6 +43,7 @@ final class Assets {
 		'taxonomy'         => array( 'taxonomy' ),
 		'slides'           => array( 'hero', 'slider', 'layout-slider', 'post-carousel', 'anything-carousel' ),
 		'slider'           => array( 'hero', 'slider', 'layout-slider' ),
+		'classic-slider'   => array( 'classic-hero', 'classic-layout-slider', 'classic-slider' ),
 		'carousel'         => array( 'post-carousel', 'anything-carousel' ),
 		'contact'          => array( 'contact' ),
 	);

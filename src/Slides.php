@@ -30,7 +30,7 @@ final class Slides {
 							'aria-hidden' => 'true',
 							'class'       => $carousel ? '' : 'sow-sld-icon-' . sanitize_key( $nav_style ) . '-' . ( $dir === 'prev' ? 'left' : 'right' ),
 						),
-						$dir === 'prev' ? '‹' : '›'
+						''
 					)
 				);
 			}
@@ -74,7 +74,7 @@ final class Slides {
 					'aria-pressed' => 'false',
 					'class'        => $base . '-pause',
 				),
-				'Ⅱ'
+				''
 			);
 		}
 		return Html::wrap( 'sow-slide-controls', $items );
@@ -574,6 +574,13 @@ final class Slides {
 				'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sow-sound-off" d="m16 10 5 5m0-5-5 5"/><path class="sow-sound-on" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>'
 			);
 		}
+		if ( $slug === 'slider' && Context::legacy() ) {
+			if ( $body === '' && $picture === '' && $video === '' ) {
+				$wrapper['data-empty'] = '1';
+			} elseif ( $body !== '' ) {
+				$wrapper['data-content'] = '1';
+			}
+		}
 		$inside  = $picture . $video . $caption;
 		$inside .= Html::wrap( 'sow-slider-image-container', Html::wrap( 'sow-slider-image-wrapper', $body ) );
 		return Html::tag( 'li', $wrapper, $inside );
@@ -632,6 +639,16 @@ final class Slides {
 		$settings               = $widget->slider_settings( $options );
 		$settings['breakpoint'] = Responsive::size( $data['_sow_breakpoint'] ?? $settings['breakpoint'] );
 		$classes                = 'sow-slider-base' . Responsive::slider( $settings['breakpoint'] );
+		if ( Context::legacy() ) {
+			$classes .= ' sow-slider-classic';
+			// Older controls used a number input whose unit was always px.
+			$style['--sow-nav-size'] = Values::number( $options['nav_size'] ?? 25, 1, 200, 25 ) . 'px';
+			foreach ( array( 'heading-font', 'text-font', 'heading-shadow', 'text-shadow', 'link', 'link-hover' ) as $key ) {
+				if ( ! empty( $style[ '--sow-' . $key ] ) ) {
+					$classes .= ' sow-slide-' . $key;
+				}
+			}
+		}
 		foreach ( array( 'heading-weight', 'heading-style', 'heading', 'text', 'text-size' ) as $key ) {
 			if ( ! empty( $style[ '--sow-' . $key ] ) ) {
 				$classes .= ' sow-slide-' . $key;

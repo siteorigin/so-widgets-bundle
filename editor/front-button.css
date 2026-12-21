@@ -1,5 +1,8 @@
 /* The legacy selectors remain stable for sites with theme overrides. */
 .ow-button-base {
+	/* A Hero, CTA or nested layout may set its own copy color. */
+	--sow-text: initial;
+	--sow-active-text: initial;
 	text-align: var(--sow-align, inherit);
 }
 .ow-button-base .sowb-button {

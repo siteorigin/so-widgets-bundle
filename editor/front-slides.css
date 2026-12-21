@@ -72,6 +72,25 @@
 .sow-slide-controls button[data-action='next'] {
 	font-size: var(--sow-nav-size, 25px);
 }
+/* Keep navigation glyphs out of feeds, excerpts and copied text. */
+.sow-carousel-navigation-prev > [aria-hidden]::before {
+	content: '‹';
+}
+.sow-carousel-navigation-next > [aria-hidden]::before {
+	content: '›';
+}
+.sow-slide-controls button[data-action='pause']::before {
+	content: '';
+	box-sizing: border-box;
+	width: 10px;
+	height: 12px;
+	border-inline: 3px solid currentColor;
+}
+.sow-slide-controls button[data-action='pause'][aria-pressed='true']::before {
+	border: 6px solid transparent;
+	border-inline-start: 10px solid currentColor;
+	border-inline-end: 0;
+}
 .sow-slide-controls button:hover {
 	color: var(--sow-nav-hover, var(--sow-nav, currentColor));
 	background-color: var(--sow-nav-hover-bg, #131a2199);

@@ -1,0 +1,225 @@
+/* A Classic slide's max width includes the gutters. Place its dimensions
+   on the content wrapper so nested Page Builder rows keep their full area. */
+.sow-slider-base.sow-slider-classic:is([data-kind='hero'], [data-kind='layout-slider'])
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	display: block;
+	padding: 0;
+}
+.sow-slider-base.sow-slider-classic:is([data-kind='hero'], [data-kind='layout-slider'])
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container
+	> .sow-slider-image-wrapper {
+	box-sizing: border-box;
+	min-height: var(--sow-current-height, var(--sow-height, 0px));
+	max-width: var(--sow-width, 1280px);
+	padding: var(--sow-current-pad, var(--sow-pad, 50px))
+		var(--sow-current-inset, var(--sow-inset, 10px));
+	padding-block-start: calc(
+		var(--sow-current-pad, var(--sow-pad, 50px)) +
+			var(--sow-current-pad-top, var(--sow-pad-top, 0px))
+	);
+}
+.sow-slider-classic[data-align-center='1']:not([data-kind='slider'])
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container
+	> .sow-slider-image-wrapper {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.sow-slider-classic[data-kind='hero']
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	/* On older Hero frames only the horizontal padding changed on phones. */
+	--sow-current-pad: var(--sow-pad, 50px);
+	--sow-current-pad-top: var(--sow-pad-top, 0px);
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
+	margin-block: 0.1em;
+	font-size: calc(var(--sow-heading-size, 38px) * var(--sow-scale, 1));
+	font-family: var(--sow-heading-font, inherit);
+	font-style: var(--sow-heading-style, inherit);
+	font-weight: var(--sow-heading-weight, var(--sow-default-weight, 500));
+	color: var(--sow-heading, #fff);
+	line-height: 1.375;
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-heading-font {
+	--sow-default-weight: 400;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h2 {
+	--sow-scale: 0.85;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h3 {
+	--sow-scale: 0.7;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h4 {
+	--sow-scale: 0.6;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h5 {
+	--sow-scale: 0.5;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h6 {
+	--sow-scale: 0.4;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper p {
+	margin-block: 1em;
+	color: var(--sow-text, #f6f6f6);
+	font-size: var(--sow-text-size, 16px);
+	font-family: var(--sow-text-font, inherit);
+	font-style: var(--sow-text-style, inherit);
+	font-weight: var(--sow-text-weight, var(--sow-default-body-weight, inherit));
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-text-font {
+	--sow-default-body-weight: 500;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper > :first-child {
+	margin-block-start: 0;
+}
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper > :last-child {
+	margin-block-end: 0;
+}
+.sow-slider-classic.sow-slide-heading-shadow .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
+	text-shadow: 0 2px 2px rgb(0 0 0 / var(--sow-heading-shadow));
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-text-shadow .sow-slider-image-wrapper p {
+	text-shadow: 0 2px 2px rgb(0 0 0 / var(--sow-text-shadow));
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-link .sow-slider-image-wrapper p a {
+	color: var(--sow-link);
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-link-hover
+	.sow-slider-image-wrapper
+	p
+	a:is(:hover, :focus-visible) {
+	color: var(--sow-link-hover);
+}
+.sow-slider-classic .sow-hero-buttons {
+	display: block;
+	margin-block-start: 3em;
+	padding-block-end: 0.2em;
+}
+.sow-slider-classic .sow-hero-buttons > .so-widget-sow-button {
+	display: inline-block;
+	margin: 3px 6px 0;
+}
+.sow-slider-classic[data-kind='layout-slider'].sow-slide-heading
+	.sow-slider-image-wrapper
+	:is(h1, h2, h3, h4, h5, h6) {
+	color: var(--sow-heading);
+	line-height: 1.375;
+	margin-block: 0.1em;
+}
+.sow-slider-classic[data-kind='layout-slider'].sow-slide-text .sow-slider-image-wrapper p {
+	color: var(--sow-text);
+	text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.sow-slider-classic[data-kind='layout-slider'].sow-slide-text-size .sow-slider-image-wrapper p {
+	font-size: var(--sow-text-size);
+	margin-block: 1em;
+}
+.sow-slider-classic > .sow-slide-controls > .sow-slide-nav {
+	width: calc(0.64em + 30px);
+	height: calc(1em + 30px);
+	opacity: 0.75;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	text-shadow: none;
+}
+.sow-slider-classic > .sow-slide-controls > .sow-slide-nav-prev {
+	inset-inline-start: 5px;
+}
+.sow-slider-classic > .sow-slide-controls > .sow-slide-nav-next {
+	inset-inline-end: 5px;
+}
+.sow-slider-classic > .sow-slide-controls > .sow-slide-nav:is(:focus-visible, :hover) {
+	opacity: 1;
+}
+.sow-slider-classic .sow-slide-controls > .sow-slider-pagination {
+	position: absolute;
+	inset-inline: 28px;
+	bottom: 19px;
+	justify-content: flex-end;
+}
+.sow-slider-classic[data-nav-align='left'] > .sow-slide-controls > .sow-slider-pagination {
+	justify-content: flex-start;
+}
+.sow-slider-classic[data-nav-align='center'] > .sow-slide-controls > .sow-slider-pagination {
+	justify-content: center;
+}
+.sow-slider-classic .sow-slide-controls > .sow-slider-pagination > li {
+	margin: 0;
+}
+.sow-slider-classic .sow-slider-pagination button[data-goto] {
+	width: 15px;
+	height: 25px;
+	background: transparent;
+	box-shadow: none;
+}
+.sow-slider-classic .sow-slider-pagination button[data-goto]::before {
+	width: 11px;
+	height: 11px;
+	background: var(--sow-nav, #fff);
+	opacity: 0.45;
+	box-shadow: none;
+}
+.sow-slider-classic
+	.sow-slider-pagination
+	button:is([aria-current='true'], :focus-visible, :hover)::before {
+	opacity: 0.85;
+}
+.sow-slider-classic .sow-slider-pagination:has(+ [data-action='pause']) {
+	inset-inline: 50px;
+}
+/* A single image establishes the frame height. Setting an explicit height
+   resizes that image, while a second image is painted behind the content. */
+.sow-slider-classic[data-kind='slider']
+	> .sow-slider-images
+	> .sow-slider-image:not([data-content])
+	> .sow-slider-background-image {
+	width: auto;
+	max-width: 100%;
+	height: var(--sow-current-height, var(--sow-height, auto));
+	margin-inline: auto;
+	object-fit: fill;
+}
+.sow-slider-classic[data-kind='slider'][data-small-height]:not([data-height])
+	> .sow-slider-images
+	> .sow-slider-image:not([data-content])
+	> .sow-slider-background-image {
+	width: 100%;
+}
+.sow-slider-classic[data-kind='slider']
+	> .sow-slider-images
+	> .sow-slider-image[data-content]
+	> .sow-slider-background-image {
+	position: absolute;
+	inset: 0;
+}
+.sow-slider-classic[data-kind='slider']
+	> .sow-slider-images
+	> .sow-slider-image
+	> .sow-slider-image-container {
+	min-height: 0;
+	height: var(--sow-current-height, var(--sow-height, auto));
+	align-items: center;
+}
+.sow-slider-classic[data-kind='slider'] .sow-slider-foreground-image {
+	width: auto;
+	max-width: 100%;
+	height: var(--sow-height, auto);
+}
+.sow-slider-classic[data-kind='slider'] > .sow-slider-images > [data-empty] {
+	min-height: 0;
+}
+.sow-slider-classic[data-kind='slider']
+	> .sow-slider-images
+	> [data-empty]
+	> .sow-slider-image-container {
+	display: none;
+}

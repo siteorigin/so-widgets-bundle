@@ -843,8 +843,74 @@ async function comparePanels(preview, classic) {
 	assert(await tabs.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
 }
 
+async function compareSlides(preview, classic) {
+	const hero = preview.locator('#appearance-harbour .sow-slider-base');
+	const slider = preview.locator('#appearance-slides .sow-slider-base');
+	await slider.scrollIntoViewIfNeeded();
+	for (const host of [slider, hero]) {
+		assert.equal(await host.locator('.sow-slide-controls').textContent(), '');
+		assert.equal(await host.getByRole('button', { name: 'Previous slide' }).count(), 1);
+	}
+	const images = slider.locator('.sow-slider-background-image, .sow-slider-foreground-image');
+	await images.evaluateAll((nodes) => Promise.all(nodes.map((node) => node.decode())));
+	const button = hero.locator('.sowb-button');
+	assert.deepEqual(
+		await button.evaluate((node) => {
+			const style = getComputedStyle(node);
+			return [style.fontSize, style.padding, style.color];
+		}),
+		['16px', '8px 16px', 'rgb(255, 255, 255)'],
+	);
+	const h2 = hero.locator('h2').first();
+	assert.equal(
+		await h2.evaluate((node) => getComputedStyle(node).fontSize),
+		classic ? '27.2px' : '32px',
+	);
+	const prev = hero.getByRole('button', { name: 'Previous slide' });
+	if (classic) {
+		const box = await prev.boundingBox();
+		assert.equal(box.height, 61);
+		assert.equal(Math.round(box.width), 50);
+		assert.equal(
+			await prev.evaluate((node) => getComputedStyle(node).color),
+			'rgb(220, 239, 232)',
+		);
+	}
+	for (const width of [1370, 781, 780, 390]) {
+		await preview.setViewportSize({ width, height: 900 });
+		const small = width <= 780;
+		for (const id of ['slides', 'harbour']) {
+			await preview
+				.locator(
+					'#appearance-' + id + ' .sow-slider-base[data-small="' + Number(small) + '"]',
+				)
+				.waitFor();
+		}
+		assert.equal(Math.round((await hero.boundingBox()).height), small ? 318 : 340);
+		if (!classic) continue;
+		assert.equal(Math.round((await slider.boundingBox()).height), small ? 112 : 190);
+		const wrapper = hero.locator('.sow-slider-image-wrapper').first();
+		const style = await wrapper.evaluate((node) => {
+			const computed = getComputedStyle(node);
+			return [computed.paddingTop, computed.paddingLeft, computed.maxWidth];
+		});
+		assert.deepEqual(style, ['24px', small ? '7px' : '10px', '436px']);
+		const frame = await slider.boundingBox();
+		for (const [index, size] of [
+			[0, small ? 112 : 190],
+			[1, 190],
+		]) {
+			const rect = await images.nth(index).boundingBox();
+			assert.equal(Math.round(rect.height), size);
+			assert.equal(Math.round(rect.width), size);
+			assert(Math.abs(rect.y + rect.height / 2 - frame.y - frame.height / 2) < 1);
+		}
+	}
+}
+
 async function compareCarousel(preview) {
 	const host = preview.locator('#appearance-pages .sow-carousel-container');
+	assert.equal(await host.locator('.sow-slide-controls').textContent(), '');
 	const dots = host.locator('.sow-carousel-dots button:visible');
 	const targets = async () =>
 		dots.evaluateAll((nodes) => nodes.map((node) => Number(node.dataset.goto)));
@@ -965,6 +1031,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareAuthor(preview, mode === 'legacy');
 		await compareSocial(preview, mode === 'legacy');
 		await compareRecent(preview, mode === 'legacy');
+		await compareSlides(preview, mode === 'legacy');
 	} finally {
 		await preview.setViewportSize(initial);
 	}

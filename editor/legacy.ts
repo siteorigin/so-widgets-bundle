@@ -4,6 +4,14 @@ import type { Instance } from './model.ts';
 const sizes = ['height', 'padding', 'extra_top_padding', 'padding_sides', 'width'];
 const unit = /^(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|cqw|lh)$/i;
 
+/** Keep the selector in sync with the saved measurement without changing the input during typing. */
+export function measurementUnit(slug: string, name: string, number: string, selector: unknown) {
+	if (slug !== 'button' || !/^-?(?:\d+|\d*\.\d+)$/.test(number)) return '';
+	const saved = scalar(selector);
+	if (unit.test(saved)) return saved;
+	return ['font_size', 'padding', 'rounding'].includes(name) ? 'em' : '';
+}
+
 /**
  * Project older slide fields into the current controls only while editing.
  * Opening a widget never mutates its source. Clearing a control remains an

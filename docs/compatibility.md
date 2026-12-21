@@ -135,6 +135,10 @@ This inventory covers the classes and functions loaded in that setup. Optional i
 
 Hero and Layout Slider read the old dimensions in `design` when the slide has no saved layout. Once present, the layout owns the dimensions even when a field is blank. Both editors display separate value and unit pairs together. A blank or zero phone height inherits the desktop size, while a zero side gutter removes the padding. A standard Slider can also specify only its phone height.
 
+Classic uses the original proportional heading sizes in Hero and includes both gutters inside the content width. The top and bottom padding on a Hero stay at their desktop values on phones. The Layout Slider has separate mobile padding. Slider frames with a fixed height center their image. The controls retain accessible names and keyboard focus without adding decorative characters to excerpts or clipboard text.
+
+For Buttons, including the ones inside Hero, a complete CSS length such as `1em` takes priority over a leftover unit selector. A bare number with a saved unit uses that unit. Without either, the original font size, padding and rounding controls used em. This avoids two conflicting interpretations in 1.77.1 where the same saved values could show 1px text in a native block or expand beyond the page width in a sidebar.
+
 Themes can enable Layout Slider typography with `sow_layout_slider_show_heading_fields`. The public variable filters accept the earlier Layout Slider `slide_padding_top_responsive` name, Hero’s `slide_padding_extra_top_responsive`, separate font weights and styles, and per-widget responsive breakpoints. The slider uses the same breakpoint in the initial HTML, editor and interactive controls.
 
 ### Contact design and linked options
