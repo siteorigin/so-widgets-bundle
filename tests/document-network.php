@@ -131,7 +131,7 @@ try {
 		$other_revisions = $visit( $other, $revisions );
 		$saved           = $state();
 		$ran             = false;
-		$change          = static function ( $value, $second = null, $third = null ) use ( $phase, $id, $as_user, $temp, $other, $expected, &$ran ) {
+		$change          = static function ( $value, $second = null, $third = null ) use ( $phase, $id, $as_user, $temp, $other, $expected, $target, &$ran ) {
 			if ( $ran ) {
 				return $value;
 			}
@@ -144,8 +144,11 @@ try {
 			if ( in_array( $phase, array( 'add_option', 'added_option' ), true ) && SavedCopies::AREA !== $value ) {
 				return $value;
 			}
-			if ( 'wp_insert_post_data' === $phase && 'revision' !== ( $value['post_type'] ?? '' ) ) {
-				return $value;
+			if ( 'wp_insert_post_data' === $phase ) {
+				$revision = 'revision' === ( $value['post_type'] ?? '' );
+				if ( 'ability' === $target ? $revision : ! $revision ) {
+					return $value;
+				}
 			}
 			$ran = true;
 			if ( $as_user ) {
@@ -174,7 +177,7 @@ try {
 		}
 		$expect( $prior === $GLOBALS['wp_current_filter'], 'Restore the WordPress hook stack after ' . $phase );
 		$expect( $ran, 'Reach the intended ' . $phase . ' callback.' );
-		$expect( get_current_blog_id() === $main && ! ms_is_switched(), 'Recover only the extra site switch for ' . $phase );
+		$expect( get_current_blog_id() === $main && ! ms_is_switched(), 'Recover only the extra site switch for ' . $phase . ' in ' . $target );
 		$expect( get_current_user_id() === ( $as_user ? $temp : $account ), 'Never reset the acting account in ' . $phase );
 		wp_set_current_user( $account );
 		if ( 'error' === $expected ) {
@@ -286,6 +289,7 @@ try {
 		$result = $undo( $target );
 		$expect( ! is_wp_error( $result ) && $result['applied'] && $before === $state() && $remote === $visit( $other, $state ), 'Reversing both saves preserves all sources.' );
 	}
+	require __DIR__ . '/fixtures/ability-network.php';
 } finally {
 	while ( ms_is_switched() ) {
 		restore_current_blog();
@@ -312,4 +316,4 @@ try {
 		wpmu_delete_user( $temp );
 	}
 }
-WP_CLI::success( $checks . ' network saved-copy and rollback checks.' );
+WP_CLI::success( $checks . ' network saved-copy, rollback and draft widget checks.' );

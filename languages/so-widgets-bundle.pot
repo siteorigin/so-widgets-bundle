@@ -14,7 +14,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: so-widgets-bundle.php:3
-#: src/Abilities.php:32
+#: src/Abilities.php:33
 #: src/Admin.php:14
 #: src/Admin.php:43
 msgid "SiteOrigin Widgets Bundle"
@@ -41,40 +41,40 @@ msgstr ""
 msgid "https://siteorigin.com/"
 msgstr ""
 
-#: src/Abilities.php:33
+#: src/Abilities.php:34
 msgid "Discover active SiteOrigin widgets and work with saved widget blocks."
 msgstr ""
 
-#: src/Abilities.php:74
+#: src/Abilities.php:75
 msgid "List SiteOrigin widgets"
 msgstr ""
 
-#: src/Abilities.php:75
+#: src/Abilities.php:76
 msgid "List the widgets currently active on this site and their block names."
 msgstr ""
 
-#: src/Abilities.php:97
+#: src/Abilities.php:98
 msgid "Describe a SiteOrigin widget"
 msgstr ""
 
-#: src/Abilities.php:98
+#: src/Abilities.php:99
 msgid "Return the form schema for an active widget identified by slug, class or block name."
 msgstr ""
 
-#: src/Abilities.php:124
+#: src/Abilities.php:125
 msgid "You cannot view widget definitions."
 msgstr ""
 
-#: src/Abilities.php:172
+#: src/Abilities.php:173
 msgid "Choose a widget returned by the active widget list."
 msgstr ""
 
-#: src/Abilities.php:220
+#: src/Abilities.php:219
 msgid "You cannot read these widget settings."
 msgstr ""
 
-#: src/Abilities.php:233
-#: src/BlockAbilities.php:198
+#: src/Abilities.php:260
+#: src/BlockAbilities.php:237
 msgid "Post unavailable."
 msgstr ""
 
@@ -164,60 +164,61 @@ msgstr ""
 msgid "Invalid widget settings."
 msgstr ""
 
-#: src/BlockAbilities.php:85
+#: src/BlockAbilities.php:104
 msgid "Read SiteOrigin widget blocks"
 msgstr ""
 
-#: src/BlockAbilities.php:86
+#: src/BlockAbilities.php:105
 msgid "List the widgets in a post you can edit, in document order."
 msgstr ""
 
-#: src/BlockAbilities.php:113
+#: src/BlockAbilities.php:132
 msgid "Update a SiteOrigin widget block"
 msgstr ""
 
-#: src/BlockAbilities.php:114
+#: src/BlockAbilities.php:133
 msgid "Change selected settings of one widget in an unlocked draft or pending post. Supply widget_index when there is more than one widget."
 msgstr ""
 
-#: src/BlockAbilities.php:175
+#: src/BlockAbilities.php:190
 msgid "Select a draft, not a revision."
 msgstr ""
 
-#: src/BlockAbilities.php:178
+#: src/BlockAbilities.php:193
 msgid "Only drafts and pending posts are editable here."
 msgstr ""
 
-#: src/BlockAbilities.php:184
+#: src/BlockAbilities.php:199
 msgid "A different editor has this post open."
 msgstr ""
 
-#: src/BlockAbilities.php:207
-msgid "No SiteOrigin widget blocks were found in this post."
-msgstr ""
-
-#: src/BlockAbilities.php:213
-msgid "Choose an index from the list of widgets in this post."
-msgstr ""
-
-#: src/BlockAbilities.php:218
-msgid "The selected block does not match this widget."
-msgstr ""
-
-#: src/BlockAbilities.php:222
-msgid "Activate the widget before updating it."
-msgstr ""
-
-#: src/BlockAbilities.php:238
-msgid "The selected block could not be isolated."
-msgstr ""
-
-#: src/BlockAbilities.php:248
+#: src/BlockAbilities.php:217
+#: src/BlockAbilities.php:291
 msgid "Reload the post before applying this edit."
 msgstr ""
 
-#: src/BlockAbilities.php:260
+#: src/BlockAbilities.php:224
 msgid "Review the saved post to confirm the changes."
+msgstr ""
+
+#: src/BlockAbilities.php:248
+msgid "No SiteOrigin widget blocks were found in this post."
+msgstr ""
+
+#: src/BlockAbilities.php:254
+msgid "Choose an index from the list of widgets in this post."
+msgstr ""
+
+#: src/BlockAbilities.php:259
+msgid "The selected block does not match this widget."
+msgstr ""
+
+#: src/BlockAbilities.php:264
+msgid "Activate the widget before updating it."
+msgstr ""
+
+#: src/BlockAbilities.php:280
+msgid "The selected block could not be isolated."
 msgstr ""
 
 #: src/BlockData.php:241

@@ -1,5 +1,7 @@
 <?php
 use SiteOrigin\Widgets\BlockContent;
+use SiteOrigin\Widgets\DocumentScope;
+use SiteOrigin\Widgets\DocumentDrift;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,7 +19,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 			$write['user'] === get_current_user_id() && $write['previous'] === $previous && $write['content'] === $content;
 	}
 
-	private static function commit( WP_Post $current, string $content ) {
+	private static function commit( DocumentScope $scope, WP_Post $current, string $content ) {
 		$before         = self::$prepared;
 		self::$prepared = array(
 			'blog'     => get_current_blog_id(),
@@ -27,17 +29,34 @@ class SiteOrigin_Widgets_Block_Abilities {
 			'content'  => $content,
 		);
 		try {
-			return wp_update_post(
-				wp_slash(
-					array(
-						'ID'            => $current->ID,
-						'post_content'  => $content,
-						// Skip template handling. A theme or WooCommerce can expose
-						// a virtual archive template that is invalid for a page save.
-						'page_template' => '',
-					)
-				),
-				true
+			return $scope->store(
+				'pre_post_update',
+				static function ( $id ) use ( $current ) {
+					return (int) $id === $current->ID;
+				},
+				static function () use ( $current, $content ) {
+					return wp_update_post(
+						wp_slash(
+							array(
+								'ID'            => $current->ID,
+								'post_content'  => $content,
+								// A theme or WooCommerce can expose a virtual archive
+								// template that must not change the saved selection.
+								'page_template' => '',
+							)
+						),
+						true
+					);
+				},
+				false,
+				static function () use ( $current ) {
+					if ( ! current_user_can( 'edit_post', $current->ID ) || wp_check_post_lock( $current->ID ) ) {
+						return false;
+					}
+					$latest = get_post( $current->ID );
+					return $latest && $latest->post_status === $current->post_status &&
+						$latest->post_content === $current->post_content && $latest->post_modified_gmt === $current->post_modified_gmt;
+				}
 			);
 		} finally {
 			self::$prepared = $before;
@@ -148,11 +167,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 	}
 
 	public function widget_get( $input ) {
-		$permission = $this->widget_get_permission( $input );
-		if ( is_wp_error( $permission ) ) {
-			return $permission;
-		}
-		return SiteOrigin_Widgets_Bundle_AI_Exposure::single()->read_widgets( (int) $input['post_id'] );
+		return SiteOrigin_Widgets_Bundle_AI_Exposure::single()->read_for_editor( $input['post_id'] ?? 0 );
 	}
 
 	public function widget_update_permission( $input ) {
@@ -187,7 +202,31 @@ class SiteOrigin_Widgets_Block_Abilities {
 	}
 
 	public function widget_update( $input ) {
+		$scope = new DocumentScope();
+		try {
+			$result = $this->apply_change( $input, $scope );
+			if ( is_array( $result ) && ! empty( $result['updated'] ) && ( ! $scope->current() || ! current_user_can( 'edit_post', $result['post_id'] ) || ! $scope->current() ) ) {
+				if ( 'readback-failed' === $result['status'] ) {
+					return $result;
+				}
+				return $this->unconfirmed( $result['post_id'], $result['widget_index'] );
+			}
+			$scope->check();
+			return $result;
+		} catch ( DocumentDrift $changed ) {
+			return new WP_Error( 'sowb_widget_context_changed', __( 'Reload the post before applying this edit.', 'so-widgets-bundle' ), array( 'status' => 409 ) );
+		} finally {
+			$scope->restore();
+		}
+	}
+
+	private function unconfirmed( $id, $index ) {
+		return $this->result( $id, $index, 'readback-failed', __( 'Review the saved post to confirm the changes.', 'so-widgets-bundle' ) );
+	}
+
+	private function apply_change( $input, DocumentScope $scope ) {
 		$permission = $this->widget_update_permission( $input );
+		$scope->check();
 		if ( is_wp_error( $permission ) ) {
 			return $permission;
 		}
@@ -198,11 +237,13 @@ class SiteOrigin_Widgets_Block_Abilities {
 			return $this->result( $id, $index, 'not-found', __( 'Post unavailable.', 'so-widgets-bundle' ) );
 		}
 		$reason = $this->writable( $post, $index );
+		$scope->check();
 		if ( $reason ) {
 			return $reason;
 		}
 		$reader = SiteOrigin_Widgets_Bundle_AI_Exposure::single();
 		$blocks = $reader->get_qualifying_widget_blocks( $post );
+		$scope->check();
 		if ( ! $blocks ) {
 			return $this->result( $id, $index, 'unsupported', __( 'No SiteOrigin widget blocks were found in this post.', 'so-widgets-bundle' ) );
 		}
@@ -218,6 +259,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 			return $this->result( $id, $index, 'unsupported', __( 'The selected block does not match this widget.', 'so-widgets-bundle' ) );
 		}
 		$instance = SiteOrigin_Widgets_Widget_Manager::get_widget_instance( $class );
+		$scope->check();
 		if ( ! $instance instanceof SiteOrigin_Widget ) {
 			return $this->result( $id, $index, 'widget-unavailable', __( 'Activate the widget before updating it.', 'so-widgets-bundle' ) );
 		}
@@ -238,6 +280,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 			return $this->result( $id, $index, 'unsupported', __( 'The selected block could not be isolated.', 'so-widgets-bundle' ) );
 		}
 		$attrs = SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::patch( array( 'widgetClass' => $class ) + $target['attrs'], $input['widget_data'] ?? array() );
+		$scope->check();
 		if ( is_wp_error( $attrs ) ) {
 			return $this->result( $id, $index, 'unsupported', $attrs->get_error_message() );
 		}
@@ -251,13 +294,20 @@ class SiteOrigin_Widgets_Block_Abilities {
 		if ( $reason ) {
 			return $reason;
 		}
-		$stored = self::commit( $current, $content );
+		$scope->check();
+		$permission = $this->widget_update_permission( $input );
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+		$scope->check();
+		$stored = self::commit( $scope, $current, $content );
 		if ( is_wp_error( $stored ) ) {
 			return $stored;
 		}
-		$fresh = $reader->get_qualifying_widget_blocks( get_post( $stored ) );
+		$post  = $scope->current() && current_user_can( 'edit_post', $id ) && $scope->current() ? get_post( $stored ) : null;
+		$fresh = $post ? $reader->get_qualifying_widget_blocks( $post ) : array();
 		if ( ! isset( $fresh[ $index ] ) || $fresh[ $index ]['widget_class'] !== $class ) {
-			return $this->result( $id, $index, 'readback-failed', __( 'Review the saved post to confirm the changes.', 'so-widgets-bundle' ) );
+			return $this->unconfirmed( $id, $index );
 		}
 		return $this->result( $id, $index, 'ok', '', $fresh[ $index ]['widget_data'] );
 	}

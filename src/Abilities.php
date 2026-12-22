@@ -1,6 +1,7 @@
 <?php
 use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\DocumentScope;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -214,17 +215,43 @@ class SiteOrigin_Widgets_Bundle_AI_Exposure {
 		return $id > 0 && (string) $id === (string) $value;
 	}
 
+	private function forbidden() {
+		return new WP_Error( 'sowb_cannot_read_widgets', __( 'You cannot read these widget settings.', 'so-widgets-bundle' ), array( 'status' => rest_authorization_required_code() ) );
+	}
+
 	public function rest_get_widgets_permission( $request ) {
-		$id = $request['id'] ?? 0;
-		if ( ! $this->validate_post_id( $id ) || ! current_user_can( 'edit_post', (int) $id ) ) {
-			return new WP_Error( 'sowb_cannot_read_widgets', __( 'You cannot read these widget settings.', 'so-widgets-bundle' ), array( 'status' => rest_authorization_required_code() ) );
+		$id    = $request['id'] ?? 0;
+		$scope = new DocumentScope();
+		try {
+			return $this->validate_post_id( $id ) && current_user_can( 'edit_post', (int) $id ) && $scope->current()
+				? true : $this->forbidden();
+		} finally {
+			$scope->restore();
 		}
-		return true;
 	}
 
 	public function rest_get_widgets( $request ) {
-		$permission = $this->rest_get_widgets_permission( $request );
-		return is_wp_error( $permission ) ? $permission : rest_ensure_response( $this->read_widgets( (int) $request['id'] ) );
+		return rest_ensure_response( $this->read_for_editor( $request['id'] ?? 0 ) );
+	}
+
+	/** The block parser and widget catalogue can involve other plugins. */
+	public function read_for_editor( $post_id ) {
+		$request = array( 'id' => $post_id );
+		$scope   = new DocumentScope();
+		try {
+			$permission = $this->rest_get_widgets_permission( $request );
+			if ( is_wp_error( $permission ) ) {
+				return $permission;
+			}
+			$read = $this->read_widgets( $post_id );
+			if ( ! $scope->current() ) {
+				return $this->forbidden();
+			}
+			$again = $this->rest_get_widgets_permission( $request );
+			return is_wp_error( $again ) ? $again : $read;
+		} finally {
+			$scope->restore();
+		}
 	}
 
 	public function read_widgets( $post_id ) {

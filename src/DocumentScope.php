@@ -82,25 +82,29 @@ final class DocumentScope {
 	}
 
 	/** Check the context again after extension callbacks, immediately before a WordPress write. */
-	public function store( $hook, callable $matches, callable $write, bool $cleanup = false ) {
+	public function store( $hook, callable $matches, callable $write, bool $cleanup = false, $permitted = null ) {
 		global $wpdb;
-		$table  = 'wp_insert_post_data' === $hook ? 'posts' : ( 'add_post_meta' === $hook ? 'postmeta' : 'options' );
+		$update = 'pre_post_update' === $hook;
+		$table  = ( $update || 'wp_insert_post_data' === $hook ) ? 'posts' : ( 'add_post_meta' === $hook ? 'postmeta' : 'options' );
 		$origin = $wpdb->$table;
 		$drift  = false;
 		$base   = $GLOBALS['wp_current_filter'] ?? array();
 		$frame  = array_merge( $base, array( $hook ) );
 		$query  = array_merge( $base, array( 'query' ) );
-		$guard  = function ( $first, ...$rest ) use ( $matches, $cleanup, $frame, &$drift ) {
+		$guard  = function ( $first, ...$rest ) use ( $matches, $cleanup, $frame, $permitted, &$drift ) {
 			// Nested extension saves have their own hook stack and site.
-			if ( $frame === $GLOBALS['wp_current_filter'] && $matches( $first, ...$rest ) && ! ( $cleanup ? $this->sameSite() : $this->current() ) ) {
-				$drift = true;
+			if ( $frame === $GLOBALS['wp_current_filter'] && $matches( $first, ...$rest ) ) {
+				if ( $permitted && ( ! $this->current() || ! $permitted() ) ) {
+					$drift = true;
+				}
+				$drift = $drift || ! ( $cleanup ? $this->sameSite() : $this->current() );
 			}
 			return $first;
 		};
 		// Throwing inside a WordPress hook leaves its global and per-hook
 		// recursion stacks open. Signal the failure to the core write first,
 		// then report it once control has returned from the WordPress API.
-		$operation = 'delete_option' === $hook ? 'DELETE\s+FROM' : 'INSERT\s+INTO';
+		$operation = $update ? 'UPDATE' : ( 'delete_option' === $hook ? 'DELETE\s+FROM' : 'INSERT\s+INTO' );
 		$reject    = static function ( $sql ) use ( &$drift, $operation, $table, $origin, $query ) {
 			global $wpdb;
 			if ( ! $drift || $query !== $GLOBALS['wp_current_filter'] ) {
