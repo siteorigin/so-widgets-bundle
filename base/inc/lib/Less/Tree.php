@@ -9,6 +9,7 @@
 class Less_Tree{
 
 	public $cache_string;
+	public $parensInOp = false;
 
 	public function toCSS(){
 		$output = new Less_Output();
