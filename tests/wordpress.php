@@ -358,6 +358,7 @@ try {
 		$other = Blocks::rewrite( $body, $body, $user, ! $restricted );
 		$expect( ( parse_blocks( $other )[0]['innerHTML'] !== '' ) === $restricted, 'A metadata-only change can refresh the portable copy.' );
 	}
+	require __DIR__ . '/fixtures/document-visibility.php';
 	$request = new WP_REST_Request( 'POST', '/sowb/v2/preview' );
 	$request->set_body_params(
 		array(

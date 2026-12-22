@@ -99,8 +99,16 @@ final class Audience {
 	}
 
 	/** Only a live visibility provider can make a restricted document available. */
-	public static function available( \WP_Post $post ): bool {
-		return ! self::document( $post->ID ) || ( ! Indexing::shared() && has_filter( 'siteorigin_premium_document_visible' ) && apply_filters( 'siteorigin_premium_document_visible', true, $post ) );
+	public static function available( $document ): bool {
+		$id = $document instanceof \WP_Post ? $document->ID : Values::id( $document );
+		if ( ! self::document( $id ) ) {
+			return true;
+		}
+		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_document_visible' ) ) {
+			return false;
+		}
+		$post = $document instanceof \WP_Post ? $document : get_post( $id );
+		return $post && apply_filters( 'siteorigin_premium_document_visible', true, $post );
 	}
 
 	/**

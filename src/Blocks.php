@@ -148,7 +148,12 @@ final class Blocks {
 	}
 
 	public static function render( $attrs, $content, $block ) {
-		if ( ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) && ( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) || Audience::document( (int) ( $block->context['postId'] ?? get_the_ID() ) ) ) ) {
+		// A document grant never clears a rule on a widget or its containing group.
+		if ( ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) &&
+			( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) ) ) {
+			return '';
+		}
+		if ( ! Audience::available( $block->context['postId'] ?? get_the_ID() ) ) {
 			return '';
 		}
 		$class  = self::resolve( $block->name, $attrs );
