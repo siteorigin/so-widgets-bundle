@@ -54,9 +54,24 @@ The optional repeatable `--php=/path/to/php` selects one or more executables for
 Use `composer format` to apply WordPress formatting, `composer check` and `composer check:php` to verify it. Use `npm test`, `npm run check`, `npm run package`, `npm run test:archive` and `npm run check:pot` independently. Regenerate the catalog with `npm run pot` after a production build.
 
 For an existing disposable loopback test installation, run a PHP suite in a fresh process such as `wp eval-file /path/to/tests/styles.php --user=builder`. The direct browser and third-party plugin checks can change temporary posts, site options and plugin activation. Use the [compatibility guide](compatibility.md) for those profiles.
+
 ## Media Library query checks
 
 Run `wp eval-file /path/to/tests/media-batch.php --user=builder` on an isolated loopback installation. The test creates and removes twelve attachment rows with synthetic metadata. The separate `tests/media.php` suite uploads a real image and verifies generated sizes, shared file ownership and visibility changes.
 
 The batch test reports cold and warm counts for SQL reads of posts, post metadata and upload ownership. A cold run removes only the test attachments from the WordPress object cache. These figures exclude WordPress startup and unrelated SQL. With the twelve-image fixture, ordinary block content, sidebar blocks, Image Grid, Simple Masonry and Slider use two cold reads and zero warm reads. Saving, preparing an older copy and projecting HTML for SEO each need one additional ownership query per operation. This fresh check allows the next operation to see metadata or visibility changes. Large galleries can require several bounded batches. The fixture checks image URLs, responsive candidates, alt text, dimensions and copy bytes. It also verifies that text-only content, examples in code blocks and URLs with no attachment IDs cause no media preloading.
+
+## Focused browser checks
+
+Use a disposable English WordPress installation with all 28 widgets enabled. For the Site Editor, activate a block theme. Set `SOWB_TEST_URL` to the loopback origin, `SOWB_TEST_PATH` to the WordPress root and `SOWB_TEST_USER` to a test administrator. Supply the temporary password through the local `SOWB_TEST_PASS` environment variable. WP-CLI runs through `wp` or the executable in `SOWB_TEST_WP`.
+
+```sh
+SOWB_TEST_CHOICES=1 npm run test:browser
+SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
+SOWB_TEST_COPIES=1 npm run test:browser
+npm run test:site-editor
+```
+
+The choices check exercises keyboard selection, filtering a multiple select without losing hidden choices and preserving adjacent data. The shortcuts check covers undo and redo inside a widget. Run each focused scenario separately. Set `SOWB_TEST_BROWSER` to an installed Playwright browser such as `chromium` (the default), `firefox` or `webkit`.
+
 Set `SOWB_TEST_COPIES=1` for a focused browser check of the saved-copy review, preparation and restore workflows. It uses the normal disposable fixtures. The default timeout for the main editor page is 15 seconds. On an unusually busy host, `SOWB_TEST_NAVIGATION_TIMEOUT=45000` changes only navigation waits to 45 seconds. An explicit override or a failed restore logs response status, elapsed time and whether the document still matches the original. Element and interaction timeouts remain unchanged. Record any override next to the results.

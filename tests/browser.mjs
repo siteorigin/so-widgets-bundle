@@ -1990,7 +1990,6 @@ async function run() {
 	}
 	if (process.env.SOWB_TEST_COPIES === '1') {
 		undoCopies(await reviewCopies());
-		assert.deepEqual(failures, [], 'Browser and local HTTP errors');
 		return;
 	}
 	if (process.env.SOWB_TEST_DISCLOSURE === '1') {
@@ -3599,10 +3598,10 @@ async function run() {
 		);
 	}
 	undoCopies({ copyTarget, copySource, historical });
-	assert.deepEqual(failures, [], 'Browser and local HTTP errors');
 }
 try {
 	await run();
+	assert.deepEqual(failures, [], 'Browser and local HTTP errors');
 } catch (error) {
 	if (process.env.SOWB_TEST_SCREEN && !page.isClosed()) {
 		// A browser under load can miss the diagnostic screenshot. Report
