@@ -729,6 +729,10 @@ msgstr ""
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
+#: src/EditorContent.php:73
+msgid "Read More"
+msgstr ""
+
 #. translators: %s is the name of the measurement field.
 #: src/Fields.php:546
 #: assets/editor.js:6
@@ -4180,7 +4184,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:573
+#: src/Widget.php:577
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

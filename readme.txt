@@ -40,6 +40,10 @@ Image Search appears on image controls for people who can upload files. Searchin
 
 [SiteOrigin image controls](https://siteorigin.com/widgets-bundle/image-widget/) | [SiteOrigin privacy](https://siteorigin.com/privacy/) | [SiteOrigin terms](https://siteorigin.com/terms/) | [Pixabay terms](https://pixabay.com/service/terms/) | [Pixabay privacy](https://pixabay.com/service/privacy/)
 
+An Editor widget with a supported YouTube or Vimeo URL can display a player on a live page. The visitor's browser contacts the provider to display that player, sharing the selected media ID, IP address and browser request information. The editor preview and disabled-plugin copy do not load these players. Review consent requirements and provider settings before publishing external media.
+
+[YouTube terms](https://www.youtube.com/t/terms) | [Google privacy](https://policies.google.com/privacy) | [Vimeo terms](https://vimeo.com/terms) | [Vimeo privacy](https://vimeo.com/privacy)
+
 Previously saved click actions can call an existing installation of Popup Maker, Calendly, Google Analytics, Google Tag Manager or Meta Pixel when a visitor activates a Button or Contact submit control. The bundle does not install those services. Review your site's provider and consent settings before using a saved action.
 
 == Frequently Asked Questions ==

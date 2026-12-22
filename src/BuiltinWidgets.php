@@ -83,6 +83,10 @@ require_once __DIR__ . '/ButtonWidgets.php';
 require_once __DIR__ . '/ContactFields.php';
 require_once __DIR__ . '/ContactWidget.php';
 class SiteOrigin_Widget_Editor_Widget extends SiteOrigin_Bundled_Widget {
+	public function get_template_variables( $instance, $args ) {
+		return SiteOrigin\Widgets\EditorContent::template( $this, (array) $instance, (array) $args );
+	}
+
 	public function get_widget_form() {
 		$fields                     = parent::get_widget_form();
 		$fields['autop']['default'] = SiteOrigin\Widgets\Values::yes( $this->get_global_settings( 'autop_default' ) );

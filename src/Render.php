@@ -13,7 +13,10 @@ final class Render {
 		switch ( $slug ) {
 			case 'editor':
 				$title = Html::title( $data['title'], $args );
-				$body  = Html::rich( $data['text'], $data['autop'], ! $portable, $args['sow_saved_embeds'] ?? null );
+				$body  = Values::text( $data['text'] );
+				if ( $body !== ( $args['sow_rendered_editor_text'] ?? null ) ) {
+					$body = wp_kses_post( $body );
+				}
 				return $title . Html::wrap( 'siteorigin-widget-tinymce textwidget', $body );
 			case 'headline':
 				return Content::headline( $data );
@@ -84,6 +87,6 @@ final class Render {
 			}
 		}
 		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
-		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $html );
+		return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), $html );
 	}
 }

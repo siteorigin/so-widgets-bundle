@@ -311,8 +311,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 					}
 				}
 			}
-			$context                 = $this->get_template_variables( $data, $args );
-			$context                 = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			$context     = $this->get_template_variables( $data, $args );
+			$editor_text = 'editor' === $this->slug ? ( $context['text'] ?? null ) : null;
+			$context     = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+			if ( null !== $editor_text ) {
+				$args['sow_rendered_editor_text'] = $editor_text;
+			}
 			$context['storage_hash'] = $portable || $this->slug ? '' : SiteOrigin\Widgets\InstanceStore::extension( $this, $data );
 			$style                   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
 			$body                    = $this->body( $data, $args, $context, $style, $portable );

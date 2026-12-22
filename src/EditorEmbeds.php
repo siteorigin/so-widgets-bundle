@@ -51,7 +51,7 @@ final class EditorEmbeds {
 	 * its canonical watch URL so removing a provider is respected. Never
 	 * use discovery, fetch an embed, or forward stored iframe permissions.
 	 */
-	private static function player( string $tag ): string {
+	public static function player( string $tag ): string {
 		$frame = new \WP_HTML_Tag_Processor( $tag . '</iframe>' );
 		if ( ! $frame->next_tag( 'iframe' ) ) {
 			return '';

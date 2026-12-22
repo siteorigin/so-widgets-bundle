@@ -85,18 +85,15 @@ final class Html {
 		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . $title . ( $args['after_title'] ?? '</h3>' );
 	}
 
-	public static function rich( $content, $autop = false, $dynamic = true, $embeds = null ): string {
-		$content = Values::text( $content );
-		$content = $embeds instanceof EditorEmbeds && $dynamic && self::live()
-			? $embeds->filtered( $content )
-			: wp_kses_post( $content );
+	public static function rich( $content, $autop = false, $dynamic = true ): string {
+		$content = wp_kses_post( Values::text( $content ) );
 		if ( $autop ) {
 			$content = wpautop( $content );
 		}
 		return $dynamic && self::live() ? do_shortcode( shortcode_unautop( $content ) ) : $content;
 	}
 
-	private static function live(): bool {
+	public static function live(): bool {
 		return ! Context::portable() && empty( $GLOBALS['SITEORIGIN_PANELS_CACHE_RENDER'] ) &&
 			empty( $GLOBALS['SITEORIGIN_PANELS_POST_CONTENT_RENDER'] ) &&
 			empty( $GLOBALS['SITEORIGIN_PANELS_PREVIEW_RENDER'] ) &&

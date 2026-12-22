@@ -378,3 +378,11 @@ The test uses nine widgets and two native paragraphs. It checks the initial requ
 Review imported scheduled pages before generating disabled-plugin copies. A schedule with dates and an empty options group still applies. Explicitly disabling that schedule or clearing its current date takes priority over old fields. An empty role switch is off. A role list saved as a single selection can still restrict a document.
 
 An active page or content visibility rule with unreadable settings is omitted from public widget copies and search projections. Repair the rule in SiteOrigin Premium, then refresh saved copies. No role, schedule or third-party metadata is deleted by the review. The same checks run on a Widgets Bundle-only site and when an older Page Builder installation does not recognize the saved shape.
+
+## Editor filters, media URLs and shortcodes
+
+The Editor uses the WordPress `widget_text` filter before paragraph formatting. It temporarily suspends the theme’s `do_shortcode` callback on that filter, restores the original priority, and runs shortcodes once after formatting. The same text is available to custom widget templates. Page Builder copy and cache operations, normal previews, and portable HTML do not call these live filters.
+
+For an existing `[embed]` shortcode or a URL on its own line, the Editor uses [WordPress’s formatting rules](https://developer.wordpress.org/reference/classes/wp_embed/autoembed/). It can build a YouTube or Vimeo player locally when the site enables the WordPress provider. It keeps supported time offsets, the YouTube privacy host, Vimeo’s unlisted identifier and Do Not Track parameter. Local [audio](https://developer.wordpress.org/reference/functions/wp_audio_shortcode/) and [video](https://developer.wordpress.org/reference/functions/wp_video_shortcode/) attachments use WordPress players without preloading the media. The Editor leaves other URLs readable. It makes no server-side discovery or provider request.
+
+Player support on a plain media URL differs from support for raw HTML. The narrow saved-frame checks above still apply to authored iframe elements. Site owners using other services should check staging and move unsupported players to their provider block. The fixture compares player markup only and does not stream external media.
