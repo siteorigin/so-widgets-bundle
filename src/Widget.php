@@ -585,6 +585,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		// A single schema powers every instance. Publish the shared definitions
 		// once even when a host calls this method separately for each sidebar.
 		Assets::data();
+		Assets::templates( true );
 	}
 
 	public function parse_markdown( $markdown ) {

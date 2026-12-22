@@ -1,6 +1,7 @@
 <?php
 
 use SiteOrigin\Widgets\BlockContent;
+use SiteOrigin\Widgets\BlockIcon;
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
@@ -88,9 +89,7 @@ class SiteOrigin_Widgets_Bundle_Widget_Block {
 	}
 
 	public static function get_widget_icon( $widget_file ) {
-		$manager = SiteOrigin_Widgets_Widget_Manager::single();
-		$slug    = Catalog::slug( $manager->get_class_from_path( $widget_file ) );
-		return Catalog::all()[ $slug ][3] ?? 'screenoptions';
+		return BlockIcon::read( $widget_file );
 	}
 
 	public function enqueue_widget_block_editor_assets() {

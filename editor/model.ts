@@ -72,6 +72,7 @@ export interface Widget {
 	id: string;
 	blockName: string;
 	icon: string;
+	iconImage?: string;
 	fields: Schema;
 	active: boolean;
 	defaults: Instance;

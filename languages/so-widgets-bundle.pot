@@ -1076,7 +1076,7 @@ msgstr ""
 
 #: src/Resource.php:80
 #: src/Rest.php:182
-#: src/WidgetBlock.php:189
+#: src/WidgetBlock.php:188
 msgid "This widget is unavailable."
 msgstr ""
 
@@ -4179,7 +4179,7 @@ msgstr ""
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
-#: src/WidgetBlock.php:193
+#: src/WidgetBlock.php:192
 msgid "Invalid widget data."
 msgstr ""
 

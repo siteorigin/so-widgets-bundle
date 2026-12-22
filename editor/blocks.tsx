@@ -10,6 +10,17 @@ import { FontNotice, previewFonts } from './font.tsx';
 const { useState, useEffect, useLayoutEffect, useRef, RawHTML } = wp.element;
 const { Button, ToolbarButton, Modal, Spinner, PanelBody } = wp.components;
 const legacy = 'sowb/widget-block';
+function blockIcon(widget?: Widget, placeholder = false) {
+	const picture = widget?.iconImage;
+	if (picture?.startsWith('data:image/svg+xml;base64,'))
+		return <img src={picture} alt="" width={24} height={24} aria-hidden="true" />;
+	const icon = widget?.icon || 'screenoptions';
+	return placeholder ? (
+		<span className={'dashicons dashicons-' + icon} aria-hidden="true" />
+	) : (
+		icon
+	);
+}
 interface Attributes {
 	widgetClass?: string;
 	widgetData?: Instance;
@@ -157,7 +168,7 @@ function Screen({
 			)}
 			{!visible && !error && (
 				<div className="sowb-empty">
-					<span className={'dashicons dashicons-' + definition.icon} aria-hidden="true" />
+					{blockIcon(definition, true)}
 					<strong>{definition.name}</strong>
 					{open && !busy && (
 						<Button variant="primary" onClick={open}>
@@ -524,7 +535,7 @@ export function registerBlocks() {
 			description: widget?.description,
 			title: widget?.name || wp.i18n.__('SiteOrigin Widget', 'so-widgets-bundle'),
 			category: 'siteorigin',
-			icon: widget?.icon || 'screenoptions',
+			icon: blockIcon(widget),
 			usesContext: ['postId', 'postType'],
 			supports: {
 				inserter: !!widget?.active,

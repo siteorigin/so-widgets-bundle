@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Assets {
 	private static $localized = false;
+	private static $templates = false;
 	private static $icon_config;
 	private static $styles = array();
 
@@ -120,6 +121,7 @@ final class Assets {
 			true
 		);
 		wp_set_script_translations( 'sowb-editor', 'so-widgets-bundle', SOW_BUNDLE_DIR . 'languages' );
+		add_action( 'admin_footer', array( self::class, 'templates' ) );
 		add_action( 'admin_print_footer_scripts', array( self::class, 'data' ), 1 );
 		add_action( 'wp_print_footer_scripts', array( self::class, 'data' ), 1 );
 	}
@@ -187,6 +189,17 @@ final class Assets {
 		}
 	}
 
+	/** Restrict shared footer templates to enrolled forms or an explicit API call. */
+	public static function templates( $direct = false ) {
+		if ( self::$templates || ( true !== $direct && ! wp_script_is( 'sowb-editor', 'enqueued' ) ) ) {
+			return;
+		}
+		// Builder integrations can request a footer for each enrolled widget.
+		// Providers generally emit templates with shared, document-wide IDs.
+		self::$templates = true;
+		do_action( 'siteorigin_widgets_footer_admin_templates' );
+	}
+
 	/** No settings values or persisted post data belong in shared editor config. */
 	public static function data() {
 		if ( self::$localized || ! wp_script_is( 'sowb-editor', 'enqueued' ) ) {
@@ -215,10 +228,9 @@ final class Assets {
 				'description' => wp_strip_all_tags( $widget->widget_options['description'] ?? '' ),
 				'active'      => $slug === '' || ! empty( $active[ $slug ] ),
 				'blockName'   => Catalog::block( $class ),
-				'icon'        => Catalog::all()[ $slug ][3] ?? 'screenoptions',
 				'fields'      => self::publicFields( $fields, $widget ),
 				'defaults'    => Legacy::upgrade( $slug, array() ),
-			);
+			) + BlockIcon::definition( $id, $slug );
 		}
 		$config = array(
 			'widgets'    => $definitions,
