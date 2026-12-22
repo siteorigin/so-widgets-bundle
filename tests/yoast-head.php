@@ -34,21 +34,25 @@ $group    = static function ( $inner, $attrs ) {
 };
 $deny     = array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) );
 $cases    = array(
-	'public'   => $text . $widget,
-	'group'    => $group( $text, $deny ) . $widget,
-	'whole'    => $text . $widget,
-	'saved'    => $text . $widget,
-	'reviewed' => $text . $widget,
-	'nested'   => $group( $text . $widget, $deny ),
-	'mobile'   => $group( $text, array( 'metadata' => array( 'blockVisibility' => array( 'viewport' => array( 'mobile' => false ) ) ) ) ) . $widget,
-	'hidden'   => $group( $text, array( 'metadata' => array( 'blockVisibility' => false ) ) ) . $widget,
-	'ordinary' => $text,
+	'public'       => $text . $widget,
+	'group'        => $group( $text, $deny ) . $widget,
+	'whole'        => $text . $widget,
+	'saved'        => $text . $widget,
+	'reviewed'     => $text . $widget,
+	'nested'       => $group( $text . $widget, $deny ),
+	'mobile'       => $group( $text, array( 'metadata' => array( 'blockVisibility' => array( 'viewport' => array( 'mobile' => false ) ) ) ) ) . $widget,
+	'hidden'       => $group( $text, array( 'metadata' => array( 'blockVisibility' => false ) ) ) . $widget,
+	'ordinary'     => $text,
+	'alias-public' => $text . $widget,
+	'alias-hidden' => $group( $text . $widget, $deny ),
+	'alias-saved'  => $text . $widget,
 );
 // Yoast normalizes indexable URLs to the site's host and path, dropping
 // the local server port. Match that format for these sample rows only.
 $target   = static function ( $link, $id ) use ( $slug ) {
 	if ( 0 === strpos( (string) get_post_field( 'post_name', $id, 'raw' ), $slug ) && 0 === strpos( $link, home_url( '/' ) ) ) {
-		return 'http://127.0.0.1' . wp_parse_url( $link, PHP_URL_PATH );
+		$prefix = false !== strpos( $link, $slug . 'alias-' ) ? utf8_uri_encode( '/café' ) : '';
+		return 'http://127.0.0.1' . $prefix . wp_parse_url( $link, PHP_URL_PATH );
 	}
 	return $link;
 };
@@ -82,7 +86,7 @@ try {
 						'post_title'   => 'Lakeside ' . $name . ' ' . $token,
 						'post_status'  => 'publish',
 						'post_content' => $html,
-						'meta_input'   => in_array( $name, array( 'saved', 'reviewed' ), true )
+						'meta_input'   => in_array( $name, array( 'saved', 'reviewed', 'alias-saved' ), true )
 							? array(
 								'_yoast_wpseo_metadesc' => 'Schedule' . $token,
 								'_yoast_wpseo_opengraph-description' => 'Schedule' . $token,
@@ -98,7 +102,7 @@ try {
 			$ids[ $name ] = $id;
 			$record       = $repository->find_by_id_and_type( $id, 'post' );
 			// Apply the audience change *after* the provider indexed a public page.
-			if ( in_array( $name, array( 'whole', 'saved' ), true ) ) {
+			if ( in_array( $name, array( 'whole', 'saved', 'alias-saved' ), true ) ) {
 				update_post_meta(
 					$id,
 					'siteorigin_premium_meta',
@@ -119,11 +123,18 @@ try {
 		}
 	}
 	foreach ( $ids as $name => $id ) {
-		$allowed = in_array( $name, array( 'public', 'ordinary', 'mobile', 'reviewed' ), true );
+		$allowed = in_array( $name, array( 'public', 'ordinary', 'mobile', 'reviewed', 'alias-public' ), true );
 		$other   = $ids[ $allowed ? 'whole' : 'public' ];
 		$url     = get_permalink( $id );
 		if ( 0 !== strpos( $url, home_url( '/' ) . $slug ) ) {
 			throw new RuntimeException( 'An indexable is missing its full loopback URL.' );
+		}
+		if ( 0 === strpos( $name, 'alias-' ) ) {
+			// This translated URL belongs to the provider. Core cannot map it to an ID.
+			$url = home_url( '/café' . wp_parse_url( $url, PHP_URL_PATH ) );
+			if ( url_to_postid( $url ) ) {
+				throw new RuntimeException( 'The sample alias should be addressable only through the provider.' );
+			}
 		}
 		foreach ( array(
 			'path'  => $url,
