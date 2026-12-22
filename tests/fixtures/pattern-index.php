@@ -142,6 +142,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$check( Indexing::content( $bad ) === $bad, 'Only positive integer references to published wp_block posts can be resolved.' );
 		require __DIR__ . '/pattern-live.php';
 		require __DIR__ . '/widget-excerpts.php';
+		require __DIR__ . '/block-permissions.php';
 	} finally {
 		if ( WP_Block_Type_Registry::get_instance()->is_registered( 'sowb-test/counter' ) ) {
 			unregister_block_type( 'sowb-test/counter' );

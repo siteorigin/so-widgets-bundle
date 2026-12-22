@@ -112,6 +112,38 @@ final class Audience {
 	}
 
 	/**
+	 * A direct callback runs outside both WordPress block filters. Give the
+	 * provider only the relevant settings, never the widget's form values.
+	 */
+	private static function permitted( string $name, $settings ): bool {
+		if ( ! self::conditional( $settings ) ) {
+			return true;
+		}
+		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) {
+			return false;
+		}
+		$rule   = (array) $settings;
+		$source = array(
+			'blockName' => $name,
+			'attrs'     => array( 'siteoriginPremium' => $rule ),
+		);
+		return (bool) apply_filters( 'siteorigin_premium_block_visible', true, $rule, $source );
+	}
+
+	/** Either the saved rule or a stricter live rendering context may withhold the widget. */
+	public static function block( array $attrs, $block ): bool {
+		if ( ! empty( $block->parsed_block['_sow_audience'] ) ) {
+			return false;
+		}
+		$saved = $block->parsed_block['attrs']['siteoriginPremium'] ?? null;
+		$live  = $attrs['siteoriginPremium'] ?? null;
+		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) {
+			return ! self::restricted( $attrs ) && ( $live === $saved || ! self::conditional( $saved ) );
+		}
+		return self::permitted( $block->name, $live ) && ( $live === $saved || self::permitted( $block->name, $saved ) );
+	}
+
+	/**
 	 * A pattern is a separate post, even when rendered inside a page or template.
 	 * Check the source before its children execute. Check again on output because
 	 * calling WP_Block::render() directly bypasses the outer pre-render filter.
@@ -121,11 +153,9 @@ final class Audience {
 			false !== has_filter( 'pre_render_block', array( 'SiteOrigin\Panels\Audience', 'preRenderPattern' ) ) ) {
 			return $html;
 		}
-		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) {
-			$guarded = self::inherit( $block, $block, $parent );
-			if ( ! empty( $guarded['_sow_audience'] ) || self::conditional( $guarded['attrs']['siteoriginPremium'] ?? null ) ) {
-				return '';
-			}
+		$guarded = self::inherit( $block, $block, $parent );
+		if ( ! empty( $guarded['_sow_audience'] ) || ! self::permitted( 'core/block', $guarded['attrs']['siteoriginPremium'] ?? null ) ) {
+			return '';
 		}
 		$id     = Values::id( $block['attrs']['ref'] ?? null );
 		$source = $id ? get_post( $id ) : null;
@@ -144,10 +174,11 @@ final class Audience {
 	 * blocks keep their own HTML and unrelated children are never suppressed.
 	 */
 	public static function inherit( $block, $source, $parent = null ) {
-		if ( ! $parent instanceof \WP_Block || ( ! Indexing::shared() && has_filter( 'siteorigin_premium_block_visible' ) ) ) {
+		if ( ! $parent instanceof \WP_Block ) {
 			return $block;
 		}
-		if ( ! empty( $parent->parsed_block['_sow_audience'] ) || self::conditional( $parent->parsed_block['attrs']['siteoriginPremium'] ?? null ) ) {
+		if ( ! empty( $parent->parsed_block['_sow_audience'] ) ||
+			! self::permitted( $parent->name ?? '', $parent->parsed_block['attrs']['siteoriginPremium'] ?? null ) ) {
 			$block['_sow_audience'] = true;
 		}
 		return $block;
