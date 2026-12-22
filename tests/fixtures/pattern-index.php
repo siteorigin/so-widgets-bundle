@@ -140,6 +140,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$check( substr_count( IndexPatterns::view( str_repeat( $ref( $cycle ), 257 ), false )->body, 'wp:sowb/' ) === 256, 'Bound the total references considered in one analysis.' );
 		$bad = $ref( (string) $pattern ) . $ref( $id ) . $ref( -1 );
 		$check( Indexing::content( $bad ) === $bad, 'Only positive integer references to published wp_block posts can be resolved.' );
+		require __DIR__ . '/pattern-live.php';
 	} finally {
 		if ( WP_Block_Type_Registry::get_instance()->is_registered( 'sowb-test/counter' ) ) {
 			unregister_block_type( 'sowb-test/counter' );

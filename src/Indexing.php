@@ -12,6 +12,11 @@ final class Indexing {
 	private static $running      = false;
 	private static $sitemapPosts = array();
 
+	/** Metadata and shared indexes cannot inherit the current editor's audience. */
+	public static function shared(): bool {
+		return self::$running || doing_action( 'wpseo_head' );
+	}
+
 	public static function register() {
 		foreach ( array(
 			'wpseo_pre_analysis_post_content',

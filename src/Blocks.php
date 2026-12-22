@@ -32,6 +32,10 @@ final class Blocks {
 		add_filter( 'the_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
 		add_filter( 'widget_block_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
 		add_filter( 'render_block_data', array( Audience::class, 'inherit' ), 10, 3 );
+		// Core's preset style filter at priority 10 can replace an earlier
+		// short-circuit value with null. Run after it, even on older versions.
+		add_filter( 'pre_render_block', array( Audience::class, 'pattern' ), PHP_INT_MAX, 3 );
+		add_filter( 'render_block_core/block', array( Audience::class, 'pattern' ), PHP_INT_MAX, 3 );
 		add_filter( 'block_categories_all', array( self::class, 'categories' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'save' ), 18, 3 );
 		add_filter( 'pre_update_option_widget_block', array( self::class, 'saveArea' ), 18, 2 );
@@ -144,7 +148,7 @@ final class Blocks {
 	}
 
 	public static function render( $attrs, $content, $block ) {
-		if ( ! has_filter( 'siteorigin_premium_block_visible' ) && ( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) || Audience::document( (int) ( $block->context['postId'] ?? get_the_ID() ) ) ) ) {
+		if ( ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) && ( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) || Audience::document( (int) ( $block->context['postId'] ?? get_the_ID() ) ) ) ) {
 			return '';
 		}
 		$class  = self::resolve( $block->name, $attrs );

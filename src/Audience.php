@@ -98,6 +98,35 @@ final class Audience {
 		return false;
 	}
 
+	/** Only a live visibility provider can make a restricted document available. */
+	public static function available( \WP_Post $post ): bool {
+		return ! self::document( $post->ID ) || ( ! Indexing::shared() && has_filter( 'siteorigin_premium_document_visible' ) && apply_filters( 'siteorigin_premium_document_visible', true, $post ) );
+	}
+
+	/**
+	 * A pattern is a separate post, even when rendered inside a page or template.
+	 * Check the source before its children execute. Check again on output because
+	 * calling WP_Block::render() directly bypasses the outer pre-render filter.
+	 */
+	public static function pattern( $html, $block, $parent = null ) {
+		if ( '' === $html || 'core/block' !== ( $block['blockName'] ?? '' ) ||
+			false !== has_filter( 'pre_render_block', array( 'SiteOrigin\Panels\Audience', 'preRenderPattern' ) ) ) {
+			return $html;
+		}
+		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) {
+			$guarded = self::inherit( $block, $block, $parent );
+			if ( ! empty( $guarded['_sow_audience'] ) || self::conditional( $guarded['attrs']['siteoriginPremium'] ?? null ) ) {
+				return '';
+			}
+		}
+		$id     = Values::id( $block['attrs']['ref'] ?? null );
+		$source = $id ? get_post( $id ) : null;
+		if ( ! $source || 'wp_block' !== $source->post_type || 'publish' !== $source->post_status || '' !== $source->post_password ) {
+			return '';
+		}
+		return self::available( $source ) ? $html : '';
+	}
+
 	private static function malformed( $value ): bool {
 		return ! empty( $value ) && ! is_array( $value );
 	}
@@ -107,7 +136,7 @@ final class Audience {
 	 * blocks keep their own HTML and unrelated children are never suppressed.
 	 */
 	public static function inherit( $block, $source, $parent = null ) {
-		if ( ! $parent instanceof \WP_Block || has_filter( 'siteorigin_premium_block_visible' ) ) {
+		if ( ! $parent instanceof \WP_Block || ( ! Indexing::shared() && has_filter( 'siteorigin_premium_block_visible' ) ) ) {
 			return $block;
 		}
 		if ( ! empty( $parent->parsed_block['_sow_audience'] ) || self::conditional( $parent->parsed_block['attrs']['siteoriginPremium'] ?? null ) ) {

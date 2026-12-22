@@ -367,6 +367,10 @@ Template responses can contain new markup inserted by WordPress Block Hooks and 
 
 The local administrator run of `tests/wordpress.php` exercises these entities through their own REST routes, including content-only fields, list results, title-only updates, repeat saves, native siblings, audience rules and modified attributes. The test removes its synthetic records and revisions.
 
+A synced pattern with a saved document audience must be permitted by an active visibility provider before normal WordPress rendering. The reader’s access to the host page does not grant access to the referenced pattern. Published patterns with a nonempty password, including `0`, remain private. When the provider is missing, rules on the reference or an ancestor also prevent rendering. Adjacent blocks on the host page retain their own markup. Search indexes and Yoast metadata never inherit a visitor-specific grant.
+
+The early check runs on `pre_render_block` after core preset styles. Calling `WP_Block::render()` directly bypasses that hook. In this case the block output filter still suppresses the result, but third-party child callbacks may already have run. For normal display, prefer WordPress `render_block()` or `do_blocks()`. This check covers reader-facing pattern references. It does not replace permissions on administrative APIs.
+
 ## Existing video embeds in Editor blocks
 
 Both generations of the SiteOrigin Editor block keep a supported saved video visible to signed-out readers of a published, public WordPress post. The Embed Blocker extension can still gate that video on consent. Media are third-party resources and visitors’ browsers may contact the player when it loads.
