@@ -16,6 +16,19 @@ final class Audience {
 		return ! in_array( strtolower( trim( (string) $value ) ), array( '', '0', 'false', 'no', 'off' ), true );
 	}
 
+	/** WordPress 6.9+ uses the boolean false to hide a block. Viewport rules only affect layout. */
+	public static function hidden( $attrs ): bool {
+		if ( ! is_array( $attrs ) || ! isset( $attrs['metadata'] ) ) {
+			return false;
+		}
+		$metadata = (array) $attrs['metadata'];
+		return false === ( $metadata['blockVisibility'] ?? null );
+	}
+
+	public static function guarded( $attrs ): bool {
+		return self::hidden( $attrs ) || self::conditional( $attrs['siteoriginPremium'] ?? null );
+	}
+
 	public static function conditional( $settings ): bool {
 		if ( ! is_array( $settings ) && ! is_object( $settings ) ) {
 			return false;
@@ -145,6 +158,12 @@ final class Audience {
 			return $html;
 		}
 		$outer = $parent instanceof \WP_Block ? $parent->parsed_block : array();
+		// Core visibility metadata survives imports into pre-6.9 sites.
+		// Never run the descendants of an explicitly hidden Group.
+		if ( ! empty( $block['_sow_hidden'] ) || ! empty( $outer['_sow_hidden'] ) ||
+			self::hidden( $block['attrs'] ?? null ) || self::hidden( $outer['attrs'] ?? null ) ) {
+			return '';
+		}
 		if ( empty( $block['_sow_audience'] ) && empty( $block['attrs']['siteoriginPremium'] ) &&
 			empty( $outer['_sow_audience'] ) && empty( $outer['attrs']['siteoriginPremium'] ) ) {
 			return $html;
@@ -164,7 +183,8 @@ final class Audience {
 
 	/** Either the saved rule or a stricter live rendering context may withhold the widget. */
 	public static function block( array $attrs, $block ): bool {
-		if ( ! empty( $block->parsed_block['_sow_audience'] ) ) {
+		if ( ! empty( $block->parsed_block['_sow_audience'] ) || ! empty( $block->parsed_block['_sow_hidden'] ) ||
+			self::hidden( $attrs ) || self::hidden( $block->parsed_block['attrs'] ?? null ) ) {
 			return false;
 		}
 		$saved = $block->parsed_block['attrs']['siteoriginPremium'] ?? null;
@@ -186,7 +206,8 @@ final class Audience {
 			return $html;
 		}
 		$guarded = self::inherit( $block, $block, $parent );
-		if ( ! empty( $guarded['_sow_audience'] ) || ! self::permitted( 'core/block', $guarded['attrs']['siteoriginPremium'] ?? null ) ) {
+		if ( ! empty( $guarded['_sow_hidden'] ) || self::hidden( $guarded['attrs'] ?? null ) ||
+			! empty( $guarded['_sow_audience'] ) || ! self::permitted( 'core/block', $guarded['attrs']['siteoriginPremium'] ?? null ) ) {
 			return '';
 		}
 		$id     = Values::id( $block['attrs']['ref'] ?? null );
@@ -208,6 +229,9 @@ final class Audience {
 	public static function inherit( $block, $source, $parent = null ) {
 		if ( ! $parent instanceof \WP_Block ) {
 			return $block;
+		}
+		if ( ! empty( $parent->parsed_block['_sow_hidden'] ) || self::hidden( $parent->parsed_block['attrs'] ?? null ) ) {
+			$block['_sow_hidden'] = true;
 		}
 		if ( ! empty( $parent->parsed_block['_sow_audience'] ) ||
 			! self::permitted( $parent->name ?? '', $parent->parsed_block['attrs']['siteoriginPremium'] ?? null ) ) {

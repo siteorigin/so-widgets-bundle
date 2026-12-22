@@ -28,6 +28,7 @@ interface Attributes {
 	widgetIcons?: unknown[];
 	sowVersion?: number;
 	siteoriginPremium?: Instance;
+	metadata?: Instance;
 	fallback?: string;
 	className?: string;
 	anchor?: string;
@@ -377,8 +378,11 @@ function Editor({
 	// settings. Do not offer a conversion the editor cannot round-trip.
 	const premium = record(attributes.siteoriginPremium);
 	const hasSettings = Object.keys(premium).length > 0;
+	const visibility = attributes.metadata?.blockVisibility;
+	const hasVisibility = visibility !== undefined;
+	const group = wp.blocks.getBlockType('core/group')?.attributes;
 	const canConvert =
-		!hasSettings || !!wp.blocks.getBlockType('core/group')?.attributes?.siteoriginPremium;
+		(!hasSettings || !!group?.siteoriginPremium) && (!hasVisibility || !!group?.metadata);
 	const convert = () => {
 		const html = state.preview?.fallback;
 		if (!html || state.busy || state.error || !canConvert) return;
@@ -388,9 +392,21 @@ function Editor({
 			!converted.some((block: { name: string }) => block.name === 'core/missing')
 				? converted
 				: [wp.blocks.createBlock('core/html', { content: html }, [], [html])];
-		const result = hasSettings
-			? [wp.blocks.createBlock('core/group', { siteoriginPremium: premium }, blocks)]
-			: blocks;
+		const result =
+			hasSettings || hasVisibility
+				? [
+						wp.blocks.createBlock(
+							'core/group',
+							{
+								...(hasSettings ? { siteoriginPremium: premium } : {}),
+								...(hasVisibility
+									? { metadata: { blockVisibility: visibility } }
+									: {}),
+							},
+							blocks,
+						),
+					]
+				: blocks;
 		wp.data.dispatch('core/block-editor').replaceBlocks([clientId], result);
 	};
 	const inline =
@@ -461,6 +477,9 @@ function transforms(widgetClass: string, definition: Widget) {
 			wp.blocks.createBlock(definition.blockName, {
 				...clean(widgetClass, translate(attrs)),
 				...(attrs.siteoriginPremium ? { siteoriginPremium: attrs.siteoriginPremium } : {}),
+				...(record(attrs.metadata).blockVisibility !== undefined
+					? { metadata: { blockVisibility: record(attrs.metadata).blockVisibility } }
+					: {}),
 				...(attrs.anchor ? { anchor: attrs.anchor } : {}),
 				...(attrs.className ? { className: attrs.className } : {}),
 				...(['wide', 'full'].includes(String(attrs.align)) ? { align: attrs.align } : {}),
@@ -523,6 +542,7 @@ export function registerBlocks() {
 		widgetMarkup: { type: 'string' },
 		widgetIcons: { type: 'array' },
 		siteoriginPremium: { type: 'object' },
+		metadata: { type: 'object' },
 		widgetNotFound: { type: 'boolean' },
 		anchor: { type: 'string' },
 		className: { type: 'string' },

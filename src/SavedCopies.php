@@ -122,7 +122,7 @@ final class SavedCopies extends DocumentChange {
 				$stack[]    = array( $name, $restricted, $owned, $index );
 				$owned      = $owned || $widget || strpos( $name, 'siteorigin-panels/' ) === 0 ||
 					in_array( $name, array( 'core/code', 'core/html', 'core/preformatted' ), true );
-				$restricted = $restricted || ! is_array( $attrs ) || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+				$restricted = $restricted || ! is_array( $attrs ) || Audience::guarded( $attrs );
 			}
 		}
 		return $stack ? false : $items;
@@ -138,7 +138,7 @@ final class SavedCopies extends DocumentChange {
 			! empty( $attrs['fallback'] ) || ! empty( $attrs['html'] ) || ( $attrs['sowVersion'] ?? 0 ) > 2 ) {
 			return 'unsupported';
 		}
-		if ( $item['restricted'] || $item['wrapped'] || Audience::restricted( $attrs ) ) {
+		if ( $item['restricted'] || $item['wrapped'] || Audience::hidden( $attrs ) || Audience::restricted( $attrs ) ) {
 			return 'protected';
 		}
 		$class = Blocks::resolve( $item['name'], $attrs );

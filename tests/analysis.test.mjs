@@ -47,6 +47,41 @@ test('analysis handles escaped punctuation, whitespace and empty previews', () =
 		'AB',
 	);
 });
+test('analysis discards strictly hidden blocks including stale previews and hidden siblings', () => {
+	const hidden = (markup, setting = false) =>
+		markup.replace(
+			'{"widget',
+			'{"metadata":{"blockVisibility":' + JSON.stringify(setting) + '},"widget',
+		);
+	const start = '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div>';
+	const middle = '<!-- wp:group --><div>' + body + '</div><!-- /wp:group -->';
+	const note = '<!-- wp:paragraph --><p>Private note</p><!-- /wp:paragraph -->';
+	const stop = '</div><!-- /wp:group -->';
+	const input =
+		'A' +
+		hidden(body) +
+		start +
+		note +
+		voidBlock +
+		middle +
+		stop +
+		hidden(voidBlock) +
+		'B' +
+		body;
+	const visits = [];
+	assert.equal(
+		visitorContent(input, (name, data, attrs) => {
+			visits.push(data.text);
+			return convert(name, data, attrs);
+		}),
+		'AB<p>River</p>',
+	);
+	assert.deepEqual(visits, ['River']);
+	for (const setting of [true, 'false', 0, null, { viewport: { mobile: false } }]) {
+		assert.equal(visitorContent(hidden(body, setting), convert), '<p>River</p>');
+	}
+});
+
 test('identical widget text remains scoped to the enclosing visibility rules', () => {
 	const enclosing = '<!-- wp:group {"siteoriginPremium":{"disable_logged_in":true}} --><div>';
 	const close = '</div><!-- /wp:group -->';
@@ -140,6 +175,23 @@ function shared() {
 	};
 	return { marker, modified, roots, children, source, reference };
 }
+test('synced pattern projection checks actual core hidden state on every occurrence', () => {
+	const { source, roots, children } = shared();
+	roots[1].attributes = { metadata: { blockVisibility: false } };
+	assert.equal(
+		expandPatterns(source.document, source),
+		'AOcean overlook:See trailsBCRiver district:See trailsD',
+	);
+	roots[0].attributes.metadata = { blockVisibility: false };
+	assert.equal(expandPatterns(source.document, source), 'ABCRiver district:See trailsD');
+	roots[1].attributes.metadata = { blockVisibility: { viewport: { mobile: false } } };
+	children[1].attributes.metadata = { blockVisibility: false };
+	assert.equal(expandPatterns(source.document, source), 'ABRiver districtCRiver districtD');
+	roots[2].attributes.metadata = { blockVisibility: false };
+	children[0].attributes.metadata.blockVisibility = false;
+	assert.equal(expandPatterns(source.document, source), 'ABCD');
+});
+
 test('a synced pattern inherits visibility and each host occurrence has independent core overrides', () => {
 	const { roots, children, source } = shared();
 	const immutable = JSON.stringify([roots, children]);

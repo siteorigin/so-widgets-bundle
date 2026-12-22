@@ -68,7 +68,7 @@ final class IndexPatterns {
 		if ( $this->bytes > 16 * MB_IN_BYTES ) {
 			return '';
 		}
-		$hidden = $hidden || Audience::conditional( $attrs['siteoriginPremium'] ?? null ) || Audience::document( $id );
+		$hidden = $hidden || Audience::guarded( $attrs ) || Audience::document( $id );
 		$values = $attrs['content'] ?? $attrs['overrides'] ?? array();
 		$values = is_array( $values ) ? $values : array();
 		// A second reference in the next sibling is a separate occurrence.
@@ -86,7 +86,7 @@ final class IndexPatterns {
 		}
 		$name   = $block['blockName'] ?? '';
 		$attrs  = (array) ( $block['attrs'] ?? array() );
-		$hidden = $hidden || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+		$hidden = $hidden || Audience::guarded( $attrs );
 		if ( 'core/block' === $name ) {
 			return $this->read( $attrs, $parents, $depth, $hidden );
 		}

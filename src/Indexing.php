@@ -398,7 +398,7 @@ final class Indexing {
 				continue;
 			}
 			$public = ( ! $parents || end( $parents )[1] ) && ! $wrapped && is_array( $attrs )
-				&& empty( $attrs['metadata']['bindings'] ) && ! Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+				&& empty( $attrs['metadata']['bindings'] ) && ! Audience::guarded( $attrs );
 			if ( $public && 'core/image' === $name ) {
 				$id = Values::id( $attrs['id'] ?? null );
 				if ( empty( $attrs['id'] ) || ( $id && ! PortableMedia::restricted( $id ) ) ) {

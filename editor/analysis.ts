@@ -4,7 +4,7 @@
  */
 import { record, scalar } from './model.ts';
 import type { Instance } from './model.ts';
-import { expandPatterns } from './index-patterns.ts';
+import { expandPatterns, hiddenBlock } from './index-patterns.ts';
 
 type Modification = (value: string) => string;
 interface Yoast {
@@ -69,6 +69,7 @@ export function visitorContent(content: string, lookup: Lookup): string {
 	const tokens = /<!--\s*(\/?)wp:([\w-]+(?:\/[\w-]+)?)\b([\s\S]*?)-->/g;
 	const ancestors: (Instance | undefined)[] = [];
 	let pending: Widget | undefined;
+	let hiddenDepth = 0;
 	let result = '';
 	let start = 0;
 	function resolve(block: Widget, end: number) {
@@ -83,6 +84,11 @@ export function visitorContent(content: string, lookup: Lookup): string {
 		const [, closing, name, body] = match;
 		const index = match.index;
 		const end = index + match[0].length;
+		if (hiddenDepth) {
+			if (closing && --hiddenDepth === 0) start = end;
+			else if (!closing && !body.trim().endsWith('/')) hiddenDepth++;
+			continue;
+		}
 		if (closing && pending?.name === name) resolve(pending, end);
 		pending = undefined;
 		if (closing) {
@@ -97,6 +103,14 @@ export function visitorContent(content: string, lookup: Lookup): string {
 				attrs = record(JSON.parse(selfClosing ? tail.slice(0, -1) : tail));
 		} catch {
 			if (!selfClosing) ancestors.push(undefined);
+			continue;
+		}
+		// The editor may unmount hidden views before their old preview is retired.
+		// Exclude the complete range, including native children of a hidden Group.
+		if (hiddenBlock(attrs)) {
+			result += content.slice(start, index);
+			start = selfClosing ? end : content.length;
+			hiddenDepth = selfClosing ? 0 : 1;
 			continue;
 		}
 		const rule = attrs.siteoriginPremium ? record(attrs.siteoriginPremium) : undefined;

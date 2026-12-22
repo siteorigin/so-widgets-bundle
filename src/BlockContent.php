@@ -116,7 +116,7 @@ final class BlockContent {
 			}
 			if ( $kind === 'block-opener' ) {
 				$parents[]   = $conditional;
-				$conditional = $conditional || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+				$conditional = $conditional || Audience::guarded( $attrs );
 			}
 			if ( ! is_array( $attrs ) ) {
 				continue;
@@ -137,7 +137,7 @@ final class BlockContent {
 				}
 				$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
 			}
-			$widget['conditional'] = $conditional || $wrapped;
+			$widget['conditional'] = $conditional || $wrapped || Audience::hidden( $attrs );
 			if ( $kind === 'void-block' ) {
 				yield $widget;
 			} elseif ( $kind === 'block-opener' ) {
@@ -279,7 +279,7 @@ final class BlockContent {
 				}
 			}
 			$wrapper    = Blocks::wrapper( $attrs );
-			$restricted = $restricted_document || $token['conditional'] || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+			$restricted = $restricted_document || $token['conditional'] || Audience::guarded( $attrs );
 			$display    = $area && ! $restricted ? Blocks::areaTitle( $widget, $instance ) : array();
 			$portable   = $restricted ? '' : $widget->html( $instance, $wrapper + $display + array( 'sow_author' => $author ), true );
 			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );

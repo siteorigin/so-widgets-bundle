@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
+import { canvasVisibility } from './canvas.mjs';
 import { compareAppearance } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
@@ -299,6 +300,7 @@ async function linkedPreview() {
 			false,
 		);
 		assert.deepEqual(navigations, [], 'Selecting a linked preview never navigates.');
+		await canvasVisibility(page);
 	} finally {
 		page.off('request', watch);
 	}

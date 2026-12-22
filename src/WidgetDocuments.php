@@ -37,7 +37,7 @@ final class WidgetDocuments {
 				continue;
 			}
 			if ( $visible_only && ! has_filter( 'siteorigin_premium_block_visible' ) &&
-				( $reference['conditional'] || Audience::conditional( $reference['attrs']['siteoriginPremium'] ?? null ) ) ) {
+				( $reference['conditional'] || Audience::guarded( $reference['attrs'] ) ) ) {
 				continue;
 			}
 			$this->seen[ $id ] = true;

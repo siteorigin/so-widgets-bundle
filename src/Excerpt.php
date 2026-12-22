@@ -17,7 +17,8 @@ final class Excerpt {
 		$shortcodes = ( Indexing::shared() || ! shortcode_exists( 'toggle_visibility' ) ) &&
 			false !== stripos( $source, 'toggle_visibility' );
 		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
-		if ( ! $settings && ! $shortcodes ) {
+		$visibility = false !== strpos( $source, 'blockVisibility' ) || false !== strpos( $source, '\u' );
+		if ( ! $visibility && ! $settings && ! $shortcodes ) {
 			return $pages;
 		}
 
@@ -31,7 +32,7 @@ final class Excerpt {
 			false !== has_filter( 'content_pagination', array( 'SiteOrigin\Premium\Visibility', 'excerptPages' ) ) ) {
 			$settings = false;
 		}
-		if ( ( ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
+		if ( ( ! $visibility && ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
 			return $pages;
 		}
 		if ( WidgetDocuments::withheld( $post ) ) {
@@ -45,7 +46,8 @@ final class Excerpt {
 	public static function shared( string $source ): string {
 		$shortcodes = false !== stripos( $source, 'toggle_visibility' );
 		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
-		if ( ( ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
+		$visibility = false !== strpos( $source, 'blockVisibility' );
+		if ( ( ! $visibility && ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
 			return $source;
 		}
 		return self::project( array( $source ), $settings, $shortcodes, true )[0];
@@ -74,7 +76,7 @@ final class Excerpt {
 					$text    = substr( $page, $offset, $at - $offset );
 					$result .= $shortcodes ? self::outside( $text, $regions ) : $text;
 					$rule    = $attrs['siteoriginPremium'] ?? null;
-					if ( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) ) {
+					if ( Audience::hidden( $attrs ) || ( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) ) ) {
 						$blocks = 'block-opener' === $kind ? 1 : 0;
 					} elseif ( ! $regions ) {
 						$result .= substr( $page, $at, $length );

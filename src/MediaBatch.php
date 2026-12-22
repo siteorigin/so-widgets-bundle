@@ -108,7 +108,7 @@ final class MediaBatch {
 			if ( ! empty( $item['conditional'] ) || ! empty( $item['restricted'] ) || ! empty( $item['wrapped'] ) ||
 				( $only_present && empty( $item['present'] ) ) || ! is_array( $item['attrs']['widgetData'] ?? null ) ||
 				! empty( $item['attrs']['widgetNotFound'] ) ||
-				Audience::conditional( $item['attrs']['siteoriginPremium'] ?? null ) ) {
+				Audience::guarded( $item['attrs'] ?? null ) ) {
 				continue;
 			}
 			$class = $item['class'] ?? Blocks::resolve( $item['name'], $item['attrs'] );

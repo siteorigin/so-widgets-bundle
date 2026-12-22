@@ -38,6 +38,10 @@ function filled(value: unknown): boolean {
 	return value !== '0' && Boolean(value);
 }
 
+export function hiddenBlock(attributes: Instance | undefined) {
+	return record(attributes?.metadata).blockVisibility === false;
+}
+
 function conditional(input: unknown) {
 	const rules = record(input);
 	if (
@@ -194,7 +198,10 @@ export function expandPatterns(content: string, supplied?: PatternSource): strin
 		function collect(nodes: Node[], hidden: boolean, depth: number) {
 			if (depth > 32) return;
 			for (const node of nodes) {
-				const restricted = hidden || conditional(node.attributes?.siteoriginPremium);
+				const restricted =
+					hidden ||
+					hiddenBlock(node.attributes) ||
+					conditional(node.attributes?.siteoriginPremium);
 				if (node.name === 'core/block') roots.push({ node, hidden: restricted });
 				else if (node.innerBlocks?.length) collect(node.innerBlocks, restricted, depth + 1);
 			}
@@ -216,7 +223,8 @@ export function expandPatterns(content: string, supplied?: PatternSource): strin
 			values: Instance,
 		): Node[] => {
 			const attrs = node.attributes;
-			const restricted = hidden || conditional(attrs?.siteoriginPremium);
+			const restricted =
+				hidden || hiddenBlock(attrs) || conditional(attrs?.siteoriginPremium);
 			if (depth > 32) return [];
 			if (node.name === 'core/block') {
 				const id = Number(attrs.ref);

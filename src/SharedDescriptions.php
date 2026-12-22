@@ -28,7 +28,7 @@ final class SharedDescriptions {
 			if ( 'block-closer' === $kind || ! is_array( $attrs ) ) {
 				continue;
 			}
-			if ( false === ( $attrs['metadata']['blockVisibility'] ?? null ) || Audience::conditional( $attrs['siteoriginPremium'] ?? null ) ) {
+			if ( Audience::guarded( $attrs ) ) {
 				$this->private = true;
 			}
 			if ( 0 === strpos( $name, 'sowb/' ) ) {
