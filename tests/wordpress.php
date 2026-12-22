@@ -307,7 +307,33 @@ try {
 	$changes[] = array( $old_show + array( 'toggle_user_roles_data' => array( 'roles' => 'author' ) ), true );
 	$changes[] = array( $old_show + array( 'toggle_user_roles_data' => 'unknown' ), true );
 	$changes[] = array( $old_show + array( 'toggle_scheduling_data' => 'unknown' ), true );
+	// An explicit action without a legacy status was already migrated.
+	// Old, inactive fields can still exist in the original source.
 	$changes[] = array( $show + array( 'toggle_scheduling_data' => 'unused' ), false );
+	$changes[] = array( $show + array( 'toggle_user_roles_data' => 'unused' ), false );
+	$changes[] = array( $show + array( 'toggle_scheduling_data' => array( 'toggle_date_to' => '2050-05-01' ) ), false );
+	$changes[] = array( $show + array( 'toggle_user_roles_data' => array( 'roles' => 'subscriber' ) ), false );
+	$changes[] = array(
+		$show + array(
+			'status'                 => 'show',
+			'toggle_scheduling_data' => 'unknown',
+		),
+		true,
+	);
+	$changes[] = array(
+		$show + array(
+			'status'                 => 'show',
+			'toggle_user_roles_data' => 'unknown',
+		),
+		true,
+	);
+	$changes[] = array(
+		$show + array(
+			'advanced'               => array( 'scheduling' => 'unknown' ),
+			'toggle_scheduling_data' => 'unused',
+		),
+		true,
+	);
 	$changes[] = array(
 		array(
 			'target'   => 'none',
