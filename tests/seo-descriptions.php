@@ -26,10 +26,10 @@ if ( count( array_filter( $plugins ) ) !== 1 ) {
 }
 $provider = array_search( true, $plugins, true );
 // AIOSEO's own SQL upsert is specific to MySQL. The separate MariaDB profile checks these rows.
-$model      = 'aioseo' !== $provider || ! defined( 'DB_ENGINE' ) || 'sqlite' !== DB_ENGINE;
-$nonce      = substr( wp_generate_password( 20, false ), 0, 10 );
-$records    = array();
-$save       = static function ( $kind, $body, $summary = '' ) use ( &$records, $nonce ) {
+$model            = 'aioseo' !== $provider || ! defined( 'DB_ENGINE' ) || 'sqlite' !== DB_ENGINE;
+$nonce            = substr( wp_generate_password( 20, false ), 0, 10 );
+$records          = array();
+$save             = static function ( $kind, $body, $summary = '' ) use ( &$records, $nonce ) {
 	$id = wp_insert_post(
 		wp_slash(
 			array(
@@ -48,7 +48,7 @@ $save       = static function ( $kind, $body, $summary = '' ) use ( &$records, $
 	$records[] = $id;
 	return $id;
 };
-$markers    = array(
+$markers          = array(
 	'member'  => 'Bluff' . $nonce,
 	'chosen'  => 'Cove' . $nonce,
 	'photo'   => 'Pine' . $nonce,
@@ -57,7 +57,7 @@ $markers    = array(
 	'custom'  => 'Hill' . $nonce,
 	'widget'  => 'Marsh' . $nonce,
 );
-$labels     = static function ( $body ) use ( $markers ) {
+$labels           = static function ( $body ) use ( $markers ) {
 	return array_keys(
 		array_filter(
 			$markers,
@@ -67,7 +67,7 @@ $labels     = static function ( $body ) use ( $markers ) {
 		)
 	);
 };
-$attachment = static function ( $marker ) {
+$attachment       = static function ( $marker ) {
 	$source = get_theme_root() . '/twentytwentyfive/screenshot.png';
 	if ( ! is_file( $source ) ) {
 		throw new RuntimeException( 'Install Twenty Twenty-Five for a local sample image.' );
@@ -102,7 +102,7 @@ $attachment = static function ( $marker ) {
 	);
 	return $media;
 };
-$custom     = static function ( $id, $description, $image = '', $media = 0 ) use ( $provider, $model ) {
+$custom           = static function ( $id, $description, $image = '', $media = 0 ) use ( $provider, $model ) {
 	$keys     = array(
 		'yoast'    => array( '_yoast_wpseo_metadesc', '_yoast_wpseo_opengraph-description', '_yoast_wpseo_twitter-description' ),
 		'rankmath' => array( 'rank_math_description', 'rank_math_facebook_description', 'rank_math_twitter_description' ),
@@ -163,13 +163,13 @@ $custom     = static function ( $id, $description, $image = '', $media = 0 ) use
 	}
 	clean_post_cache( $id );
 };
-$para       = static function ( $word, $attrs = array() ) {
+$para             = static function ( $word, $attrs = array() ) {
 	return get_comment_delimited_block_content( 'core/paragraph', $attrs, '<p>' . $word . '</p>' );
 };
-$group      = static function ( $body, $attrs ) {
+$group            = static function ( $body, $attrs ) {
 	return get_comment_delimited_block_content( 'core/group', $attrs, '<div class="wp-block-group">' . $body . '</div>' );
 };
-$button     = static function ( $text, $attrs = array(), $extra = array() ) {
+$button           = static function ( $text, $attrs = array(), $extra = array() ) {
 	$class                = Catalog::all()['button'][0];
 	$attrs['widgetClass'] = $class;
 	$attrs['widgetData']  = $extra + array(
@@ -178,15 +178,16 @@ $button     = static function ( $text, $attrs = array(), $extra = array() ) {
 	);
 	return get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' );
 };
-$deny       = array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) );
-$restricted = $para( $markers['member'] . ' lake hours for club visitors' );
-$photo      = get_comment_delimited_block_content(
+$deny             = array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) );
+$restricted       = $para( $markers['member'] . ' lake hours for club visitors' );
+$photo            = get_comment_delimited_block_content(
 	'core/image',
 	array(),
 	'<figure class="wp-block-image"><img src="' . esc_url( includes_url( 'images/w-logo-blue-white-bg.png' ) . '?section=' . $markers['photo'] ) . '" alt="Lake"/></figure>'
 );
-$outside    = $para( $markers['outside'] . ' public river trail' ) . $button( $markers['widget'] );
-$errors     = array();
+$outside          = $para( $markers['outside'] . ' public river trail' ) . $button( $markers['widget'] );
+$errors           = array();
+$inspect_response = require __DIR__ . '/fixtures/search-response.php';
 try {
 	$media   = $attachment( $markers['chosen'] );
 	$pattern = $save( 'wp_block', $restricted );
@@ -302,6 +303,7 @@ try {
 			'schema'   => $schema,
 			'allHead'  => $flags,
 			'body'     => $labels( $parts[1] ),
+			'rest'     => $inspect_response( $id, $case, $context ),
 		);
 		WP_CLI::log( wp_json_encode( $result ) );
 		if ( in_array( $case, array( 'public', 'device', 'responsive' ), true ) &&
