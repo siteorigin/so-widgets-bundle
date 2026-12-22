@@ -94,3 +94,26 @@ Live providers receive the usual content hooks. For a selected layout, supply st
 ## Slider frame metadata
 
 The `siteorigin_widgets_template_variables_sow-slider` filter receives a `frames` list. Each entry includes `custom_height` with the desktop measurement or zero and `link_attributes` with the target and relation for a new window. A theme can change a single frame's height, add link metadata, set an accessible name or assign a gallery class here. The live anchor retains `sow-slider-link` for navigation. A saved copy keeps the ordinary destination and accessible name and omits runtime `data-*` attributes. Classic styles cap foreground images at their original Media Library height.
+## Contact verification
+
+The optional `siteorigin_widgets_contact_recaptcha_secret` filter selects a secret at verification time. It also runs when determining whether the form has a complete key pair. The initial value is `null`, followed by the trimmed public site key and `v2` or `v3`. Return `null` to use the saved setting, a non-empty string for a server-managed key or an empty string to make that configured pair unavailable. Confirm both the public key and the version before supplying a credential. Keep the callback local and side-effect free.
+
+For example, a small site plugin can read a deployment-specific environment variable. Replace the example public site key with the one assigned to the site.
+
+```php
+add_filter(
+	'siteorigin_widgets_contact_recaptcha_secret',
+	static function ( $prior, $site, $version ) {
+		if ( null !== $prior || 'v3' !== $version || 'your-public-site-key' !== $site ) {
+			return $prior;
+		}
+		return (string) getenv( 'SITE_RECAPTCHA_V3_SECRET' );
+	},
+	10,
+	3
+);
+```
+
+The override never changes the widget, post content, editor response or stored key. Clearing a saved key requires an explicit edit. Old revisions, reusable patterns, exports, backups and earlier copies of the widget may still hold that value. Rotate an old key with its provider when moving to server-managed storage.
+
+A configured version needs its own pair. Switching from v2 to v3 cannot combine keys across versions. Disabled challenges remain off even on a form with previously saved credentials. The server checks the response status and confirmation and, on v3, the `sowb_contact` action and score. The existing `siteorigin_widgets_contact_recaptcha_threshold` filter defaults to 0.5.

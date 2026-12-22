@@ -4,6 +4,7 @@ use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Contact;
 use SiteOrigin\Widgets\ContactSubmission;
 use SiteOrigin\Widgets\Context;
+use SiteOrigin\Widgets\Recaptcha;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -21,6 +22,10 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 		$fields['label']['allow_html']       = true;
 		$fields['description']['allow_html'] = true;
 		$fields['options']['fields']['value']['allow_html'] = true;
+		$credential_notice                                  = __( 'A key entered here is saved with the form and visible to its editors. Leave this blank if your site supplies a server-side key.', 'so-widgets-bundle' );
+		foreach ( array( 'secret_key', 'secret_key_v3' ) as $key ) {
+			$schema['spam']['fields']['recaptcha']['fields'][ $key ]['description'] = $credential_notice;
+		}
 		return $schema;
 	}
 
@@ -54,7 +59,7 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 		if ( ! empty( $data['settings']['submit_id'] ) ) {
 			$variables['submit_attributes']['id'] = sanitize_html_class( $data['settings']['submit_id'] );
 		}
-		if ( $variables['recaptcha'] && ! self::is_recaptcha_enabled( $captcha, true ) ) {
+		if ( $variables['recaptcha'] && 'v2' === Recaptcha::version( $captcha ) ) {
 			$variables['recaptcha_v2'] = array(
 				'sitekey' => $captcha['site_key'],
 				'theme'   => $captcha['theme'],
@@ -74,8 +79,8 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	}
 
 	public static function is_recaptcha_enabled( $settings, $use_v3 = false ) {
-		$v3 = ( $settings['use_captcha'] ?? '' ) === 'v3' && ! empty( $settings['site_key_v3'] ) && ! empty( $settings['secret_key_v3'] );
-		return $v3 || ( ! $use_v3 && ! empty( $settings['use_captcha'] ) && ! empty( $settings['site_key'] ) && ! empty( $settings['secret_key'] ) );
+		$settings = (array) $settings;
+		return ( ! $use_v3 || 'v3' === Recaptcha::version( $settings ) ) && Recaptcha::enabled( $settings );
 	}
 
 	public function design_setting( $instance, $section, $setting, $default = '' ) {

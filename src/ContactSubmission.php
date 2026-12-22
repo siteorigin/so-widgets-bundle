@@ -169,29 +169,8 @@ final class ContactSubmission {
 			}
 		}
 		$captcha = $checks['recaptcha'];
-		$version = $captcha['use_captcha'];
-		if ( ! $errors && in_array( $version, array( 'v2', 'v3' ), true ) ) {
-			$secret = $version === 'v3' ? $captcha['secret_key_v3'] : $captcha['secret_key'];
-			$answer = Values::text( $posted['g-recaptcha-response'] ?? '' );
-			$check  = array();
-			if ( $secret && $answer ) {
-				$response = wp_safe_remote_post(
-					'https://www.google.com/recaptcha/api/siteverify',
-					array(
-						'timeout'     => 6,
-						'redirection' => 0,
-						'body'        => array(
-							'secret'   => $secret,
-							'response' => $answer,
-						),
-					)
-				);
-				$check    = Values::data( wp_remote_retrieve_body( $response ) );
-			}
-			$threshold = Values::number( apply_filters( 'siteorigin_widgets_contact_recaptcha_threshold', 0.5 ), 0, 1, 0.5 );
-			if ( empty( $check['success'] ) || ( $version === 'v3' && ( ( $check['action'] ?? '' ) !== 'sowb_contact' || ( $check['score'] ?? 0 ) < $threshold ) ) ) {
-				$errors['recaptcha'] = __( 'Please complete the CAPTCHA before sending.', 'so-widgets-bundle' );
-			}
+		if ( ! $errors && Recaptcha::version( $captcha ) && ! Recaptcha::verify( $captcha, Values::text( $posted['g-recaptcha-response'] ?? '' ) ) ) {
+			$errors['recaptcha'] = __( 'Please complete the CAPTCHA before sending.', 'so-widgets-bundle' );
 		}
 		if ( ! $errors && $checks['akismet']['use_akismet'] && is_callable( array( 'Akismet', 'http_post' ) ) && is_callable( array( 'Akismet', 'get_api_key' ) ) && \Akismet::get_api_key() ) {
 			$payload = array(

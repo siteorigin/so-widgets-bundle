@@ -483,7 +483,11 @@ msgstr ""
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:522
+#: src/Contact.php:516
+msgid "The verification service is unavailable. Please try again later."
+msgstr ""
+
+#: src/Contact.php:525
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
@@ -527,19 +531,23 @@ msgstr ""
 msgid "Too many messages. Please wait a few minutes."
 msgstr ""
 
-#: src/ContactSubmission.php:193
+#: src/ContactSubmission.php:173
 msgid "Please complete the CAPTCHA before sending."
 msgstr ""
 
-#: src/ContactWidget.php:153
-msgid "A valid email is required"
-msgstr ""
-
-#: src/ContactWidget.php:155
-msgid "The email address is invalid"
+#: src/ContactWidget.php:25
+msgid "A key entered here is saved with the form and visible to its editors. Leave this blank if your site supplies a server-side key."
 msgstr ""
 
 #: src/ContactWidget.php:158
+msgid "A valid email is required"
+msgstr ""
+
+#: src/ContactWidget.php:160
+msgid "The email address is invalid"
+msgstr ""
+
+#: src/ContactWidget.php:163
 msgid "Missing subject"
 msgstr ""
 

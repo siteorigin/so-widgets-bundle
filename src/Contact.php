@@ -511,9 +511,12 @@ final class Contact {
 			$output .= self::simpleImage( $spam['simple'] );
 		}
 		$options = $spam['recaptcha'];
-		$version = $options['use_captcha'];
-		$site    = $version === 'v3' ? $options['site_key_v3'] : $options['site_key'];
-		if ( $site && in_array( $version, array( 'v2', 'v3' ), true ) ) {
+		$version = Recaptcha::version( $options );
+		if ( $version && ! Recaptcha::enabled( $options ) ) {
+			return $output . Html::tag( 'p', array( 'class' => 'sow-error' ), esc_html__( 'The verification service is unavailable. Please try again later.', 'so-widgets-bundle' ) );
+		}
+		if ( $version ) {
+			$site    = 'v3' === $version ? $options['site_key_v3'] : $options['site_key'];
 			$output .= Html::wrap(
 				'sow-recaptcha',
 				'',
