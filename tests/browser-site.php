@@ -1086,6 +1086,7 @@ echo wp_json_encode(
 		'classes'          => $classes,
 		'appearance_count' => substr_count( $contents['appearance'], '<!-- wp:sowb/' ),
 		'visibility'       => (bool) has_filter( 'siteorigin_premium_block_visible' ),
+		'panelsAudience'   => is_callable( array( 'SiteOrigin\Panels\Audience', 'beforeBlock' ) ) && false !== has_filter( 'pre_render_block', array( 'SiteOrigin\Panels\Audience', 'preRenderPattern' ) ),
 		'articles'         => $article_ids,
 		'media'            => $media,
 		'motion'           => $motion,

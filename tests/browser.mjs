@@ -3503,7 +3503,7 @@ async function run() {
 			{ siteoriginPremium: { disable_logged_in: true } },
 			[
 				button('Group-only trail'),
-				createBlock('core/paragraph', { content: 'Regular sibling' }),
+				createBlock('core/paragraph', { content: 'Inside trail group' }),
 			],
 		);
 		const dispatch = wp.data.dispatch('core/block-editor');
@@ -3513,6 +3513,7 @@ async function run() {
 		dispatch.insertBlocks([
 			button('Late trail', { toggle_scheduling_toggle_date_from: '2030-04-06' }),
 			group,
+			createBlock('core/paragraph', { content: 'Outside trail group' }),
 			button('Available trail', { disable_tablet: true }),
 		]);
 		return original.attributes.siteoriginPremium;
@@ -3530,12 +3531,13 @@ async function run() {
 		wp.data
 			.select('core/block-editor')
 			.getBlocks()
-			.map((item) => item.attributes.siteoriginPremium),
+			.map((item) => item.attributes.siteoriginPremium ?? null),
 	);
 	assert.deepEqual(restoredAudience, [
 		{ disable_logged_out: true, records },
 		{ toggle_scheduling_toggle_date_from: '2030-04-06' },
 		{ disable_logged_in: true },
+		null,
 		{ disable_tablet: true },
 	]);
 	await select('button');
@@ -3560,11 +3562,13 @@ async function run() {
 		}),
 		['core/group', { disable_tablet: true }],
 	);
-	const visibleCopy = async (visitor) => {
+	const visibleCopy = async (visitor, innerVisible) => {
 		await visitor.goto(audience.url);
 		const copy = await visitor.locator('body').innerText();
 		assert.doesNotMatch(copy, /Restricted trail|Late trail|Group-only trail/);
-		assert.match(copy, /Regular sibling/);
+		if (innerVisible) assert.match(copy, /Inside trail group/);
+		else assert.doesNotMatch(copy, /Inside trail group/);
+		assert.match(copy, /Outside trail group/);
 		assert.match(copy, /Available trail/);
 	};
 	const loggedIn = await context.newPage();
@@ -3572,10 +3576,11 @@ async function run() {
 		await loggedIn.goto(audience.url);
 		const copy = await loggedIn.locator('body').innerText();
 		assert.match(copy, /Restricted trail/);
-		assert.doesNotMatch(copy, /Late trail|Group-only trail|Regular sibling/);
+		assert.doesNotMatch(copy, /Late trail|Group-only trail|Inside trail group/);
+		assert.match(copy, /Outside trail group/);
 		assert.match(copy, /Available trail/);
 	} else {
-		await visibleCopy(loggedIn);
+		await visibleCopy(loggedIn, false);
 	}
 	await loggedIn.close();
 	console.log(
@@ -3600,7 +3605,10 @@ async function run() {
 					body: Buffer.from(clip),
 				}),
 			);
-			await visibleCopy(visitor);
+			// A guest sees the native child through Premium's login rule. Core alone
+			// also displays native text, while Page Builder without Premium withholds
+			// the whole conditional Group. The saved widget itself stays empty.
+			await visibleCopy(visitor, fixtures.visibility || !fixtures.panelsAudience);
 			await visitor.goto(mediaReview.url);
 			await visitor.getByAltText('The open path is still available').waitFor();
 			assert.equal(
