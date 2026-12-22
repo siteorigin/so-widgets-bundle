@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:84
+#: src/Blocks.php:88
 msgid "SiteOrigin"
 msgstr ""
 
@@ -258,40 +258,40 @@ msgid "Read more"
 msgstr ""
 
 #. translators: %s is a link to the post date.
-#: src/BlogParts.php:196
+#: src/BlogParts.php:218
 #, php-format
 msgid "Posted on %s"
 msgstr ""
 
-#: src/BlogParts.php:232
+#: src/BlogParts.php:254
 msgid "Sticky"
 msgstr ""
 
-#: src/BlogParts.php:260
+#: src/BlogParts.php:282
 msgid "Post a comment"
 msgstr ""
 
-#: src/BlogParts.php:260
+#: src/BlogParts.php:282
 msgid "Leave a comment"
 msgstr ""
 
-#: src/BlogParts.php:260
+#: src/BlogParts.php:282
 msgid "One Comment"
 msgstr ""
 
-#: src/BlogParts.php:265
+#: src/BlogParts.php:287
 msgid "Written by"
 msgstr ""
 
-#: src/BlogParts.php:266
+#: src/BlogParts.php:288
 msgid "Posted in"
 msgstr ""
 
-#: src/BlogParts.php:267
+#: src/BlogParts.php:289
 msgid "Tagged"
 msgstr ""
 
-#: src/BlogParts.php:268
+#: src/BlogParts.php:290
 msgid "Comments"
 msgstr ""
 
@@ -299,13 +299,13 @@ msgstr ""
 msgid "Invalid taxonomy."
 msgstr ""
 
-#: src/BlogTerms.php:168
+#: src/BlogTerms.php:170
 #: src/SchemaText.php:39
 #: assets/editor.js:6
 msgid "All"
 msgstr ""
 
-#: src/BlogTerms.php:202
+#: src/BlogTerms.php:204
 msgid "Filter posts by category"
 msgstr ""
 
@@ -742,7 +742,7 @@ msgstr ""
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
-#: src/EditorContent.php:74
+#: src/EditorContent.php:95
 msgid "Read More"
 msgstr ""
 
@@ -949,7 +949,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:232
+#: src/Posts.php:254
 msgid "View all posts"
 msgstr ""
 
