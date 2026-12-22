@@ -89,8 +89,9 @@ if ( $provider === 'woo' && in_array( $mode, array( 'shop-pattern', 'shop-hidden
 			$shop === wp_update_post(
 				wp_slash(
 					array(
-						'ID'           => $shop,
-						'post_content' => $body,
+						'ID'            => $shop,
+						'page_template' => '',
+						'post_content'  => $body,
 					)
 				)
 			),
@@ -113,6 +114,7 @@ if ( $provider === 'woo' && in_array( $mode, array( 'shop-pattern', 'shop-hidden
 			$shop === wp_update_post(
 				array(
 					'ID'            => $shop,
+					'page_template' => '',
 					'post_password' => '0',
 				)
 			),

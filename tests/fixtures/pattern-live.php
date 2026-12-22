@@ -26,8 +26,13 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			'advanced' => array( 'scheduling' => array( 'toggle_date_from' => '2099-01-01' ) ),
 		),
 	);
-	$before   = get_post_field( 'post_content', $source, 'raw' );
-	$calls    = 0;
+	// The original document-level provider evaluates a complete date range.
+	// Without a provider, even one stored boundary needs a safe default.
+	if ( has_filter( 'siteorigin_premium_document_visible' ) ) {
+		$settings['toggle_visibility']['advanced']['scheduling']['toggle_date_to'] = '2099-02-01';
+	}
+	$before = get_post_field( 'post_content', $source, 'raw' );
+	$calls  = 0;
 	$open( $around( $ref( $parent ) ) );
 	$check( $calls === 1, 'Live rendering visits a shared dynamic sibling once.' );
 	update_post_meta( $source, 'siteorigin_premium_meta', $settings );

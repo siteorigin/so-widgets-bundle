@@ -34,6 +34,8 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
 		}
 		if ( function_exists( 'wc_get_page_id' ) ) {
+			add_filter( 'woocommerce_enable_open_graph', array( ShopDescription::class, 'openGraph' ), 20 );
+			add_filter( 'woocommerce_open_graph_tags', array( ShopDescription::class, 'graphTags' ), PHP_INT_MAX, 2 );
 			add_filter( 'woocommerce_short_description', array( ShopDescription::class, 'beforeBlocks' ), 1 );
 			add_filter( 'woocommerce_format_content', array( $this, 'woocommerce_shop_page_content' ), 20, 2 );
 			add_filter( 'render_block_core/query-title', array( $this, 'shop_description_block' ), 10, 2 );

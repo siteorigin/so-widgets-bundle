@@ -1,0 +1,141 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Identify a widget document without rendering a block or running its content.
+ * Each decision uses the current post and pattern records, including a second
+ * decision after the requested audience changes in the same WordPress request.
+ */
+final class WidgetDocuments {
+	private $seen   = array();
+	private $visits = 0;
+	private $bytes  = 0;
+
+	public static function contains( string $source, bool $visible_only = false ): bool {
+		return ( new self() )->find( $source, $visible_only, 0 );
+	}
+
+	private function find( string $source, bool $visible_only, int $depth ): bool {
+		if ( false !== strpos( $source, 'wp:sowb/' ) ) {
+			foreach ( BlockContent::delimiters( $source ) as $token ) {
+				if ( 'block-closer' !== $token[0] && 0 === strpos( $token[1], 'sowb/' ) ) {
+					return true;
+				}
+			}
+		}
+		if ( $depth >= 32 || ! BlockContent::mentions( $source, 'core/block' ) ) {
+			return false;
+		}
+		foreach ( BlockContent::referencesIn( $source ) as $reference ) {
+			if ( ++$this->visits > 256 ) {
+				return false;
+			}
+			$id = $reference['attrs']['ref'] ?? null;
+			if ( ! is_int( $id ) || $id < 1 || isset( $this->seen[ $id ] ) ) {
+				continue;
+			}
+			if ( $visible_only && ! has_filter( 'siteorigin_premium_block_visible' ) &&
+				( $reference['conditional'] || Audience::conditional( $reference['attrs']['siteoriginPremium'] ?? null ) ) ) {
+				continue;
+			}
+			$this->seen[ $id ] = true;
+			$pattern           = get_post( $id );
+			if ( ! $pattern || 'wp_block' !== $pattern->post_type || 'publish' !== $pattern->post_status ||
+				'' !== $pattern->post_password || ( $visible_only && ! Audience::available( $pattern ) ) ) {
+				continue;
+			}
+			$this->bytes += strlen( $pattern->post_content );
+			if ( $this->bytes > 16 * MB_IN_BYTES ) {
+				return false;
+			}
+			if ( $this->find( $pattern->post_content, $visible_only, $depth + 1 ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Shared metadata cannot rely on a grant for the current visitor. */
+	public static function withheld( $post, bool $shared = false ): bool {
+		if ( ! $post instanceof \WP_Post || ! IndexPatterns::possible( $post->post_content ) ) {
+			return false;
+		}
+		$current = $post->ID ? get_post( $post->ID ) : null;
+		if ( ! $current ) {
+			return false;
+		}
+		return ! self::available( $current, $shared ) && self::contains( $post->post_content );
+	}
+
+	public static function available( \WP_Post $current, bool $shared = false ): bool {
+		$shared = $shared || Indexing::shared();
+		if ( is_callable( array( 'SiteOrigin\Panels\DocumentAccess', 'visible' ) ) ) {
+			return \SiteOrigin\Panels\DocumentAccess::visible( $current, $shared );
+		}
+
+		$status = get_post_status_object( get_post_status( $current ) );
+		if ( ( ! $status || ! $status->public ) && ( $shared || ! current_user_can( 'read_post', $current->ID ) ) ) {
+			return false;
+		}
+		if ( $shared ) {
+			return '' === $current->post_password && ! Audience::document( $current->ID );
+		}
+		return '0' !== $current->post_password && ! post_password_required( $current ) && Audience::available( $current );
+	}
+
+	/** A theme can ask for a page or a teaser instead of the raw source. */
+	private static function part( \WP_Post $post, string $output ): bool {
+		$source = $post->post_content;
+		if ( false === strpos( $source, '<!--more' ) && false === strpos( $source, '<!--nextpage-->' ) ) {
+			return false;
+		}
+
+		// WordPress strips these wrappers and the line breaks touching a page boundary.
+		$source = preg_replace( '~<!-- /?wp:(?:nextpage|more)(?: [^\r\n<>]+)? -->~', '', $source );
+		$output = trim( $output );
+		foreach ( explode( '<!--nextpage-->', $source ) as $page ) {
+			if ( $output === trim( $page ) ) {
+				return true;
+			}
+			$pieces = preg_split( '/<!--more[^\r\n]*?-->/', $page, 2 );
+			if ( 2 !== count( $pieces ) ) {
+				continue;
+			}
+			$teaser = trim( $pieces[0] );
+			if ( '' !== $teaser && 0 === strpos( $output, $teaser ) &&
+				( $teaser === $output || false !== strpos( $output, '#more-' . $post->ID . '"' ) || false !== strpos( $output, 'id="more-' . $post->ID . '"' ) ) ) {
+				return true;
+			}
+			// A singular request can omit its teaser and leave the continuation marker.
+			if ( 0 === strpos( $output, '<span id="more-' . $post->ID . '"></span>' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Intercept only the actual loop document before shortcodes and blocks run. */
+	public static function content( $content ) {
+		$post = $GLOBALS['post'] ?? null;
+		if ( ! $post instanceof \WP_Post || ! is_string( $content ) || '' === $content ||
+			! IndexPatterns::possible( $post->post_content ) ||
+			( $content !== $post->post_content && ! self::part( $post, $content ) ) ) {
+			return $content;
+		}
+		return self::withheld( $post ) ? '' : $content;
+	}
+
+	/** An empty excerpt makes wp_trim_excerpt render the post at priority 10. */
+	public static function beforeExcerpt( $excerpt, $post = null ) {
+		if ( ! self::withheld( $post ) ) {
+			return $excerpt;
+		}
+		return '<!-- sowb-withheld -->';
+	}
+
+	public static function excerpt( $excerpt, $post = null ) {
+		return self::withheld( $post ) || ( '<!-- sowb-withheld -->' === $excerpt && $post instanceof \WP_Post && self::contains( $post->post_content ) ) ? '' : $excerpt;
+	}
+}

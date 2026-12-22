@@ -23,9 +23,14 @@ return static function ( $shop, $stored, $prefix, $key, $token, $compat, $expect
 		$expect( ! is_wp_error( $post ) && $post, 'Create a local shop pattern.' );
 		return $post;
 	};
-	$change    = static function ( $id, $args ) use ( $expect ) {
+	$change    = static function ( $id, $args ) use ( $expect, $shop ) {
+		if ( $id === $shop ) {
+			// On block themes WooCommerce reports archive-product as a virtual
+			// page template. These updates leave the real template unchanged.
+			$args['page_template'] = '';
+		}
 		$updated = wp_update_post( wp_slash( array( 'ID' => $id ) + $args ), true );
-		$expect( $updated === $id, 'The test can update its own page or pattern.' );
+		$expect( $updated === $id, 'The test can update its own page or pattern at ' . implode( ', ', array_keys( $args ) ) . ( is_wp_error( $updated ) ? ' (' . $updated->get_error_code() . ')' : ' (' . gettype( $updated ) . ')' ) );
 	};
 	$pattern   = $insert( 'directions', $stored );
 	$inner     = $insert( 'location', '<!-- wp:group --><div class="wp-block-group">' . $ref( $pattern ) . '</div><!-- /wp:group -->' );
@@ -56,7 +61,18 @@ return static function ( $shop, $stored, $prefix, $key, $token, $compat, $expect
 			'action' => 'hide',
 		),
 	);
-	$blocked   = static function () use ( $expect, $compat, $formatted, $archive, $context, &$visits ) {
+	$graph     = static function ( $public ) use ( $expect, $shop ) {
+		$post = get_post( $shop );
+		$tags = array( array( 'og:description' => 'Orchard opening hours' ) );
+		$expect( $public === apply_filters( 'woocommerce_enable_open_graph', true ), 'Check visibility before WooCommerce prepares sharing tags.' );
+		$expect( false === apply_filters( 'woocommerce_enable_open_graph', false ), 'Another extension can disable sharing.' );
+		$expect( ( $public ? $tags : array() ) === apply_filters( 'woocommerce_open_graph_tags', $tags, $post ), 'Check the source again when a provider has forced tag preparation.' );
+		$other = new WC_Product_Simple();
+		$expect( $tags === apply_filters( 'woocommerce_open_graph_tags', $tags, $other ), 'Individual products retain their tags.' );
+		$expect( $tags === apply_filters( 'woocommerce_open_graph_tags', $tags, null ), 'Unrelated metadata retains its tags.' );
+	};
+	$blocked   = static function () use ( $expect, $compat, $formatted, $archive, $context, $graph, &$visits ) {
+		$graph( false );
 		$visits = 0;
 		$expect( '' === $compat->woocommerce_shop_page_content( '' ), 'Stock block templates omit an inaccessible description.' );
 		$expect( '' === $compat->woocommerce_shop_page_content( '<div class="so-widget-sow-button">Previously rendered</div>', $archive ), 'An earlier renderer cannot make a hidden description public.' );
@@ -76,8 +92,48 @@ return static function ( $shop, $stored, $prefix, $key, $token, $compat, $expect
 		$expect( $visits === 1, 'WooCommerce renders visible blocks once through its classic action.' );
 		$expect( ( $GLOBALS['post'] ?? null ) === $context, 'The product context survives the classic action.' );
 
+		$graph( true );
 		update_post_meta( $shop, 'siteorigin_premium_meta', $hide );
 		$blocked();
+
+		$query            = $GLOBALS['wp_query'];
+		$had_product_page = array_key_exists( 'product-page', $_GET );
+		$product_page     = $_GET['product-page'] ?? null;
+		try {
+			$query->is_search = true;
+			$graph( true );
+			$query->is_search = false;
+			$query->is_paged  = true;
+			$graph( true );
+			$query->is_paged = false;
+			$query->set( 'paged', 2 );
+			$graph( true );
+			$query->set( 'paged', 1 );
+			$_GET['product-page'] = '2';
+			$graph( true );
+			$_GET['product-page'] = '1';
+			$graph( false );
+		} finally {
+			if ( $had_product_page ) {
+				$_GET['product-page'] = $product_page;
+			} else {
+				unset( $_GET['product-page'] );
+			}
+			$query->set( 'paged', 1 );
+			$query->is_search = false;
+			$query->is_paged  = false;
+		}
+		$card    = '';
+		$product = static function () use ( $stored, &$card ) {
+			$card = wc_format_content( $stored );
+		};
+		add_action( 'woocommerce_archive_description', $product, 25 );
+		try {
+			$expect( '' === trim( $formatted() ), 'A hidden shop remains hidden while rendering product cards.' );
+			$expect( 1 === substr_count( $card, 'Plan a visit' ), 'A separate card in the archive action can render its own widget.' );
+		} finally {
+			remove_action( 'woocommerce_archive_description', $product, 25 );
+		}
 		if ( ! has_filter( 'siteorigin_premium_document_visible' ) ) {
 			$grant = static function ( $prior, $page ) use ( $shop ) {
 				return $prior && $page instanceof WP_Post && $shop === $page->ID;
@@ -86,6 +142,7 @@ return static function ( $shop, $stored, $prefix, $key, $token, $compat, $expect
 			try {
 				$visible( $compat->woocommerce_shop_page_content( '' ) );
 				$visible( $formatted() );
+				$graph( false );
 			} finally {
 				remove_filter( 'siteorigin_premium_document_visible', $grant );
 			}

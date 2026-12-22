@@ -6,9 +6,6 @@ defined( 'ABSPATH' ) || exit;
 /** Only intervene in the selected shop page on the first product archive. */
 final class ShopDescription {
 	private static $rendering = false;
-	private $seen             = array();
-	private $visits           = 0;
-	private $bytes            = 0;
 
 	public static function archive(): bool {
 		// Before a permalink refresh WooCommerce can still resolve the shop as a page.
@@ -18,7 +15,7 @@ final class ShopDescription {
 	private static function source( $raw ) {
 		if ( self::$rendering || ! function_exists( 'wc_get_page_id' ) ||
 			( null !== $raw && ( ! is_string( $raw ) || ! IndexPatterns::possible( $raw ) ) ) ||
-			! self::archive() || is_search() || absint( get_query_var( 'paged' ) ) > 1 ) {
+			! self::archive() || self::unrelatedArchive() ) {
 			return null;
 		}
 		$id   = wc_get_page_id( 'shop' );
@@ -37,52 +34,38 @@ final class ShopDescription {
 	}
 
 	private static function readable( \WP_Post $page ): bool {
-		return 'publish' === $page->post_status && '0' !== $page->post_password && ! post_password_required( $page ) && Audience::available( $page );
+		return 'publish' === $page->post_status && WidgetDocuments::available( $page );
 	}
 
-	/** Look for a widget without running the pattern's blocks or shortcodes. */
-	private function containsWidgets( string $source, int $depth = 0 ): bool {
-		if ( false !== strpos( $source, 'wp:sowb/' ) ) {
-			$compat = \SiteOrigin_Widgets_Bundle_Compatibility::single();
-			foreach ( parse_blocks( $source ) as $block ) {
-				if ( $compat->find_sowb_block( $block ) ) {
-					return true;
-				}
-			}
+	private static function unrelatedArchive(): bool {
+		// A product search or later results page can still name the shop as its queried object.
+		return is_search() || is_paged() || Values::id( get_query_var( 'paged' ) ) > 1 ||
+			( isset( $_GET['product-page'] ) && 1 !== Values::id( $_GET['product-page'] ) );
+	}
+
+	/** WooCommerce 11.4 builds the social description and image before wp_head. */
+	public static function openGraph( $enabled ) {
+		if ( ! $enabled || ! function_exists( 'is_shop' ) || ! is_shop() || self::unrelatedArchive() ) {
+			return $enabled;
 		}
-		if ( $depth >= 32 || ! BlockContent::mentions( $source, 'core/block' ) ) {
-			return false;
+		$source = self::source( null );
+		return $source && WidgetDocuments::withheld( $source, true ) ? false : $enabled;
+	}
+
+	/** Keep product, category and search metadata owned by WooCommerce. */
+	public static function graphTags( $tags, $context = null ) {
+		if ( ! $tags || ! $context instanceof \WP_Post || self::unrelatedArchive() || 'page' !== $context->post_type ||
+			! function_exists( 'wc_get_page_id' ) || wc_get_page_id( 'shop' ) !== $context->ID ) {
+			return $tags;
 		}
-		foreach ( BlockContent::referencesIn( $source ) as $reference ) {
-			if ( ++$this->visits > 256 ) {
-				return false;
-			}
-			$id = $reference['attrs']['ref'] ?? null;
-			if ( ! is_int( $id ) || $id < 1 || isset( $this->seen[ $id ] ) ||
-				( ( $reference['conditional'] || Audience::conditional( $reference['attrs']['siteoriginPremium'] ?? null ) ) && ! has_filter( 'siteorigin_premium_block_visible' ) ) ) {
-				continue;
-			}
-			$this->seen[ $id ] = true;
-			$pattern           = get_post( $id );
-			if ( ! $pattern || 'wp_block' !== $pattern->post_type || 'publish' !== $pattern->post_status ||
-				'' !== $pattern->post_password || ! Audience::available( $pattern ) ) {
-				continue;
-			}
-			$this->bytes += strlen( $pattern->post_content );
-			if ( $this->bytes > 16 * MB_IN_BYTES ) {
-				return false;
-			}
-			if ( $this->containsWidgets( $pattern->post_content, $depth + 1 ) ) {
-				return true;
-			}
-		}
-		return false;
+		$current = get_post( $context->ID );
+		return WidgetDocuments::withheld( $current, true ) || ( $current && $current->post_content !== $context->post_content && WidgetDocuments::withheld( $context, true ) ) ? array() : $tags;
 	}
 
 	/** WooCommerce runs do_blocks before woocommerce_format_content. */
 	public static function beforeBlocks( $raw ) {
 		$page = self::source( $raw );
-		return $page && ! self::readable( $page ) && ( new self() )->containsWidgets( $page->post_content ) ? '' : $raw;
+		return $page && ! self::readable( $page ) && WidgetDocuments::contains( $page->post_content ) ? '' : $raw;
 	}
 
 	public static function format( $content, $raw ) {
@@ -98,7 +81,7 @@ final class ShopDescription {
 			// Preserve successful native rendering, including an intentionally empty result.
 			return $content;
 		}
-		if ( ! ( new self() )->containsWidgets( $page->post_content ) ) {
+		if ( ! WidgetDocuments::contains( $page->post_content, $visible ) ) {
 			return $content;
 		}
 		if ( ! $visible ) {

@@ -687,11 +687,16 @@ try {
 				fixtures(mode);
 				const reader = await context.request.get(data.url);
 				assert.equal(reader.status(), 200, 'The public product catalog still loads.');
-				assert.doesNotMatch(
-					await reader.text(),
-					/Plan a visit|Open house at the garden|Orchard opening hours/,
-					'The protected source is absent from the whole response.',
-				);
+				const content = await reader.text();
+				for (const marker of [
+					'Plan a visit',
+					'Open house at the garden',
+					'Orchard opening hours',
+				])
+					assert(
+						!content.includes(marker),
+						mode + ' withheld ' + marker + ' throughout the response.',
+					);
 			}
 			console.log(
 				'Verified direct and nested pattern descriptions, document visibility and password protection.',
