@@ -100,4 +100,35 @@ $GLOBALS['wp_styles'] = $saved;
 wp_enqueue_style( 'sowb-editor' );
 Assets::styles( 'button' );
 $expect( wp_style_is( 'sowb-canvas' ) && ! wp_style_is( 'sowb-front-button' ), 'Editor previews have the full canvas once and do not request separate widget files.' );
+// The historical compiler callback ran after field variables were supplied.
+$events    = array();
+$variables = static function ( $vars ) {
+	$vars['probeTint'] = '#124578';
+	return $vars;
+};
+$rules     = static function () {
+	return '.coastal { border-color: @probeTint; padding: @probeGap; }';
+};
+$adapt     = static function ( $compiler, $instance, $widget ) use ( &$events ) {
+	$events[] = array( get_class( $compiler ), $instance['text'], get_class( $widget ) );
+	$compiler->setVariable( 'probeTint', '#654321' );
+	$compiler->setVariable( 'probeGap', '11px' );
+	return $compiler;
+};
+add_filter( 'siteorigin_widgets_less_sow-button', $rules );
+add_filter( 'siteorigin_widgets_less_variables_sow-button', $variables );
+add_filter( 'siteorigin_widgets_less_compiler', $adapt, 10, 3 );
+try {
+	$css = $button->get_instance_css( $plain );
+	$expect( array( array( 'SiteOrigin_LessC', $plain['text'], get_class( $button ) ) ) === $events, 'The compiler hook receives the current instance and widget.' );
+	$expect( false !== strpos( $css, '.coastal{border-color:#654321;padding:11px}' ), 'A provider can override and add scoped style variables.' );
+	$expect( false === strpos( $css, '#124578' ), 'A replaced value must not reappear after the compiler hook.' );
+	$expect( 0 === strpos( $css, '.so-widget-sow-button-' ), 'The output retains the widget scope.' );
+	remove_filter( 'siteorigin_widgets_less_compiler', $adapt );
+	$expect( false !== strpos( $button->get_instance_css( $plain ), '#124578' ), 'A second render uses just the active callbacks.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_less_compiler', $adapt );
+	remove_filter( 'siteorigin_widgets_less_sow-button', $rules );
+	remove_filter( 'siteorigin_widgets_less_variables_sow-button', $variables );
+}
 WP_CLI::success( $checks . ' stylesheet checks passed. Button and Editor CSS total ' . $bytes . ' bytes.' );

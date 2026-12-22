@@ -73,6 +73,11 @@ class SiteOrigin_LessC {
 		$this->options[ $name ] = $value;
 	}
 
+	/** Expose variables alone. Widget styles still pass through the scoped parser. */
+	final public function widgetVariables() {
+		return $this->variables;
+	}
+
 	public function parse( $buffer, $presets = array() ) {
 		return ExtensionStyles::sheet( $buffer, (array) $presets + $this->variables );
 	}

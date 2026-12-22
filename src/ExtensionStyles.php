@@ -68,6 +68,21 @@ final class ExtensionStyles {
 		$text  = apply_filters( 'siteorigin_widgets_styles', $text, $class, $instance );
 		$text  = apply_filters( 'siteorigin_widgets_less_' . $base, $text, $instance, $widget );
 		$scope = 'so-widget-' . $base . '-' . $name . '-' . $widget->get_style_hash( $instance );
+		if ( $text && has_filter( 'siteorigin_widgets_less_compiler' ) ) {
+			if ( ! class_exists( '\SiteOrigin_LessC', false ) ) {
+				require_once SOW_BUNDLE_DIR . 'src/LegacyLess.php';
+			}
+			if ( method_exists( '\SiteOrigin_LessC', 'widgetVariables' ) ) {
+				$compiler = new \SiteOrigin_LessC();
+				$compiler->setVariables( $vars );
+				$compiler = apply_filters( 'siteorigin_widgets_less_compiler', $compiler, $instance, $widget );
+				// Import changed variables from the compatibility compiler only.
+				// No third-party evaluator receives a visitor-supplied expression.
+				if ( $compiler instanceof \SiteOrigin_LessC ) {
+					$vars = $compiler->widgetVariables();
+				}
+			}
+		}
 		return self::scope( $text, $scope, $vars );
 	}
 
