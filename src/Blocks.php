@@ -155,6 +155,9 @@ final class Blocks {
 		$data              = Values::data( $attrs['widgetData'] ?? array() );
 		$args              = self::wrapper( $attrs );
 		$args['sow_block'] = true;
+		if ( 'sow-editor' === $widget->id_base && ! self::inArea() ) {
+			$args['sow_saved_embeds'] = EditorEmbeds::saved( $block, $class, $data );
+		}
 		if ( isset( $args['align'] ) ) {
 			$args['className'] = trim( ( $args['className'] ?? '' ) . ' align' . $args['align'] );
 		}

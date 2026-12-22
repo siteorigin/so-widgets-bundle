@@ -85,8 +85,11 @@ final class Html {
 		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . $title . ( $args['after_title'] ?? '</h3>' );
 	}
 
-	public static function rich( $content, $autop = false, $dynamic = true ): string {
-		$content = wp_kses_post( Values::text( $content ) );
+	public static function rich( $content, $autop = false, $dynamic = true, $embeds = null ): string {
+		$content = Values::text( $content );
+		$content = $embeds instanceof EditorEmbeds && $dynamic && self::live()
+			? $embeds->filtered( $content )
+			: wp_kses_post( $content );
 		if ( $autop ) {
 			$content = wpautop( $content );
 		}

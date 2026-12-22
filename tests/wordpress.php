@@ -469,6 +469,8 @@ try {
 
 	$site_documents = require __DIR__ . '/fixtures/site-entities.php';
 	$site_documents( $expect );
+	$embed_checks = require __DIR__ . '/fixtures/editor-embeds.php';
+	$embed_checks( $expect );
 	wp_set_current_user( 0 );
 	$expect( is_wp_error( $api->widget_list() ), 'Widget discovery requires an editor.' );
 	$expect( is_wp_error( $actions->widget_get( array( 'post_id' => $draft ) ) ), 'Draft reads require the corresponding editor permissions.' );

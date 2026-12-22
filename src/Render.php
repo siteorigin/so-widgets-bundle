@@ -13,7 +13,7 @@ final class Render {
 		switch ( $slug ) {
 			case 'editor':
 				$title = Html::title( $data['title'], $args );
-				$body  = Html::rich( $data['text'], $data['autop'], ! $portable );
+				$body  = Html::rich( $data['text'], $data['autop'], ! $portable, $args['sow_saved_embeds'] ?? null );
 				return $title . Html::wrap( 'siteorigin-widget-tinymce textwidget', $body );
 			case 'headline':
 				return Content::headline( $data );
