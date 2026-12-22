@@ -461,29 +461,29 @@ msgid "Contact"
 msgstr ""
 
 #. Translators: %s is one selected choice in the contact form.
-#: src/Contact.php:425
+#: src/Contact.php:418
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "Remove %s"
 msgstr ""
 
-#: src/Contact.php:426
+#: src/Contact.php:419
 msgid "No matching choices"
 msgstr ""
 
-#: src/Contact.php:427
+#: src/Contact.php:420
 msgid "Select one or more options."
 msgstr ""
 
-#: src/Contact.php:480
+#: src/Contact.php:473
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:501
+#: src/Contact.php:494
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:529
+#: src/Contact.php:522
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 

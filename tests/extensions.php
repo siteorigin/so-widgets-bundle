@@ -1201,7 +1201,7 @@ $check( $contact->name_from_label( 'Héllö Café!', array( 'hello-cafe-7' => 'M
 $check( $contact->name_from_label( '東京' ) === sanitize_title( '東京' ) . '-1', 'WordPress non-Latin field keys are preserved.' );
 $check( $contact->sanitize_multiple_emails( 'a@example.test, b@example.test; c@example.test' ) === 'a@example.test,b@example.test,c@example.test', 'Separate destinations are never joined into one.' );
 $check( $contact::sanitize_header( "  A   message \r\n today " ) === 'A message today', 'Headers use one line of text.' );
-$check( $contact->encode_brackets( 'Ask [when]' ) === 'Ask &#091;when&#093;', 'Templates can protect literal brackets from shortcode passes.' );
+$check( $contact->encode_brackets( 'Ask [when]' ) === 'Ask &#x5B;when&#x5D;', 'Templates can protect literal brackets from shortcode passes.' );
 $check(
 	count( $contact->validate_mail( array() ) ) === 2 && empty(
 		$contact->validate_mail(

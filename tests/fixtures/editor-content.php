@@ -96,6 +96,20 @@ return static function ( $expect ) {
 		);
 		try {
 			$expect( do_shortcode( do_shortcode( '[sowb_test_copy]' ) ) === $copy && ! $steps, 'A second content pass preserves the inert copy.' );
+			foreach ( array( '[sowb_test_coast]', '&#91;sowb_test_coast&#93;', '&#091;sowb_test_coast&#093;', '&#x5B;sowb_test_coast&#x5D;' ) as $text ) {
+				$protected = $widget->html( array( 'text' => $text ), array(), true );
+				add_shortcode(
+					'sowb_test_copy',
+					static function () use ( $protected ) {
+						return wp_kses_post( $protected );
+					}
+				);
+				$result = do_shortcode( '[sowb_test_copy]' );
+				for ( $pass = 0; $pass < 3; $pass++ ) {
+					$result = do_shortcode( wp_kses_post( $result ) );
+					$expect( ! $steps && '[sowb_test_coast]' === trim( html_entity_decode( strip_tags( $result ), ENT_QUOTES, 'UTF-8' ) ), 'A shortcode can return a cleaned widget copy with literal brackets on pass ' . $pass );
+				}
+			}
 		} finally {
 			remove_shortcode( 'sowb_test_copy' );
 		}

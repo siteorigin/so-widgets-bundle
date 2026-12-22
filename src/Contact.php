@@ -204,15 +204,8 @@ final class Contact {
 		);
 	}
 
-	/** WordPress restores its own unpadded bracket entities after a shortcode pass. */
 	public static function encodeBrackets( string $control ): string {
-		return strtr(
-			$control,
-			array(
-				'[' => '&#091;',
-				']' => '&#093;',
-			)
-		);
+		return Html::literalBrackets( $control );
 	}
 
 	/** Links in a consent choice belong outside the input and retain their own hit target. */

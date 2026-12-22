@@ -5,6 +5,16 @@ defined( 'ABSPATH' ) || exit;
 
 /** Small DOM vocabulary shared by the server renderers. */
 final class Html {
+	/** KSES normalizes decimal references to WordPress's own shortcode placeholders. */
+	public static function literalBrackets( string $html ): string {
+		// A shortcode returning a filtered widget can put these in the middle
+		// of another shortcode pass. Hexadecimal references survive both steps.
+		if ( false !== strpos( $html, '&#' ) ) {
+			$html = preg_replace( array( '/&#0*91;/', '/&#0*93;/' ), array( '&#x5B;', '&#x5D;' ), $html );
+		}
+		return str_replace( array( '[', ']' ), array( '&#x5B;', '&#x5D;' ), $html );
+	}
+
 	/** Collect echoed extension content without changing the caller's output buffer. */
 	public static function action( string $name, ...$args ): string {
 		ob_start();

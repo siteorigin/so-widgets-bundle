@@ -87,6 +87,6 @@ final class Render {
 			}
 		}
 		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
-		return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), $html );
+		return Html::literalBrackets( $html );
 	}
 }

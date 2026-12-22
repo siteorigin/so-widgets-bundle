@@ -712,7 +712,7 @@ try {
 	foreach ( array( 'radio', 'checkboxes', 'select' ) as $choice ) {
 		$contains( $issue, 'Missing ' . $choice, 'An absent ' . $choice . ' field gets its own message.' );
 	}
-	$contains( $issue, 'Arrive &#091;early&#093;  today?', 'Validation preserves brackets across later shortcode passes and retains whitespace.' );
+	$contains( $issue, 'Arrive &#x5B;early&#x5D;  today?', 'Validation preserves brackets across later shortcode passes and retains whitespace.' );
 	$expect( ! $messages, 'Required fields prevent mail.' );
 	$form['fields']                      = array(
 		array(

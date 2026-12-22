@@ -223,7 +223,14 @@ try {
 	add_shortcode(
 		'sowb_fixture_form',
 		static function () use ( $widget, $display ) {
-			return $widget->html( $display );
+			$allowed             = wp_kses_allowed_html( 'post' );
+			$allowed['input']    = array(
+				'name'  => true,
+				'value' => true,
+				'type'  => true,
+			);
+			$allowed['textarea'] = array( 'name' => true );
+			return wp_kses( $widget->html( $display ), $allowed );
 		}
 	);
 	try {
