@@ -180,18 +180,27 @@ test('cycles, unavailable editor stores and unrelated references cannot expand t
 	const group = roots[1].attributes;
 	for (const rule of [
 		{ toggle_scheduling_toggle_date_to: '2028-02-02' },
+		{ toggle_scheduling: [], toggle_scheduling_toggle_date_to: '2028-02-02' },
+		{ toggle_scheduling: {}, toggle_date_from: '2028-02-02' },
 		{ toggle_user_role: { enabled: true, roles: ['subscriber'] } },
 		{ disable_row: '1' },
 	]) {
 		group.siteoriginPremium = rule;
 		assert.equal(expandPatterns(source.document, source).includes('BC'), true);
 	}
-	group.siteoriginPremium = {
-		disable_desktop: true,
-		toggle_scheduling: false,
-		toggle_date_to: '2029-01-01',
-	};
-	assert.equal(expandPatterns(source.document, source).split('See trails').length, 4);
+	for (const rule of [
+		{ disable_desktop: true, toggle_scheduling: false, toggle_date_to: '2029-01-01' },
+		{ toggle_scheduling: { enabled: false }, toggle_scheduling_toggle_date_from: '2029-01-01' },
+		{
+			toggle_scheduling: { toggle_date_to: '2029-01-01' },
+			toggle_scheduling_toggle_date_to: '',
+		},
+		{ toggle_user_role: [], toggle_user_role_roles: ['author'] },
+		{ toggle_user_role: { enabled: true, roles: [] }, toggle_user_role_roles: ['author'] },
+	]) {
+		group.siteoriginPremium = rule;
+		assert.equal(expandPatterns(source.document, source).split('See trails').length, 4);
+	}
 	children.splice(1);
 	assert.equal(expandPatterns(source.document, source), source.document);
 	assert.equal(expandPatterns(source.document), source.document);
@@ -203,6 +212,13 @@ test('index a synced pattern only when its edited record is visibly published', 
 	});
 	assert(publishedPattern({ status: 'publish' }));
 	assert(publishedPattern(wrap({ target: 'content', action: 'show' })));
+	assert(
+		publishedPattern(wrap({ target: 'content', action: 'show', advanced: { user_roles: [] } })),
+	);
+	assert(
+		publishedPattern(wrap({ target: 'content', action: 'show', advanced: { user_roles: '' } })),
+	);
+	assert(publishedPattern(wrap({ target: 'none', action: 'show', advanced: 'unknown' })));
 	assert(
 		publishedPattern(
 			wrap({
@@ -219,6 +235,13 @@ test('index a synced pattern only when its edited record is visibly published', 
 		{ status: 'private' },
 		{ status: 'publish', password: 'fixture' },
 		wrap({ target: 'page', status: 'disabled' }),
+		wrap({ target: 'page', action: 'show', advanced: 'unknown' }),
+		wrap({ target: 'content', action: 'show', advanced: { scheduling: 'unknown' } }),
+		wrap({ target: 'content', action: 'show', advanced: { user_roles: 'author' } }),
+		wrap({ target: 'page', action: 'show', advanced: { user_roles: { roles: [] } } }),
+		wrap({ target: 'page', status: 'show', toggle_user_roles_data: { roles: 'subscriber' } }),
+		wrap({ target: 'content', status: 'show', toggle_user_roles_data: 'unknown' }),
+		wrap({ target: 'content', status: 'show', toggle_scheduling_data: 'unknown' }),
 		wrap({ target: 'content', action: 'show', advanced: { user_roles: ['editor'] } }),
 		wrap({
 			target: 'content',

@@ -372,3 +372,9 @@ This is narrower than Widgets Bundle 1.x. Other frame origins, arbitrary HTML in
 Run `npm run test:site-editor` with the local browser variables above, a block theme and a disposable administrator account. Use `SOWB_TEST_BROWSER=firefox` or `SOWB_TEST_BROWSER=webkit` to change engines. The fixture creates one temporary, unreferenced template part using WordPress’s template API, opens the part directly in the Site Editor, saves only that entity, and deletes it after the run. It leaves existing theme templates and widget areas alone. Opening the Site Editor can dismiss its welcome guide on the test account.
 
 The test uses nine widgets and two native paragraphs. It checks the initial requests, inert canvas links, nested icon picker, immediate save after visual typing, repeater order and field values after reopening. Data saved by a temporarily active extension must survive while the extension is absent, including a numeric-keyed object containing an empty object. The final front page check verifies editor scripts and styles are absent.
+
+## Empty and older visibility settings
+
+Review imported scheduled pages before generating disabled-plugin copies. A schedule with dates and an empty options group still applies. Explicitly disabling that schedule or clearing its current date takes priority over old fields. An empty role switch is off. A role list saved as a single selection can still restrict a document.
+
+An active page or content visibility rule with unreadable settings is omitted from public widget copies and search projections. Repair the rule in SiteOrigin Premium, then refresh saved copies. No role, schedule or third-party metadata is deleted by the review. The same checks run on a Widgets Bundle-only site and when an older Page Builder installation does not recognize the saved shape.

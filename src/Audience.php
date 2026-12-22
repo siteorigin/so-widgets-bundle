@@ -24,24 +24,31 @@ final class Audience {
 		if ( ! $style ) {
 			return false;
 		}
-		if ( is_callable( array( 'SiteOrigin\Panels\Audience', 'conditional' ) ) ) {
-			return \SiteOrigin\Panels\Audience::conditional( $style );
+		// A site's companion plugin can be older and unaware of one of the
+		// historical container shapes. Neither plugin may clear the other's rule.
+		if ( is_callable( array( 'SiteOrigin\Panels\Audience', 'conditional' ) ) && \SiteOrigin\Panels\Audience::conditional( $style ) ) {
+			return true;
 		}
 		foreach ( array( 'disable_widget', 'disable_row', 'disable_logged_in', 'disable_logged_out' ) as $key ) {
 			if ( ! empty( $style[ $key ] ) && self::enabled( $style[ $key ] ) ) {
 				return true;
 			}
 		}
-		$rules = $style['toggle_user_role'] ?? null;
-		$group = (array) $rules;
-		if ( self::enabled( $rules ) && ( ! empty( $group['roles'] ) || ! empty( $style['toggle_user_role_roles'] ) ) ) {
+		$rules = $style['toggle_user_role'] ?? false;
+		$group = Values::data( $rules );
+		$roles = $group['roles'] ?? $style['toggle_user_role_roles'] ?? array();
+		if ( $roles && self::enabled( $rules ) ) {
 			return true;
 		}
-		$rules = $style['toggle_scheduling'] ?? true;
-		$group = (array) $rules;
-		if ( self::enabled( $rules ) ) {
+
+		// A saved empty schedule inherits the enabled state. An empty
+		// role toggle above instead means that roles have been turned off.
+		$rules  = $style['toggle_scheduling'] ?? true;
+		$group  = Values::data( $rules );
+		$switch = is_array( $rules ) || is_object( $rules ) ? ( $group['enabled'] ?? $group['state'] ?? true ) : $rules;
+		if ( self::enabled( $switch ) ) {
 			foreach ( array( 'toggle_date_from', 'toggle_date_to' ) as $date ) {
-				if ( ! empty( $group[ $date ] ) || ! empty( $style[ 'toggle_scheduling_' . $date ] ) || ! empty( $style[ $date ] ) ) {
+				if ( $style[ 'toggle_scheduling_' . $date ] ?? $group[ $date ] ?? $style[ $date ] ?? false ) {
 					return true;
 				}
 			}
@@ -55,10 +62,11 @@ final class Audience {
 			return false;
 		}
 		if ( is_callable( array( 'SiteOrigin\Panels\Audience', 'document' ) ) ) {
-			return \SiteOrigin\Panels\Audience::document( $id );
-		}
-		if ( function_exists( 'siteorigin_premium_document_restricted' ) ) {
-			return (bool) siteorigin_premium_document_restricted( $id );
+			if ( \SiteOrigin\Panels\Audience::document( $id ) ) {
+				return true;
+			}
+		} elseif ( function_exists( 'siteorigin_premium_document_restricted' ) && siteorigin_premium_document_restricted( $id ) ) {
+			return true;
 		}
 		$meta = Values::data( get_post_meta( $id, 'siteorigin_premium_meta', true ) );
 		$rule = Values::data( $meta['toggle_visibility'] ?? null );
@@ -68,17 +76,30 @@ final class Audience {
 		if ( ( $rule['status'] ?? $rule['action'] ?? 'disabled' ) !== 'show' ) {
 			return true;
 		}
-		$options = Values::data( $rule['advanced'] ?? null );
+		$options = $rule['advanced'] ?? array();
 		$legacy  = ! isset( $rule['action'] ) || isset( $rule['status'] );
-		if ( ! empty( $options['user_roles'] ) || ( $legacy && ! empty( $rule['toggle_user_roles_data']['roles'] ) ) ) {
+		$roles   = $legacy ? ( $rule['toggle_user_roles_data'] ?? array() ) : array();
+		$dates   = $legacy ? ( $rule['toggle_scheduling_data'] ?? array() ) : array();
+
+		// These groups were stored as arrays. Keep a malformed rule editable,
+		// but don't publish its content as if the owner had cleared it.
+		if ( self::malformed( $options ) || self::malformed( $roles ) || self::malformed( $dates ) ||
+			self::malformed( $options['scheduling'] ?? null ) ) {
+			return true;
+		}
+		if ( ! empty( $options['user_roles'] ) || ! empty( $roles['roles'] ) ) {
 			return true;
 		}
 		foreach ( array( 'toggle_date_from', 'toggle_date_to' ) as $key ) {
-			if ( ! empty( $options['scheduling'][ $key ] ) || ( $legacy && ! empty( $rule['toggle_scheduling_data'][ $key ] ) ) ) {
+			if ( ! empty( $options['scheduling'][ $key ] ) || ! empty( $dates[ $key ] ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private static function malformed( $value ): bool {
+		return ! empty( $value ) && ! is_array( $value );
 	}
 
 	/**

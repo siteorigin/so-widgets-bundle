@@ -145,6 +145,14 @@ try {
 			),
 		),
 		array( 'toggle_date_to' => '2024-07-10' ),
+		array(
+			'toggle_scheduling'                  => array(),
+			'toggle_scheduling_toggle_date_from' => '2099-01-01',
+		),
+		array(
+			'toggle_scheduling' => (object) array(),
+			'toggle_date_to'    => '2023-10-17',
+		),
 	);
 	$everybody = array(
 		array( 'disable_mobile' => true ),
@@ -173,6 +181,21 @@ try {
 			'toggle_user_role' => true,
 			'toggle_display'   => 'show',
 		),
+		array(
+			'toggle_scheduling'                => array( 'toggle_date_to' => '2023-10-17' ),
+			'toggle_scheduling_toggle_date_to' => '',
+		),
+		array(
+			'toggle_user_role'       => array(),
+			'toggle_user_role_roles' => array( 'subscriber' ),
+		),
+		array(
+			'toggle_user_role'       => array(
+				'enabled' => true,
+				'roles'   => array(),
+			),
+			'toggle_user_role_roles' => array( 'subscriber' ),
+		),
 		array( 'toggle_time_from' => '08:30' ),
 	);
 	foreach ( array( $audiences, $everybody ) as $group => $settings_list ) {
@@ -186,7 +209,7 @@ try {
 			$raw        = get_comment_delimited_block_content( Catalog::block( get_class( $button ) ), $attributes, '<p>Previous fallback</p>' );
 			$changed    = Blocks::rewrite( $raw );
 			$parsed     = parse_blocks( $changed )[0];
-			$expect( $parsed['attrs']['siteoriginPremium'] === $settings && $parsed['attrs']['widgetMarkup'] === '', 'Keep Premium settings and clear cached output on save.' );
+			$expect( false !== strpos( $changed, '"siteoriginPremium":' . serialize_block_attributes( $settings ) ) && $parsed['attrs']['widgetMarkup'] === '', 'Keep Premium settings and clear cached output on save.' );
 			$expect( ( $parsed['innerHTML'] !== '' ) === ( $group === 1 ), 'Only unrestricted widgets can have a static copy. ' . wp_json_encode( $settings ) );
 			$analysis = SiteOrigin\Widgets\Indexing::content( $raw );
 			$expect( ( strpos( $analysis, 'Explore the coast' ) !== false ) === ( $group === 1 ) && strpos( $analysis, 'Previous fallback' ) === false, 'Analysis excludes audience-specific widget text, including stale cached markup.' );
@@ -213,8 +236,8 @@ try {
 	}
 	$conditional_text = array( 'text' => '[toggle_visibility]A visitor-specific route[/toggle_visibility]' );
 	$expect( Catalog::widget( 'editor' )->html( $conditional_text, array(), true ) === '', 'Conditional shortcodes cannot become public portable text.' );
-	$target  = $create( 'Document visibility' );
-	$changes = array(
+	$target   = $create( 'Document visibility' );
+	$changes  = array(
 		array(
 			array(
 				'target' => 'page',
@@ -259,6 +282,38 @@ try {
 			),
 			false,
 		),
+	);
+	$show     = array(
+		'target' => 'page',
+		'action' => 'show',
+	);
+	$old_show = array(
+		'target' => 'content',
+		'status' => 'show',
+	);
+	foreach ( array(
+		'unknown',
+		(object) array( 'unknown' => true ),
+		array( 'scheduling' => 'unknown' ),
+		array( 'scheduling' => (object) array( 'unknown' => true ) ),
+		array( 'user_roles' => 'author' ),
+		array( 'user_roles' => array( 'roles' => array() ) ),
+	) as $advanced ) {
+		$changes[] = array( $show + array( 'advanced' => $advanced ), true );
+	}
+	foreach ( array( '', array() ) as $roles ) {
+		$changes[] = array( $show + array( 'advanced' => array( 'user_roles' => $roles ) ), false );
+	}
+	$changes[] = array( $old_show + array( 'toggle_user_roles_data' => array( 'roles' => 'author' ) ), true );
+	$changes[] = array( $old_show + array( 'toggle_user_roles_data' => 'unknown' ), true );
+	$changes[] = array( $old_show + array( 'toggle_scheduling_data' => 'unknown' ), true );
+	$changes[] = array( $show + array( 'toggle_scheduling_data' => 'unused' ), false );
+	$changes[] = array(
+		array(
+			'target'   => 'none',
+			'advanced' => 'unknown',
+		),
+		false,
 	);
 	foreach ( $changes as $change ) {
 		list( $rules, $restricted ) = $change;

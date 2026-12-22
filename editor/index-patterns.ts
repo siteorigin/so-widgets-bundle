@@ -31,6 +31,13 @@ function on(value: unknown): boolean {
 	);
 }
 
+/** Role selections and authored date fields use PHP nonempty values. */
+function filled(value: unknown): boolean {
+	if (Array.isArray(value)) return value.length > 0;
+	if (value && typeof value === 'object') return Object.keys(value).length > 0;
+	return value !== '0' && Boolean(value);
+}
+
 function conditional(input: unknown) {
 	const rules = record(input);
 	if (
@@ -41,13 +48,15 @@ function conditional(input: unknown) {
 		return true;
 	if (
 		on(rules.toggle_user_role) &&
-		(on(rules.toggle_user_role_roles) || on(record(rules.toggle_user_role).roles))
+		filled(record(rules.toggle_user_role).roles ?? rules.toggle_user_role_roles)
 	)
 		return true;
-	if (!on(rules.toggle_scheduling ?? true)) return false;
-	const dates = record(rules.toggle_scheduling);
-	return ['toggle_date_from', 'toggle_date_to'].some(
-		(key) => on(rules['toggle_scheduling_' + key]) || on(rules[key]) || on(dates[key]),
+	const schedule = rules.toggle_scheduling ?? true;
+	const dates = record(schedule);
+	if (!on(typeof schedule === 'object' ? (dates.enabled ?? dates.state ?? true) : schedule))
+		return false;
+	return ['toggle_date_from', 'toggle_date_to'].some((key) =>
+		filled(rules['toggle_scheduling_' + key] ?? dates[key] ?? rules[key]),
 	);
 }
 
@@ -122,11 +131,17 @@ export function publishedPattern(value: unknown): boolean {
 	if ((rule.status ?? rule.action) !== 'show') return false;
 	const advanced = record(rule.advanced);
 	const legacy = rule.action == null || rule.status != null;
-	if (on(advanced.user_roles) || (legacy && on(record(rule.toggle_user_roles_data).roles)))
+	const groups = [rule.advanced, advanced.scheduling];
+	if (legacy) groups.push(rule.toggle_user_roles_data, rule.toggle_scheduling_data);
+	if (groups.some((value) => filled(value) && typeof value !== 'object')) return false;
+	if (
+		filled(advanced.user_roles) ||
+		(legacy && filled(record(rule.toggle_user_roles_data).roles))
+	)
 		return false;
 	const dates = [record(advanced.scheduling)];
 	if (legacy) dates.push(record(rule.toggle_scheduling_data));
-	return !dates.some((group) => on(group.toggle_date_from) || on(group.toggle_date_to));
+	return !dates.some((group) => filled(group.toggle_date_from) || filled(group.toggle_date_to));
 }
 
 function editorSource(): PatternSource | undefined {
