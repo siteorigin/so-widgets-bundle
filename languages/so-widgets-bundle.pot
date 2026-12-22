@@ -891,15 +891,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:246
+#: src/Legacy.php:250
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:251
+#: src/Legacy.php:255
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:256
+#: src/Legacy.php:260
 msgid "Message"
 msgstr ""
 
