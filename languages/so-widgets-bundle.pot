@@ -1118,7 +1118,7 @@ msgid "Prepare for version 1"
 msgstr ""
 
 #: src/RollbackTools.php:169
-#: src/SavedCopiesTools.php:118
+#: src/SavedCopiesTools.php:123
 msgid "Document"
 msgstr ""
 
@@ -1131,7 +1131,7 @@ msgid "Skipped"
 msgstr ""
 
 #: src/RollbackTools.php:169
-#: src/SavedCopiesTools.php:123
+#: src/SavedCopiesTools.php:128
 msgid "Action"
 msgstr ""
 
@@ -1161,17 +1161,17 @@ msgid "Next documents"
 msgstr ""
 
 #: src/RollbackTools.php:211
-#: src/SavedCopiesTools.php:145
+#: src/SavedCopiesTools.php:150
 msgid "This tool requires administrator access."
 msgstr ""
 
 #: src/RollbackTools.php:219
-#: src/SavedCopiesTools.php:151
+#: src/SavedCopiesTools.php:156
 msgid "Invalid selection."
 msgstr ""
 
 #: src/SavedCopiesTools.php:9
-#: src/SavedCopiesTools.php:92
+#: src/SavedCopiesTools.php:96
 msgid "SiteOrigin Widgets saved copies"
 msgstr ""
 
@@ -1196,71 +1196,78 @@ msgid "No change needed"
 msgstr ""
 
 #. translators: %s is the number of widget blocks.
-#: src/SavedCopiesTools.php:99
+#: src/SavedCopiesTools.php:103
 #, php-format
 msgid "Updated %s widget block."
 msgid_plural "Updated %s widget blocks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SavedCopiesTools.php:101
+#: src/SavedCopiesTools.php:105
 msgid "No static content was available. The document was left unchanged."
 msgstr ""
 
-#: src/SavedCopiesTools.php:106
+#: src/SavedCopiesTools.php:110
 msgid "Older widget blocks can disappear when Widgets Bundle is off. A saved copy keeps readable content on the page. Forms, slideshows and live queries still need the plugin for full functionality."
 msgstr ""
 
-#: src/SavedCopiesTools.php:107
+#: src/SavedCopiesTools.php:111
 msgid "This review reads block information without running widgets. Choose one document to prepare its missing copies and save a private snapshot. Existing content, protected widgets, third-party blocks and Page Builder layouts are left alone. Some widgets have no static content to save."
 msgstr ""
 
-#: src/SavedCopiesTools.php:108
+#: src/SavedCopiesTools.php:112
 msgid "Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration."
 msgstr ""
 
-#: src/SavedCopiesTools.php:110
-#: src/SavedCopiesTools.php:115
+#: src/SavedCopiesTools.php:114
+#: src/SavedCopiesTools.php:120
 msgid "Review missing copies"
 msgstr ""
 
-#: src/SavedCopiesTools.php:110
+#: src/SavedCopiesTools.php:114
 msgid "Review snapshots"
 msgstr ""
 
-#: src/SavedCopiesTools.php:112
+#: src/SavedCopiesTools.php:115
+#: src/ShortcodeReview.php:84
+msgid "Review WPBakery shortcodes"
+msgstr ""
+
+#: src/SavedCopiesTools.php:117
 msgid "Start from the first document"
 msgstr ""
 
-#: src/SavedCopiesTools.php:115
+#: src/SavedCopiesTools.php:120
 msgid "Restore original documents"
 msgstr ""
 
-#: src/SavedCopiesTools.php:119
+#: src/SavedCopiesTools.php:124
 msgid "Blocks to restore"
 msgstr ""
 
-#: src/SavedCopiesTools.php:119
+#: src/SavedCopiesTools.php:124
 msgid "Eligible"
 msgstr ""
 
-#: src/SavedCopiesTools.php:120
+#: src/SavedCopiesTools.php:125
 msgid "Already present"
 msgstr ""
 
-#: src/SavedCopiesTools.php:121
+#: src/SavedCopiesTools.php:126
 msgid "Protected"
 msgstr ""
 
-#: src/SavedCopiesTools.php:122
+#: src/SavedCopiesTools.php:127
 msgid "Unsupported"
 msgstr ""
 
-#: src/SavedCopiesTools.php:131
+#: src/SavedCopiesTools.php:136
+#: src/ShortcodeReview.php:108
 msgid "No matching documents in this batch."
 msgstr ""
 
-#: src/SavedCopiesTools.php:137
+#: src/SavedCopiesTools.php:142
+#: src/ShortcodeReview.php:111
 msgid "Review next documents"
 msgstr ""
 
@@ -4122,6 +4129,36 @@ msgstr ""
 
 #: src/SchemaText.php:1449
 msgid "yyyy-mm-dd"
+msgstr ""
+
+#: src/ShortcodeReview.php:16
+msgid "Use an administrator account and a valid review range."
+msgstr ""
+
+#: src/ShortcodeReview.php:23
+msgid "This review could not finish. Try this batch again."
+msgstr ""
+
+#: src/ShortcodeReview.php:85
+msgid "Turning off Widgets Bundle can expose shortcode text, including old form settings. Review these documents before deactivation. Move private verification keys to a server setting and clear the old fields. Replace any shortcodes you still need with ordinary page content."
+msgstr ""
+
+#: src/ShortcodeReview.php:86
+msgid "This read-only check looks for the shortcode and its settings parameter in editable document content and excerpts. Examples can match too. Check widget areas, custom fields and third-party storage separately."
+msgstr ""
+
+#. translators: %d is the WordPress document ID.
+#: src/ShortcodeReview.php:96
+#, php-format
+msgid "Document #%d"
+msgstr ""
+
+#: src/ShortcodeReview.php:113
+msgid "End of the document review."
+msgstr ""
+
+#: src/ShortcodeReview.php:116
+msgid "Back to saved copies"
 msgstr ""
 
 #. translators: %d is a slide number.

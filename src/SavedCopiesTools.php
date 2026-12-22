@@ -75,7 +75,11 @@ final class SavedCopiesTools {
 		}
 		$restore = ! empty( $_GET['restore'] );
 		$after   = Values::id( $_GET['after'] ?? 0 );
-		$post    = SavedCopies::targetId( $_GET['post_id'] ?? 0 );
+		if ( '1' === ( $_GET['shortcodes'] ?? '' ) ) {
+			ShortcodeReview::page( $after );
+			return;
+		}
+		$post = SavedCopies::targetId( $_GET['post_id'] ?? 0 );
 		if ( $post ) {
 			$targets = array( $post );
 			$next    = null;
@@ -108,6 +112,7 @@ final class SavedCopiesTools {
 			<p><?php esc_html_e( 'Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration.', 'so-widgets-bundle' ); ?></p>
 			<p>
 				<a class="button" href="<?php echo esc_url( self::url( ! $restore, 0, $post ) ); ?>"><?php echo $restore ? esc_html__( 'Review missing copies', 'so-widgets-bundle' ) : esc_html__( 'Review snapshots', 'so-widgets-bundle' ); ?></a>
+				<a class="button" href="<?php echo esc_url( ShortcodeReview::url() ); ?>"><?php esc_html_e( 'Review WPBakery shortcodes', 'so-widgets-bundle' ); ?></a>
 				<?php if ( $post || $after ) : ?>
 					<a href="<?php echo esc_url( self::url( $restore ) ); ?>"><?php esc_html_e( 'Start from the first document', 'so-widgets-bundle' ); ?></a>
 				<?php endif; ?>

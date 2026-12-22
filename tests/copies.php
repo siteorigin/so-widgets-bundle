@@ -8,6 +8,7 @@ use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Rollback;
 use SiteOrigin\Widgets\SavedCopies;
 use SiteOrigin\Widgets\SavedCopiesTools;
+use SiteOrigin\Widgets\ShortcodeReview;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
@@ -239,6 +240,58 @@ try {
 	$restore = SavedCopies::result( $id, true );
 	$check( ! $restore['applied'] && $read( $id ) === $now && in_array( $id, SavedCopies::batch( $id - 1, 1, true )['items'], true ), 'Restore discovery is read-only.' );
 	$check( SavedCopies::result( $id, true, true, $restore['check'] )['applied'] && $read( $id ) === $source && ! metadata_exists( 'post', $id, SavedCopies::META ), 'Restore the exact original source and consume the snapshot.' );
+
+	// The deactivation review must not pass old shortcode parameters into
+	// any renderer, output, title, saved snapshot, or UI action field.
+	$marker    = 'sowb-synthetic-example';
+	$code      = '[siteorigin_widget_vc so_widget_data="' . $marker . '" /]';
+	$first     = $create( $code );
+	$blocked   = $create( $code );
+	$example   = $create( '[siteorigin_widget_vc]' );
+	$excerpt   = $create( 'Plain text' );
+	$discarded = $create( $code );
+	$set( $first, array( 'post_title' => $marker ) );
+	$set( $discarded, array( 'post_status' => 'trash' ) );
+	$set( $excerpt, array( 'post_excerpt' => $code ) );
+	$deny  = static function ( $required, $requested, $acting, $args ) use ( $blocked ) {
+		return 'edit_post' === $requested && $blocked === ( $args[0] ?? 0 ) ? array( 'do_not_allow' ) : $required;
+	};
+	$seen  = 0;
+	$watch = static function ( $value, $tag ) use ( &$seen ) {
+		if ( 'siteorigin_widget_vc' === $tag ) {
+			++$seen;
+		}
+		return $value;
+	};
+	add_filter( 'map_meta_cap', $deny, 90, 4 );
+	add_filter( 'pre_do_shortcode_tag', $watch, 10, 2 );
+	try {
+		$_GET  = array(
+			'shortcodes' => '1',
+			'after'      => (string) ( $first - 1 ),
+		);
+		$batch = ShortcodeReview::batch( $first - 1, 1 );
+		$check( array( $first ) === $batch['items'] && $first === $batch['next_after'], 'Limit the shortcode review and retain its cursor.' );
+		$batch = ShortcodeReview::batch( $first );
+		$check( array( $excerpt ) === $batch['items'] && null === $batch['next_after'], 'Include excerpts and exclude denied documents, empty examples and trash.' );
+		ob_start();
+		SavedCopiesTools::page();
+		$output = ob_get_clean();
+		$check( false !== strpos( $output, '#' . $first ) && false !== strpos( $output, '#' . $excerpt ), 'Review both kinds of eligible shortcode documents.' );
+		$check( false === strpos( $output, '#' . $blocked ) && false === strpos( $output, $marker ) && false === strpos( $output, '<form' ), 'Omit denied IDs, settings, titles and actions.' );
+		$check( ! $seen && $code === $read( $first ) && ! metadata_exists( 'post', $first, SavedCopies::META ), 'The shortcode review never executes or edits a document.' );
+		wp_set_current_user( 0 );
+		$check( is_wp_error( ShortcodeReview::batch( $first - 1 ) ), 'The shortcode index requires an administrator.' );
+		ob_start();
+		SavedCopiesTools::page();
+		ShortcodeReview::page( $first - 1 );
+		$check( '' === ob_get_clean(), 'No public output from either shortcode review entry point.' );
+	} finally {
+		wp_set_current_user( $author );
+		remove_filter( 'map_meta_cap', $deny, 90 );
+		remove_filter( 'pre_do_shortcode_tag', $watch );
+		$_GET = $get;
+	}
 
 	$areas                 = true;
 	$items                 = (array) $existing;

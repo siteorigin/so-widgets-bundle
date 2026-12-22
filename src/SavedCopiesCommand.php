@@ -32,6 +32,9 @@ final class SavedCopiesCommand {
 	 * [--check=<digest>]
 	 * : Require the state from a previous review of a single target.
 	 *
+	 * [--shortcodes]
+	 * : List only possible WPBakery references. This check never changes content.
+	 *
 	 * [--after=<id>]
 	 * : Start a read-only batch after this ID.
 	 *
@@ -71,6 +74,27 @@ final class SavedCopiesCommand {
 		}
 		if ( isset( $flags['check'] ) && ( $all || count( $ids ) + (int) $areas !== 1 || ! preg_match( '/^[a-f0-9]{64}$/D', $check ) ) ) {
 			\WP_CLI::error( 'Use the review check with exactly one document or the widget areas.' );
+		}
+		if ( isset( $flags['shortcodes'] ) ) {
+			if ( true !== $flags['shortcodes'] || ! $page || $restore || $apply || isset( $flags['check'] ) ) {
+				\WP_CLI::error( 'Use --shortcodes only with --after, --limit or --format.' );
+			}
+			$batch = ShortcodeReview::batch( (int) $after, (int) $limit );
+			if ( is_wp_error( $batch ) ) {
+				\WP_CLI::error( $batch->get_error_message() );
+			}
+			if ( 'json' === $format ) {
+				\WP_CLI::line( wp_json_encode( $batch ) );
+			} else {
+				foreach ( $batch['items'] as $id ) {
+					\WP_CLI::line( 'Review document #' . $id );
+				}
+				if ( $batch['next_after'] ) {
+					\WP_CLI::line( 'Continue with --shortcodes --after=' . $batch['next_after'] );
+				}
+				\WP_CLI::success( 'Checked document content and excerpts only. Review widget areas and custom fields separately.' );
+			}
+			return;
 		}
 		foreach ( $ids as $id ) {
 			if ( ! SavedCopies::targetId( $id ) ) {

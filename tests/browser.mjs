@@ -1912,6 +1912,34 @@ async function extensionVariables() {
 	}
 }
 
+async function reviewShortcodes() {
+	const id = fixtures.posts['bakery-review'].id;
+	const after = String(id - 1);
+	const scan = JSON.parse(
+		wp(
+			'siteorigin-widgets',
+			'copies',
+			'--shortcodes',
+			'--format=json',
+			'--after=' + after,
+			'--limit=1',
+		),
+	);
+	assert.deepEqual(scan, { items: [id], next_after: id });
+	const link = page.getByRole('link', { name: 'Review WPBakery shortcodes' });
+	const address = new URL(await link.getAttribute('href'));
+	address.searchParams.set('after', after);
+	await page.goto(address.href);
+	const summary = page.locator('#sowb-shortcode-review');
+	await summary.waitFor();
+	const entry = summary.getByRole('link', { name: 'Document #' + id, exact: true });
+	assert.equal(new URL(await entry.getAttribute('href')).searchParams.get('post'), String(id));
+	assert.doesNotMatch(await summary.innerHTML(), /sowb-synthetic-review|so_widget_data|<form/);
+	await accessible('#sowb-shortcode-review');
+	assert.match(wp('post', 'get', String(id), '--field=post_content'), /sowb-synthetic-review/);
+	console.log('Reviewed WPBakery references without printing parameters or modifying the draft.');
+}
+
 async function reviewCopies() {
 	const copies = fixtures.posts.copies;
 	const copyTarget = String(copies.id);
@@ -1933,6 +1961,8 @@ async function reviewCopies() {
 	assert.equal(review.items[0].changed, 2);
 	assert.equal(review.items[0].applied, false);
 	const tool = '/wp-admin/tools.php?page=sowb-copies&post_id=' + copyTarget;
+	await page.goto(tool);
+	await reviewShortcodes();
 	await page.goto(tool);
 	const reviewTable = page.getByRole('table', { name: 'Review missing copies' });
 	await reviewTable.waitFor();

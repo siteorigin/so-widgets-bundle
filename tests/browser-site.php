@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review', 'bakery-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -1034,14 +1034,15 @@ wp_update_post(
 	)
 );
 
-$posts = array();
+$contents['bakery-review'] = '[siteorigin_widget_vc so_widget_data="sowb-synthetic-review" /]';
+$posts                     = array();
 foreach ( $contents as $mode => $content ) {
 	$page = array(
 		'post_type'    => 'page',
 		'post_title'   => 'SiteOrigin browser test ' . $mode,
 		'post_name'    => $prefix . $mode,
 		'post_content' => $content,
-		'post_status'  => 'publish',
+		'post_status'  => 'bakery-review' === $mode ? 'draft' : 'publish',
 		'meta_input'   => array( '_sowb_browser_test' => $session ),
 	);
 	$key  = wp_insert_post( wp_slash( $page ), true );

@@ -12,6 +12,20 @@ Existing blocks can contain the widget settings alone. Their output disappears w
 
 A review does not expand a synced pattern into its host. Review the published pattern as its own document. The scan recognizes both the original generic Widget block and the named blocks. It preserves an existing body, Page Builder markup, code examples, unknown widgets, incomplete block trees and conditional content. Password-protected pages, visibility schedules, roles and visibility shortcode ranges receive no new copies. Existing saved content can still include earlier markup. Check its audience separately.
 
+## Check WPBakery pages before turning off Widgets Bundle
+
+Go to **Tools → SiteOrigin Widgets saved copies → Review WPBakery shortcodes**. The review lists the IDs of editable documents whose content or excerpt contains both the SiteOrigin widget shortcode and its settings parameter name. Choose **Review next documents** until you reach the end. A document containing sample code can also match. Review widget areas, custom fields and storage used by other plugins separately.
+
+Widgets Bundle handles the shortcode even if WPBakery is inactive. Turning off Widgets Bundle itself can reveal raw settings in the original shortcode. Check matching documents before deactivation. Move old private form keys to [server-managed settings](contracts.md#contact-verification), remove the saved keys and convert remaining shortcode content to ordinary text and images where appropriate. Preparing block copies leaves original shortcode source intact.
+
+Administrators can also run this read-only review through WP-CLI.
+
+```sh
+wp siteorigin-widgets copies --shortcodes --after=0 --limit=25 --format=json --user=admin
+```
+
+The `items` list contains document IDs only. Continue with `--after` set to the returned `next_after` until that value is null, even if one batch finds no matches. Each review stops after up to 1,000 source rows or after reaching the requested number of editable matches. It also yields between records if the operation exceeds half a second. The database reads at most 100 rows per query. A slow query or permission callback can take longer. The review stores no report, executes no shortcode and accepts no write or restore flags.
+
 ## Review changes to media access
 
 A saved copy shows the media that were public when the copy was last generated. Making an attachment or its source private later does not rewrite existing pages. Review copies after changing an attachment or parent post’s visibility, password or Premium audience. **Restricted media in saved copies** flags recognized references inside existing widget content. In the command output, `restricted_media` is a subset of `present`. Preparing missing copies leaves those existing bodies in place.

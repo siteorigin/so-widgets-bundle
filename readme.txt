@@ -78,6 +78,8 @@ No. Use individual widgets as blocks or in widget areas. Layout fields that embe
 
 Widget blocks saved by version 2 include a static representation. For older blocks, review missing copies in Tools > SiteOrigin Widgets saved copies. An administrator can prepare and restore one document at a time. A normal editor save also creates eligible copies. Interactive elements require the plugin. A conversion to native WordPress blocks keeps visible content and removes the widget settings from that block.
 
+Older WPBakery shortcodes can show raw settings when Widgets Bundle is off. Use Review WPBakery shortcodes on the same Tools screen to find editable documents that may contain them. Move private keys to a server setting and clear old values before deactivation. Check custom fields and widget areas separately.
+
 = Can I recover an unfinished change to a classic widget? =
 
 On the classic Widgets screen, reopen the same browser tab within five minutes. If a matching draft is available, choose Restore changes, review the form and Save. Discard changes removes the offer. Eligible edits use memory and a temporary, single-use browser session storage entry on page exit. Ordinary text can include sensitive content. Administrators can disable this feature using the siteorigin_widgets_backup filter. Gutenberg and Page Builder use their own recovery tools.
