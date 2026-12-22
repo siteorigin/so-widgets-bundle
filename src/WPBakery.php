@@ -202,6 +202,10 @@ class SiteOrigin_Widgets_Bundle_Visual_Composer {
 		$quote   = '';
 		$escape  = -1;
 		$pattern = '~[{}"\\\\]|&(?:amp;){0,3}(?:quot|bsol|#(?:0*(?:34|92)|x0*(?:22|5c)));~i';
+		// A quoted label can itself contain &quot; followed by punctuation.
+		// Check the start of the next value or the separator after the list.
+		$list_end  = '(?:\]|&(?:amp;){0,3}#(?:0*93|x0*5d);)';
+		$continues = '~\G\s*(?:}|[:,]\s*(?:[-0-9"{\[&]|(?:true|false|null)\b)|' . $list_end . '\s*(?:[,}]|' . $list_end . '))~i';
 		while ( preg_match( $pattern, $source, $piece, PREG_OFFSET_CAPTURE, $offset ) ) {
 			list( $value, $start ) = $piece[0];
 			$offset                = $start + strlen( $value );
@@ -223,7 +227,7 @@ class SiteOrigin_Widgets_Bundle_Visual_Composer {
 				if ( $quote === $value ) {
 					// esc_html preserves literal entities too. Only a quote
 					// followed by JSON punctuation can close a string.
-					if ( $string && ! preg_match( '~\G\s*(?:[:,}\]]|&(?:amp;){0,3}#(?:0*93|x0*5d);)~i', $source, $next, 0, $offset ) ) {
+					if ( $string && ! preg_match( $continues, $source, $next, 0, $offset ) ) {
 						continue;
 					}
 					$string = ! $string;

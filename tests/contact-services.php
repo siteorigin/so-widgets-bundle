@@ -271,7 +271,7 @@ try {
 	// Older content filters can flatten the attribute delimiters and the
 	// quotes around JSON keys into the same HTML entity. The first ] in
 	// a list or within a label is not the end of that parameter.
-	foreach ( array( 'Name', 'See [siteorigin_widget_vc]', 'End } with "quotes" /]', '&quot; and &#93;', "Owner's notes", 'Text "\\"]' ) as $label ) {
+	foreach ( array( 'Name', 'See [siteorigin_widget_vc]', 'End } with "quotes" /]', '&quot; and &#93;', '&quot;name&quot;: details', 'A &quot; ]', "Owner's notes", 'Text "\\"]' ) as $label ) {
 		$body     = wp_json_encode(
 			array(
 				'fields' => array( array( 'label' => $label ) ),
