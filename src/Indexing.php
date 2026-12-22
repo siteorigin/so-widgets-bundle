@@ -59,7 +59,7 @@ final class Indexing {
 		try {
 			return Context::preview(
 				static function () use ( $source, $page, $restricted ) {
-					$source = IndexPatterns::view( $source, $restricted )->body;
+					$source = IndexPatterns::view( Excerpt::shared( $source ), $restricted )->body;
 					return MediaBatch::copy(
 						$restricted ? array() : MediaBatch::document( $source ),
 						static function () use ( $source, $page, $restricted ) {

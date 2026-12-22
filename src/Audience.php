@@ -124,7 +124,7 @@ final class Audience {
 	 * A direct callback runs outside both WordPress block filters. Give the
 	 * provider only the relevant settings, never the widget's form values.
 	 */
-	private static function permitted( string $name, $settings ): bool {
+	public static function permitted( string $name, $settings ): bool {
 		if ( ! self::conditional( $settings ) ) {
 			return true;
 		}
@@ -137,6 +137,29 @@ final class Audience {
 			'attrs'     => array( 'siteoriginPremium' => $rule ),
 		);
 		return (bool) apply_filters( 'siteorigin_premium_block_visible', true, $rule, $source );
+	}
+
+	/** Check a Group before its children run and after a direct WP_Block render. */
+	public static function beforeBlock( $html, $block, $parent = null ) {
+		if ( '' === $html ) {
+			return $html;
+		}
+		$outer = $parent instanceof \WP_Block ? $parent->parsed_block : array();
+		if ( empty( $block['_sow_audience'] ) && empty( $block['attrs']['siteoriginPremium'] ) &&
+			empty( $outer['_sow_audience'] ) && empty( $outer['attrs']['siteoriginPremium'] ) ) {
+			return $html;
+		}
+		if ( is_callable( array( 'SiteOrigin\Panels\Audience', 'beforeBlock' ) ) &&
+			false !== has_filter( 'pre_render_block', array( 'SiteOrigin\Panels\Audience', 'preRenderPattern' ) ) ) {
+			return $html;
+		}
+		foreach ( array( $outer, $block ) as $item ) {
+			if ( ! empty( $item['_sow_audience'] ) ||
+				! self::permitted( $item['blockName'] ?? '', $item['attrs']['siteoriginPremium'] ?? null ) ) {
+				return '';
+			}
+		}
+		return $html;
 	}
 
 	/** Either the saved rule or a stricter live rendering context may withhold the widget. */

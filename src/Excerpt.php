@@ -1,0 +1,115 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Project a widget post before WordPress flattens an excerpt or shows one
+ * page of a longer article. Never change the WP_Post or its editor source.
+ */
+final class Excerpt {
+	public static function pages( $pages, $post ) {
+		if ( ! $post instanceof \WP_Post || ! is_array( $pages ) || ! $pages ||
+			! IndexPatterns::possible( $post->post_content ) ) {
+			return $pages;
+		}
+		$source     = $post->post_content;
+		$shortcodes = ( Indexing::shared() || ! shortcode_exists( 'toggle_visibility' ) ) &&
+			false !== stripos( $source, 'toggle_visibility' );
+		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
+		if ( ! $settings && ! $shortcodes ) {
+			return $pages;
+		}
+
+		// Page Builder handles the Layout documents. Premium also projects
+		// its own block rules, when enabled, ahead of this filter.
+		if ( false !== has_filter( 'content_pagination', array( 'SiteOrigin\Panels\DocumentAccess', 'excerptPages' ) ) &&
+			is_callable( array( 'SiteOrigin\Panels\Sources', 'hasLayout' ) ) && \SiteOrigin\Panels\Sources::hasLayout( $source ) ) {
+			return $pages;
+		}
+		if ( ! Indexing::shared() && doing_filter( 'get_the_excerpt' ) &&
+			false !== has_filter( 'content_pagination', array( 'SiteOrigin\Premium\Visibility', 'excerptPages' ) ) ) {
+			$settings = false;
+		}
+		if ( ( ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
+			return $pages;
+		}
+		if ( WidgetDocuments::withheld( $post ) ) {
+			return array_fill_keys( array_keys( $pages ), '' );
+		}
+
+		return self::project( $pages, $settings, $shortcodes, Indexing::shared() );
+	}
+
+	/** The editing account cannot grant access to a shared search result. */
+	public static function shared( string $source ): string {
+		$shortcodes = false !== stripos( $source, 'toggle_visibility' );
+		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
+		if ( ( ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
+			return $source;
+		}
+		return self::project( array( $source ), $settings, $shortcodes, true )[0];
+	}
+
+	private static function project( array $pages, bool $settings, bool $shortcodes, bool $shared ): array {
+		$blocks  = 0;
+		$regions = 0;
+		foreach ( $pages as $key => $page ) {
+			if ( ! is_string( $page ) ) {
+				continue;
+			}
+			$result = '';
+			$offset = 0;
+			// Across nextpage markers, retain the nesting depth of the
+			// protected region until its own closing delimiter appears.
+			foreach ( BlockContent::delimiters( $page ) as $token ) {
+				list( $kind, $name, $attrs, $at, $length ) = $token;
+				if ( $blocks ) {
+					if ( 'block-opener' === $kind ) {
+						++$blocks;
+					} elseif ( 'block-closer' === $kind ) {
+						--$blocks;
+					}
+				} else {
+					$text    = substr( $page, $offset, $at - $offset );
+					$result .= $shortcodes ? self::outside( $text, $regions ) : $text;
+					$rule    = $attrs['siteoriginPremium'] ?? null;
+					if ( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) ) {
+						$blocks = 'block-opener' === $kind ? 1 : 0;
+					} elseif ( ! $regions ) {
+						$result .= substr( $page, $at, $length );
+					}
+				}
+				$offset = $at + $length;
+			}
+			if ( ! $blocks ) {
+				$tail    = substr( $page, $offset );
+				$result .= $shortcodes ? self::outside( $tail, $regions ) : $tail;
+			}
+			$pages[ $key ] = $result;
+		}
+		return $pages;
+	}
+
+	/** Only inspect text between block comments, keeping JSON data opaque. */
+	private static function outside( string $text, int &$depth ): string {
+		if ( ! preg_match_all( '~(?<!\[)\[(/?)toggle_visibility(?=[\s/\]])[^\]]*\]~i', $text, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			return $depth ? '' : $text;
+		}
+		$copy = '';
+		$from = 0;
+		foreach ( $tags as $match ) {
+			list( $tag, $at ) = $match[0];
+			if ( ! $depth ) {
+				$copy .= substr( $text, $from, $at - $from );
+			}
+			if ( '/' === $match[1][0] ) {
+				$depth = max( 0, $depth - 1 );
+			} elseif ( ! preg_match( '~/\s*\]$~', $tag ) ) {
+				++$depth;
+			}
+			$from = $at + strlen( $tag );
+		}
+		return $copy . ( $depth ? '' : substr( $text, $from ) );
+	}
+}

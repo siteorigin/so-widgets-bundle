@@ -124,7 +124,14 @@ final class WidgetDocuments {
 			( $content !== $post->post_content && ! self::part( $post, $content ) ) ) {
 			return $content;
 		}
-		return self::withheld( $post ) ? '' : $content;
+		if ( self::withheld( $post ) ) {
+			return '';
+		}
+		if ( $content === $post->post_content && false !== stripos( $content, '[toggle_visibility' ) &&
+			( ! shortcode_exists( 'toggle_visibility' ) || Indexing::shared() ) ) {
+			return Excerpt::pages( array( $content ), $post )[0];
+		}
+		return $content;
 	}
 
 	/** An empty excerpt makes wp_trim_excerpt render the post at priority 10. */

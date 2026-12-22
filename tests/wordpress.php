@@ -220,15 +220,16 @@ try {
 	}
 	$group_open = '<!-- wp:group {"siteoriginPremium":{"disable_logged_out":true}} --><div class="wp-block-group">';
 	$paragraph  = '<!-- wp:paragraph --><p>Public sibling</p><!-- /wp:paragraph -->';
-	$grouped    = Blocks::rewrite( $group_open . $prefix . $legacy . $suffix . $paragraph . $suffix . $legacy );
+	$member     = '<!-- wp:paragraph --><p>Members inside</p><!-- /wp:paragraph -->';
+	$grouped    = Blocks::rewrite( $group_open . $prefix . $legacy . $suffix . $member . $suffix . $paragraph . $legacy );
 	$analysis   = SiteOrigin\Widgets\Indexing::content( $grouped );
-	$expect( substr_count( $analysis, 'Explore the coast' ) === 1 && strpos( $analysis, 'Public sibling' ) !== false, 'Search indexing respects the enclosing Group without affecting siblings.' );
+	$expect( substr_count( $analysis, 'Explore the coast' ) === 1 && strpos( $analysis, 'Public sibling' ) !== false && false === strpos( $analysis, 'Members inside' ), 'Search indexing respects the enclosing Group without affecting siblings.' );
 	$tree = parse_blocks( $grouped );
 	$expect( $tree[0]['innerBlocks'][0]['innerBlocks'][0]['innerHTML'] === '', 'A grandparent Group controls the portable copy.' );
 	$expect( end( $tree )['innerHTML'] !== '', 'Restrictions end with the closing delimiter.' );
 	if ( ! has_filter( 'siteorigin_premium_block_visible' ) ) {
 		$live = do_blocks( $grouped );
-		$expect( substr_count( $live, 'Explore the coast' ) === 1 && strpos( $live, 'Public sibling' ) !== false, 'Only the nested widget is hidden when the visibility provider is unavailable.' );
+		$expect( substr_count( $live, 'Explore the coast' ) === 1 && strpos( $live, 'Public sibling' ) !== false && false === strpos( $live, 'Members inside' ), 'The hidden Group includes its native children and leaves an outside paragraph intact.' );
 	}
 	$layout = array( 'widgets' => array( array( 'panels_info' => array( 'style' => array( 'disable_widget' => true ) ) ) ) );
 	foreach ( array( $layout, wp_json_encode( $layout ) ) as $nested_layout ) {

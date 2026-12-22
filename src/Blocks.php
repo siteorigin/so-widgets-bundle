@@ -29,6 +29,9 @@ final class Blocks {
 		}
 		add_filter( 'siteorigin_widgets_block_exclude_widget', array( self::class, 'recentPosts' ), 10, 2 );
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
+		add_filter( 'content_pagination', array( Excerpt::class, 'pages' ), 12, 2 );
+		add_filter( 'pre_render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 3 );
+		add_filter( 'render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 2 );
 		add_filter( 'the_content', array( WidgetDocuments::class, 'content' ), 1 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'beforeExcerpt' ), 8, 2 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'excerpt' ), PHP_INT_MAX, 2 );

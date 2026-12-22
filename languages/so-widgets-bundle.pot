@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:91
+#: src/Blocks.php:94
 msgid "SiteOrigin"
 msgstr ""
 
