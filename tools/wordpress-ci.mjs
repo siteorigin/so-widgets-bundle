@@ -18,7 +18,7 @@ import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { unzipSync } from 'fflate';
 
-function extract(archive, to, expected) {
+export function extract(archive, to, expected) {
 	const files = unzipSync(readFileSync(archive));
 	for (const [name, bytes] of Object.entries(files)) {
 		assert(
@@ -36,7 +36,7 @@ function extract(archive, to, expected) {
 	return join(to, expected);
 }
 
-async function localPort() {
+export async function localPort() {
 	const server = createServer();
 	server.listen(0, '127.0.0.1');
 	await once(server, 'listening');
@@ -45,7 +45,7 @@ async function localPort() {
 	await once(server, 'close');
 	return port;
 }
-function configure(root, sqlite, url) {
+export function configure(root, sqlite, url) {
 	const content = join(root, 'wp-content');
 	const plugins = join(content, 'plugins');
 	const driver = extract(sqlite, plugins, 'sqlite-database-integration');
@@ -111,7 +111,7 @@ function configure(root, sqlite, url) {
 	return plugins;
 }
 
-function command({ cli, run, env }, php, root, url) {
+export function command({ cli, run, env }, php, root, url) {
 	const home = dirname(root);
 	const config = join(home, 'cli.yml');
 	writeFileSync(config, '---\n');
