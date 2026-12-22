@@ -61,6 +61,8 @@ The standalone profile converts its temporary site to multisite and runs `tests/
 
 Run `wp eval-file tests/registration-network.php --user=builder` on the same kind of disposable network to check widget availability. This test creates a second site, changes both sites’ active widget lists more than once and temporarily replaces the primary site's Editor settings and date format. It verifies all 28 built-in registrations, individual sidebar forms, the block inserter, WordPress Abilities, image sizes, active and inactive block rendering, and the original widget object after a nested return. The runner includes both network suites on each standalone WordPress version.
 
+The final network check uses a temporary must-use plugin and separate WP-CLI processes. It switches to a subsite with a historical activation key and a provider filter at six registration stages. It repeats the test with one switch held across startup, then with a switch after widget registration but before the delayed image hooks. The runner compares the original site’s options, removes the test plugin and deletes its temporary site.
+
 ## Media Library query checks
 
 Run `wp eval-file /path/to/tests/media-batch.php --user=builder` on an isolated loopback installation. The test creates and removes twelve attachment rows with synthetic metadata. The separate `tests/media.php` suite uploads a real image and verifies generated sizes, shared file ownership and visibility changes.

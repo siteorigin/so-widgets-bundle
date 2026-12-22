@@ -309,7 +309,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:366
+#: src/Bundle.php:373
 msgid "Manage widgets"
 msgstr ""
 

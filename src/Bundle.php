@@ -58,7 +58,7 @@ class SiteOrigin_Widgets_Widget_Manager {
 	}
 
 	/** Keep the class and path map in step with the switched widget factory. */
-	public function networkBuiltin( $id, $slug, $class, $enabled ) {
+	public function networkBuiltin( $id, $slug, $class, $enabled, $registered = true ) {
 		$path = wp_normalize_path( SOW_BUNDLE_DIR . 'schema/' . $slug . '.json' );
 		if ( isset( $this->items[ $id ] ) && $this->items[ $id ]->path !== $path ) {
 			return;
@@ -70,7 +70,7 @@ class SiteOrigin_Widgets_Widget_Manager {
 		$this->items[ $id ] = (object) array(
 			'class'      => $class,
 			'path'       => $path,
-			'registered' => true,
+			'registered' => $registered,
 		);
 	}
 
@@ -176,7 +176,7 @@ class SiteOrigin_Widgets_Bundle {
 		SiteOrigin_Widgets_Widget_Manager::single();
 		add_action( 'init', array( Assets::class, 'register' ), 9 );
 		add_action( 'widgets_init', array( $this, 'publishing' ), 20 );
-		add_action( 'wp_loaded', array( SiteOrigin\Widgets\NetworkWidgets::class, 'start' ), 99 );
+		add_action( 'after_setup_theme', array( SiteOrigin\Widgets\NetworkWidgets::class, 'start' ), 12 );
 		add_action( 'wp_ajax_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_action( 'wp_ajax_nopriv_sow_carousel_load', 'sow_carousel_get_next_posts_page' );
 		add_filter( 'register_block_type_args', array( Blocks::class, 'declareAudience' ) );
@@ -278,6 +278,13 @@ class SiteOrigin_Widgets_Bundle {
 	 * a saved page without adding image files to every future upload.
 	 */
 	public function publishing() {
+		if ( is_multisite() ) {
+			// A network plugin may change sites between this hook and
+			// either image registration callback. Resolve at execution.
+			add_action( 'init', array( SiteOrigin\Widgets\NetworkWidgets::class, 'registerSizes' ) );
+			add_action( 'wp_loaded', array( SiteOrigin\Widgets\NetworkWidgets::class, 'registerSizes' ) );
+			return;
+		}
 		$active = $this->get_active_widgets();
 		if ( ! empty( $active['post-carousel'] ) ) {
 			add_action( 'init', 'sow_carousel_register_image_sizes' );

@@ -308,6 +308,23 @@ export async function matrix(context) {
 						wp('eval-file', join(directory, 'tests/css-mode.php'), 'network');
 						wp('eval-file', join(directory, 'tests/document-network.php'));
 						wp('eval-file', join(directory, 'tests/registration-network.php'));
+						const loader = join(directory, 'tests/registration-loader.php');
+						const mu = join(root, 'wp-content', 'mu-plugins', 'sowb-registration.php');
+						wp('eval-file', loader, 'create');
+						try {
+							cpSync(join(directory, 'tests/fixtures/network-mu.php'), mu, {
+								force: false,
+								errorOnExist: true,
+							});
+							try {
+								for (const phase of ['check', 'hold', 'late'])
+									wp('eval-file', loader, phase);
+							} finally {
+								rmSync(mu);
+							}
+						} finally {
+							wp('eval-file', loader, 'remove');
+						}
 					}
 					const log = join(sandbox, 'wordpress.log');
 					if (existsSync(log)) {

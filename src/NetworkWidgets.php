@@ -9,6 +9,7 @@ defined( 'ABSPATH' ) || exit;
  * Keep these registries in step without invoking other plugins' boot hooks.
  */
 final class NetworkWidgets {
+	private static $ready      = false;
 	private static $busy       = false;
 	private static $prototypes = array();
 	private static $sites      = array();
@@ -20,11 +21,7 @@ final class NetworkWidgets {
 			return;
 		}
 		self::$known[ get_current_blog_id() ] = true;
-		foreach ( self::installed() as $class => $widget ) {
-			if ( get_class( $widget ) === $class ) {
-				self::$prototypes[ $class ] = clone $widget;
-			}
-		}
+		add_action( 'widgets_init', array( self::class, 'ready' ), 101 );
 		add_action( 'switch_blog', array( self::class, 'switchSite' ), 40, 3 );
 		add_action( 'wp_uninitialize_site', array( self::class, 'forget' ) );
 		foreach ( array( 'add', 'update', 'delete' ) as $event ) {
@@ -33,6 +30,16 @@ final class NetworkWidgets {
 		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $event ) {
 			add_action( $event, array( self::class, 'changed' ), 20 );
 		}
+	}
+
+	/** WP_Widget_Factory creates its sidebar and update callbacks at 100. */
+	public static function ready() {
+		foreach ( self::installed() as $class => $widget ) {
+			if ( get_class( $widget ) === $class ) {
+				self::$prototypes[ $class ] = clone $widget;
+			}
+		}
+		self::$ready = true;
 	}
 
 	public static function forget( $site ) {
@@ -84,6 +91,18 @@ final class NetworkWidgets {
 		self::$sizes[ $name ] = wp_get_additional_image_sizes()[ $name ];
 	}
 
+	/** Match the normal carousel timing, then register post sizes once the theme is ready. */
+	public static function registerSizes() {
+		$active = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
+		if ( 'init' === current_filter() ) {
+			if ( ! empty( $active['post-carousel'] ) ) {
+				sow_carousel_register_image_sizes();
+			}
+			return;
+		}
+		self::images( $active );
+	}
+
 	private static function images( array $active ) {
 		$current = wp_get_additional_image_sizes();
 		foreach ( self::$sizes as $name => $spec ) {
@@ -105,7 +124,7 @@ final class NetworkWidgets {
 
 	/** Update only the relevant sidebar callbacks when a site changes a saved instance. */
 	public static function changed( $name ) {
-		if ( self::$busy || strpos( $name, 'widget_sow-' ) !== 0 ) {
+		if ( ! self::$ready || self::$busy || strpos( $name, 'widget_sow-' ) !== 0 ) {
 			return;
 		}
 		$slug = Catalog::slug( substr( $name, 7 ) );
@@ -186,7 +205,13 @@ final class NetworkWidgets {
 			foreach ( Catalog::all() as $slug => $details ) {
 				list( $class, $id ) = $details;
 				$enabled            = ! empty( $active[ $slug ] );
-				$block              = $registry->get_registered( Catalog::block( $class ) );
+				if ( ! did_action( 'widgets_init' ) ) {
+					// The manager has read the first site's choices, but core
+					// has not yet instantiated or registered the widgets.
+					$manager->networkBuiltin( $id, $slug, $class, $enabled, false );
+					continue;
+				}
+				$block = $registry->get_registered( Catalog::block( $class ) );
 				if ( $block && array( Blocks::class, 'render' ) === $block->render_callback ) {
 					$block->supports['inserter'] = $enabled;
 				}
@@ -218,6 +243,9 @@ final class NetworkWidgets {
 				}
 				$wp_widget_factory->widgets[ $class ] = $widget;
 				$controls[ $widget->option_name ]     = $widget;
+			}
+			if ( ! self::$ready ) {
+				return;
 			}
 			if ( $controls && ! wp_installing() && function_exists( 'wp_prime_option_caches' ) ) {
 				wp_prime_option_caches( array_keys( $controls ) );

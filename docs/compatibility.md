@@ -50,7 +50,7 @@ The suite creates temporary published pages marked with a unique token. Builder 
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |
 ### Switching sites in multisite
 
-After WordPress has finished loading, a site switch updates the 28 built-in widget types in the WordPress factory, sidebar display and form callbacks, the Gutenberg inserter and the discovery API. A local change to `siteorigin_widgets_active` takes effect within the same request. A disabled widget that is already in a page can still render. Opening that page leaves the activation preference unchanged.
+A site switch after theme setup updates the 28 built-in widget types in the WordPress factory, sidebar display and form callbacks, the Gutenberg inserter and the discovery API. A local change to `siteorigin_widgets_active` takes effect within the same request. A disabled widget that is already in a page can still render. Opening that page leaves the activation preference unchanged.
 
 The bundle loads current sidebar instance numbers and applies the switched site's Editor paragraph preference, date format and registered image sizes. A nested return restores the caller's widget object, including its current field number. Site switches do not run a second plugin bootstrap or load another site's themes. Network extensions with custom widget classes remain responsible for their own registration and site-specific filters. Individual sites still need each provider enabled on a separate request.
 
