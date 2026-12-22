@@ -62,6 +62,7 @@ try {
 	$targeted           = array_fill_keys( array( 'breeze', 'hummingbird', 'lite', 'optimize', 'rocket', 'swift', 'w3' ), array( $id ) );
 	$targeted['breeze'] = array( get_permalink( $id ) );
 	$global             = array_fill_keys( array_keys( $targeted ), array( null ) );
+	$global['breeze']   = array( array( true, true, true ) );
 	$global['minify']   = array( 'css' );
 	ksort( $global );
 	$instance = array(
@@ -89,7 +90,7 @@ try {
 	do_action( 'siteorigin_widgets_stylesheet_deleted', 'widgets/' . $name . '.css', array() );
 	$expect( SOWB_Cache_Observer::take() === $targeted, 'A filename selects the same provider operations as its handle.' );
 	do_action( 'siteorigin_widgets_stylesheet_cleared' );
-	$expect( SOWB_Cache_Observer::take() === $global, 'Site cleanup uses the global methods and only the CSS minification cache.' );
+	$expect( SOWB_Cache_Observer::take() === $global, 'Site cleanup clears cached HTML and requests only CSS minification cleanup.' );
 	WPO_Page_Cache::$available = false;
 	unset( $targeted['optimize'] );
 	$compat->clear_page_cache( $name );

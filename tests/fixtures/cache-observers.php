@@ -44,8 +44,8 @@ function rocket_clean_minify( $scope ) {
 }
 
 class Breeze_PurgeCache {
-	public static function breeze_cache_flush() {
-		SOWB_Cache_Observer::add( 'breeze' );
+	public static function breeze_cache_flush( $objects = true, $posts = true, $html = false ) {
+		SOWB_Cache_Observer::add( 'breeze', array( $objects, $posts, $html ) );
 	}
 }
 

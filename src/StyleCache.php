@@ -49,7 +49,10 @@ final class StyleCache {
 				}
 			}
 		} else {
-			$handlers[] = array( 'Breeze_PurgeCache', 'breeze_cache_flush' );
+			if ( is_callable( array( 'Breeze_PurgeCache', 'breeze_cache_flush' ) ) ) {
+				// Breeze 2.6 keeps cached HTML unless the third flag is supplied.
+				\Breeze_PurgeCache::breeze_cache_flush( true, true, true );
+			}
 			$handlers[] = 'rocket_clean_domain';
 			if ( function_exists( 'rocket_clean_minify' ) ) {
 				rocket_clean_minify( 'css' );
