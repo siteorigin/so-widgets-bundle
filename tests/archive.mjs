@@ -84,6 +84,7 @@ for (const module of [
 	'ClassicDrafts',
 	'ClickAction',
 	'Stock',
+	'TemplateTypes',
 	'DocumentChange',
 	'SavedCopies',
 	'SavedCopiesTools',

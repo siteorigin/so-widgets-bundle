@@ -1063,7 +1063,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:182
+#: src/Rest.php:183
 #: src/WidgetBlock.php:188
 msgid "This widget is unavailable."
 msgstr ""

@@ -467,6 +467,8 @@ try {
 		$expect( ! is_wp_error( $result ) && $result['widget_count'] === 28, 'The native WordPress ability passes output validation.' );
 	}
 
+	$site_documents = require __DIR__ . '/fixtures/site-entities.php';
+	$site_documents( $expect );
 	wp_set_current_user( 0 );
 	$expect( is_wp_error( $api->widget_list() ), 'Widget discovery requires an editor.' );
 	$expect( is_wp_error( $actions->widget_get( array( 'post_id' => $draft ) ) ), 'Draft reads require the corresponding editor permissions.' );

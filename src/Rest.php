@@ -40,6 +40,7 @@ final class Rest {
 	}
 
 	public static function routes() {
+		add_filter( 'rest_request_after_callbacks', array( TemplateTypes::class, 'response' ), 20, 3 );
 		foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $type ) {
 			add_filter( 'rest_prepare_' . $type, array( self::class, 'readTypes' ), 20, 2 );
 			add_filter( 'rest_pre_insert_' . $type, array( self::class, 'writeTypes' ), 20, 2 );
