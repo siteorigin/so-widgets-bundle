@@ -87,6 +87,7 @@ const generated = [
 	'contact-select.js',
 	'visibility-schema.js',
 	'editor.js',
+	'classic-recovery.js',
 	'front.css',
 	'editor.css',
 	'lottie.js',

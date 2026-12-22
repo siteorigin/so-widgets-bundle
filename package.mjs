@@ -56,6 +56,7 @@ for (const file of [
 	'src/Installer/Admin.php',
 	'src/Installer/Products.php',
 	'assets/editor.js',
+	'assets/classic-recovery.js',
 	'assets/visibility-schema.js',
 	'assets/editor.css',
 	'assets/front.js',

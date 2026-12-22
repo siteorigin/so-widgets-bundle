@@ -9,6 +9,9 @@ if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( '127.0.0.1', '
 }
 define( 'SOWB_TEST_TOOLBAR_LOADED', true );
 $toolbar_mode = get_option( '_sowb_test_editor_mode' );
+if ( $toolbar_mode === 'drafts-off' ) {
+	add_filter( 'siteorigin_widgets_backup', '__return_false' );
+}
 if ( $toolbar_mode === 'source' ) {
 	add_filter( 'user_can_richedit', '__return_false' );
 }

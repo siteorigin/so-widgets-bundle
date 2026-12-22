@@ -221,6 +221,10 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( $form_type !== 'widget' || ! isset( Catalog::enrolled()[ $this->widget_class ] ) ) {
 			$schema = ' data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $fields, $this ), JSON_HEX_AMP ) ) . '"';
 		}
+		$baseline = SiteOrigin\Widgets\ClassicDrafts::baseline( $this, $input, $form_type );
+		if ( $baseline ) {
+			$schema .= ' data-sow-draft="' . esc_attr( $baseline ) . '"';
+		}
 		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '"' . $schema . '>';
 		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input, JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';

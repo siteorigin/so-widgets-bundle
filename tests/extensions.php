@@ -1988,5 +1988,6 @@ $contains( $late_output, $late_css, 'A sidebar rendered after the vendor sheet r
 $check( strpos( $late_output, $vendor_css ) === false, 'Printing a late sidebar does not reorder rules that were already printed.' );
 wp_dequeue_style( $vendor_style );
 wp_deregister_style( $vendor_style );
+require __DIR__ . '/fixtures/classic-drafts.php';
 require __DIR__ . '/fixtures/block-extension/widget.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );

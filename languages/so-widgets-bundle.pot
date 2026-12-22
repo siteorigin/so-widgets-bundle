@@ -4175,7 +4175,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:569
+#: src/Widget.php:573
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
@@ -4193,6 +4193,22 @@ msgstr ""
 
 #: src/WPBakery.php:55
 msgid "Choose a widget and edit its settings."
+msgstr ""
+
+#: assets/classic-recovery.js:1
+msgid "Unsaved widget changes"
+msgstr ""
+
+#: assets/classic-recovery.js:1
+msgid "This tab has unsaved changes to this widget. Restoring replaces the fields you edited. Save the widget to keep the changes."
+msgstr ""
+
+#: assets/classic-recovery.js:1
+msgid "Restore changes"
+msgstr ""
+
+#: assets/classic-recovery.js:1
+msgid "Discard changes"
 msgstr ""
 
 #: assets/editor.js:1

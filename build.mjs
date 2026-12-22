@@ -4,6 +4,7 @@ copyFileSync('node_modules/lottie-web/LICENSE.md', 'assets/lottie-license.txt');
 const job = await context({
 	entryPoints: [
 		'editor/editor.tsx',
+		'editor/classic-recovery.tsx',
 		'editor/visibility-schema.ts',
 		'editor/editor.css',
 		'editor/front.ts',

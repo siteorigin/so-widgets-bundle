@@ -129,6 +129,110 @@ try {
 	await save();
 	assert.equal(saved()[item].text, original);
 	console.log('Saved, reopened and restored exact HTML using the classic Widgets screen.');
+	const notice = widget.getByRole('group', { name: 'Unsaved widget changes' });
+	const editUnfinished = async (html) => {
+		await field.getByRole('button', { name: 'HTML', exact: true }).click();
+		await source.fill(html);
+	};
+	await open();
+	assert.equal(await notice.count(), 0, 'A successful save clears any previous text.');
+	assert.equal(await widget.locator('.sowb-mount[data-sow-draft]').count(), 1);
+	assert.equal(await page.evaluate(() => !!window.sowbConfig.classicDrafts), true);
+	const unsaved = '<p>Walk after the tide turns.</p>';
+	await editUnfinished(unsaved);
+	await open();
+	await notice.waitFor();
+	assert.equal(await visual.innerText(), 'Watch for rollers.');
+	assert.equal(saved()[item].text, original);
+	await notice.getByRole('button', { name: 'Restore changes' }).click();
+	await source.waitFor();
+	assert.equal(
+		await source.inputValue(),
+		unsaved,
+		'A manual restore shows the recovered HTML in source mode.',
+	);
+	assert.equal(saved()[item].text, original, 'Restore does not submit the form.');
+	await save();
+	await open(true);
+	assert.equal(await notice.count(), 0);
+	assert.equal(saved()[item].text, unsaved);
+	await source.fill(original);
+	await field.getByRole('button', { name: 'Visual', exact: true }).click();
+	await visual.waitFor();
+	await save();
+	await open();
+	await editUnfinished('<p>Do not keep.</p>');
+	await open();
+	await notice.getByRole('button', { name: 'Discard changes' }).click();
+	await open();
+	assert.equal(await notice.count(), 0, 'Discard cannot reappear after another reload.');
+	await editUnfinished(unsaved);
+	const separate = '<p>Already saved in another window.</p>';
+	wp('option', 'patch', 'update', 'widget_sow-editor', item, 'text', separate);
+	await open();
+	assert.equal(await notice.count(), 0, 'A stale form cannot replace an intervening edit.');
+	assert.equal(await visual.innerText(), 'Already saved in another window.');
+	wp('option', 'patch', 'update', 'widget_sow-editor', item, 'text', original);
+	await open();
+	await editUnfinished(unsaved);
+	wp('option', 'update', key, 'drafts-off', '--autoload=no');
+	mode = true;
+	await open();
+	assert.equal(await page.evaluate(() => window.sowbConfig.classicDrafts), '');
+	assert.equal(await notice.count(), 0, 'The legacy opt-out stops a pending restore.');
+	await editUnfinished(unsaved);
+	wp('option', 'delete', key);
+	mode = false;
+	await open();
+	assert.equal(await notice.count(), 0, 'A disabled draft is never written.');
+	assert.equal(saved()[item].text, original);
+	console.log(
+		'Verified manual recovery, discard, new baseline, legacy opt-out and save confirmation.',
+	);
+	// WordPress leaves the form active between submitting and replacing the
+	// controls. Keep typing after the server accepts the first request.
+	const responseReady = Promise.withResolvers();
+	const resume = Promise.withResolvers();
+	const routeName = '**/admin-ajax.php*';
+	const delayWidget = async (route) => {
+		if (!route.request().postData()?.includes('save-widget')) return route.continue();
+		const response = await route.fetch();
+		responseReady.resolve(true);
+		await resume.promise;
+		await route.fulfill({ response });
+	};
+	await editUnfinished('<p>Saved on the server.</p>');
+	await page.route(routeName, delayWidget);
+	const pending = save();
+	try {
+		await Promise.race([
+			responseReady.promise,
+			pending.then(() => {
+				throw new Error('The save completed without a delayed response.');
+			}),
+		]);
+		await source.fill('<p>Typed after Save.</p>');
+	} finally {
+		resume.resolve(true);
+		await pending;
+		await page.unroute(routeName, delayWidget);
+	}
+	await notice.waitFor();
+	assert.equal(saved()[item].text, '<p>Saved on the server.</p>');
+	await notice.getByRole('button', { name: 'Restore changes' }).click();
+	assert.equal(await source.inputValue(), '<p>Typed after Save.</p>');
+	await save();
+	await open(true);
+	assert.equal(await source.inputValue(), '<p>Typed after Save.</p>');
+	assert.equal(await notice.count(), 0);
+	await source.fill(original);
+	await field.getByRole('button', { name: 'Visual', exact: true }).click();
+	await visual.waitFor();
+	await save();
+	assert.equal(saved()[item].text, original);
+	console.log(
+		'Recovered a late edit after WordPress replaced the form and verified it after a second save.',
+	);
 	for (const variant of ['additional', 'toggle', 'source']) {
 		wp('option', 'update', key, variant, '--autoload=no');
 		mode = true;

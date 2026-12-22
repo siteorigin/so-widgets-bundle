@@ -7,6 +7,7 @@ import type { ComponentType } from 'react';
 export type Instance = Record<string, unknown>;
 export type Row = (string | number)[];
 export type Definition = {
+	draft?: boolean;
 	type: string;
 	label?: string;
 	description?: string;
@@ -84,6 +85,7 @@ export type Props = {
 	onChange: (value: Instance) => void;
 };
 export interface Settings {
+	classicDrafts?: string;
 	ajax?: string;
 	nonces?: { widgets?: string; images?: string };
 	widgets: Record<string, Widget>;

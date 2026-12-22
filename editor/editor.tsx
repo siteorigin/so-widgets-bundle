@@ -7,10 +7,13 @@ import { Fields } from './fields.tsx';
 import { RichField } from './rich.tsx';
 import { ClassicLink } from './pickers.tsx';
 import { object, readForm } from './model.ts';
-import type { Schema } from './model.ts';
+import type { Instance, Schema } from './model.ts';
 
 const config = window.sowbConfig;
 const { useState } = wp.element;
+
+const Recovery =
+	config?.classicDrafts !== undefined ? window.sowbClassicRecovery?.(config) : undefined;
 
 function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
 	const [state, setState] = useState(() => readForm(input.value));
@@ -28,22 +31,21 @@ function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }
 			</p>
 		);
 	}
-	return (
-		<Fields
-			widgetClass={host.dataset.sowClass}
-			schema={schema}
-			value={state}
-			onChange={(next) => {
-				input.value = JSON.stringify(next);
-				setState(next);
-				input.dispatchEvent(new Event('input', { bubbles: true }));
-				input.dispatchEvent(new Event('change', { bubbles: true }));
-				// Beaver Builder binds key listeners to the original widget fields
-				// before React inserts the controls, including the hidden value.
-				if (host.closest('form.fl-builder-settings'))
-					input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-			}}
-		/>
+	const change = (next: Instance) => {
+		input.value = JSON.stringify(next);
+		setState(next);
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		// Beaver Builder binds key listeners to the original widget fields
+		// before React inserts the controls, including the hidden value.
+		if (host.closest('form.fl-builder-settings'))
+			input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+	};
+	const props = { widgetClass: host.dataset.sowClass, schema, value: state, onChange: change };
+	return Recovery && host.dataset.sowDraft ? (
+		<Recovery host={host} input={input} Component={Fields} {...props} />
+	) : (
+		<Fields {...props} />
 	);
 }
 function LegacyRich({ host, input }: { host: HTMLElement; input: HTMLTextAreaElement }) {

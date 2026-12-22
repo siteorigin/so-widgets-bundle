@@ -114,6 +114,14 @@ final class Assets {
 			)
 		);
 		wp_register_script(
+			'sowb-classic-recovery',
+			$base . 'classic-recovery.js',
+			array( 'wp-element', 'wp-i18n' ),
+			$version,
+			true
+		);
+		wp_set_script_translations( 'sowb-classic-recovery', 'so-widgets-bundle', SOW_BUNDLE_DIR . 'languages' );
+		wp_register_script(
 			'sowb-editor',
 			$base . 'editor.js',
 			array( 'wp-element', 'wp-blocks', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-hooks', 'wp-dom-ready', 'wp-data' ),
@@ -140,6 +148,12 @@ final class Assets {
 	public static function editor() {
 		if ( ! wp_script_is( 'sowb-editor', 'registered' ) ) {
 			self::register();
+		}
+		if ( 'widgets.php' === ( $GLOBALS['pagenow'] ?? '' ) && ! wp_use_widgets_block_editor() ) {
+			$editor = wp_scripts()->registered['sowb-editor'] ?? null;
+			if ( $editor && ! in_array( 'sowb-classic-recovery', $editor->deps, true ) ) {
+				$editor->deps[] = 'sowb-classic-recovery';
+			}
 		}
 		if ( current_user_can( 'upload_files' ) && ! did_action( 'wp_enqueue_media' ) ) {
 			wp_enqueue_media();
@@ -207,6 +221,7 @@ final class Assets {
 		}
 		self::$localized = true;
 		$active          = \SiteOrigin_Widgets_Bundle::single()->get_active_widgets();
+		$drafts          = ClassicDrafts::scope();
 		$definitions     = array();
 		$variables       = array();
 		$reader          = new FieldVariables();
@@ -221,6 +236,10 @@ final class Assets {
 			if ( $declared ) {
 				$variables[ $class ] = $declared;
 			}
+			$exposed = self::publicFields( $fields, $widget );
+			if ( $drafts && $slug ) {
+				ClassicDrafts::controls( $exposed, Catalog::schema( $slug ) );
+			}
 			$definitions[ $class ] = array(
 				'name'        => wp_strip_all_tags( $widget->name ),
 				'id'          => $id,
@@ -228,7 +247,7 @@ final class Assets {
 				'description' => wp_strip_all_tags( $widget->widget_options['description'] ?? '' ),
 				'active'      => $slug === '' || ! empty( $active[ $slug ] ),
 				'blockName'   => Catalog::block( $class ),
-				'fields'      => self::publicFields( $fields, $widget ),
+				'fields'      => $exposed,
 				'defaults'    => Legacy::upgrade( $slug, array() ),
 			) + BlockIcon::definition( $id, $slug );
 		}
@@ -250,6 +269,9 @@ final class Assets {
 			'editor'     => did_action( 'enqueue_block_editor_assets' ) > 0,
 			'widgetArea' => in_array( $GLOBALS['pagenow'] ?? '', array( 'widgets.php', 'customize.php' ), true ) && wp_use_widgets_block_editor(),
 		) + ( self::$icon_config ?? Icons::editor() );
+		if ( 'widgets.php' === ( $GLOBALS['pagenow'] ?? '' ) ) {
+			$config['classicDrafts'] = $drafts;
+		}
 		if ( $variables ) {
 			$fields = wp_json_encode( $variables, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 			if ( $fields ) {
