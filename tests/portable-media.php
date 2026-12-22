@@ -127,11 +127,13 @@ return static function ( int $id, callable $expect ) {
 		$paths    = static function ( $schema, $prefix = array() ) use ( &$paths ) {
 			$found = array();
 			foreach ( $schema as $key => $field ) {
+				// Query controls can override a label or default without supplying a field type.
+				$type    = $field['type'] ?? '';
 				$current = array_merge( $prefix, array( $key ) );
-				if ( 'media' === $field['type'] ) {
+				if ( 'media' === $type ) {
 					$found[] = $current;
 				} elseif ( ! empty( $field['fields'] ) ) {
-					if ( 'repeater' === $field['type'] ) {
+					if ( 'repeater' === $type ) {
 						$current[] = 0;
 					}
 					$found = array_merge( $found, $paths( $field['fields'], $current ) );

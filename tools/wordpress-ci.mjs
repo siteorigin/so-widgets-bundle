@@ -328,13 +328,25 @@ export async function matrix(context) {
 					}
 					const log = join(sandbox, 'wordpress.log');
 					if (existsSync(log)) {
+						// The staged ZIP excludes tests. Check the source fixture directory too.
+						const fixture = join(directory, 'tests').replaceAll('\\', '/') + '/';
+						const origin = (line) => {
+							const file = line.replaceAll('\\', '/');
+							const relative =
+								file.split('/plugins/so-widgets-bundle/').at(1) ||
+								file.split(fixture).at(1);
+							if (relative === undefined) return;
+							return (
+								relative.match(/^[\w./-]+\.php(?: on line \d+)?/)?.[0] ||
+								'Widgets Bundle'
+							);
+						};
 						const issues = readFileSync(log, 'utf8')
 							.split('\n')
 							.filter(
 								(line) =>
 									/PHP (?:Fatal|Parse) error:/.test(line) ||
-									(/(?:Warning|Notice|Deprecated):/.test(line) &&
-										line.includes('/plugins/so-widgets-bundle/')),
+									(/(?:Warning|Notice|Deprecated):/.test(line) && origin(line)),
 							);
 						assert.equal(
 							issues.length,
@@ -344,11 +356,7 @@ export async function matrix(context) {
 								' relevant errors at ' +
 								issues
 									.slice(0, 4)
-									.map(
-										(row) =>
-											row.split('/plugins/so-widgets-bundle/').at(1) ||
-											'core',
-									)
+									.map((row) => origin(row) || 'core')
 									.join(', '),
 						);
 					}
