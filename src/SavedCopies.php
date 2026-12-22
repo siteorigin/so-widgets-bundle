@@ -33,6 +33,18 @@ final class SavedCopies extends DocumentChange {
 
 	/** A page of document IDs. The workflow never edits a paginated selection. */
 	public static function batch( int $after, int $limit, bool $restore = false ): array {
+		return DocumentScope::review(
+			static function ( DocumentScope $scope ) use ( $after, $limit, $restore ) {
+				return self::documentIds( $scope, $after, $limit, $restore );
+			},
+			array(
+				'items'      => array(),
+				'next_after' => null,
+			)
+		);
+	}
+
+	private static function documentIds( DocumentScope $scope, int $after, int $limit, bool $restore ): array {
 		if ( ! current_user_can( 'manage_options' ) || $after < 0 || $limit < 1 || $limit > 100 ) {
 			return array(
 				'items'      => array(),
@@ -45,6 +57,9 @@ final class SavedCopies extends DocumentChange {
 		$next     = $more ? end( $ids ) : null;
 		$editable = array();
 		foreach ( $ids as $id ) {
+			if ( ! $scope->current() ) {
+				break;
+			}
 			if ( current_user_can( 'edit_post', $id ) ) {
 				$editable[] = $id;
 			}

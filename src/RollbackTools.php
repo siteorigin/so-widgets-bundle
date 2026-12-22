@@ -57,6 +57,7 @@ final class RollbackTools {
 	 * ---
 	 */
 	public static function cli( $ids, $flags ) {
+		$scope   = new DocumentScope();
 		$all     = true === ( $flags['all'] ?? false );
 		$widgets = true === ( $flags['widgets'] ?? false );
 		$apply   = true === ( $flags['apply'] ?? false );
@@ -64,6 +65,7 @@ final class RollbackTools {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			\WP_CLI::error( 'Use --user with a site administrator.' );
 		}
+		$scope->continueBatch();
 		if ( ( $all && $ids ) || ( ! $all && ! $ids && ! $widgets ) ) {
 			\WP_CLI::error( 'Choose one or more post IDs, --all, or --widgets.' );
 		}
@@ -74,8 +76,10 @@ final class RollbackTools {
 		}
 		$rows     = array();
 		$failures = 0;
-		$process  = static function ( $target ) use ( &$rows, &$failures, $apply, $restore ) {
+		$process  = static function ( $target ) use ( $scope, &$rows, &$failures, $apply, $restore ) {
+			$scope->continueBatch();
 			$result = Rollback::result( $target, $restore, $apply );
+			$scope->continueBatch();
 			if ( is_wp_error( $result ) ) {
 				$rows[] = array(
 					'target'  => $target,
@@ -98,6 +102,7 @@ final class RollbackTools {
 			$after = 0;
 			do {
 				$batch = Rollback::candidates( $after, 100, $restore );
+				$scope->continueBatch();
 				foreach ( $batch as $id ) {
 					$after = (int) $id;
 					$process( $after );

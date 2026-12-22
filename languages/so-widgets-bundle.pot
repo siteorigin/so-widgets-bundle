@@ -701,39 +701,44 @@ msgstr ""
 msgid "Play a video from the media library or a supported video site."
 msgstr ""
 
-#: src/DocumentChange.php:83
+#: src/DocumentChange.php:81
+#: src/ShortcodeReview.php:18
+msgid "The site or account changed during this operation. Review the document again."
+msgstr ""
+
+#: src/DocumentChange.php:98
 msgid "Choose an editable document or widget area."
 msgstr ""
 
-#: src/DocumentChange.php:90
+#: src/DocumentChange.php:106
 msgid "This document is currently being edited."
 msgstr ""
 
-#: src/DocumentChange.php:96
+#: src/DocumentChange.php:114
 msgid "The document changed after the preview. Review the latest settings and try again."
 msgstr ""
 
-#: src/DocumentChange.php:101
+#: src/DocumentChange.php:120
 msgid "No saved snapshot is available."
 msgstr ""
 
-#: src/DocumentChange.php:104
+#: src/DocumentChange.php:123
 msgid "The content changed after preparation. Restore newer snapshots first or review the changes manually."
 msgstr ""
 
-#: src/DocumentChange.php:116
+#: src/DocumentChange.php:135
 msgid "A widget could not be prepared. The document was left unchanged."
 msgstr ""
 
-#: src/DocumentChange.php:119
+#: src/DocumentChange.php:138
 msgid "An earlier snapshot already exists. Restore it before preparing another change."
 msgstr ""
 
-#: src/DocumentChange.php:150
+#: src/DocumentChange.php:185
 msgid "The snapshot could not be stored. No changes were made."
 msgstr ""
 
-#: src/DocumentChange.php:165
+#: src/DocumentChange.php:212
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
@@ -1080,92 +1085,92 @@ msgstr ""
 msgid "This widget is unavailable."
 msgstr ""
 
-#: src/RollbackTools.php:125
-#: src/RollbackTools.php:159
+#: src/RollbackTools.php:130
+#: src/RollbackTools.php:164
 msgid "SiteOrigin Widgets rollback"
 msgstr ""
 
-#: src/RollbackTools.php:161
+#: src/RollbackTools.php:166
 msgid "The selected content has been updated."
 msgstr ""
 
-#: src/RollbackTools.php:163
+#: src/RollbackTools.php:168
 msgid "Use this only before returning to Widgets Bundle 1.x, or to undo an earlier preparation. Keep an independent site backup."
 msgstr ""
 
-#: src/RollbackTools.php:164
+#: src/RollbackTools.php:169
 msgid "Preparation saves a private copy and removes the generated HTML inside matching widget blocks. This lets the earlier editor open them. Their settings remain intact. If you deactivate the bundle after preparation, the widgets may have no visible content."
 msgstr ""
 
-#: src/RollbackTools.php:165
+#: src/RollbackTools.php:170
 msgid "For pages using both plugins, prepare Widgets Bundle before Page Builder. Restore in reverse order. Review skipped blocks separately before switching versions."
 msgstr ""
 
-#: src/RollbackTools.php:166
+#: src/RollbackTools.php:171
 msgid "Review preparation"
 msgstr ""
 
-#: src/RollbackTools.php:166
+#: src/RollbackTools.php:171
 msgid "Review saved snapshots"
 msgstr ""
 
-#: src/RollbackTools.php:167
+#: src/RollbackTools.php:172
 msgid "Restore version 2 content"
 msgstr ""
 
-#: src/RollbackTools.php:167
+#: src/RollbackTools.php:172
 msgid "Prepare for version 1"
 msgstr ""
 
-#: src/RollbackTools.php:169
+#: src/RollbackTools.php:174
 #: src/SavedCopiesTools.php:123
 msgid "Document"
 msgstr ""
 
-#: src/RollbackTools.php:169
+#: src/RollbackTools.php:174
 msgid "Blocks to change"
 msgstr ""
 
-#: src/RollbackTools.php:169
+#: src/RollbackTools.php:174
 msgid "Skipped"
 msgstr ""
 
-#: src/RollbackTools.php:169
+#: src/RollbackTools.php:174
 #: src/SavedCopiesTools.php:128
 msgid "Action"
 msgstr ""
 
-#: src/RollbackTools.php:174
+#: src/RollbackTools.php:179
 #: src/SavedCopiesTools.php:30
 msgid "Block widget areas"
 msgstr ""
 
-#: src/RollbackTools.php:190
+#: src/RollbackTools.php:195
 msgid "Restore snapshot"
 msgstr ""
 
-#: src/RollbackTools.php:190
+#: src/RollbackTools.php:195
 msgid "Prepare for downgrade"
 msgstr ""
 
-#: src/RollbackTools.php:193
+#: src/RollbackTools.php:198
 msgid "No changes"
 msgstr ""
 
-#: src/RollbackTools.php:199
+#: src/RollbackTools.php:204
 msgid "No matching documents."
 msgstr ""
 
-#: src/RollbackTools.php:203
+#: src/RollbackTools.php:208
 msgid "Next documents"
 msgstr ""
 
-#: src/RollbackTools.php:211
+#: src/RollbackTools.php:216
 #: src/SavedCopiesTools.php:150
 msgid "This tool requires administrator access."
 msgstr ""
 
-#: src/RollbackTools.php:219
+#: src/RollbackTools.php:224
 #: src/SavedCopiesTools.php:156
 msgid "Invalid selection."
 msgstr ""
@@ -1229,7 +1234,7 @@ msgid "Review snapshots"
 msgstr ""
 
 #: src/SavedCopiesTools.php:115
-#: src/ShortcodeReview.php:84
+#: src/ShortcodeReview.php:93
 msgid "Review WPBakery shortcodes"
 msgstr ""
 
@@ -1262,12 +1267,12 @@ msgid "Unsupported"
 msgstr ""
 
 #: src/SavedCopiesTools.php:136
-#: src/ShortcodeReview.php:108
+#: src/ShortcodeReview.php:117
 msgid "No matching documents in this batch."
 msgstr ""
 
 #: src/SavedCopiesTools.php:142
-#: src/ShortcodeReview.php:111
+#: src/ShortcodeReview.php:120
 msgid "Review next documents"
 msgstr ""
 
@@ -4131,33 +4136,33 @@ msgstr ""
 msgid "yyyy-mm-dd"
 msgstr ""
 
-#: src/ShortcodeReview.php:16
+#: src/ShortcodeReview.php:25
 msgid "Use an administrator account and a valid review range."
 msgstr ""
 
-#: src/ShortcodeReview.php:23
+#: src/ShortcodeReview.php:32
 msgid "This review could not finish. Try this batch again."
 msgstr ""
 
-#: src/ShortcodeReview.php:85
+#: src/ShortcodeReview.php:94
 msgid "Turning off Widgets Bundle can expose shortcode text, including old form settings. Review these documents before deactivation. Move private verification keys to a server setting and clear the old fields. Replace any shortcodes you still need with ordinary page content."
 msgstr ""
 
-#: src/ShortcodeReview.php:86
+#: src/ShortcodeReview.php:95
 msgid "This read-only check looks for the shortcode and its settings parameter in editable document content and excerpts. Examples can match too. Check widget areas, custom fields and third-party storage separately."
 msgstr ""
 
 #. translators: %d is the WordPress document ID.
-#: src/ShortcodeReview.php:96
+#: src/ShortcodeReview.php:105
 #, php-format
 msgid "Document #%d"
 msgstr ""
 
-#: src/ShortcodeReview.php:113
+#: src/ShortcodeReview.php:122
 msgid "End of the document review."
 msgstr ""
 
-#: src/ShortcodeReview.php:116
+#: src/ShortcodeReview.php:125
 msgid "Back to saved copies"
 msgstr ""
 

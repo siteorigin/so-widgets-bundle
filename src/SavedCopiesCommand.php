@@ -51,9 +51,11 @@ final class SavedCopiesCommand {
 	 * ---
 	 */
 	public static function cli( $ids, $flags ) {
+		$scope = new DocumentScope();
 		if ( ! current_user_can( 'manage_options' ) ) {
 			\WP_CLI::error( 'Use --user with a site administrator.' );
 		}
+		$scope->continueBatch();
 		$all     = true === ( $flags['all'] ?? false );
 		$areas   = true === ( $flags['widgets'] ?? false );
 		$restore = true === ( $flags['restore'] ?? false );
@@ -104,8 +106,10 @@ final class SavedCopiesCommand {
 
 		$rows    = array();
 		$failed  = false;
-		$process = static function ( $target ) use ( $restore, $apply, $check, &$rows, &$failed ) {
-			$result  = SavedCopies::result( $target, $restore, $apply, $check );
+		$process = static function ( $target ) use ( $scope, $restore, $apply, $check, &$rows, &$failed ) {
+			$scope->continueBatch();
+			$result = SavedCopies::result( $target, $restore, $apply, $check );
+			$scope->continueBatch();
 			$action  = $restore ? 'restore' : 'prepare';
 			$problem = is_wp_error( $result );
 			if ( $problem ) {
@@ -135,6 +139,7 @@ final class SavedCopiesCommand {
 		if ( $page || $all ) {
 			do {
 				$batch = SavedCopies::batch( (int) $after, $all ? 100 : (int) $limit, $restore );
+				$scope->continueBatch();
 				foreach ( $batch['items'] as $id ) {
 					$process( $id );
 				}

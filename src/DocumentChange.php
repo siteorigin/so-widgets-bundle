@@ -74,6 +74,21 @@ abstract class DocumentChange {
 	}
 
 	public static function result( $target, bool $restore = false, bool $apply = false, string $expected = '' ) {
+		$scope = new DocumentScope();
+		try {
+			return self::run( $scope, $target, $restore, $apply, $expected );
+		} catch ( DocumentDrift $changed ) {
+			return new \WP_Error( static::ERROR . 'context', __( 'The site or account changed during this operation. Review the document again.', 'so-widgets-bundle' ) );
+		} finally {
+			$scope->restore();
+		}
+	}
+
+	private static function proof( DocumentScope $scope, $current, $post, bool $restore ): string {
+		return self::digest( array( static::class, $scope->site(), $scope->account(), $post ? $post->ID : 'widgets', $restore, static::fingerprint( $current, $post ) ) );
+	}
+
+	private static function run( DocumentScope $scope, $target, bool $restore, bool $apply, string $expected ) {
 		$area = $target === 'widgets';
 		$id   = self::targetId( $target );
 		$post = $id ? get_post( $id ) : null;
@@ -82,6 +97,7 @@ abstract class DocumentChange {
 			! post_type_exists( $post->post_type ) || in_array( $post->post_type, array( 'revision', 'attachment', 'customize_changeset', 'oembed_cache' ), true ) || in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) ) ) ) {
 			return new \WP_Error( static::ERROR . 'permission', __( 'Choose an editable document or widget area.', 'so-widgets-bundle' ) );
 		}
+		$scope->check();
 		if ( ! $area && $apply ) {
 			if ( ! function_exists( 'wp_check_post_lock' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/post.php';
@@ -90,17 +106,20 @@ abstract class DocumentChange {
 				return new \WP_Error( static::ERROR . 'locked', __( 'This document is currently being edited.', 'so-widgets-bundle' ) );
 			}
 		}
+		$scope->check();
 		$current = $area ? get_option( 'widget_block', array() ) : $post->post_content;
-		$check   = static::fingerprint( $current, $post );
+		$check   = self::proof( $scope, $current, $post, $restore );
+		$scope->check();
 		if ( $expected !== '' && $check !== $expected ) {
 			return new \WP_Error( static::ERROR . 'stale', __( 'The document changed after the preview. Review the latest settings and try again.', 'so-widgets-bundle' ) );
 		}
 		$backup = $area ? get_option( static::AREA ) : get_post_meta( $post->ID, static::META, true );
+		$scope->check();
 		if ( $restore ) {
 			if ( ! is_array( $backup ) || ! isset( $backup['prepared'], $backup['original'], $backup['changed'] ) || ( $area ? ! is_array( $backup['original'] ) : ! is_string( $backup['original'] ) ) ) {
 				return new \WP_Error( static::ERROR . 'missing', __( 'No saved snapshot is available.', 'so-widgets-bundle' ) );
 			}
-			if ( $backup['prepared'] !== self::digest( $current ) ) {
+			if ( $backup['prepared'] !== self::digest( $current ) || ( isset( $backup['site'] ) && $backup['site'] !== $scope->site() ) || ( isset( $backup['target'] ) && $backup['target'] !== ( $area ? 'widgets' : $id ) ) ) {
 				return new \WP_Error( static::ERROR . 'edited', __( 'The content changed after preparation. Restore newer snapshots first or review the changes manually.', 'so-widgets-bundle' ) );
 			}
 			$plan = array(
@@ -119,6 +138,7 @@ abstract class DocumentChange {
 				return new \WP_Error( static::ERROR . 'exists', __( 'An earlier snapshot already exists. Restore it before preparing another change.', 'so-widgets-bundle' ) );
 			}
 		}
+		$scope->check();
 		$status = array(
 			'target'  => $target,
 			'changed' => $plan['changed'],
@@ -130,35 +150,62 @@ abstract class DocumentChange {
 		if ( ! $apply || ! $status['changed'] ) {
 			return $status;
 		}
-		$next = $plan['content'];
-		if ( ! $restore ) {
-			$backup = array(
-				'original' => $current,
-				'prepared' => self::digest( $next ),
-				'changed'  => $status['changed'],
-				'created'  => time(),
-				'record'   => wp_generate_uuid4(),
-				'owner'    => get_current_user_id(),
-			);
-			$saved  = $area ? add_option( static::AREA, $backup, '', false ) : add_post_meta( $post->ID, static::META, wp_slash( $backup ), true );
-			$stored = $area ? get_option( static::AREA ) : get_post_meta( $post->ID, static::META, true );
-			if ( ! $saved || $stored !== $backup ) {
-				// A metadata filter may have changed or declined the snapshot.
-				if ( ! $area && is_int( $saved ) && $saved > 0 ) {
-					delete_metadata_by_mid( 'post', $saved );
+		$next    = $plan['content'];
+		$success = false;
+		$saved   = false;
+		$matched = $area ? static function ( $key ) {
+			return $key === static::AREA;
+		} : static function ( $post_id, $key ) use ( $id ) {
+			return $id === (int) $post_id && static::META === $key;
+		};
+		try {
+			if ( ! $restore ) {
+				$backup = array(
+					'original' => $current,
+					'prepared' => self::digest( $next ),
+					'changed'  => $status['changed'],
+					'created'  => time(),
+					'record'   => wp_generate_uuid4(),
+					'owner'    => $scope->account(),
+					'site'     => $scope->site(),
+					'target'   => $area ? 'widgets' : $id,
+				);
+				$scope->check();
+				$saved = $scope->store(
+					$area ? 'add_option' : 'add_post_meta',
+					$matched,
+					static function () use ( $area, $backup, $id ) {
+						return $area ? add_option( static::AREA, $backup, '', false ) : add_post_meta( $id, static::META, wp_slash( $backup ), true );
+					}
+				);
+				$scope->check();
+				$stored = $area ? get_option( static::AREA ) : get_post_meta( $id, static::META, true );
+				$scope->check();
+				if ( ! $saved || $stored !== $backup ) {
+					return new \WP_Error( static::ERROR . 'snapshot', __( 'The snapshot could not be stored. No changes were made.', 'so-widgets-bundle' ) );
 				}
-				return new \WP_Error( static::ERROR . 'snapshot', __( 'The snapshot could not be stored. No changes were made.', 'so-widgets-bundle' ) );
 			}
-		}
-		$success = $area ? self::swap_widgets( $current, $next ) : self::swap_post( $post, $next, $check );
-		if ( ( $restore && $success ) || ( ! $restore && ! $success ) ) {
-			// Restore consumed its snapshot, or the preparation lost a concurrent write.
-			if ( $area ) {
-				if ( get_option( static::AREA ) === $backup ) {
-					delete_option( static::AREA );
+			$success = $area ? self::swap_widgets( $scope, $current, $next ) : self::swap_post( $scope, $post, $next, $check, $restore );
+		} finally {
+			// Remove only the new provisional record, or a consumed snapshot,
+			// on the original site. Never touch a matching ID on a switched site.
+			if ( ( ( $restore && $success ) || ( ! $restore && $saved && ! $success ) ) && $scope->restore() ) {
+				if ( $area ) {
+					if ( get_option( static::AREA ) === $backup && $scope->sameSite() ) {
+						$scope->store(
+							'delete_option',
+							$matched,
+							static function () {
+								return delete_option( static::AREA );
+							},
+							true
+						);
+					}
+				} elseif ( ! $restore && is_int( $saved ) && $saved > 0 ) {
+					delete_metadata_by_mid( 'post', $saved );
+				} else {
+					delete_post_meta( $id, static::META, wp_slash( $backup ) );
 				}
-			} else {
-				delete_post_meta( $post->ID, static::META, wp_slash( $backup ) );
 			}
 		}
 		if ( ! $success ) {
@@ -168,17 +215,48 @@ abstract class DocumentChange {
 		return $status;
 	}
 
-	private static function swap_post( \WP_Post $post, string $next, string $check ): bool {
+	private static function revision( DocumentScope $scope, int $id ) {
+		$hook  = 'wp_save_post_revision_revisions_before_deletion';
+		$frame = array_merge( $GLOBALS['wp_current_filter'] ?? array(), array( $hook ) );
+		$prune = static function ( $revisions, $post_id ) use ( $scope, $id, $frame ) {
+			if ( $frame === $GLOBALS['wp_current_filter'] && $id === (int) $post_id && ! $scope->current() ) {
+				return array();
+			}
+			return $revisions;
+		};
+		add_filter( $hook, $prune, PHP_INT_MAX, 2 );
+		try {
+			$scope->store(
+				'wp_insert_post_data',
+				static function ( $data ) use ( $id ) {
+					return 'revision' === ( $data['post_type'] ?? '' ) && (int) ( $data['post_parent'] ?? 0 ) === $id;
+				},
+				static function () use ( $id ) {
+					return wp_save_post_revision( $id );
+				}
+			);
+		} finally {
+			remove_filter( $hook, $prune, PHP_INT_MAX );
+		}
+	}
+
+	private static function swap_post( DocumentScope $scope, \WP_Post $post, string $next, string $check, bool $restore ): bool {
 		global $wpdb;
 		// A normal update re-creates the fallback in both page-builder filters.
 		// A conditional update keeps metadata and unrelated content untouched.
-		wp_save_post_revision( $post->ID );
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post->ID ) || wp_check_post_lock( $post->ID ) ) {
+			return false;
+		}
+		$scope->check();
+		self::revision( $scope, $post->ID );
+		$scope->check();
 		// Rendering and revision hooks can run between review and the write.
 		// Recheck locks, permissions and any change in visibility policy.
 		$fresh = get_post( $post->ID );
-		if ( ! $fresh || ! current_user_can( 'edit_post', $post->ID ) || wp_check_post_lock( $post->ID ) || static::fingerprint( $fresh->post_content, $fresh ) !== $check ) {
+		if ( ! $fresh || ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post->ID ) || wp_check_post_lock( $post->ID ) || self::proof( $scope, $fresh->post_content, $fresh, $restore ) !== $check ) {
 			return false;
 		}
+		$scope->check();
 		if ( defined( 'DB_ENGINE' ) && DB_ENGINE === 'sqlite' ) {
 			$matched = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content=%s WHERE ID=%d AND post_content=%s", $next, $post->ID, $post->post_content ) );
 		} else {
@@ -188,13 +266,26 @@ abstract class DocumentChange {
 			return false;
 		}
 		clean_post_cache( $post->ID );
-		wp_save_post_revision( $post->ID );
-		do_action( static::UPDATED, $post->ID );
+		if ( $scope->current() ) {
+			try {
+				self::revision( $scope, $post->ID );
+			} catch ( DocumentDrift $changed ) {
+				// The conditional update already committed on the original site.
+				return true;
+			}
+		}
+		if ( $scope->current() ) {
+			do_action( static::UPDATED, $post->ID );
+		}
 		return true;
 	}
 
-	private static function swap_widgets( array $before, array $next ): bool {
+	private static function swap_widgets( DocumentScope $scope, array $before, array $next ): bool {
 		global $wpdb;
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_theme_options' ) ) {
+			return false;
+		}
+		$scope->check();
 		if ( defined( 'DB_ENGINE' ) && DB_ENGINE === 'sqlite' ) {
 			$matched = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value=%s WHERE option_name='widget_block' AND option_value=%s", maybe_serialize( $next ), maybe_serialize( $before ) ) );
 		} else {
@@ -206,7 +297,9 @@ abstract class DocumentChange {
 		wp_cache_delete( 'widget_block', 'options' );
 		wp_cache_delete( 'alloptions', 'options' );
 		do_action( 'update_option_widget_block', $before, $next, 'widget_block' );
-		do_action( 'updated_option', 'widget_block', $before, $next );
+		if ( $scope->current() ) {
+			do_action( 'updated_option', 'widget_block', $before, $next );
+		}
 		return true;
 	}
 }

@@ -11,6 +11,15 @@ final class ShortcodeReview {
 	 * Each database call instead visits the next 100 primary keys at most.
 	 */
 	public static function batch( int $after = 0, int $limit = 25 ) {
+		return DocumentScope::review(
+			static function ( DocumentScope $scope ) use ( $after, $limit ) {
+				return self::documentIds( $scope, $after, $limit );
+			},
+			new \WP_Error( 'sowb_review_changed', __( 'The site or account changed during this operation. Review the document again.', 'so-widgets-bundle' ) )
+		);
+	}
+
+	private static function documentIds( DocumentScope $scope, int $after, int $limit ) {
 		global $wpdb;
 		if ( ! current_user_can( 'manage_options' ) || $after < 0 || $limit < 1 || $limit > 100 ) {
 			return new \WP_Error( 'sowb_review_forbidden', __( 'Use an administrator account and a valid review range.', 'so-widgets-bundle' ) );
@@ -49,7 +58,7 @@ final class ShortcodeReview {
 				if ( $row->has_marker && post_type_exists( get_post_type( $id ) ) && current_user_can( 'edit_post', $id ) ) {
 					$items[] = $id;
 				}
-				if ( count( $items ) >= $limit || microtime( true ) >= $deadline ) {
+				if ( ! $scope->current() || count( $items ) >= $limit || microtime( true ) >= $deadline ) {
 					break 2;
 				}
 			}

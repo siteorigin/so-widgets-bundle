@@ -26,6 +26,12 @@ wp siteorigin-widgets copies --shortcodes --after=0 --limit=25 --format=json --u
 
 The `items` list contains document IDs only. Continue with `--after` set to the returned `next_after` until that value is null, even if one batch finds no matches. Each review stops after up to 1,000 source rows or after reaching the requested number of editable matches. It also yields between records if the operation exceeds half a second. The database reads at most 100 rows per query. A slow query or permission callback can take longer. The review stores no report, executes no shortcode and accepts no write or restore flags.
 
+## Site and account changes
+
+A review check belongs to the current site, account, operation and document or widget area. Generate a fresh review when any of those changes. Another authorized administrator may review an existing snapshot and restore it using their own check. Snapshots created by an earlier development build remain readable on their original site. Completed nested operations on a different site are kept separate, even when the posts use the same ID.
+
+If an extension leaves WordPress on another site or switches user while preparing a write, the operation stops before replacing the source. A site switch is unwound only when the earlier site's context is still present on the stack. Widgets Bundle never changes the account back. Review the remaining documents as the intended administrator before continuing.
+
 ## Review changes to media access
 
 A saved copy shows the media that were public when the copy was last generated. Making an attachment or its source private later does not rewrite existing pages. Review copies after changing an attachment or parent post’s visibility, password or Premium audience. **Restricted media in saved copies** flags recognized references inside existing widget content. In the command output, `restricted_media` is a subset of `present`. Preparing missing copies leaves those existing bodies in place.
