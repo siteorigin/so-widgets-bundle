@@ -130,6 +130,73 @@ await context.route('**/sowb-test-frame.webm', (route) =>
 	route.fulfill({ status: 200, contentType: 'video/webm', body: Buffer.from(clip) }),
 );
 page.setDefaultTimeout(15000);
+const navigationTimeout = Number(process.env.SOWB_TEST_NAVIGATION_TIMEOUT || '0');
+assert(
+	Number.isInteger(navigationTimeout) && navigationTimeout >= 0 && navigationTimeout <= 180000,
+	'Provide a navigation timeout in milliseconds, up to 180000.',
+);
+if (navigationTimeout) {
+	page.setDefaultNavigationTimeout(navigationTimeout);
+	console.log(
+		'Using an explicit navigation timeout of ' +
+			navigationTimeout +
+			'ms. Interaction waits remain at 15000ms.',
+	);
+}
+
+async function restoreCopies(copySource, original) {
+	const restore = page
+		.getByRole('table', { name: 'Restore original documents' })
+		.getByRole('button', { name: /^Restore original/ });
+	const start = Date.now();
+	const requests = [];
+	const observe = (response) => {
+		if (response.request().isNavigationRequest()) {
+			requests.push([
+				new URL(response.url()).pathname,
+				response.status(),
+				Date.now() - start,
+			]);
+		}
+	};
+	page.on('response', observe);
+	let complete = false;
+	try {
+		await restore.click();
+		await page.waitForURL(/completed=2/);
+		complete = true;
+	} finally {
+		page.off('response', observe);
+		if (!complete || navigationTimeout) {
+			const elapsed = Date.now() - start;
+			const state = await page
+				.locator('body')
+				.evaluate(
+					() => ({
+						document: document.readyState,
+						count: new URL(location.href).searchParams.get('completed'),
+						success: !!document.querySelector('.wrap .notice-success'),
+						error: !!document.querySelector('.wp-die-message'),
+						login: !!document.getElementById('loginform'),
+					}),
+					undefined,
+					{ timeout: 3000 },
+				)
+				.catch(() => null);
+			let unchanged;
+			try {
+				unchanged = copySource() === original;
+			} catch {
+				unchanged = null;
+			}
+			console.log(
+				'Copy restore diagnostic',
+				JSON.stringify({ elapsed, requests, state, unchanged }),
+			);
+		}
+	}
+	assert.equal(copySource(), original);
+}
 const failures = [];
 const previews = new Set();
 page.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
@@ -1844,9 +1911,83 @@ async function extensionVariables() {
 	}
 }
 
+async function reviewCopies() {
+	const copies = fixtures.posts.copies;
+	const copyTarget = String(copies.id);
+	const copySource = () => wp('post', 'get', copyTarget, '--field=post_content');
+	const historical = copySource();
+	assert.doesNotMatch(historical, /sowFallbackHash/);
+	const review = JSON.parse(
+		wp(
+			'siteorigin-widgets',
+			'copies',
+			'--after=' + (copies.id - 1),
+			'--limit=1',
+			'--format=json',
+		),
+	);
+	assert.equal(review.items.length, 1);
+	assert.equal(Number(review.items[0].target), Number(copies.id));
+	assert.equal(review.items[0].protected, 1);
+	assert.equal(review.items[0].changed, 2);
+	assert.equal(review.items[0].applied, false);
+	const tool = '/wp-admin/tools.php?page=sowb-copies&post_id=' + copyTarget;
+	await page.goto(tool);
+	const reviewTable = page.getByRole('table', { name: 'Review missing copies' });
+	await reviewTable.waitFor();
+	await accessible('table[aria-labelledby="sowb-copies-title"]');
+	assert.deepEqual(
+		(await reviewTable.locator('tbody td').allTextContents()).slice(0, 4).map((v) => v.trim()),
+		['2', '0', '1', '0'],
+	);
+	assert.equal(
+		await reviewTable.locator('input[name="check"]').inputValue(),
+		review.items[0].check,
+	);
+	assert.equal(copySource(), historical);
+	await reviewTable.getByRole('button', { name: /^Prepare saved copies/ }).click();
+	await page.waitForURL(/completed=2/);
+	assert.match(
+		await page.locator('.wrap .notice-success').first().innerText(),
+		/Updated 2 widget blocks/,
+	);
+	const withCopies = copySource();
+	assert.equal(withCopies.match(/sowFallbackHash/g)?.length, 2);
+	assert.equal(withCopies.match(/Protected shore/g)?.length, 1);
+	await page.getByRole('link', { name: 'Review snapshots', exact: true }).click();
+	await restoreCopies(copySource, historical);
+	const prepared = JSON.parse(
+		wp(
+			'siteorigin-widgets',
+			'copies',
+			copyTarget,
+			'--format=json',
+			'--apply',
+			'--check=' + review.items[0].check,
+		),
+	);
+	assert.equal(prepared[0].applied, true);
+	assert.equal(copySource(), withCopies);
+	console.log(
+		'Reviewed, prepared and reversed a pair of historical widget blocks with a protected sibling.',
+	);
+	return { copyTarget, copySource, historical };
+}
+function undoCopies({ copyTarget, copySource, historical }) {
+	const originals = JSON.parse(
+		wp('siteorigin-widgets', 'copies', copyTarget, '--restore', '--apply', '--format=json'),
+	);
+	assert.equal(originals[0].applied, true);
+	assert.equal(copySource(), historical);
+}
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_COPIES === '1') {
+		undoCopies(await reviewCopies());
+		assert.deepEqual(failures, [], 'Browser and local HTTP errors');
+		return;
+	}
 	if (process.env.SOWB_TEST_DISCLOSURE === '1') {
 		await page.goto(fixtures.posts.controls.url);
 		return disclosureChecks(page);
@@ -3222,70 +3363,7 @@ async function run() {
 	assert.equal(source(), beforePreparation);
 	await load(conversion, 2);
 	console.log('Previewed, prepared and restored a mixed document in the rollback dashboard.');
-	const copies = fixtures.posts.copies;
-	const copyTarget = String(copies.id);
-	const copySource = () => wp('post', 'get', copyTarget, '--field=post_content');
-	const historical = copySource();
-	assert.doesNotMatch(historical, /sowFallbackHash/);
-	const review = JSON.parse(
-		wp(
-			'siteorigin-widgets',
-			'copies',
-			'--after=' + (copies.id - 1),
-			'--limit=1',
-			'--format=json',
-		),
-	);
-	assert.equal(review.items.length, 1);
-	assert.equal(Number(review.items[0].target), Number(copies.id));
-	assert.equal(review.items[0].protected, 1);
-	assert.equal(review.items[0].changed, 2);
-	assert.equal(review.items[0].applied, false);
-	const tool = '/wp-admin/tools.php?page=sowb-copies&post_id=' + copyTarget;
-	await page.goto(tool);
-	const reviewTable = page.getByRole('table', { name: 'Review missing copies' });
-	await reviewTable.waitFor();
-	await accessible('table[aria-labelledby="sowb-copies-title"]');
-	assert.deepEqual(
-		(await reviewTable.locator('tbody td').allTextContents()).slice(0, 4).map((v) => v.trim()),
-		['2', '0', '1', '0'],
-	);
-	assert.equal(
-		await reviewTable.locator('input[name="check"]').inputValue(),
-		review.items[0].check,
-	);
-	assert.equal(copySource(), historical);
-	await reviewTable.getByRole('button', { name: /^Prepare saved copies/ }).click();
-	await page.waitForURL(/completed=2/);
-	assert.match(
-		await page.locator('.wrap .notice-success').first().innerText(),
-		/Updated 2 widget blocks/,
-	);
-	const withCopies = copySource();
-	assert.equal(withCopies.match(/sowFallbackHash/g)?.length, 2);
-	assert.equal(withCopies.match(/Protected shore/g)?.length, 1);
-	await page.getByRole('link', { name: 'Review snapshots', exact: true }).click();
-	await page
-		.getByRole('table', { name: 'Restore original documents' })
-		.getByRole('button', { name: /^Restore original/ })
-		.click();
-	await page.waitForURL(/completed=2/);
-	assert.equal(copySource(), historical);
-	const prepared = JSON.parse(
-		wp(
-			'siteorigin-widgets',
-			'copies',
-			copyTarget,
-			'--format=json',
-			'--apply',
-			'--check=' + review.items[0].check,
-		),
-	);
-	assert.equal(prepared[0].applied, true);
-	assert.equal(copySource(), withCopies);
-	console.log(
-		'Reviewed, prepared and reversed a pair of historical widget blocks with a protected sibling.',
-	);
+	const { copyTarget, copySource, historical } = await reviewCopies();
 	const mediaReview = fixtures.posts['media-review'];
 	const reviewId = String(mediaReview.id);
 	const mediaWarning = () =>
@@ -3514,11 +3592,7 @@ async function run() {
 			'Verified portable content with the plugin disabled and restored editing afterward.',
 		);
 	}
-	const originals = JSON.parse(
-		wp('siteorigin-widgets', 'copies', copyTarget, '--restore', '--apply', '--format=json'),
-	);
-	assert.equal(originals[0].applied, true);
-	assert.equal(copySource(), historical);
+	undoCopies({ copyTarget, copySource, historical });
 	assert.deepEqual(failures, [], 'Browser and local HTTP errors');
 }
 try {
