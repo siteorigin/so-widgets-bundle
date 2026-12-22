@@ -680,6 +680,23 @@ try {
 		);
 	} else if (provider === 'amp' || provider === 'woo') {
 		await checkArchive(data);
+		if (provider === 'woo') {
+			fixtures('shop-pattern');
+			await checkArchive(data);
+			for (const mode of ['shop-hidden', 'shop-password']) {
+				fixtures(mode);
+				const reader = await context.request.get(data.url);
+				assert.equal(reader.status(), 200, 'The public product catalog still loads.');
+				assert.doesNotMatch(
+					await reader.text(),
+					/Plan a visit|Open house at the garden|Orchard opening hours/,
+					'The protected source is absent from the whole response.',
+				);
+			}
+			console.log(
+				'Verified direct and nested pattern descriptions, document visibility and password protection.',
+			);
+		}
 	} else if (provider === 'beaver' || provider === 'elementor') {
 		await checkBuilder(data);
 	} else {

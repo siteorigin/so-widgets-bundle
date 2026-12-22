@@ -4,6 +4,7 @@ use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Values;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\StyleCache;
+use SiteOrigin\Widgets\ShopDescription;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,7 +34,8 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
 		}
 		if ( function_exists( 'wc_get_page_id' ) ) {
-			add_filter( 'woocommerce_format_content', array( $this, 'woocommerce_shop_page_content' ), 10, 2 );
+			add_filter( 'woocommerce_short_description', array( ShopDescription::class, 'beforeBlocks' ), 1 );
+			add_filter( 'woocommerce_format_content', array( $this, 'woocommerce_shop_page_content' ), 20, 2 );
 			add_filter( 'render_block_core/query-title', array( $this, 'shop_description_block' ), 10, 2 );
 			add_filter( 'render_block_core/term-description', array( $this, 'shop_description_block' ), 10, 2 );
 		}
@@ -86,11 +88,6 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		return $attributes;
 	}
 
-	private function is_shop() {
-		// A new shop permalink may resolve as a page before rewrite rules refresh.
-		return is_post_type_archive( 'product' ) || ( function_exists( 'is_shop' ) && is_shop() );
-	}
-
 	/**
 	 * WooCommerce's catalog templates can have an empty term description or omit it.
 	 * Limit the addition to the stock template. Custom templates own their layout.
@@ -100,7 +97,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		$title = ( $block['blockName'] ?? '' ) === 'core/query-title';
 		if ( ( $title && ( ! $content || ( $block['attrs']['type'] ?? '' ) !== 'archive' ) ) ||
 			( ! $title && trim( $content ) !== '' ) ||
-			! wp_is_block_theme() || ! $this->is_shop() ||
+			! wp_is_block_theme() || ! ShopDescription::archive() ||
 			substr( $id, -strlen( '//archive-product' ) ) !== '//archive-product' ) {
 			return $content;
 		}
@@ -115,40 +112,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	}
 
 	public function woocommerce_shop_page_content( $content, $raw = null ) {
-		static $rendering = false;
-		if ( $rendering || ! function_exists( 'wc_get_page_id' ) || ! $this->is_shop() ||
-			is_search() || absint( get_query_var( 'paged' ) ) > 1 ) {
-			return $content;
-		}
-		$id   = wc_get_page_id( 'shop' );
-		$page = $id > 0 ? get_post( $id ) : null;
-		if ( ! $page || $page->post_status !== 'publish' || post_password_required( $page ) ) {
-			return $content;
-		}
-		// Product cards and archive details share the same formatting filter.
-		if ( $raw !== null && ( ( $raw !== $page->post_content && ! doing_action( 'woocommerce_archive_description' ) ) ||
-			! is_string( $raw ) || strpos( $raw, 'wp:sowb/' ) === false || strpos( $content, 'so-widget-sow-' ) !== false ) ) {
-			return $content;
-		}
-		foreach ( parse_blocks( $page->post_content ) as $block ) {
-			if ( $this->find_sowb_block( $block ) ) {
-				$rendering       = true;
-				$previous        = $GLOBALS['post'] ?? null;
-				$had_post        = array_key_exists( 'post', $GLOBALS );
-				$GLOBALS['post'] = $page;
-				try {
-					return do_blocks( $page->post_content );
-				} finally {
-					if ( $had_post ) {
-						$GLOBALS['post'] = $previous;
-					} else {
-						unset( $GLOBALS['post'] );
-					}
-					$rendering = false;
-				}
-			}
-		}
-		return $content;
+		return ShopDescription::format( $content, $raw );
 	}
 
 	public function find_sowb_block( $block ) {

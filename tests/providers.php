@@ -77,6 +77,50 @@ if ( $mode === 'refresh' && $provider === 'woo' ) {
 	flush_rewrite_rules( false );
 	return;
 }
+if ( $provider === 'woo' && in_array( $mode, array( 'shop-pattern', 'shop-hidden', 'shop-password' ), true ) ) {
+	$shop    = wc_get_page_id( 'shop' );
+	$pattern = absint( get_post_meta( $shop, '_sowb_shop_pattern', true ) );
+	foreach ( array( $shop, $pattern ) as $owned ) {
+		$expect( $owned > 0 && get_post_meta( $owned, $key, true ) === $token && 0 === strpos( get_post_field( 'post_name', $owned, 'raw' ), $prefix ), 'Only change this run’s isolated catalog.' );
+	}
+	if ( 'shop-pattern' === $mode ) {
+		$body = '<!-- wp:paragraph --><p>Orchard opening hours</p><!-- /wp:paragraph -->' . get_comment_delimited_block_content( 'core/block', array( 'ref' => $pattern ), '' );
+		$expect(
+			$shop === wp_update_post(
+				wp_slash(
+					array(
+						'ID'           => $shop,
+						'post_content' => $body,
+					)
+				)
+			),
+			'Select the nested pattern for the browser.'
+		);
+	} elseif ( 'shop-hidden' === $mode ) {
+		update_post_meta(
+			$shop,
+			'siteorigin_premium_meta',
+			array(
+				'toggle_visibility' => array(
+					'target' => 'page',
+					'action' => 'hide',
+				),
+			)
+		);
+	} else {
+		delete_post_meta( $shop, 'siteorigin_premium_meta' );
+		$expect(
+			$shop === wp_update_post(
+				array(
+					'ID'            => $shop,
+					'post_password' => '0',
+				)
+			),
+			'Protect the local description.'
+		);
+	}
+	return;
+}
 if ( $mode === 'cleanup' ) {
 	$matches = get_posts(
 		array(
@@ -444,6 +488,8 @@ if ( $provider === 'amp' || $provider === 'woo' ) {
 			$expect( ( $GLOBALS['post'] ?? null ) === $prior_post, 'The archive description restored the post.' );
 			$expect( wc_format_content( 'Product card' ) !== '', 'Other formatting still runs.' );
 			$expect( strpos( wc_format_content( 'Product card' ), 'Plan a visit' ) === false, 'A product card is not replaced with the shop page.' );
+			$patterns = require __DIR__ . '/fixtures/shop-patterns.php';
+			$patterns( $id, $stored, $prefix, $key, $token, $compat, $expect );
 			$query->set( 'paged', 2 );
 			$expect( $compat->woocommerce_shop_page_content( '' ) === '', 'Later archive pages skip the description.' );
 			$query->set( 'paged', 1 );
