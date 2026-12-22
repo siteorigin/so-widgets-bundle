@@ -74,7 +74,7 @@ msgid "You cannot read these widget settings."
 msgstr ""
 
 #: src/Abilities.php:233
-#: src/BlockAbilities.php:195
+#: src/BlockAbilities.php:198
 msgid "Post unavailable."
 msgstr ""
 
@@ -164,59 +164,59 @@ msgstr ""
 msgid "Invalid widget settings."
 msgstr ""
 
-#: src/BlockAbilities.php:82
+#: src/BlockAbilities.php:85
 msgid "Read SiteOrigin widget blocks"
 msgstr ""
 
-#: src/BlockAbilities.php:83
+#: src/BlockAbilities.php:86
 msgid "List the widgets in a post you can edit, in document order."
 msgstr ""
 
-#: src/BlockAbilities.php:110
+#: src/BlockAbilities.php:113
 msgid "Update a SiteOrigin widget block"
 msgstr ""
 
-#: src/BlockAbilities.php:111
+#: src/BlockAbilities.php:114
 msgid "Change selected settings of one widget in an unlocked draft or pending post. Supply widget_index when there is more than one widget."
 msgstr ""
 
-#: src/BlockAbilities.php:172
+#: src/BlockAbilities.php:175
 msgid "Select a draft, not a revision."
 msgstr ""
 
-#: src/BlockAbilities.php:175
+#: src/BlockAbilities.php:178
 msgid "Only drafts and pending posts are editable here."
 msgstr ""
 
-#: src/BlockAbilities.php:181
+#: src/BlockAbilities.php:184
 msgid "A different editor has this post open."
 msgstr ""
 
-#: src/BlockAbilities.php:204
+#: src/BlockAbilities.php:207
 msgid "No SiteOrigin widget blocks were found in this post."
 msgstr ""
 
-#: src/BlockAbilities.php:210
+#: src/BlockAbilities.php:213
 msgid "Choose an index from the list of widgets in this post."
 msgstr ""
 
-#: src/BlockAbilities.php:215
+#: src/BlockAbilities.php:218
 msgid "The selected block does not match this widget."
 msgstr ""
 
-#: src/BlockAbilities.php:219
+#: src/BlockAbilities.php:222
 msgid "Activate the widget before updating it."
 msgstr ""
 
-#: src/BlockAbilities.php:235
+#: src/BlockAbilities.php:238
 msgid "The selected block could not be isolated."
 msgstr ""
 
-#: src/BlockAbilities.php:245
+#: src/BlockAbilities.php:248
 msgid "Reload the post before applying this edit."
 msgstr ""
 
-#: src/BlockAbilities.php:257
+#: src/BlockAbilities.php:260
 msgid "Review the saved post to confirm the changes."
 msgstr ""
 

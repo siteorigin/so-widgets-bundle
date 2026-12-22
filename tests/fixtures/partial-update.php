@@ -39,6 +39,45 @@ return static function ( $expect, $create, $actions ) {
 	} finally {
 		remove_filter( $filter, $seed, 100 );
 	}
+	// A block theme can expose a virtual archive template for a page without
+	// changing the selected template. This is how the WooCommerce Shop works.
+	$archive = $create( 'Catalog with a virtual template', $block );
+	update_post_meta( $archive, '_wp_page_template', 'selected-before-the-shop.php' );
+	$virtual = static function ( $value, $post_id, $key, $single ) use ( $archive ) {
+		if ( null === $value && $archive === (int) $post_id && '_wp_page_template' === $key ) {
+			return $single ? 'archive-product' : array( 'archive-product' );
+		}
+		return $value;
+	};
+	$before  = get_post_field( 'post_content', $archive, 'raw' );
+	$prior   = array_keys( wp_get_post_revisions( $archive ) );
+	add_filter( 'get_post_metadata', $virtual, 10, 4 );
+	try {
+		$expect( 'archive-product' === get_post_meta( $archive, '_wp_page_template', true ), 'The shop sees a dynamic archive template.' );
+		$revision = $actions->widget_update(
+			array(
+				'post_id'     => $archive,
+				'widget_data' => array( 'title' => 'Riverside market' ),
+			)
+		);
+	} finally {
+		remove_filter( 'get_post_metadata', $virtual, 10 );
+	}
+	clean_post_cache( $archive );
+	$after = get_post_field( 'post_content', $archive, 'raw' );
+	$expect( ! is_wp_error( $revision ) && 'ok' === $revision['status'], 'A widget-only edit must not validate a virtual page template.' );
+	$expect( $after !== $before && false !== strpos( $after, 'Riverside market' ), 'The requested content change is stored.' );
+	$expect( 'selected-before-the-shop.php' === get_post_meta( $archive, '_wp_page_template', true ), 'The actual stored template survives the change.' );
+	if ( wp_revisions_enabled( get_post( $archive ) ) ) {
+		$recorded = false;
+		foreach ( wp_get_post_revisions( $archive ) as $entry ) {
+			if ( ! in_array( $entry->ID, $prior, true ) && $entry->post_content === $after ) {
+				$recorded = true;
+			}
+		}
+		$expect( $recorded, 'WordPress creates a matching revision after updating the widget.' );
+	}
+
 	$load = static function () use ( $id ) {
 		return parse_blocks( get_post_field( 'post_content', $id, 'raw' ) )[0]['attrs']['widgetData'];
 	};

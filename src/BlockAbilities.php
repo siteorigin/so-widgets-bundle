@@ -30,8 +30,11 @@ class SiteOrigin_Widgets_Block_Abilities {
 			return wp_update_post(
 				wp_slash(
 					array(
-						'ID'           => $current->ID,
-						'post_content' => $content,
+						'ID'            => $current->ID,
+						'post_content'  => $content,
+						// Skip template handling. A theme or WooCommerce can expose
+						// a virtual archive template that is invalid for a page save.
+						'page_template' => '',
 					)
 				),
 				true
