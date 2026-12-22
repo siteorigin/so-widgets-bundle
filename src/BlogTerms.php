@@ -80,7 +80,9 @@ final class BlogTerms {
 				}
 			}
 		}
-		if ( ! $taxonomy && in_array( 'jetpack-portfolio', (array) $type, true ) ) {
+		// A mixed listing still needs its standard post categories. Merely
+		// registering the project taxonomy does not enable portfolio posts.
+		if ( ! $taxonomy && array( 'jetpack-portfolio' ) === array_values( (array) $type ) && post_type_exists( 'jetpack-portfolio' ) ) {
 			$taxonomy = self::taxonomy( 'jetpack-portfolio-type' );
 		}
 		if ( ! $taxonomy ) {

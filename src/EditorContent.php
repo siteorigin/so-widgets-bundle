@@ -13,7 +13,8 @@ final class EditorContent {
 			return array( 'text' => Html::rich( $source, $autop, false ) );
 		}
 		$saved = $args['sow_saved_embeds'] ?? null;
-		$text  = $saved instanceof EditorEmbeds ? $saved->filtered( $source ) : wp_kses_post( $source );
+		$html  = ( $instance['text_selected_editor'] ?? '' ) === 'html';
+		$text  = $saved instanceof EditorEmbeds ? $saved->filtered( $source, $html ) : self::prose( $source, $html );
 		if ( false !== stripos( $text, '<img' ) ) {
 			$text = wp_filter_content_tags( $text, 'widget_text' );
 		}
@@ -27,6 +28,26 @@ final class EditorContent {
 		}
 		$text = self::more( $text );
 		return array( 'text' => do_shortcode( shortcode_unautop( $text ) ) );
+	}
+
+	/**
+	 * Jetpack's Markdown setting affected the live HTML editor only. The
+	 * provider normally processes slashed post data. A widget's source has
+	 * already been unslashed and must survive repeated renders unchanged.
+	 */
+	public static function prose( string $source, bool $html ): string {
+		$safe = wp_kses_post( $source );
+		if ( ! $html || '' === trim( $safe ) || ! class_exists( 'Jetpack', false ) ||
+			! is_callable( array( 'Jetpack', 'is_module_active' ) ) || ! \Jetpack::is_module_active( 'markdown' ) ||
+			! is_callable( array( 'WPCom_Markdown', 'get_instance' ) ) ) {
+			return $safe;
+		}
+		$parser = \WPCom_Markdown::get_instance();
+		if ( ! is_callable( array( $parser, 'transform' ) ) ) {
+			return $safe;
+		}
+		$text = $parser->transform( $safe, array( 'unslash' => false ) );
+		return is_string( $text ) ? wp_kses_post( $text ) : $safe;
 	}
 
 	private static function filtered( \SiteOrigin_Widget $widget, array $instance ): string {

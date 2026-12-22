@@ -109,7 +109,7 @@ final class EditorEmbeds {
 	}
 
 	/** Keep the normal KSES policy for all markup surrounding a player. */
-	public function filtered( string $content ): string {
+	public function filtered( string $content, bool $html_mode = false ): string {
 		if ( $content !== $this->source ) {
 			return wp_kses_post( $content );
 		}
@@ -122,13 +122,13 @@ final class EditorEmbeds {
 			if ( 1 === $i % 2 && preg_match( '/\A<iframe\s/i', $tag ) &&
 				'' === trim( $tokens[ $i + 1 ] ?? '' ) &&
 				preg_match( '~\A</iframe\s*>\z~i', $tokens[ $i + 2 ] ?? '' ) ) {
-				$html   .= wp_kses_post( $pending ) . self::player( $tag );
+				$html   .= EditorContent::prose( $pending, $html_mode ) . self::player( $tag );
 				$pending = '';
 				$i      += 2;
 			} else {
 				$pending .= $tag;
 			}
 		}
-		return $html . wp_kses_post( $pending );
+		return $html . EditorContent::prose( $pending, $html_mode );
 	}
 }
