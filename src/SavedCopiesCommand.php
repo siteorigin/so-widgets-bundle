@@ -66,14 +66,14 @@ final class SavedCopiesCommand {
 		if ( ! $page && ( isset( $flags['after'] ) || isset( $flags['limit'] ) ) ) {
 			\WP_CLI::error( 'Use --after and --limit only to review documents without a target.' );
 		}
-		if ( ! preg_match( '/^\d+$/D', $after ) || ! preg_match( '/^\d+$/D', $limit ) || (int) $limit < 1 || (int) $limit > 100 ) {
+		if ( ( '0' !== $after && ! SavedCopies::targetId( $after ) ) || ! Values::id( $limit ) || Values::id( $limit ) > 100 ) {
 			\WP_CLI::error( 'Use a nonnegative --after and a --limit from 1 to 100.' );
 		}
 		if ( isset( $flags['check'] ) && ( $all || count( $ids ) + (int) $areas !== 1 || ! preg_match( '/^[a-f0-9]{64}$/D', $check ) ) ) {
 			\WP_CLI::error( 'Use the review check with exactly one document or the widget areas.' );
 		}
 		foreach ( $ids as $id ) {
-			if ( ! preg_match( '/^[1-9][0-9]*$/D', $id ) || (string) (int) $id !== (string) $id ) {
+			if ( ! SavedCopies::targetId( $id ) ) {
 				\WP_CLI::error( 'Use positive integer post IDs.' );
 			}
 		}

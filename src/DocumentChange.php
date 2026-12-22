@@ -67,11 +67,18 @@ abstract class DocumentChange {
 		return hash( 'sha256', maybe_serialize( $data ) );
 	}
 
+	/** Only explicit canonical IDs may select a document for a write. */
+	public static function targetId( $value ): int {
+		$id = Values::id( $value );
+		return $id && (string) $id === (string) $value ? $id : 0;
+	}
+
 	public static function result( $target, bool $restore = false, bool $apply = false, string $expected = '' ) {
 		$area = $target === 'widgets';
-		$post = $area ? null : get_post( absint( $target ) );
+		$id   = self::targetId( $target );
+		$post = $id ? get_post( $id ) : null;
 		if ( ! current_user_can( 'manage_options' ) || ( $area && ! current_user_can( 'edit_theme_options' ) ) ||
-			( ! $area && ( ! $post || (int) $post->ID !== (int) $target || ! current_user_can( 'edit_post', $post->ID ) ||
+			( ! $area && ( ! $post || (int) $post->ID !== $id || ! current_user_can( 'edit_post', $post->ID ) ||
 			! post_type_exists( $post->post_type ) || in_array( $post->post_type, array( 'revision', 'attachment', 'customize_changeset', 'oembed_cache' ), true ) || in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) ) ) ) {
 			return new \WP_Error( static::ERROR . 'permission', __( 'Choose an editable document or widget area.', 'so-widgets-bundle' ) );
 		}

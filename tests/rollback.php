@@ -87,6 +87,10 @@ try {
 	$error( Rollback::result( $id, false, true ), 'sowb_rollback_permission' );
 	$error( Rollback::result( 'widgets', false, true ), 'sowb_rollback_permission' );
 	wp_set_current_user( $author );
+	$check( $id === Rollback::targetId( (string) $id ) && PHP_INT_MAX === Rollback::targetId( (string) PHP_INT_MAX ), 'Accept canonical decimal document IDs up to the platform limit.' );
+	foreach ( array( array( $id ), true, (float) $id, -$id, 0, '0' . $id, $id . 'x', (string) PHP_INT_MAX . '0' ) as $invalid ) {
+		$error( Rollback::result( $invalid, false, true ), 'sowb_rollback_permission' );
+	}
 	$error( Rollback::result( $id, false, true, hash( 'sha256', 'stale' ) ), 'sowb_rollback_stale' );
 	$error( Rollback::result( $id, true, true ), 'sowb_rollback_missing' );
 	$check( $read( $id ) === $original, 'Rejected requests leave the source intact' );

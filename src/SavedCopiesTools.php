@@ -74,8 +74,8 @@ final class SavedCopiesTools {
 			return;
 		}
 		$restore = ! empty( $_GET['restore'] );
-		$after   = absint( Values::text( $_GET['after'] ?? '' ) );
-		$post    = absint( Values::text( $_GET['post_id'] ?? '' ) );
+		$after   = Values::id( $_GET['after'] ?? 0 );
+		$post    = SavedCopies::targetId( $_GET['post_id'] ?? 0 );
 		if ( $post ) {
 			$targets = array( $post );
 			$next    = null;
@@ -93,7 +93,7 @@ final class SavedCopiesTools {
 			<?php if ( isset( $_GET['completed'] ) ) : ?>
 				<div class="notice notice-success" role="status"><p>
 					<?php
-					$count = absint( Values::text( $_GET['completed'] ) );
+					$count = Values::id( $_GET['completed'] );
 					if ( $count ) {
 						/* translators: %s is the number of widget blocks. */
 						echo esc_html( sprintf( _n( 'Updated %s widget block.', 'Updated %s widget blocks.', $count, 'so-widgets-bundle' ), number_format_i18n( $count ) ) );
@@ -147,7 +147,7 @@ final class SavedCopiesTools {
 		$target  = Values::text( wp_unslash( $_POST['target'] ?? '' ) );
 		$check   = Values::text( wp_unslash( $_POST['check'] ?? '' ) );
 		$restore = ! empty( $_POST['restore'] );
-		if ( ! preg_match( '/^(?:widgets|[1-9][0-9]*)$/D', $target ) || ! preg_match( '/^[0-9a-f]{64}$/D', $check ) ) {
+		if ( ( 'widgets' !== $target && ! SavedCopies::targetId( $target ) ) || ! preg_match( '/^[0-9a-f]{64}$/D', $check ) ) {
 			wp_die( esc_html__( 'Invalid selection.', 'so-widgets-bundle' ), '', array( 'response' => 400 ) );
 		}
 		check_admin_referer( self::nonce( $target, $restore, $check ), '_sowb_' . $target );
@@ -155,8 +155,8 @@ final class SavedCopiesTools {
 		if ( is_wp_error( $result ) ) {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 409 ) );
 		}
-		$after = absint( Values::text( $_POST['after'] ?? '' ) );
-		$post  = ! empty( $_POST['single'] ) ? absint( $target ) : 0;
+		$after = Values::id( $_POST['after'] ?? 0 );
+		$post  = ! empty( $_POST['single'] ) ? SavedCopies::targetId( $target ) : 0;
 		$url   = self::url( $restore && ! $post, $after, $post );
 		wp_safe_redirect( add_query_arg( 'completed', $result['changed'], $url ) );
 		exit;

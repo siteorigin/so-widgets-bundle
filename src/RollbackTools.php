@@ -57,10 +57,10 @@ final class RollbackTools {
 	 * ---
 	 */
 	public static function cli( $ids, $flags ) {
-		$all     = ! empty( $flags['all'] );
-		$widgets = ! empty( $flags['widgets'] );
-		$apply   = ! empty( $flags['apply'] );
-		$restore = ! empty( $flags['restore'] );
+		$all     = true === ( $flags['all'] ?? false );
+		$widgets = true === ( $flags['widgets'] ?? false );
+		$apply   = true === ( $flags['apply'] ?? false );
+		$restore = true === ( $flags['restore'] ?? false );
 		if ( ! current_user_can( 'manage_options' ) ) {
 			\WP_CLI::error( 'Use --user with a site administrator.' );
 		}
@@ -68,7 +68,7 @@ final class RollbackTools {
 			\WP_CLI::error( 'Choose one or more post IDs, --all, or --widgets.' );
 		}
 		foreach ( $ids as $id ) {
-			if ( ! preg_match( '/^[1-9][0-9]*$/D', $id ) ) {
+			if ( ! Rollback::targetId( $id ) ) {
 				\WP_CLI::error( 'Use positive integer post IDs.' );
 			}
 		}
@@ -146,7 +146,7 @@ final class RollbackTools {
 			return;
 		}
 		$restore = ! empty( $_GET['restore'] );
-		$after   = absint( $_GET['after'] ?? 0 );
+		$after   = Values::id( $_GET['after'] ?? 0 );
 		$batch   = Rollback::candidates( $after, 26, $restore );
 		$more    = count( $batch ) > 25;
 		$targets = array_slice( $batch, 0, 25 );
@@ -212,10 +212,10 @@ final class RollbackTools {
 		}
 		$target  = Values::text( wp_unslash( $_POST['target'] ?? '' ) );
 		$restore = ! empty( $_POST['restore'] );
-		$after   = absint( $_POST['after'] ?? 0 );
+		$after   = Values::id( $_POST['after'] ?? 0 );
 		$check   = Values::text( wp_unslash( $_POST['check'] ?? '' ) );
 		check_admin_referer( self::nonce( $target, $restore, $check ) );
-		if ( ! $check || ( $target !== 'widgets' && ! preg_match( '/^[1-9][0-9]*$/D', $target ) ) ) {
+		if ( ! preg_match( '/^[0-9a-f]{64}$/D', $check ) || ( $target !== 'widgets' && ! Rollback::targetId( $target ) ) ) {
 			wp_die( esc_html__( 'Invalid selection.', 'so-widgets-bundle' ), '', array( 'response' => 400 ) );
 		}
 		$result = Rollback::result( $target, $restore, true, $check );

@@ -172,6 +172,10 @@ try {
 	$error( SavedCopies::result( 'widgets', false, true ), 'permission' );
 	$check( array() === SavedCopies::batch( 0, 5 )['items'], 'Review requires admin access.' );
 	wp_set_current_user( $author );
+	$check( $id === SavedCopies::targetId( (string) $id ) && PHP_INT_MAX === SavedCopies::targetId( (string) PHP_INT_MAX ), 'Accept canonical decimal document IDs up to the platform limit.' );
+	foreach ( array( array( $id ), true, (float) $id, -$id, 0, '0' . $id, $id . 'x', (string) PHP_INT_MAX . '0' ) as $invalid ) {
+		$error( SavedCopies::result( $invalid, false, true ), 'permission' );
+	}
 	$error( SavedCopies::result( $id, true, true ), 'missing' );
 	$set( $other, array( 'post_password' => 'fixture' ) );
 	$check( 1 === SavedCopies::result( $other )['stats']['protected'], 'Password-protected pages are withheld.' );

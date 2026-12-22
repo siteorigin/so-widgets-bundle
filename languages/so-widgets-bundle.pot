@@ -701,39 +701,39 @@ msgstr ""
 msgid "Play a video from the media library or a supported video site."
 msgstr ""
 
-#: src/DocumentChange.php:76
+#: src/DocumentChange.php:83
 msgid "Choose an editable document or widget area."
 msgstr ""
 
-#: src/DocumentChange.php:83
+#: src/DocumentChange.php:90
 msgid "This document is currently being edited."
 msgstr ""
 
-#: src/DocumentChange.php:89
+#: src/DocumentChange.php:96
 msgid "The document changed after the preview. Review the latest settings and try again."
 msgstr ""
 
-#: src/DocumentChange.php:94
+#: src/DocumentChange.php:101
 msgid "No saved snapshot is available."
 msgstr ""
 
-#: src/DocumentChange.php:97
+#: src/DocumentChange.php:104
 msgid "The content changed after preparation. Restore newer snapshots first or review the changes manually."
 msgstr ""
 
-#: src/DocumentChange.php:109
+#: src/DocumentChange.php:116
 msgid "A widget could not be prepared. The document was left unchanged."
 msgstr ""
 
-#: src/DocumentChange.php:112
+#: src/DocumentChange.php:119
 msgid "An earlier snapshot already exists. Restore it before preparing another change."
 msgstr ""
 
-#: src/DocumentChange.php:143
+#: src/DocumentChange.php:150
 msgid "The snapshot could not be stored. No changes were made."
 msgstr ""
 
-#: src/DocumentChange.php:158
+#: src/DocumentChange.php:165
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
