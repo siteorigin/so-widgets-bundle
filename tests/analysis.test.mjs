@@ -83,11 +83,11 @@ test('analysis discards strictly hidden blocks including stale previews and hidd
 });
 
 test('identical widget text remains scoped to the enclosing visibility rules', () => {
-	const enclosing = '<!-- wp:group {"siteoriginPremium":{"disable_logged_in":true}} --><div>';
+	const enclosing = '<!-- wp:group {"siteoriginPremium":{"disable_mobile":true}} --><div>';
 	const close = '</div><!-- /wp:group -->';
 	const own = voidBlock.replace(
 		'{"widgetClass"',
-		'{"siteoriginPremium":{"disable_widget":true},"widgetClass"',
+		'{"siteoriginPremium":{"disable_desktop":true},"widgetClass"',
 	);
 	const visited = [];
 	const output = visitorContent(
@@ -98,8 +98,8 @@ test('identical widget text remains scoped to the enclosing visibility rules', (
 		},
 	);
 	assert.deepEqual(visited, [
-		[{ disable_logged_in: true }],
-		[{ disable_logged_in: true }, { disable_widget: true }],
+		[{ disable_mobile: true }],
+		[{ disable_mobile: true }, { disable_desktop: true }],
 		[],
 	]);
 	assert.equal(output, enclosing + close + '<p>River</p>');
@@ -302,4 +302,83 @@ test('index a synced pattern only when its edited record is visibly published', 
 		}),
 	])
 		assert.equal(publishedPattern(post), false);
+});
+
+test('withhold stale markup from widgets without a current registration', () => {
+	const layout = (style) => ({ widgets: [{ panels_info: { style } }] });
+	const denied = layout({ disable_logged_out: true });
+	const custom = (attributes, inner = '') =>
+		'<!-- wp:sowb/previous ' +
+		JSON.stringify(attributes) +
+		' --><div>Old markup' +
+		inner +
+		'</div><!-- /wp:sowb/previous -->';
+	const before = '<!-- wp:group {"siteoriginPremium":{"disable_logged_in":true}} --><div>';
+	const after = '</div><!-- /wp:group -->';
+	const current = custom({ widgetData: { heading: 'Public' } });
+	const blocked = [
+		custom({ widgetData: { panels: [{ content_layout: denied }] } }),
+		custom({ widgetData: { panels: [{ content_layout: JSON.stringify(denied) }] } }, body),
+		custom({
+			widgetData: {
+				content: '[toggle_visibility roles="member"]Reserve[/toggle_visibility]',
+			},
+		}),
+		custom({
+			widgetData: {
+				nested: {
+					siteoriginPremium: { toggle_scheduling: [], toggle_date_from: '2030-01-01' },
+				},
+			},
+		}),
+		custom({ siteoriginPremium: { disable_widget: true } }),
+		voidBlock.replace(
+			'{"widgetClass"',
+			'{"siteoriginPremium":{"disable_widget":true},"widgetClass"',
+		),
+		body.replace('"River"', JSON.stringify(JSON.stringify(denied))),
+	];
+	for (const item of blocked) {
+		const visits = [];
+		assert.equal(
+			visitorContent('Head' + item + current + body, (name, data, attrs) => {
+				visits.push(name);
+				return convert(name, data, attrs);
+			}),
+			'Head' + current + '<p>River</p>',
+		);
+		assert.deepEqual(visits, ['sowb/previous', 'sowb/example']);
+	}
+	assert.equal(
+		visitorContent(before + current + body + after + body, convert),
+		before + after + '<p>River</p>',
+	);
+	for (const data of [
+		layout({ disable_mobile: true }),
+		'{ disable_widget',
+		'toggle_visibility',
+		'[toggle_visibility_example]',
+	]) {
+		const sample = custom({ widgetData: { content_layout: data } });
+		assert.equal(visitorContent(sample, convert), sample);
+	}
+});
+
+test('a synced pattern may retain a former widget extension with a nested audience', () => {
+	const { source, children, roots } = shared();
+	source.supports = () => false;
+	children[1].name = 'sowb/previous';
+	roots[1].attributes = {};
+	assert.equal(expandPatterns(source.document, source), source.document);
+	children[1].attributes.widgetData.panels = [
+		{ content_layout: JSON.stringify({ grids: [{ style: { disable_row: true } }] }) },
+	];
+	const snapshot = JSON.stringify(children);
+	assert.equal(
+		expandPatterns(source.document, source),
+		'AOcean overlookBRiver districtCRiver districtD',
+	);
+	assert.equal(JSON.stringify(children), snapshot);
+	roots[1].attributes.siteoriginPremium = { disable_logged_out: true };
+	assert.equal(expandPatterns(source.document, source), 'AOcean overlookBCRiver districtD');
 });

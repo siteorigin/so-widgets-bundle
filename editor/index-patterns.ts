@@ -42,7 +42,8 @@ export function hiddenBlock(attributes: Instance | undefined) {
 	return record(attributes?.metadata).blockVisibility === false;
 }
 
-function conditional(input: unknown) {
+export function conditional(input: unknown) {
+	if (!input || typeof input !== 'object') return false;
 	const rules = record(input);
 	if (
 		['disable_widget', 'disable_row', 'disable_logged_in', 'disable_logged_out'].some((key) =>
@@ -61,6 +62,30 @@ function conditional(input: unknown) {
 		return false;
 	return ['toggle_date_from', 'toggle_date_to'].some((key) =>
 		filled(rules['toggle_scheduling_' + key] ?? dates[key] ?? rules[key]),
+	);
+}
+
+/** Match Audience::restricted without rendering or mutating a missing widget. */
+export function protectedWidget(value: unknown, depth = 0): boolean {
+	if (depth > 64) return true;
+	if (typeof value === 'string') {
+		if (/\[\s*toggle_visibility(?=[\s\]/])/i.test(value)) return true;
+		if (/^\s*[\[{]/.test(value) && /disable_|toggle_/.test(value)) {
+			try {
+				return protectedWidget(JSON.parse(value), depth + 1);
+			} catch {
+				// Text which resembles JSON is still an ordinary editable field.
+			}
+		}
+		return false;
+	}
+	if (!value || typeof value !== 'object') return false;
+	const data = record(value);
+	if (conditional(data.siteoriginPremium) || conditional(data.style)) return true;
+	return Object.values(value).some(
+		(item) =>
+			(typeof item === 'string' || (item !== null && typeof item === 'object')) &&
+			protectedWidget(item, depth + 1),
 	);
 }
 
@@ -223,8 +248,12 @@ export function expandPatterns(content: string, supplied?: PatternSource): strin
 			values: Instance,
 		): Node[] => {
 			const attrs = node.attributes;
+			const widget = node.name.startsWith('sowb/');
 			const restricted =
-				hidden || hiddenBlock(attrs) || conditional(attrs?.siteoriginPremium);
+				hidden ||
+				hiddenBlock(attrs) ||
+				conditional(attrs?.siteoriginPremium) ||
+				(widget && protectedWidget(attrs));
 			if (depth > 32) return [];
 			if (node.name === 'core/block') {
 				const id = Number(attrs.ref);
@@ -237,8 +266,7 @@ export function expandPatterns(content: string, supplied?: PatternSource): strin
 					expand(child, denied, [...path, id], depth + 1, overrides),
 				);
 			}
-			if (node.name.startsWith('sowb/') && (!source.supports || source.supports(node)))
-				found++;
+			if (widget && (restricted || !source.supports || source.supports(node))) found++;
 			if (node.innerBlocks?.length) {
 				const innerBlocks = node.innerBlocks.flatMap((child) =>
 					expand(child, restricted, path, depth + 1, values),

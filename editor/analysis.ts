@@ -4,7 +4,7 @@
  */
 import { record, scalar } from './model.ts';
 import type { Instance } from './model.ts';
-import { expandPatterns, hiddenBlock } from './index-patterns.ts';
+import { conditional, expandPatterns, hiddenBlock, protectedWidget } from './index-patterns.ts';
 
 type Modification = (value: string) => string;
 interface Yoast {
@@ -61,7 +61,7 @@ type Lookup = (
 ) => string | undefined;
 
 /**
- * Only replace complete leaf blocks. Keep unknown classes, unrelated comments,
+ * Only replace complete public leaf blocks. Keep unavailable public widgets,
  * groups, Page Builder markup and invalid documents byte-for-byte.
  */
 export function visitorContent(content: string, lookup: Lookup): string {
@@ -107,7 +107,11 @@ export function visitorContent(content: string, lookup: Lookup): string {
 		}
 		// The editor may unmount hidden views before their old preview is retired.
 		// Exclude the complete range, including native children of a hidden Group.
-		if (hiddenBlock(attrs)) {
+		const widget = name.startsWith('sowb/');
+		if (
+			hiddenBlock(attrs) ||
+			(widget && (ancestors.some(conditional) || protectedWidget(attrs)))
+		) {
 			result += content.slice(start, index);
 			start = selfClosing ? end : content.length;
 			hiddenDepth = selfClosing ? 0 : 1;
@@ -115,7 +119,7 @@ export function visitorContent(content: string, lookup: Lookup): string {
 		}
 		const rule = attrs.siteoriginPremium ? record(attrs.siteoriginPremium) : undefined;
 		if (!selfClosing) ancestors.push(rule);
-		if (!name.startsWith('sowb/')) continue;
+		if (!widget) continue;
 		const audiences = ancestors.filter((item): item is Instance => !!item);
 		if (selfClosing && rule) audiences.push(rule);
 		const block = { name, start: index, attrs, audiences };

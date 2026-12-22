@@ -17,7 +17,19 @@ export async function canvasVisibility(page) {
 			]),
 			button(mobile),
 		]);
+		const previous = (flag) => {
+			const content_layout = JSON.stringify({
+				widgets: [{ panels_info: { style: { disable_logged_out: flag } } }],
+			});
+			const attrs = JSON.stringify({ widgetData: { panels: [{ content_layout }] } });
+			return (
+				'<!-- wp:sowb/previous ' +
+				attrs +
+				' --><p>Previous route</p><!-- /wp:sowb/previous -->'
+			);
+		};
 		const analysis = window.SiteOriginWidgets.analysis(copy);
+		const former = window.SiteOriginWidgets.analysis(previous(true) + previous(false));
 		const preview = document.createElement('template');
 		preview.innerHTML = analysis;
 		const setting = (block) => block.attributes.metadata?.blockVisibility;
@@ -36,6 +48,7 @@ export async function canvasVisibility(page) {
 			transfer,
 			count: preview.content.textContent.split(attributes.widgetData.text).length - 1,
 			group: analysis.includes('Closed route'),
+			former: former === previous(false),
 		};
 	});
 	const mobile = { viewport: { mobile: false } };
@@ -51,6 +64,7 @@ export async function canvasVisibility(page) {
 	);
 	assert.equal(report.count, 1, 'Only the public instance contributes its active preview.');
 	assert.equal(report.group, false, 'Sibling text in the hidden Group stays out of analysis.');
+	assert.equal(report.former, true, 'Unknown widgets can retain only their public source.');
 }
 
 /** Use a fresh in-memory clipboard in the canvas's own browser realm. */
