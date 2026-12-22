@@ -246,6 +246,41 @@ const shapes = [
 	'pentagon',
 	'hexagon',
 ];
+/** Only offer this migration control for a pre-existing, hidden action. */
+function SavedAction({ root, path, commit }: Context) {
+	const id = 'sowb-action-' + useId();
+	const settings = record(get(root, path));
+	const source = scalar(settings.onclick ?? settings.on_click);
+	const [editing, setEditing] = useState(false);
+	if (!source && !editing) return null;
+	return (
+		<div className="sowb-field">
+			<label className="sowb-label" htmlFor={id}>
+				{wp.i18n.__('Saved click action', 'so-widgets-bundle')}
+			</label>
+			<textarea
+				id={id}
+				aria-describedby={id + '-help'}
+				spellCheck={false}
+				rows={2}
+				value={source}
+				onChange={(event) => {
+					setEditing(true);
+					const next: Instance = { ...settings, on_click: event.target.value };
+					delete next.onclick;
+					commit(set(root, path, next));
+				}}
+			/>
+			<p className="sowb-helper" id={id + '-help'}>
+				{wp.i18n.__(
+					'Only supported Popup Maker, Calendly and analytics actions work with an installed provider. Other code stays inactive. Use the Button ID to connect a replacement, then clear this field.',
+					'so-widgets-bundle',
+				)}
+			</p>
+		</div>
+	);
+}
+
 function Control(ctx: Single) {
 	const { root, path, name, commit, field, slug } = ctx;
 	const id = 'sowb-' + useId();
@@ -873,6 +908,11 @@ function Control(ctx: Single) {
 	if (type === 'section' || type === 'widget' || type === 'tabs') {
 		const nested = field.class && window.sowbConfig.widgets[field.class];
 		const schema = field.fields || (nested ? nested.fields : {});
+		const legacyAction =
+			schema.on_click?.hidden &&
+			((slug === 'button' && name === 'attributes') ||
+				(slug === 'contact' && name === 'settings'));
+		const saved = legacyAction && record(value);
 		const scope =
 			type === 'widget'
 				? {
@@ -886,8 +926,12 @@ function Control(ctx: Single) {
 				descriptionId={descriptionId}
 				helper={helper}
 				label={label}
-				open={slug === 'headline' && name === 'headline'}
+				open={
+					(slug === 'headline' && name === 'headline') ||
+					!!(saved && (saved.onclick ?? saved.on_click))
+				}
 			>
+				{legacyAction && <SavedAction {...ctx} />}
 				{Object.keys(schema).length ? (
 					<Stack {...ctx} {...scope} schema={schema} />
 				) : (

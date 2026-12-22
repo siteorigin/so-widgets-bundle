@@ -167,7 +167,7 @@ final class Contact {
 				'class'    => 'sow-submit',
 				'disabled' => $preview,
 				'style'    => $styled ? self::button( $submit ) : array(),
-			) + ( $data['_sow_submit'] ?? array() ),
+			) + ( $preview ? array() : ClickAction::attributes( ClickAction::source( $settings ) ) ) + ( $data['_sow_submit'] ?? array() ),
 			esc_html( $caption )
 		);
 		$body  .= Html::wrap( $wrapper, $button, Context::legacy() && ! $styled ? array() : array( 'text-align' => Css::align( $submit['align'] ) ) );

@@ -279,6 +279,10 @@ final class Values {
 				$out[ $key ] = self::safeTree( $old );
 			}
 		}
+		if ( isset( $out['on_click'] ) && ! empty( $fields['on_click']['hidden'] ) &&
+			( isset( $fields['id'], $fields['classes'] ) || isset( $fields['submit_id'], $fields['submit_text'] ) ) ) {
+			$out = ClickAction::saved( $data, $stored, $out );
+		}
 		return $out;
 	}
 

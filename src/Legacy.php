@@ -63,6 +63,7 @@ final class Legacy {
 	public static function upgrade( string $slug, array $data, bool $nested = false ): array {
 		switch ( $slug ) {
 			case 'button':
+				$data = ClickAction::upgrade( $slug, $data );
 				foreach ( array( 'design', 'button_icon', 'attributes' ) as $section ) {
 					$group = $data[ $section ] ?? array();
 					self::pair( $group, $data, array_keys( Catalog::schema( $slug )[ $section ]['fields'] ) );
@@ -243,6 +244,7 @@ final class Legacy {
 				}
 				break;
 			case 'contact':
+				$data = ClickAction::upgrade( $slug, $data );
 				if ( ! isset( $data['fields'] ) ) {
 					$data['fields'] = array(
 						array(

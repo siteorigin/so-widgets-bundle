@@ -36,6 +36,8 @@ Google Fonts is off by default on a fresh installation. Sites upgrading from an 
 
 [Google Fonts and privacy](https://developers.google.com/fonts/faq/privacy) | [Google APIs Terms of Service](https://developers.google.com/terms)
 
+Previously saved click actions can call an existing installation of Popup Maker, Calendly, Google Analytics, Google Tag Manager or Meta Pixel when a visitor activates a Button or Contact submit control. The bundle does not install those services. Review your site's provider and consent settings before using a saved action.
+
 == Frequently Asked Questions ==
 
 = Does the bundle require Page Builder? =
@@ -49,6 +51,10 @@ Widget blocks saved by version 2 include a static representation. For older bloc
 = Can I recover an unfinished change to a classic widget? =
 
 On the classic Widgets screen, reopen the same browser tab within five minutes. If a matching draft is available, choose Restore changes, review the form and Save. Discard changes removes the offer. Eligible edits use memory and a temporary, single-use browser session storage entry on page exit. Ordinary text can include sensitive content. Administrators can disable this feature using the siteorigin_widgets_backup filter. Gutenberg and Page Builder use their own recovery tools.
+
+= What happens to an old Onclick field? =
+
+Open the Button attributes or Contact settings and check Saved click action. A limited set of single popup, booking and analytics actions can work with an installed service. Other code stays inactive. You can assign a Button ID, configure the replacement through the provider, then clear the old value.
 
 = How do I test an upgrade? =
 

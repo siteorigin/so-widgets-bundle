@@ -320,3 +320,23 @@ Recovery uses in-memory state and, at page exit, a one-use `sessionStorage` entr
 Only eligible changed controls from built-in widget definitions are included. Forms for Contact, Maps, Lottie, global settings and newly unnumbered widgets are excluded. Credential and hidden controls, extension-only controls, unsupported complex fields and unresolved nested layouts prevent a changed record from being kept. Ordinary text and HTML can contain private material chosen by an author. On shared machines or sites handling sensitive content, use `add_filter( 'siteorigin_widgets_backup', '__return_false' );` to opt out. Page Builder, Gutenberg, the Customizer and other hosts keep their own recovery mechanisms.
 
 `tests/classic-drafts.test.mjs` checks the handoff, sensitive fields, changed context, stale records, browser storage errors, maximum size and post-submit edits. `tests/extensions.php` checks a second WordPress account, capability changes, signature stability and asset selection. `npm run test:classic` covers visible recovery, opt-out, discard, saving after a delayed response and reading the saved values back.
+## Existing Button and Contact click actions
+
+Older Button widgets (including nested Buttons) and Contact submit controls can contain an `onclick` or `on_click` string. On a released 1.77.1 document with both values, the older `onclick` wins. Import keeps that behavior. An explicit change or reset in the new editor retires the old spelling. The **Saved click action** control appears only on a widget that already has a value. Unsupported plain text stays available for review and editing. To replace it, assign a **Button ID** and configure a site integration for that ID before clearing the field.
+
+The public renderer recognizes one literal call from this table. Single and double quotes work. Identifiers, numeric IDs and argument shapes are checked again in a small local external script. The widget never outputs the saved statement or loads a provider library. With the provider already installed, these commands use its existing browser API. Review consent and data handling with the provider before enabling it.
+
+| Integration | Supported stored example |
+| --- | --- |
+| Popup Maker | `PUM.open(314); return false;` |
+| Calendly | `Calendly.initPopupWidget({url:'https://calendly.com/example/walk'})` |
+| Google Analytics | `ga('send','event','Walks','click','Guide')` |
+| Google tag | `gtag('event','click',{'event_category':'Walks','event_label':'Guide'})` |
+| Meta Pixel | `fbq('track','Lead')` |
+| Tag Manager | `dataLayer.push({'event':'walk'})` |
+
+A popup ID is a positive decimal of up to nine digits. Calendly accepts one or two plain path components on its HTTPS host. The analytics label and tag metadata are optional. Event names begin with a letter and use at most 64 ASCII letters, numbers, hyphens and underscores. Labels use a limited plain-text alphabet. Additional options, sequences of calls and arbitrary JavaScript are inactive. A trailing `return false` cancels default behavior only after a recognized provider accepts the call. Missing providers and exceptions preserve ordinary links and native submit behavior. Keyboard users can trigger a URL-less Button with Enter or Space.
+
+`siteorigin_widgets_onclick_allowlist_functions` may remove the lowercase names of supported integrations. Adding a name cannot register a command. The old switches `siteorigin_widgets_onclick_disallowlist` and `siteorigin_widgets_onclick_allowlist` cannot disable these limits. The old `siteorigin_widget_onclick()` helper intentionally returns an empty string. No click adapter loads for ordinary pages, unsupported actions, previews or saved public copies.
+
+`tests/extensions.php` includes server contracts for both aliases, mixed fields, unrelated edits, explicit removal, nested Buttons and unavailable handlers. `tests/click-actions.test.mjs` covers the adapter with local test doubles. With a local browser fixture, run `SOWB_TEST_ACTIONS=1 npm run test:browser` to check editing, native behavior and keyboard activation with a content security policy that permits local script files only.

@@ -94,6 +94,16 @@ final class Assets {
 			)
 		);
 		wp_register_script(
+			'sowb-click-actions',
+			$base . 'click-actions.js',
+			array(),
+			$version,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		wp_register_script(
 			'sowb-contact-select',
 			$base . 'contact-select.js',
 			array( 'sowb-front' ),

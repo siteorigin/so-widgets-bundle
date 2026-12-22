@@ -88,6 +88,7 @@ const generated = [
 	'visibility-schema.js',
 	'editor.js',
 	'classic-recovery.js',
+	'click-actions.js',
 	'front.css',
 	'editor.css',
 	'lottie.js',

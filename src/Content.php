@@ -133,19 +133,28 @@ final class Content {
 				$base .= trim( wp_strip_all_tags( $data['text'] ) ) === '' ? ' sow-button-icon-only' : ' sow-button-with-icon';
 			}
 		}
-		$label = Html::tag(
+		$label  = Html::tag(
 			'span',
 			array(),
 			$pictogram . Html::inline( $data['text'] )
 		);
-		$props = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
-		$url   = Html::buttonUrl( $data['url'] );
+		$props  = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
+		$url    = Html::buttonUrl( $data['url'] );
+		$action = $portable ? array() : ClickAction::attributes( ClickAction::source( (array) ( $data['attributes'] ?? array() ) ) );
+		$props  = $action + $props;
 		if ( $url ) {
 			$link = Html::link( $url, $label, false, $props );
 		} else {
 			// Classic themes often style the anchor even on labels without
 			// a destination. Never turn an unresolved URL into a page link.
 			$anchor = ! $portable && Values::yes( apply_filters( 'siteorigin_widgets_button_always_add_anchor', Context::legacy() ) );
+			if ( $action ) {
+				$anchor = true;
+				$props  = array(
+					'role'     => 'button',
+					'tabindex' => '0',
+				) + $props;
+			}
 			unset( $props['download'], $props['target'], $props['rel'], $props['hreflang'] );
 			$link = Html::tag( $anchor ? 'a' : 'span', $props, $label );
 		}

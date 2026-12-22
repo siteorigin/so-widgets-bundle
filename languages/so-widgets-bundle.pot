@@ -555,18 +555,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:258
+#: src/Content.php:267
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:287
+#: src/Content.php:296
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:289
+#: src/Content.php:298
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -891,15 +891,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:250
+#: src/Legacy.php:252
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:255
+#: src/Legacy.php:257
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:260
+#: src/Legacy.php:262
 msgid "Message"
 msgstr ""
 
@@ -4740,6 +4740,14 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "Undo removal"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Saved click action"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Only supported Popup Maker, Calendly and analytics actions work with an installed provider. Other code stays inactive. Use the Button ID to connect a replacement, then clear this field."
 msgstr ""
 
 #: assets/editor.js:6

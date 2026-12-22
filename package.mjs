@@ -57,6 +57,7 @@ for (const file of [
 	'src/Installer/Products.php',
 	'assets/editor.js',
 	'assets/classic-recovery.js',
+	'assets/click-actions.js',
 	'assets/visibility-schema.js',
 	'assets/editor.css',
 	'assets/front.js',

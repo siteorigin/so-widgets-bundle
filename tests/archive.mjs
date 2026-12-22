@@ -62,6 +62,8 @@ for (const sheet of sheets) {
 contents('assets/visibility-schema.js');
 contents('assets/classic-cta.js');
 contents('assets/contact-select.js');
+contents('assets/click-actions.js');
+contents('assets/classic-recovery.js');
 const fonts = JSON.parse(contents('assets/fonts/web-families.json'));
 assert.equal(Object.keys(fonts).length, 1810);
 assert.equal(Object.values(fonts).flat().length, 6826);
@@ -79,6 +81,8 @@ assert.equal(schemas.length, 28);
 for (const file of schemas)
 	assert(Object.keys(JSON.parse(contents(file.slice(name.length + 1)))).length);
 for (const module of [
+	'ClassicDrafts',
+	'ClickAction',
 	'DocumentChange',
 	'SavedCopies',
 	'SavedCopiesTools',
