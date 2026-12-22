@@ -40,9 +40,30 @@ Image Search appears on image controls for people who can upload files. Searchin
 
 [SiteOrigin image controls](https://siteorigin.com/widgets-bundle/image-widget/) | [SiteOrigin privacy](https://siteorigin.com/privacy/) | [SiteOrigin terms](https://siteorigin.com/terms/) | [Pixabay terms](https://pixabay.com/service/terms/) | [Pixabay privacy](https://pixabay.com/service/privacy/)
 
-An Editor widget with a supported YouTube or Vimeo URL can display a player on a live page. The visitor's browser contacts the provider to display that player, sharing the selected media ID, IP address and browser request information. The editor preview and disabled-plugin copy do not load these players. Review consent requirements and provider settings before publishing external media.
+A configured Google Maps widget loads an interactive map or static image near the viewport. Enabling the map consent notice defers loading until the visitor selects the button. Requests can include the site's browser API key, map locations, selected routes, IP address and browser headers. Address lookups use Google's geocoding service. A fallback link opens the chosen destination when clicked.
+
+[Google Maps terms](https://cloud.google.com/maps-platform/terms) | [Google privacy](https://policies.google.com/privacy) | [Geocoding](https://developers.google.com/maps/documentation/javascript/geocoding)
+
+Contact Form offers these optional spam checks.
+
+* Google reCAPTCHA v2 loads a challenge with the form. Version 3 requests a score on submission. The browser connects to Google with the site key and request details. Your server sends the response token and its secret key to Google for verification.
+* If you enable Akismet in the form and configure the Akismet plugin, the site sends the submitter's name, email, subject, message fields, IP address, browser identifier and the site URL to Akismet for a spam decision.
+
+[Google terms](https://policies.google.com/terms) | [Google privacy](https://policies.google.com/privacy) | [reCAPTCHA verification](https://developers.google.com/recaptcha/docs/verify) | [Akismet terms](https://akismet.com/tos/) | [Akismet privacy](https://akismet.com/privacy/) | [Akismet spam checks](https://akismet.com/developers/detailed-docs/comment-check/)
+
+Author Box can show an avatar from WordPress. If your site uses Gravatar, the browser requests an image using a hash of the author's email address. Gravatar receives this identifier and the visitor's request information.
+
+[Gravatar privacy](https://support.gravatar.com/privacy-and-security/data-privacy/) | [Automattic terms](https://automattic.com/tos/)
+
+A Video or Editor widget with a supported YouTube or Vimeo URL can display a player on a live page. The visitor's browser contacts the provider to display that player, sharing the selected media ID, IP address and browser request information. The editor preview and disabled-plugin copy do not load these players. Review consent requirements and provider settings before publishing external media.
 
 [YouTube terms](https://www.youtube.com/t/terms) | [Google privacy](https://policies.google.com/privacy) | [Vimeo terms](https://vimeo.com/terms) | [Vimeo privacy](https://vimeo.com/privacy)
+
+If you choose media on another server, visitors' browsers can request images, video or animation files directly from that server. Lottie Player loads the selected animation data and its related images. Use the Media Library to keep files on your site.
+
+The SiteOrigin Installer uses WordPress's directory and update services to install or update selected plugins and themes. WordPress can send the requested product name and information about your installation to WordPress.org when you perform these actions.
+
+[WordPress.org privacy](https://wordpress.org/about/privacy/)
 
 Previously saved click actions can call an existing installation of Popup Maker, Calendly, Google Analytics, Google Tag Manager or Meta Pixel when a visitor activates a Button or Contact submit control. The bundle does not install those services. Review your site's provider and consent settings before using a saved action.
 
