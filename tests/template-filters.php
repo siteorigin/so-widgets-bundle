@@ -3,6 +3,7 @@
  * Template data read and changed by themes and add-ons. Run as a local
  * WordPress test user to exercise both author and visitor presentations.
  */
+use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Icons;
 use SiteOrigin\Widgets\Responsive;
@@ -198,11 +199,57 @@ foreach ( array( 'legacy', 'modern' ) as $mode ) {
 	}
 }
 
+// An absent date, the Default option and an explicit pattern are
+// distinguishable by a Recent Posts template.
+$recent    = Catalog::widget( 'recent-posts' );
+$site_date = static function () {
+	return 'jS F Y';
+};
+add_filter( 'pre_option_date_format', $site_date );
+try {
+	$schema = $recent->get_widget_form();
+	$expect( 'jS F Y' === $schema['recent_settings']['fields']['date_output_format']['default'], 'The PHP field publishes the actual WordPress date pattern.' );
+	$controls = Assets::publicFields( $schema, $recent );
+	$expect( '' === $controls['recent_settings']['fields']['date_output_format']['default'], 'New widgets follow the site default without pinning its current format.' );
+	foreach ( array( null, '', 'Y-m-d', 'd/m/Y' ) as $choice ) {
+		$options = null === $choice ? array() : array( 'date_output_format' => $choice );
+		$view    = $variables( $recent, array( 'recent_settings' => $options ) );
+		$expect( ( $choice ?? 'jS F Y' ) === $view['settings']['date_output_format'], 'Recent Posts template preserves the difference between a missing and a blank format.' );
+	}
+} finally {
+	remove_filter( 'pre_option_date_format', $site_date );
+}
+
 // A theme may receive both static and interactive maps. Use a temporary
 // synthetic provider setting. This test never contacts a map endpoint.
-$map        = Catalog::widget( 'google-map' );
-$map_option = 'pre_option_so_widget_settings[' . get_class( $map ) . ']';
-$settings   = static function () {
+$map         = Catalog::widget( 'google-map' );
+$map_option  = 'pre_option_so_widget_settings[' . get_class( $map ) . ']';
+$breakpoints = array(
+	array( null, '780' ),
+	array( '', '780' ),
+	array( 0, '780' ),
+	array( 430, 430 ),
+	array( '720', '720' ),
+	array( '650px', '650px' ),
+	array( '30em', '30em' ),
+	array( '561.5', '561.5' ),
+	array( 'unavailable', '780' ),
+);
+foreach ( $breakpoints as $widths ) {
+	$map_width = static function () use ( $widths ) {
+		return null === $widths[0] ? array() : array( 'responsive_breakpoint' => $widths[0] );
+	};
+	add_filter( $map_option, $map_width );
+	try {
+		$interactive = $variables( $map, array() );
+		$static      = $variables( $map, array( 'settings' => array( 'map_type' => 'static' ) ) );
+		$expect( $widths[1] === $interactive['map_data']['breakpoint'], 'Interactive templates receive the original breakpoint representation.' );
+		$expect( $widths[1] === $static['breakpoint'], 'Static templates receive the same breakpoint without an automatic px suffix.' );
+	} finally {
+		remove_filter( $map_option, $map_width );
+	}
+}
+$settings = static function () {
 	return array(
 		'api_key'               => 'synthetic-browser',
 		'map_consent'           => true,
@@ -211,14 +258,14 @@ $settings   = static function () {
 		'responsive_breakpoint' => '667px',
 	);
 };
-$options    = static function ( $html ) use ( $expect ) {
+$options  = static function ( $html ) use ( $expect ) {
 	$node = new WP_HTML_Tag_Processor( $html );
 	$expect( $node->next_tag( array( 'class_name' => 'sow-google-map-canvas' ) ), 'The active map has a client canvas.' );
 	$decoded = json_decode( (string) $node->get_attribute( 'data-options' ), true );
 	$expect( is_array( $decoded ), 'Encoded provider settings survive HTML transport.' );
 	return $decoded;
 };
-$coast      = array(
+$coast    = array(
 	'map_center' => array( 'location' => 'Sea &amp; Shore' ),
 	'settings'   => array(
 		'map_id'                  => 'sampleMap',

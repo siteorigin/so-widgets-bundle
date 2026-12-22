@@ -316,6 +316,12 @@ final class Assets {
 				continue;
 			}
 			$out[ $key ] = array_intersect_key( $field, $allowed );
+			if ( 'date_output_format' === $key && 'sow-recent-posts' === ( $widget->id_base ?? '' )
+				&& isset( $field['options'][''] ) && ( $field['default'] ?? null ) === get_option( 'date_format' ) ) {
+				// Save the editor's site-default choice without freezing today's
+				// PHP date pattern into new blocks or nested widget instances.
+				$out[ $key ]['default'] = '';
+			}
 			if ( 'link' === $field['type'] ) {
 				$out[ $key ] += self::linkControl( $field );
 			}

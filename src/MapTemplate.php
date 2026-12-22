@@ -114,14 +114,18 @@ final class MapTemplate {
 	/** Interactive data is also useful for drawing a responsive static image. */
 	public static function settings( array $instance, array $config, bool $portable ): array {
 		$settings = $instance['settings'];
-		$data     = array(
+		// Maps expose their global setting to both PHP templates before
+		// converting it to a numeric threshold for the browser.
+		$width      = $config['responsive_breakpoint'] ?? '';
+		$breakpoint = ! empty( $width ) && ! is_bool( $width ) && Responsive::size( $width, '' ) ? $width : '780';
+		$data       = array(
 			'address'         => self::address( $instance['map_center'] ),
 			'zoom'            => (int) Values::number( $settings['zoom'], 0, 21, 12 ),
 			'mobileZoom'      => (int) Values::number( $settings['mobile_zoom'], 0, 21, 12 ),
 			'gestureHandling' => $settings['gesture_handling'],
 			'disableUi'       => Values::yes( $settings['disable_default_ui'] ),
 			'apiKey'          => $portable ? '' : Values::text( $config['api_key'] ?? '' ),
-			'breakpoint'      => Responsive::size( $config['responsive_breakpoint'] ?? 780 ),
+			'breakpoint'      => $breakpoint,
 		);
 		if ( ! $portable ) {
 			$data += self::markers( $instance['markers'] );

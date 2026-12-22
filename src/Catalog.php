@@ -111,9 +111,13 @@ final class Catalog {
 		}
 		$fields = self::$schemas[ $slug ][ $set ] ?? array();
 		if ( $slug === 'recent-posts' && $set === 'fields' ) {
+			// Themes read this field before and after add_defaults(). A missing
+			// date is the site's format. An explicit empty choice remains empty.
+			$site_format = Values::text( get_option( 'date_format' ) );
+			$fields['recent_settings']['fields']['date_output_format']['default'] = $site_format;
 			$dates = $fields['recent_settings']['fields']['date_output_format']['options'];
 			foreach ( $dates as $format => $label ) {
-				$dates[ $format ] = $label . ' (' . wp_date( $format ?: get_option( 'date_format' ) ) . ')';
+				$dates[ $format ] = $label . ' (' . wp_date( $format ?: $site_format ) . ')';
 			}
 			$fields['recent_settings']['fields']['date_output_format']['options'] = $dates;
 		}
