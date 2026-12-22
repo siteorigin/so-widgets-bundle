@@ -361,7 +361,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			$html = $args['before_widget'] . Html::tag( 'div', $attrs, $body ) . $args['after_widget'];
 			$html = apply_filters( 'siteorigin_widgets_rendered_html_' . $this->id_base, $html, $data, $this, $args );
 			do_action( 'siteorigin_widgets_after_widget_' . $this->id_base, $data, $this );
-			return $html;
+			return Html::live() ? $html : SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $html );
 		} finally {
 			Context::leave();
 			--$depth;

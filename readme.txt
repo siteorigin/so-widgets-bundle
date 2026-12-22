@@ -47,7 +47,7 @@ A configured Google Maps widget loads an interactive map or static image near th
 Contact Form offers these optional spam checks.
 
 * Google reCAPTCHA v2 loads a challenge with the form. Version 3 requests a score on submission. The browser connects to Google with the site key and request details. Your server sends the response token and its secret key to Google for verification.
-* A reCAPTCHA secret entered in a widget is part of its editable source, revisions and exports. Administrators can supply it from a server-side key store with the siteorigin_widgets_contact_recaptcha_secret filter and leave the corresponding secret field empty.
+* A reCAPTCHA secret entered in a widget is part of its editable source, revisions and exports. Administrators can supply it from a server-side key store with the siteorigin_widgets_contact_recaptcha_secret filter and leave the corresponding secret field empty. Do this before publishing forms in WPBakery shortcodes. WordPress may display their settings as plain text if Widgets Bundle is removed.
 * If you enable Akismet in the form and configure the Akismet plugin, the site sends the submitter's name, email, subject, message fields, IP address, browser identifier and the site URL to Akismet for a spam decision.
 
 [Google terms](https://policies.google.com/terms) | [Google privacy](https://policies.google.com/privacy) | [reCAPTCHA verification](https://developers.google.com/recaptcha/docs/verify) | [Akismet terms](https://akismet.com/tos/) | [Akismet privacy](https://akismet.com/privacy/) | [Akismet spam checks](https://akismet.com/developers/detailed-docs/comment-check/)

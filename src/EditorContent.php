@@ -9,6 +9,7 @@ final class EditorContent {
 		$source = Values::text( $instance['text'] ?? '' );
 		$autop  = Values::yes( $instance['autop'] ?? false );
 		if ( ! Html::live() || ! empty( $args['sow_portable'] ) || ! empty( $GLOBALS['SO_WIDGETS_BUNDLE_PREVIEW_RENDER'] ) ) {
+			$source = \SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $source );
 			return array( 'text' => Html::rich( $source, $autop, false ) );
 		}
 		$saved = $args['sow_saved_embeds'] ?? null;

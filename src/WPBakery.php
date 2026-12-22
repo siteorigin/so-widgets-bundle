@@ -116,6 +116,60 @@ class SiteOrigin_Widgets_Bundle_Visual_Composer {
 		return htmlspecialchars( $escaped, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
 	}
 
+	/**
+	 * Remove WPBakery widget parameters from non-executing copies. The
+	 * parameter is an editor document, potentially with saved credentials.
+	 * Preserve adjacent text, other shortcode examples and paired bodies.
+	 */
+	public static function without_settings( $content ): string {
+		$content = Values::text( $content );
+		if ( false === stripos( $content, self::SHORTCODE ) || false === stripos( $content, self::PARAMETER ) ) {
+			return $content;
+		}
+		$open  = '(?:\[|&#(?:0*91|x0*5b);)';
+		$close = '(?:\]|&#(?:0*93|x0*5d);)';
+		$token = '~' . $open . '/?' . self::SHORTCODE . '(?=\s|' . $close . ')~i';
+		$pos   = 0;
+		$depth = 0;
+		$copy  = '';
+		while ( preg_match( $token, $content, $marker, PREG_OFFSET_CAPTURE, $pos ) ) {
+			list( $tag, $start ) = $marker[0];
+			$copy               .= substr( $content, $pos, $start - $pos );
+			$pos                 = $start + strlen( $tag );
+			$has_end             = preg_match( '~' . $close . '~i', $content, $end, PREG_OFFSET_CAPTURE, $pos );
+			$attributes          = $has_end ? substr( $content, $pos, $end[0][1] - $pos ) : substr( $content, $pos );
+			if ( false !== stripos( $tag, '/' . self::SHORTCODE ) ) {
+				if ( ! $depth || ! $has_end || '' !== trim( $attributes ) ) {
+					$copy .= $tag;
+					continue;
+				}
+				--$depth;
+			} elseif ( preg_match( '~\sso_widget_data\s*=\s*(["\']|&quot;|&apos;|&#0*3[49];)?~i', $attributes, $key, PREG_OFFSET_CAPTURE ) ) {
+				// Find the delimiter after the quoted value. A title or a JSON
+				// array can contain brackets and even another widget example.
+				if ( isset( $key[1] ) ) {
+					list( $quote, $offset ) = $key[1];
+					$finish                 = strpos( $content, $quote, $pos + $offset + strlen( $quote ) );
+					$has_end                = false !== $finish && preg_match( '~' . $close . '~i', $content, $end, PREG_OFFSET_CAPTURE, $finish + strlen( $quote ) );
+				}
+				if ( ! $has_end ) {
+					return $copy;
+				}
+				if ( '/' !== substr( rtrim( substr( $content, $pos, $end[0][1] - $pos ) ), -1 ) ) {
+					++$depth;
+				}
+			} else {
+				$copy .= $tag;
+				if ( ! $has_end ) {
+					break;
+				}
+				continue;
+			}
+			$pos = $end[0][1] + strlen( $end[0][0] );
+		}
+		return $copy . substr( $content, $pos );
+	}
+
 	private static function clean( $data ) {
 		if ( ! $data || ! isset( Catalog::enrolled()[ $data['widget_class'] ] ) ) {
 			return null;

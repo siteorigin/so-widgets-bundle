@@ -231,12 +231,65 @@ try {
 	};
 	$legacy    = $make( Blocks::LEGACY, $sample );
 	$new       = $make( Catalog::block( $class ), $active );
+	$shortcode = '[siteorigin_widget_vc so_widget_data="' . SiteOrigin_Widgets_Bundle_Visual_Composer::encode(
+		array(
+			'widget_class' => $class,
+			'widget_data'  => $sample,
+		)
+	) . '"]';
+	$pair      = $shortcode . 'Middle[/siteorigin_widget_vc]';
+	$json      = '[siteorigin_widget_vc so_widget_data=\'' . wp_json_encode( $sample ) . '\']';
+	$unrelated = 'Example [siteorigin_widget_vc] and [fixture param="so_widget_data"]';
+	foreach ( array(
+		$shortcode                            => '',
+		$pair                                 => 'Middle',
+		strtr(
+			$pair,
+			array(
+				'[' => '&#x5B;',
+				']' => '&#x5D;',
+			)
+		)                                     => 'Middle',
+		strtr(
+			$shortcode,
+			array(
+				'[' => '&#91;',
+				']' => '&#93;',
+			)
+		)                                     => '',
+		str_replace( ']', ' /]', $shortcode ) => '',
+		esc_html( $shortcode )                => '',
+		$json                                 => '',
+		str_replace( 'Walk information', '[siteorigin_widget_vc] and [sample]', $json ) => '',
+		$unrelated                            => $unrelated,
+		$shortcode . 'Between' . $pair        => 'BetweenMiddle',
+	) as $source => $text ) {
+		$projected = SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( 'Before ' . $source . ' After' );
+		$expect( 'Before ' . $text . ' After' === $projected, 'Preserve outside text and paired content without editor parameters.' );
+		$clean( $projected, 'a shortened plain-text copy' );
+	}
+	$editor  = Catalog::widget( 'editor' );
+	$quote   = array(
+		'text'  => 'Before ' . $pair . ' After',
+		'autop' => false,
+	);
+	$preview = Context::preview(
+		static function () use ( $editor, $quote ) {
+			return $editor->html( $quote );
+		}
+	);
+	$clean( $preview, 'the shortcode preview' );
+	$copy = $editor->html( $quote, array(), true );
+	$clean( $copy, 'a widget containing an embedded contact control' );
+	$expect( false !== strpos( $copy, 'Before Middle After' ), 'The disabled copy retains both sides and the body of a parameterized shortcode.' );
+	$classic   = $create( 'posts', $shortcode );
 	$pattern   = $create( 'blocks', $legacy );
 	$published = $create( 'posts', $new . "\n\n" . $legacy );
 	$nested    = $create( 'pages', '<!-- wp:group --><div class="wp-block-group"><!-- wp:block {"ref":' . $pattern . '} /--></div><!-- /wp:group -->' );
 	foreach ( array(
 		array( 'blocks', $pattern ),
 		array( 'posts', $published ),
+		array( 'posts', $classic ),
 		array( 'pages', $nested ),
 	) as $entry ) {
 		list( $type, $id ) = $entry;
@@ -255,7 +308,7 @@ try {
 		wp_set_current_user( 0 );
 		try {
 			$expect( $read( $route, 'edit' )->get_status() >= 400, 'Visitors cannot read the editable source of ' . $type );
-			$clean( do_blocks( $raw ), 'front end of ' . $type );
+			$clean( $classic === $id ? do_shortcode( $raw ) : do_blocks( $raw ), 'front end of ' . $type );
 			foreach ( array( 'view', 'embed' ) as $mode ) {
 				$requires_access = false;
 				foreach ( array( true, false ) as $single ) {

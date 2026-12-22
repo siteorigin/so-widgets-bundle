@@ -127,3 +127,6 @@ Widget styles in 2.0 ship as small static assets and instance rules. A widget up
 Set `select2` to `true` on a `select` or `multi-select` field to request search. A plain search input narrows the adjacent native select locally. The original option identifiers and `multiple` behavior are unchanged. Enter picks the only matching single choice. Escape clears the search. Editing a filtered multi-select retains selections outside the result list.
 
 The direct PHP renderer and React controls keep valid extension-provided `input_css_classes` and add `sow-select2` once when enabled. The bundle does not load jQuery Select2. Extensions needing that library’s own methods or events should own those dependencies and use their own field renderer.
+## Removing private widget parameters from copies
+
+Call `SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $text )` on read-only or portable text where shortcodes must not run. It removes parameterized `siteorigin_widget_vc` tags with a `so_widget_data` field, including encoded brackets, and preserves surrounding words and material between paired tags. It does not render the widget, modify the saved document or process other shortcodes. Continue escaping the result for its final output context.

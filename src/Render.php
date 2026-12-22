@@ -76,6 +76,7 @@ final class Render {
 	public static function portable( string $body ): string {
 		// Keep the same registered link schemes in a copy. Stripping only the
 		// prefix from a Steam or Skype link can turn it into an unrelated URL.
+		$body      = \SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $body );
 		$html      = wp_kses( $body, 'post', sow_get_allowed_esc_url_protocols() );
 		$processor = new \WP_HTML_Tag_Processor( PortableMedia::markup( $html ) );
 		while ( $processor->next_tag() ) {
