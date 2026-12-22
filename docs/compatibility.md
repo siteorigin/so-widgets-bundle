@@ -30,6 +30,14 @@ The SEO runs need post-name permalinks and the provider's page and image sitemap
 
 The suite creates temporary published pages marked with a unique token. Builder runs edit a WordPress widget, publish the page and reopen it. SEO and language runs check repeated REST saves, preserved markup, current and legacy blocks, and public metadata. They then edit a translated or English paragraph in Chromium, save and verify the public response. The suite deletes its own marked pages when finished. Requests to external browser origins receive local stubs. Disable external requests from the local WordPress installation separately.
 
+### Search and social previews with audience rules
+
+Search engines and social networks can keep a shared copy of the HTML head. On an otherwise public post containing a native SiteOrigin widget, a hidden Group, a conditional synced pattern or a hidden block can affect the text and photos an SEO plugin automatically selects. For Yoast, Rank Math, AIOSEO and SEOPress the bundle checks the saved source before those previews are produced. It leaves ordinary public documents and responsive display choices alone. A strict `metadata.blockVisibility` value of `false` counts as hidden.
+
+For an affected public document, choose a plain public excerpt, a literal description and a public social image in the SEO plugin. The bundle keeps verified selections, checks Media Library ownership and omits unverified automatic descriptions and images. A provider that proposes a description can use a plain saved public excerpt. A page-wide restriction or password also withholds those selections. For affected documents the bundle removes generated Yoast, Rank Math and AIOSEO structured data because it may contain the complete private article or image even if a description is absent. Other integrations that read raw database fields need their own visibility checks. If an SEO plugin, proxy or social network has cached an older preview, refresh it after changing the rules.
+
+For a separate HTTP test, serve a disposable local WordPress site on `http://127.0.0.1` with a port, set `WP_ENVIRONMENT_TYPE` to `local` and enable `WP_HTTP_BLOCK_EXTERNAL`. Install Twenty Twenty-Five for its sample screenshot, enable one provider and run `wp eval-file tests/seo-descriptions.php page verify --user=<local-admin>` from the plugin root. Repeat with `post`. The test deletes its own temporary pages, patterns and attachment. Use MariaDB or MySQL to exercise AIOSEO's saved social profiles. The SQLite run covers automatic tags and the conventional post metadata interface.
+
 ## Other integrations
 
 | Area | Current coverage |

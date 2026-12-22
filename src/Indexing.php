@@ -18,6 +18,7 @@ final class Indexing {
 	}
 
 	public static function register() {
+		SharedDescriptions::register();
 		foreach ( array(
 			'wpseo_pre_analysis_post_content',
 			'aioseo_analysis_content',
