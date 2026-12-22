@@ -1386,6 +1386,71 @@ async function reorderedAccounts() {
 	);
 }
 
+// A host may render unrelated form changes while it is still applying a
+// visual editor onChange. That render must not write stale HTML back.
+async function deferredVisualEdit() {
+	const form = await page.evaluateHandle((widgetClass) => {
+		const panel = document.createElement('div');
+		panel.id = 'sowb-delayed-visual';
+		panel.style.cssText =
+			'position:fixed;inset:64px 8% 8%;z-index:130000;overflow:auto;background:white';
+		document.body.append(panel);
+		const root = wp.element.createRoot(panel);
+		let draft;
+		const refresh = async (title, text = '<p>Inside the bay</p>') => {
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					widgetClass,
+					value: { title, text, text_selected_editor: 'tinymce' },
+					onChange: (next) => {
+						draft = next;
+					},
+				}),
+			);
+			await new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			);
+		};
+		return {
+			panel,
+			refresh,
+			latest: () => draft,
+			dispose: () => {
+				root.unmount();
+				panel.remove();
+			},
+		};
+	}, fixtures.classes.editor);
+	try {
+		await form.evaluate((app) => app.refresh('First render'));
+		const body = page
+			.frameLocator('#sowb-delayed-visual .sowb-visual:not([aria-busy]) iframe')
+			.locator('body');
+		await body.getByText('Inside the bay').waitFor();
+		await body.click();
+		await body.press('End');
+		await page.keyboard.insertText(' at sunset');
+		assert.match(await form.evaluate((app) => app.latest().text), /at sunset/);
+		await form.evaluate((app) => app.refresh('Updated title'));
+		assert.match(
+			await body.innerText(),
+			/at sunset/,
+			'A pending user edit stays in the same iframe.',
+		);
+		const snapshot = await form.evaluate((app) =>
+			window.sowbForms.getWidgetFormSnapshot(app.panel),
+		);
+		assert.match(snapshot.text, /at sunset/);
+		assert.equal(snapshot.title, 'Updated title');
+		await form.evaluate((app) => app.refresh('Accepted', '<p>Outside the bay</p>'));
+		await body.getByText('Outside the bay').waitFor();
+		assert.doesNotMatch(await body.innerText(), /at sunset/);
+	} finally {
+		await form.evaluate((app) => app.dispose());
+		await form.dispose();
+	}
+}
+
 async function editorShortcuts() {
 	await load(fixtures.posts.single, 1);
 	await linkedPreview();
@@ -1404,6 +1469,7 @@ async function editorShortcuts() {
 	assert.equal((await value('button')).text, 'Trail guide 1');
 	await measurementEdit();
 	await reorderedAccounts();
+	await deferredVisualEdit();
 	assert.deepEqual(failures, [], 'Editor shortcut checks completed without browser errors.');
 	console.log(
 		'Linked preview, dialog history, unit edits, link search and extension data passed in ' +
@@ -1604,6 +1670,7 @@ async function run() {
 	await previewRequests();
 	await measurementEdit();
 	await reorderedAccounts();
+	await deferredVisualEdit();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	await editImageDimensions();

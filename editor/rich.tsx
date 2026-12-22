@@ -194,10 +194,14 @@ function Visual({
 	const syncing = useRef(false);
 	const bridge = useRef<(html: string) => void>(() => {});
 	useLayoutEffect(() => {
-		latest.current = { change, value: scalar(value), label, failed };
-		if (sent.current === scalar(value)) return;
-		sent.current = scalar(value);
-		bridge.current(sent.current);
+		const next = scalar(value);
+		const previous = latest.current.value;
+		latest.current = { change, value: next, label, failed };
+		// An unrelated parent render refreshes callbacks and labels. Its
+		// unchanged text must not replace input awaiting acknowledgement.
+		if (next === previous || next === sent.current) return;
+		sent.current = next;
+		bridge.current(next);
 	}, [value, change, label, failed]);
 	useLayoutEffect(() => {
 		const host = container.current;
@@ -220,7 +224,7 @@ function Visual({
 		let queued: string | undefined;
 		let timer: ReturnType<typeof setTimeout>;
 		const events = 'input change undo redo keyup paste cut blur';
-		const send = () => {
+		const read = (flushing: boolean) => {
 			const current = editor.current;
 			if (
 				!live ||
@@ -232,12 +236,20 @@ function Visual({
 			)
 				return;
 			const html = richSource(current.getContent());
-			if (shown.current === html) return;
+			if (shown.current === html) {
+				// A refreshed host may have collected a snapshot before it
+				// accepted our last edit. Reapply that edit to the latest form.
+				if (flushing && sent.current !== latest.current.value)
+					latest.current.change(sent.current);
+				return;
+			}
 			shown.current = html;
 			sent.current = html;
 			latest.current.change(html);
 		};
-		host.addEventListener('sowb:flush', send);
+		const send = () => read(false);
+		const flush = () => read(true);
+		host.addEventListener('sowb:flush', flush);
 		const incoming = (html: string) => {
 			const current = editor.current;
 			input.value = html;
@@ -313,7 +325,7 @@ function Visual({
 		const frame = requestAnimationFrame(start);
 		return () => {
 			live = false;
-			host.removeEventListener('sowb:flush', send);
+			host.removeEventListener('sowb:flush', flush);
 			clearTimeout(timer);
 			cancelAnimationFrame(frame);
 			observer?.disconnect();
