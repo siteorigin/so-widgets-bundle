@@ -268,6 +268,46 @@ try {
 		$expect( 'Before ' . $text . ' After' === $projected, 'Preserve outside text and paired content without editor parameters.' );
 		$clean( $projected, 'a shortened plain-text copy' );
 	}
+	// Older content filters can flatten the attribute delimiters and the
+	// quotes around JSON keys into the same HTML entity. The first ] in
+	// a list or within a label is not the end of that parameter.
+	foreach ( array( 'Name', 'See [siteorigin_widget_vc]', 'End } with "quotes" /]', '&quot; and &#93;', "Owner's notes", 'Text "\\"]' ) as $label ) {
+		$body     = wp_json_encode(
+			array(
+				'fields' => array( array( 'label' => $label ) ),
+				'next'   => 'studio',
+			)
+		);
+		$single   = htmlspecialchars( $body, ENT_QUOTES, 'UTF-8' );
+		$multiple = htmlspecialchars(
+			strtr(
+				$single,
+				array(
+					'[' => '&#91;',
+					']' => '&#93;',
+				)
+			),
+			ENT_QUOTES,
+			'UTF-8'
+		);
+		foreach ( array( "'" . $body . "'", '"' . $single . '"', '"' . $multiple . '"' ) as $value ) {
+			$source = '[siteorigin_widget_vc title="A [guide]" so_widget_data=' . $value . ' end="[subject]" /]';
+			foreach ( array(
+				$source,
+				esc_html( $source ),
+				strtr(
+					$source,
+					array(
+						'[' => '&#91;',
+						']' => '&#93;',
+					)
+				),
+			) as $shape ) {
+				$copy = SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( 'Before' . $shape . 'Between' . $pair . 'After' );
+				$expect( 'BeforeBetweenMiddleAfter' === $copy, 'Skip the complete settings document and retain all adjacent words.' );
+			}
+		}
+	}
 	$editor  = Catalog::widget( 'editor' );
 	$quote   = array(
 		'text'  => 'Before ' . $pair . ' After',

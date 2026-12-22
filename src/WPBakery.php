@@ -133,41 +133,104 @@ class SiteOrigin_Widgets_Bundle_Visual_Composer {
 		$depth = 0;
 		$copy  = '';
 		while ( preg_match( $token, $content, $marker, PREG_OFFSET_CAPTURE, $pos ) ) {
-			list( $tag, $start ) = $marker[0];
-			$copy               .= substr( $content, $pos, $start - $pos );
-			$pos                 = $start + strlen( $tag );
-			$has_end             = preg_match( '~' . $close . '~i', $content, $end, PREG_OFFSET_CAPTURE, $pos );
-			$attributes          = $has_end ? substr( $content, $pos, $end[0][1] - $pos ) : substr( $content, $pos );
-			if ( false !== stripos( $tag, '/' . self::SHORTCODE ) ) {
-				if ( ! $depth || ! $has_end || '' !== trim( $attributes ) ) {
-					$copy .= $tag;
-					continue;
-				}
-				--$depth;
-			} elseif ( preg_match( '~\sso_widget_data\s*=\s*(["\']|&quot;|&apos;|&#0*3[49];)?~i', $attributes, $key, PREG_OFFSET_CAPTURE ) ) {
-				// Find the delimiter after the quoted value. A title or a JSON
-				// array can contain brackets and even another widget example.
-				if ( isset( $key[1] ) ) {
-					list( $quote, $offset ) = $key[1];
-					$finish                 = strpos( $content, $quote, $pos + $offset + strlen( $quote ) );
-					$has_end                = false !== $finish && preg_match( '~' . $close . '~i', $content, $end, PREG_OFFSET_CAPTURE, $finish + strlen( $quote ) );
-				}
-				if ( ! $has_end ) {
-					return $copy;
-				}
-				if ( '/' !== substr( rtrim( substr( $content, $pos, $end[0][1] - $pos ) ), -1 ) ) {
-					++$depth;
-				}
-			} else {
-				$copy .= $tag;
-				if ( ! $has_end ) {
-					break;
-				}
-				continue;
+			list( $tag, $start )                = $marker[0];
+			$copy                              .= substr( $content, $pos, $start - $pos );
+			$pos                                = $start + strlen( $tag );
+			list( $settings, $close_at, $next ) = self::parameters( $content, $pos, $close );
+			if ( null === $close_at ) {
+				return $settings ? $copy : $copy . substr( $content, $start );
 			}
-			$pos = $end[0][1] + strlen( $end[0][0] );
+			$attributes = trim( substr( $content, $pos, $close_at - $pos ) );
+			$pos        = $next;
+			if ( false !== stripos( $tag, '/' . self::SHORTCODE ) ) {
+				if ( $depth && '' === $attributes ) {
+					--$depth;
+				} else {
+					$copy .= substr( $content, $start, $next - $start );
+				}
+			} elseif ( ! $settings ) {
+				$copy .= substr( $content, $start, $next - $start );
+			} elseif ( '/' !== substr( $attributes, -1 ) ) {
+				++$depth;
+			}
 		}
 		return $copy . substr( $content, $pos );
+	}
+
+	/** Respect quoted attributes on either side of the widget parameter. */
+	private static function parameters( string $source, int $offset, string $close ): array {
+		$settings = false;
+		$pattern  = '~' . $close . '|\s+([\w:-]+)\s*=\s*(["\']|&quot;|&apos;|&#(?:0*3[49]|x0*2[27]);)?~i';
+		while ( preg_match( $pattern, $source, $part, PREG_OFFSET_CAPTURE, $offset ) ) {
+			list( $marker, $start ) = $part[0];
+			$offset                 = $start + strlen( $marker );
+			if ( ! isset( $part[1] ) ) {
+				return array( $settings, $start, $offset );
+			}
+			if ( 0 === strcasecmp( self::PARAMETER, $part[1][0] ) ) {
+				$settings = true;
+				$offset   = self::after_document( $source, $offset );
+				if ( $offset < 0 ) {
+					break;
+				}
+			}
+			if ( isset( $part[2] ) ) {
+				$quote  = $part[2][0];
+				$finish = strpos( $source, $quote, $offset );
+				if ( false === $finish ) {
+					break;
+				}
+				$offset = $finish + strlen( $quote );
+			}
+		}
+		return array( $settings, null, null );
+	}
+
+	/**
+	 * Skip a complete object before looking for the shortcode delimiter.
+	 * esc_html() can fold the envelope and inner quotes to the same &quot;.
+	 * Keep offsets in the original bytes, including WPBakery's escaped
+	 * backslashes. Never parse or execute values for a static projection.
+	 */
+	private static function after_document( string $source, int $offset ): int {
+		if ( ! preg_match( '~\G\s*\{~', $source, $opening, 0, $offset ) ) {
+			return $offset;
+		}
+		$offset += strlen( $opening[0] );
+		$depth   = 1;
+		$string  = false;
+		$quote   = '';
+		$escape  = -1;
+		$pattern = '~[{}"\\\\]|&(?:amp;){0,3}(?:quot|bsol|#(?:0*(?:34|92)|x0*(?:22|5c)));~i';
+		while ( preg_match( $pattern, $source, $piece, PREG_OFFSET_CAPTURE, $offset ) ) {
+			list( $value, $start ) = $piece[0];
+			$offset                = $start + strlen( $value );
+			if ( $escape === $start ) {
+				continue;
+			}
+			if ( '{' === $value || '}' === $value ) {
+				if ( ! $string ) {
+					$depth += '{' === $value ? 1 : -1;
+					if ( 0 === $depth ) {
+						return $offset;
+					}
+				}
+			} elseif ( '\\' === $value || preg_match( '~(?:bsol|92|5c);$~i', $value ) ) {
+				$escape = $offset;
+			} else {
+				// A literal entity in a text field can be one layer deeper.
+				$quote = $quote ?: $value;
+				if ( $quote === $value ) {
+					// esc_html preserves literal entities too. Only a quote
+					// followed by JSON punctuation can close a string.
+					if ( $string && ! preg_match( '~\G\s*(?:[:,}\]]|&(?:amp;){0,3}#(?:0*93|x0*5d);)~i', $source, $next, 0, $offset ) ) {
+						continue;
+					}
+					$string = ! $string;
+				}
+			}
+		}
+		return -1;
 	}
 
 	private static function clean( $data ) {
