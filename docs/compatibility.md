@@ -292,6 +292,8 @@ Button’s Destination URL also accepts a shortcode that returns an address or p
 
 ## Dialog shortcuts
 
+In the widget workspace, icon chooser and stock image search, the active dialog keeps keyboard focus when the editor registers its command palette shortcut. A local link editor can still use that key first. WordPress’s registered combinations and platform modifiers determine which shortcuts match. Text composition, Save and native Mac Control+K editing stay available. Run the stock image picker test with `SOWB_TEST_STOCK=1` for its equivalent check using local responses.
+
 Use `SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser` on a disposable site configured with the browser test environment above. Select `chromium` or `webkit` to run the same checks in those engines. The focused run types into a Button field and the icon search dialog, checks Undo and Redo with the platform’s primary key, then verifies the original Gutenberg block still exists. The same run exercises the real widget variable endpoint and the restricted link picker on both editor and PHP controls.
 
 A rendered link in the block editor acts as part of its block for selection. The preview stays outside keyboard navigation, so following an actual destination requires the public page or WordPress preview. The same test checks real pointer selection in the current canvas, a single mounted link, no navigation to its target and unchanged post data.

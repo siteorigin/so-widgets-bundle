@@ -134,7 +134,7 @@ final class Assets {
 		wp_register_script(
 			'sowb-editor',
 			$base . 'editor.js',
-			array( 'wp-element', 'wp-blocks', 'wp-components', 'wp-i18n', 'wp-api-fetch', 'wp-hooks', 'wp-dom-ready', 'wp-data' ),
+			array( 'wp-element', 'wp-blocks', 'wp-components', 'wp-keycodes', 'wp-i18n', 'wp-api-fetch', 'wp-hooks', 'wp-dom-ready', 'wp-data' ),
 			$version,
 			true
 		);

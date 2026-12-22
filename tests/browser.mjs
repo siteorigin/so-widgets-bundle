@@ -13,6 +13,7 @@ import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
 import { stockSearch } from './stock-search.mjs';
 import { searchableFields } from './choice-fields.mjs';
+import { modalCommand } from './modal-shortcuts.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -1445,6 +1446,8 @@ async function historyInsideDialog(input) {
 	});
 	await input.press('x');
 	await stable(label + 'x');
+	if (await modalCommand(page, input))
+		console.log('Command palette stayed closed in the active widget dialog.');
 	for (const [key, expected] of [
 		['ControlOrMeta+z', label],
 		['ControlOrMeta+Shift+z', label + 'x'],

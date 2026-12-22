@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { localHistory } from '../editor/form-extensions.ts';
+import { dialogCommand, localHistory } from '../editor/form-extensions.ts';
 import { mediaId } from '../editor/model.ts';
 import {
 	conflictingMailbox,
@@ -216,4 +216,67 @@ test('dialog text editing keeps native Undo and Redo local without preventing Sa
 		localHistory({ ...event, metaKey: true, key: 'z', target: { ...target, ...editable } });
 	}
 	assert.equal(calls, 5);
+});
+test('widget modals contain WordPress command search without capturing Save or text edits', () => {
+	const previous = globalThis.wp;
+	const keys = [];
+	const event = (nativeEvent, defaultPrevented = false) => {
+		const seen = [];
+		dialogCommand({
+			nativeEvent,
+			defaultPrevented,
+			preventDefault: () => seen.push('prevent'),
+			stopPropagation: () => seen.push('stop'),
+		});
+		return seen;
+	};
+	let mapping = [{ modifier: 'primary', character: 'k' }];
+	globalThis.wp = {
+		data: {
+			select: (store) => {
+				assert.equal(store, 'core/keyboard-shortcuts');
+				return {
+					getAllShortcutKeyCombinations: (name) => {
+						assert.equal(name, 'core/commands');
+						return mapping;
+					},
+				};
+			},
+		},
+		keycodes: {
+			isKeyboardEvent: {
+				primary: (input, key) => {
+					keys.push(key);
+					return input.key === key && input.metaKey && !input.shiftKey && !input.altKey;
+				},
+			},
+		},
+	};
+	try {
+		const command = { key: 'k', metaKey: true };
+		assert.deepEqual(event(command), ['prevent', 'stop']);
+		assert.deepEqual(event(command, true), ['stop']);
+		assert.deepEqual(event({ key: 'k', ctrlKey: true }), []);
+		assert.deepEqual(event({ ...command, shiftKey: true }), []);
+		assert.deepEqual(event({ ...command, altKey: true }), []);
+		assert.deepEqual(event({ ...command, key: 's' }), []);
+		assert.deepEqual(event({ ...command, key: 'z' }), []);
+		assert.deepEqual(event({ ...command, isComposing: true }), []);
+		assert.deepEqual(event({ ...command, keyCode: 229 }), []);
+		assert.deepEqual(keys, Array(7).fill('k'));
+		mapping = [
+			undefined,
+			{ modifier: 'custom', character: 'k' },
+			{ modifier: 'primary', character: 'j' },
+		];
+		assert.deepEqual(event(command), []);
+		assert.deepEqual(event({ ...command, key: 'j' }), ['prevent', 'stop']);
+		mapping = [];
+		assert.deepEqual(event(command), []);
+		globalThis.wp = {};
+		assert.deepEqual(event(command), []);
+	} finally {
+		if (previous === undefined) delete globalThis.wp;
+		else globalThis.wp = previous;
+	}
 });

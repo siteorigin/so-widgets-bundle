@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { modalCommand } from './modal-shortcuts.mjs';
 
 /** A synthetic provider. The browser never contacts an image service. */
 export async function stockSearch(page, outages) {
@@ -132,6 +133,7 @@ export async function stockSearch(page, outages) {
 		assert.equal(await host.evaluate((element) => !!element.dismissed), false);
 		await open.click();
 		await box.fill('unavailable');
+		await modalCommand(page, box);
 		await box.press('Enter');
 		await modal.getByRole('alert').waitFor();
 		assert.match(await modal.getByRole('alert').innerText(), /temporarily unavailable/i);

@@ -1,4 +1,4 @@
-import { localHistory } from './form-extensions.ts';
+import { dialogCommand, localHistory } from './form-extensions.ts';
 import { StockPicker } from './stock.tsx';
 import { stockEndpoint } from './stock-data.ts';
 import type { Definition, Instance } from './model.ts';
@@ -288,6 +288,7 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 					className="sowb-icon-modal"
 					overlayClassName="sowb-icon-overlay"
 					title={label}
+					onKeyDown={dialogCommand}
 					onRequestClose={() => setOpen(false)}
 				>
 					<div className="sowb-controls" onKeyDown={localHistory}>

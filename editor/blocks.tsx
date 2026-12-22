@@ -1,4 +1,4 @@
-import { localHistory } from './form-extensions.ts';
+import { dialogCommand, localHistory } from './form-extensions.ts';
 import type { Instance, Widget } from './model.ts';
 import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
@@ -274,6 +274,7 @@ function Workspace({
 			title={definition.name}
 			className="sowb-workspace-modal"
 			overlayClassName="sowb-workspace-overlay"
+			onKeyDown={dialogCommand}
 			onRequestClose={close}
 		>
 			<div className="sowb-workspace">

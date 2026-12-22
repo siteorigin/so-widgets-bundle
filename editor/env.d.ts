@@ -20,6 +20,9 @@ declare global {
 			data?: unknown;
 			signal?: AbortSignal;
 		}) => Promise<T>;
+		keycodes?: {
+			isKeyboardEvent: Record<string, (event: KeyboardEvent, key: string) => boolean>;
+		};
 		blockEditor: any;
 		components: any;
 		blocks: any;

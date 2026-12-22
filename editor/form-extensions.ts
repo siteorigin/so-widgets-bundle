@@ -196,6 +196,33 @@ export function displayNotice(
 }
 
 /**
+ * Let any local editor process a link shortcut first. Otherwise the command
+ * palette can open behind an existing modal and dismiss a draft or picker.
+ * Use WordPress's platform modifier so macOS Control+K still edits a line.
+ */
+export function dialogCommand(event: {
+	nativeEvent: KeyboardEvent;
+	defaultPrevented: boolean;
+	preventDefault: () => void;
+	stopPropagation: () => void;
+}) {
+	const key = event.nativeEvent;
+	if (key.isComposing || key.keyCode === 229) return;
+	const shortcuts = wp.data?.select?.('core/keyboard-shortcuts');
+	const commands = shortcuts?.getAllShortcutKeyCombinations?.('core/commands');
+	if (!Array.isArray(commands)) return;
+	const matches = commands.some((command) => {
+		if (!command?.character) return false;
+		const modifier = command.modifier ?? 'undefined';
+		const tests = wp.keycodes?.isKeyboardEvent;
+		return tests && Object.hasOwn(tests, modifier) && tests[modifier]?.(key, command.character);
+	});
+	if (!matches) return;
+	if (!event.defaultPrevented) event.preventDefault();
+	event.stopPropagation();
+}
+
+/**
  * Gutenberg listens on the enclosing editor for document Undo and Redo.
  * Let the focused control handle its native history, including when another
  * editor has already handled the key. The workspace still forwards Save.

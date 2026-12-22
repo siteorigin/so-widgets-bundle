@@ -1,4 +1,4 @@
-import { localHistory } from './form-extensions.ts';
+import { dialogCommand, localHistory } from './form-extensions.ts';
 import { attachment, results, stockEndpoint } from './stock-data.ts';
 import type { StockResults } from './stock-data.ts';
 import type { MediaItem } from './pickers.tsx';
@@ -112,6 +112,7 @@ export function StockPicker({
 			className="sowb-stock-modal"
 			overlayClassName="sowb-icon-overlay"
 			title={wp.i18n.__('Image Search', 'so-widgets-bundle')}
+			onKeyDown={dialogCommand}
 			onRequestClose={close}
 		>
 			<div className="sowb-stock" onKeyDown={localHistory}>
