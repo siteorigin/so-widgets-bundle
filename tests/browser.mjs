@@ -1099,6 +1099,27 @@ async function typography() {
 		assert.deepEqual(await properties('.sow-author-box-title a', ['color']), [
 			'rgb(18, 67, 103)',
 		]);
+		// Exercise the upgraded selector even when this test installation
+		// was created in Modern mode. The heading rule arrives after ours.
+		const linked = await front.evaluate(() => {
+			const original = document.querySelector('.sow-author-box');
+			const scope = document.createElement('section');
+			scope.className = 'sowb-heading-test';
+			const rule = document.createElement('style');
+			rule.textContent = '.sowb-heading-test :is(h1,h2,h3,h4,h5,h6) a {color:#321654}';
+			const author = original.cloneNode(true);
+			author.classList.add('sow-author-classic');
+			author.style.setProperty('--sow-name-color', '#365ab6');
+			scope.append(rule, author);
+			original.after(scope);
+			const link = author.querySelector('.sow-author-box-title a');
+			const colors = [getComputedStyle(link).color];
+			author.style.removeProperty('--sow-name-color');
+			colors.push(getComputedStyle(link).color);
+			scope.remove();
+			return colors;
+		});
+		assert.deepEqual(linked, ['rgb(54, 90, 182)', 'rgb(50, 22, 84)']);
 		assert.deepEqual(await properties('.sow-author-box-author-all', ['color', 'margin']), [
 			'rgb(168, 67, 35)',
 			'7px 0px 18px',

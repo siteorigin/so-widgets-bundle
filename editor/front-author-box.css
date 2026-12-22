@@ -21,9 +21,8 @@
 .sow-author-box-title-wrapper .sow-author-box-title a {
 	font: inherit;
 }
-:where(.sow-author-box:not(.sow-author-classic), .sow-author-classic[style*='--sow-name-color:'])
-	.sow-author-box-title
-	a {
+:where(.sow-author-box:not(.sow-author-classic)) .sow-author-box-title a,
+.sow-author-classic[style*='--sow-name-color:'] .sow-author-box-title a {
 	color: var(--sow-name-color, inherit);
 }
 .sow-author-box-title-wrapper .sow-author-box-title a:is(:hover, :focus) {
