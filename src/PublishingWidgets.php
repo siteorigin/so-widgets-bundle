@@ -201,7 +201,7 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 			$width  = absint( $dimensions[0] );
 			$height = absint( $dimensions[1] );
 			if ( $width || $height ) {
-				add_image_size( 'sow-blog-' . sanitize_key( $key ), $width, $height, true );
+				\SiteOrigin\Widgets\NetworkWidgets::image( 'sow-blog-' . sanitize_key( $key ), $width, $height, true );
 			}
 		}
 	}
@@ -229,7 +229,7 @@ class SiteOrigin_Widget_Recent_Posts_Widget extends SiteOrigin_Bundled_Widget {
 	}
 
 	public function register_image_size() {
-		add_image_size( 'sow-recent-post', 216, 216, array( 'center', 'center' ) );
+		\SiteOrigin\Widgets\NetworkWidgets::image( 'sow-recent-post', 216, 216, array( 'center', 'center' ) );
 	}
 
 	public function exclude_from_widgets_block_cache( $exclude, $widget_class ) {

@@ -217,8 +217,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
 		$schema = '';
 		// A settings dialog can instantiate the same unregistered class with a
-		// different set of fields on every request. Keep its schema local.
-		if ( $form_type !== 'widget' || ! isset( Catalog::enrolled()[ $this->widget_class ] ) ) {
+		// different set of fields on every request. A switched site can
+		// supply different defaults from those loaded by the outer editor.
+		if ( $form_type !== 'widget' || ( is_multisite() && ms_is_switched() ) || ! isset( Catalog::enrolled()[ $this->widget_class ] ) ) {
 			$schema = ' data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $fields, $this ), JSON_HEX_AMP ) ) . '"';
 		}
 		$baseline = SiteOrigin\Widgets\ClassicDrafts::baseline( $this, $input, $form_type );

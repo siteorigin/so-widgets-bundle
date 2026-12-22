@@ -59,6 +59,8 @@ For an existing disposable loopback test installation, run a PHP suite in a fres
 
 The standalone profile converts its temporary site to multisite and runs `tests/document-network.php`. For a separate run use `wp eval-file tests/document-network.php --user=builder` as a super administrator on an isolated loopback network. The suite creates a temporary administrator, a subsite and identical draft IDs on both sites. It checks snapshot ownership, nested saves, permission changes, revision hooks, late site and account switches, raw storage and cold WordPress caches, then removes the fixtures. During the check, the primary site's block widget option is replaced temporarily. Use a disposable database.
 
+Run `wp eval-file tests/registration-network.php --user=builder` on the same kind of disposable network to check widget availability. This test creates a second site, changes both sites’ active widget lists more than once and temporarily replaces the primary site's Editor settings and date format. It verifies all 28 built-in registrations, individual sidebar forms, the block inserter, WordPress Abilities, image sizes, active and inactive block rendering, and the original widget object after a nested return. The runner includes both network suites on each standalone WordPress version.
+
 ## Media Library query checks
 
 Run `wp eval-file /path/to/tests/media-batch.php --user=builder` on an isolated loopback installation. The test creates and removes twelve attachment rows with synthetic metadata. The separate `tests/media.php` suite uploads a real image and verifies generated sizes, shared file ownership and visibility changes.

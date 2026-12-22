@@ -267,7 +267,7 @@ function siteorigin_widget_add_bundle_groups( $widgets ) {
 	return $widgets;
 }
 function sow_carousel_register_image_sizes() {
-	add_image_size( 'sow-carousel-default', 272, 182, true );
+	SiteOrigin\Widgets\NetworkWidgets::image( 'sow-carousel-default', 272, 182, true );
 }
 
 function sow_carousel_handle_post_limit( $posts, $paged = 0 ) {

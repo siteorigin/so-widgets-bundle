@@ -48,6 +48,12 @@ The suite creates temporary published pages marked with a unique token. Builder 
 | Jetpack Photon | The Image widget lets WordPress generate attachment sizes and source sets. Hosted CDN delivery still needs a staging account. |
 | [Really Simple CAPTCHA 2.5.1](https://wordpress.org/plugins/really-simple-captcha/) | `wp eval-file tests/captcha.php --user=administrator` runs on a local site with the plugin, GD and FreeType. It checks the public image, colors, dimensions, cleanup and absence of image generation during previews. An unavailable configured provider blocks delivery and displays an explanation. |
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |
+### Switching sites in multisite
+
+After WordPress has finished loading, a site switch updates the 28 built-in widget types in the WordPress factory, sidebar display and form callbacks, the Gutenberg inserter and the discovery API. A local change to `siteorigin_widgets_active` takes effect within the same request. A disabled widget that is already in a page can still render. Opening that page leaves the activation preference unchanged.
+
+The bundle loads current sidebar instance numbers and applies the switched site's Editor paragraph preference, date format and registered image sizes. A nested return restores the caller's widget object, including its current field number. Site switches do not run a second plugin bootstrap or load another site's themes. Network extensions with custom widget classes remain responsible for their own registration and site-specific filters. Individual sites still need each provider enabled on a separate request.
+
 ### Font choices and external requests
 
 Version 2 retains the family and variant identifiers exposed by `siteorigin_widgets_fonts_google_webfonts()` in 1.77.1. Generate the data with `wp eval-file tools/font-catalog.php` on a clean reference installation. The packaged [metadata](https://developers.google.com/fonts/docs/developer_api) contains names and styles only. The six original web-safe families use local fallback stacks. An editor collects up to 64 matches from local data per search, including `siteorigin_widgets_font_families` choices. Search accepts both the stored identifier such as `Lato:700italic` and its label.

@@ -309,7 +309,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:348
+#: src/Bundle.php:366
 msgid "Manage widgets"
 msgstr ""
 
@@ -4234,7 +4234,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:577
+#: src/Widget.php:578
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

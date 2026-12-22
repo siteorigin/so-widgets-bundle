@@ -22,14 +22,14 @@ $areas   = get_option( 'widget_block', null );
 if ( get_option( SavedCopies::AREA ) || get_option( Rollback::AREA ) || ( null !== $areas && ! is_array( $areas ) ) ) {
 	WP_CLI::error( 'Use a site without pending preparations.' );
 }
-$checks  = 0;
-$expect  = static function ( $ok, $message ) use ( &$checks ) {
+$checks         = 0;
+$expect         = static function ( $ok, $message ) use ( &$checks ) {
 	if ( ! $ok ) {
 		throw new RuntimeException( $message );
 	}
 	++$checks;
 };
-$visit   = static function ( $site, callable $operation ) {
+$visit          = static function ( $site, callable $operation ) {
 	switch_to_blog( $site );
 	try {
 		return $operation();
@@ -37,12 +37,12 @@ $visit   = static function ( $site, callable $operation ) {
 		restore_current_blog();
 	}
 };
-$highest = static function () {
+$highest        = static function () {
 	global $wpdb;
 	return (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts}" );
 };
-$class   = Catalog::all()['button'][0];
-$body    = get_comment_delimited_block_content(
+$class          = Catalog::all()['button'][0];
+$body           = get_comment_delimited_block_content(
 	Catalog::block( $class ),
 	array(
 		'widgetClass' => $class,
@@ -50,8 +50,12 @@ $body    = get_comment_delimited_block_content(
 	),
 	''
 );
-$token   = strtolower( wp_generate_password( 10, false ) );
-$other   = wpmu_create_blog( $network->domain, trailingslashit( $network->path ) . 'sowb-reviews-' . $token . '/', 'Review', $account, array(), (int) $network->id );
+$token          = strtolower( wp_generate_password( 10, false ) );
+$was_installing = wp_installing();
+$other          = wpmu_create_blog( $network->domain, trailingslashit( $network->path ) . 'sowb-reviews-' . $token . '/', 'Review', $account, array(), (int) $network->id );
+// wpmu_create_blog() leaves installation mode enabled, bypassing
+// WordPress option caches. A real review runs under ordinary caching.
+wp_installing( $was_installing );
 $expect( ! is_wp_error( $other ), 'Create the second site.' );
 $other     = (int) $other;
 $made      = 0;

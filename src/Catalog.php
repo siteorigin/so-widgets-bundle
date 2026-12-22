@@ -146,7 +146,12 @@ final class Catalog {
 		if ( ! $slug ) {
 			return null;
 		}
-		$installed       = self::all()[ $slug ][0];
+		$installed = self::all()[ $slug ][0];
+		if ( $installed !== $class ) {
+			// The slug and the id base must resolve to the same switched
+			// widget as its canonical PHP class, including current settings.
+			return self::widget( $installed );
+		}
 		static $inactive = array();
 		if ( ! isset( $inactive[ $slug ] ) ) {
 			$inactive[ $slug ] = new $installed();
