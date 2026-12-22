@@ -309,7 +309,7 @@ final class Assets {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
-		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'state', 'preset_scope', 'preserve_custom', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler', 'alpha', 'palettes' ) );
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'default_unit', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'state', 'preset_scope', 'preserve_custom', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler', 'alpha', 'palettes' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
@@ -327,6 +327,9 @@ final class Assets {
 			}
 			if ( 'select' === $field['type'] && is_array( $field['value_aliases'] ?? null ) && empty( $field['multiple'] ) ) {
 				$out[ $key ]['value_aliases'] = array_map( 'strval', array_filter( $field['value_aliases'], 'is_scalar' ) );
+			}
+			if ( 'measurement' === $field['type'] && ( isset( $field['units'] ) || has_filter( 'siteorigin_widgets_get_measurements_list' ) || has_filter( 'siteorigin_widgets_measurements' ) ) ) {
+				$out[ $key ]['units'] = Measurement::units( $field );
 			}
 			if ( 'builder' === $field['type'] ) {
 				$type                        = Values::text( $field['builder_type'] ?? '' );

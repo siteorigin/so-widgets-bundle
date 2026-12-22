@@ -42,6 +42,7 @@ export type Definition = {
 	max?: number;
 	step?: number;
 	unit?: string;
+	default_unit?: string;
 	units?: string[] | Record<string, string>;
 	rows?: number;
 	visual?: Instance;

@@ -165,7 +165,8 @@ function siteorigin_widget_get_font( $font_value ) {
 }
 
 function siteorigin_widgets_get_measurements_list() {
-	return apply_filters( 'siteorigin_widgets_measurements', array( 'px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'pc', 'ex', 'cm', 'mm', 'in' ) );
+	$base = apply_filters( 'siteorigin_widgets_get_measurements_list', SiteOrigin\Widgets\Measurement::STANDARD );
+	return apply_filters( 'siteorigin_widgets_measurements', $base );
 }
 
 function siteorigin_widget_post_selector_process_query( $query, $exclude_current = true ) {

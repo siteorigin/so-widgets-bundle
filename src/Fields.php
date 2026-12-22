@@ -2,6 +2,7 @@
 
 use SiteOrigin\Widgets\Assets;
 use SiteOrigin\Widgets\Html;
+use SiteOrigin\Widgets\Measurement;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -509,6 +510,45 @@ class SiteOrigin_Widget_Field_TinyMCE extends SiteOrigin_Widget_Field_Text_Input
 }
 
 class SiteOrigin_Widget_Field_Measurement extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected function sanitize_field_input( $value, $instance ) {
+		$key = $this->get_unit_field_name( $this->base_name );
+		return Measurement::clean( $value, $this->field_options, $instance[ $key ] ?? null, true );
+	}
+
+	protected function render_field( $value, $instance ) {
+		$key                   = $this->get_unit_field_name( $this->base_name );
+		list( $number, $unit ) = Measurement::parts( $value, $this->field_options, $instance[ $key ] ?? null );
+		parent::render_field( $number, $instance );
+		$units = Measurement::units( $this->field_options );
+		if ( ! in_array( $unit, $units, true ) ) {
+			$units[] = $unit;
+		}
+		$choices = '';
+		foreach ( $units as $item ) {
+			$choices .= Html::tag(
+				'option',
+				array(
+					'value'    => $item,
+					'selected' => $unit === $item,
+				),
+				esc_html( $item )
+			);
+		}
+		$name = is_callable( array( $this->for_widget, 'so_get_field_name' ) )
+			? $this->for_widget->so_get_field_name( $key, $this->parent_container )
+			: preg_replace( '/[^\[\]]+\]$/', $key . ']', $this->element_name );
+		echo Html::tag(
+			'select',
+			array(
+				'name'       => $name === $this->element_name ? $key : $name,
+				'class'      => 'siteorigin-widget-measurement-unit',
+				/* translators: %s is the name of the measurement field. */
+				'aria-label' => sprintf( __( '%s unit', 'so-widgets-bundle' ), $this->label ?: $this->base_name ),
+			),
+			$choices
+		);
+	}
+
 	public function get_unit_field_name( $base_name ) {
 		return $this->local_name( $base_name ) . '_unit';
 	}

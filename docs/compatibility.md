@@ -279,3 +279,9 @@ Button’s Destination URL also accepts a shortcode that returns an address or p
 Use `SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser` on a disposable site configured with the browser test environment above. Select `chromium` or `webkit` to run the same checks in those engines. The focused run types into a Button field and the icon search dialog, checks Undo and Redo with the platform’s primary key, then verifies the original Gutenberg block still exists. The same run exercises the real widget variable endpoint and the restricted link picker on both editor and PHP controls.
 
 A rendered link in the block editor acts as part of its block for selection. The preview stays outside keyboard navigation, so following an actual destination requires the public page or WordPress preview. The same test checks real pointer selection in the current canvas, a single mounted link, no navigation to its target and unchanged post data.
+
+## Measurement controls
+
+Widget records can contain a complete dimension or a number with its own `_unit` sibling. A complete length takes precedence over stale metadata in a stored record. In a classic field submission, the unit from the selector overrides any suffix in the numeric input. A user can replace a number in the editor and immediately apply the change. The committed value already includes the unit.
+
+The PHP `siteorigin_widgets_get_measurements_list` filter changes the default list of supported units. A form can supply a subset through `units` or specify a `default_unit`. Widget arrays keep CSS lengths such as `1.25rem`, an explicit zero and a deliberately cleared measurement. The direct PHP field accepts a single length. It preserves valid global CSS keywords and rejects a multi-value string in a single-value control. The original field coerced those examples to zero or the first number.

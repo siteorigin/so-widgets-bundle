@@ -1,5 +1,5 @@
 import { checked, get, record, scalar, set } from './model.ts';
-import type { Instance } from './model.ts';
+import type { Definition, Instance } from './model.ts';
 
 const sizes = ['height', 'padding', 'extra_top_padding', 'padding_sides', 'width'];
 const unit = /^(?:px|em|rem|%|ex|pt|pc|vh|vw|vmin|vmax|cm|mm|in|ch|svh|lvh|dvh|cqw|lh)$/i;
@@ -28,6 +28,52 @@ export function measurementUnit(slug: string, name: string, number: string, sele
 	const saved = scalar(selector);
 	if (unit.test(saved)) return saved;
 	return slug === 'button' && ['font_size', 'padding', 'rounding'].includes(name) ? 'em' : '';
+}
+
+const standardUnits = [
+	'px',
+	'%',
+	'in',
+	'cm',
+	'mm',
+	'em',
+	'rem',
+	'pt',
+	'pc',
+	'ex',
+	'ch',
+	'vw',
+	'vh',
+	'vmin',
+	'vmax',
+];
+const length = /^(-?(?:\d+|\d*\.\d+))([a-z]+|%)?$/i;
+
+/** Identify the active unit without replacing an authored measurement. */
+export function measurementParts(field: Definition, text: string, saved: string, active = '') {
+	const items =
+		field.units && typeof field.units === 'object'
+			? Object.values(field.units).filter(
+					(item) => typeof item === 'string' && unit.test(item),
+				)
+			: [];
+	const choices = items.length ? items : standardUnits;
+	const match = text.match(length);
+	const suffix = match?.[2]?.toLowerCase() || '';
+	const standard = scalar(field.default).match(length)?.[2] || '';
+	const selected =
+		[suffix, active, saved, standard, field.default_unit || '', field.unit || ''].find(
+			(item) =>
+				unit.test(item) && (item === suffix || !items.length || choices.includes(item)),
+		) ||
+		choices[0] ||
+		'px';
+	return {
+		selected,
+		units: Array.from(new Set([...choices, selected])),
+		number: match && (!suffix || unit.test(suffix)) ? match[1] : '',
+		bare: !!match && !suffix,
+	};
 }
 
 /**

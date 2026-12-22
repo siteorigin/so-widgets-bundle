@@ -4,6 +4,7 @@ import {
 	builderSource,
 	dateChoice,
 	measurementUnit,
+	measurementParts,
 	selectChoice,
 	slideFields,
 } from '../editor/legacy.ts';
@@ -150,4 +151,52 @@ test('Page Builder 2 layout fields retain wrapping, encoding and unrelated metad
 	for (const unreadable of ['{broken', 'false', wrap(child, 3), { panels_data: 'not-json' }]) {
 		assert.equal(builderSource(unreadable), undefined);
 	}
+});
+
+test('Measurement controls remember defaults, sparse unit choices and saved suffixes', () => {
+	const field = { type: 'measurement', default: '38px' };
+	const original = measurementParts(field, '5em', 'px');
+	assert.equal(original.selected, 'em');
+	assert.equal(original.bare, false);
+	assert.equal(original.number, '5');
+	assert.equal(measurementParts(field, '12', '', original.selected).selected, 'em');
+	assert.equal(measurementParts(field, '-.5', '', original.selected).bare, true);
+	assert.equal(measurementParts(field, '', '', original.selected).selected, 'em');
+	assert.equal(measurementParts(field, '-', '', 'rem').number, '');
+	assert.equal(measurementParts(field, '0', '%').selected, '%');
+	assert.equal(measurementParts(field, 'var(--gap)', 'px').number, '');
+	assert.deepEqual(
+		measurementParts(
+			{ type: 'measurement', units: { 0: 'px', 3: 'vmin', 5: 'dvh' } },
+			'7',
+			'vmin',
+		).units,
+		['px', 'vmin', 'dvh'],
+	);
+	assert.equal(
+		measurementParts({ type: 'measurement', default_unit: 'rem' }, '2', '').selected,
+		'rem',
+	);
+	assert.equal(
+		measurementParts({ type: 'measurement', default: '3em', default_unit: 'rem' }, '2', '')
+			.selected,
+		'em',
+	);
+	assert.deepEqual(measurementParts({ type: 'measurement' }, '2', '').units, [
+		'px',
+		'%',
+		'in',
+		'cm',
+		'mm',
+		'em',
+		'rem',
+		'pt',
+		'pc',
+		'ex',
+		'ch',
+		'vw',
+		'vh',
+		'vmin',
+		'vmax',
+	]);
 });

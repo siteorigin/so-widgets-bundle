@@ -28,6 +28,7 @@ import { Builder } from './builder.tsx';
 import { RichField } from './rich.tsx';
 import { FontField } from './font.tsx';
 import { PostQuery } from './query.tsx';
+import { Measurement } from './measurement.tsx';
 import { swatches, editableColor, withOpacity } from './color.ts';
 import { createVisibility } from './visibility.ts';
 
@@ -673,49 +674,17 @@ function Control(ctx: Single) {
 					</>
 				);
 			}
-			case 'measurement': {
-				// Excluding a unit in PHP can leave gaps in the numeric JSON keys.
-				const units =
-					field.units && typeof field.units === 'object'
-						? Object.values(field.units).filter(
-								(unit) => typeof unit === 'string' && !!unit,
-							)
-						: ['px', 'em', 'rem', '%', 'vh', 'vw', 'ch', 'pt', 'ex'];
-				const match = text.match(/^(-?[\d.]+)([a-z%]*)$/i);
-				const unit =
-					match?.[2] ||
-					measurementUnit(slug, name, text, get(root, child(name + '_unit'))) ||
-					field.unit ||
-					units[0] ||
-					'px';
+			case 'measurement':
 				return (
-					<div className="sowb-controls">
-						<input
-							type="text"
-							id={id}
-							placeholder={placeholder || wp.i18n.__('Default', 'so-widgets-bundle')}
-							value={text}
-							onChange={(e) => change(e.target.value)}
-						/>
-						<select
-							className="sowb-short"
-							aria-label={wp.i18n.sprintf(
-								wp.i18n.__('%s unit', 'so-widgets-bundle'),
-								label,
-							)}
-							value={unit}
-							disabled={!match}
-							onChange={(e) => change((match?.[1] || '') + e.target.value)}
-						>
-							{Array.from(new Set([...units, unit])).map((unit) => (
-								<option key={unit} value={unit}>
-									{unit}
-								</option>
-							))}
-						</select>
-					</div>
+					<Measurement
+						id={id}
+						label={label}
+						text={text}
+						change={change}
+						field={field}
+						saved={measurementUnit(slug, name, text, get(root, child(name + '_unit')))}
+					/>
 				);
-			}
 			case 'multi-measurement':
 			case 'multi_measurement':
 				return (

@@ -103,11 +103,11 @@ msgstr ""
 msgid "Enter a search term."
 msgstr ""
 
-#: src/Actions.php:300
+#: src/Actions.php:301
 msgid "This image is unavailable."
 msgstr ""
 
-#: src/Actions.php:313
+#: src/Actions.php:314
 msgid "The image could not be imported."
 msgstr ""
 
@@ -329,7 +329,7 @@ msgstr ""
 msgid "Settings could not be loaded."
 msgstr ""
 
-#: src/ButtonWidgets.php:97
+#: src/ButtonWidgets.php:98
 #: src/SchemaText.php:297
 #: assets/editor.js:6
 msgid "Default"
@@ -555,18 +555,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:249
+#: src/Content.php:250
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:278
+#: src/Content.php:279
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:280
+#: src/Content.php:281
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -741,7 +741,14 @@ msgstr ""
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
-#: src/functions.php:287
+#. translators: %s is the name of the measurement field.
+#: src/Fields.php:546
+#: assets/editor.js:6
+#, js-format,php-format
+msgid "%s unit"
+msgstr ""
+
+#: src/functions.php:288
 msgid "Reload this page to see more posts."
 msgstr ""
 
@@ -1068,7 +1075,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:181
+#: src/Rest.php:182
 #: src/WidgetBlock.php:189
 msgid "This widget is unavailable."
 msgstr ""
@@ -4152,16 +4159,15 @@ msgstr ""
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:586
-#: src/Slides.php:590
+#: src/Slides.php:589
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:625
+#: src/Slides.php:630
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:716
+#: src/Slides.php:721
 msgid "Slides"
 msgstr ""
 
@@ -4530,11 +4536,6 @@ msgstr ""
 #: assets/editor.js:6
 #, js-format
 msgid "%s amount"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "%s unit"
 msgstr ""
 
 #: assets/editor.js:6

@@ -171,6 +171,8 @@ final class Values {
 				$raw = self::yes( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
+			} elseif ( 'measurement' === $kind && is_numeric( $raw ) && ! empty( $data[ $name . '_unit' ] ) ) {
+				$raw = Measurement::clean( $raw, $field, $data[ $name . '_unit' ] );
 			} elseif ( 'select' === $kind && is_scalar( $raw ) ) {
 				$raw = self::alias( $field, $raw );
 			} elseif ( in_array( $kind, array( 'image-size', 'image_size' ), true ) && is_array( $raw ) ) {
@@ -223,6 +225,8 @@ final class Values {
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 					$source       = $kind === 'toggle' ? self::toggle( $value, $field ) : self::data( $value );
 					$out[ $name ] = self::clean( self::children( $field, $widget ), $source, self::data( $old ), $depth + 1, $widget );
+				} elseif ( 'measurement' === $kind && isset( $data[ $name . '_unit' ] ) ) {
+					$out[ $name ] = Measurement::clean( $value, $field, $data[ $name . '_unit' ] );
 				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}
@@ -391,7 +395,7 @@ final class Values {
 			case 'color':
 				return Css::color( $text );
 			case 'measurement':
-				return Css::length( $text, (int) self::number( $field['max_lengths'] ?? 1, 1, 4, 1 ) );
+				return Measurement::clean( $text, $field );
 			case 'multi_measurement':
 			case 'multi-measurement':
 				return Css::length( $text, 4 );

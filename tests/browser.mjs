@@ -1321,6 +1321,39 @@ async function historyInsideDialog(input) {
 	}
 }
 
+async function measurementEdit() {
+	await expand('button');
+	await openGroup(side, /Design and Layout/);
+	const size = field(side, 'font_size');
+	const number = size.locator('input');
+	const unit = size.locator('select');
+	assert.equal(await unit.inputValue(), 'em');
+	await number.fill('1.25');
+	assert.equal(await unit.inputValue(), 'em');
+	assert.equal((await value('button')).design.font_size, '1.25em');
+	await unit.selectOption('rem');
+	await number.fill('');
+	await number.pressSequentially('1.75');
+	await close();
+	assert.equal((await value('button')).design.font_size, '1.75rem');
+	await save();
+	await load(fixtures.posts.single, 1);
+	await expand('button');
+	await openGroup(side, /Design and Layout/);
+	assert.equal(await number.inputValue(), '1.75rem');
+	assert.equal(await unit.inputValue(), 'rem');
+	await number.fill('');
+	const width = field(side, 'width');
+	await width.locator('input').fill('');
+	await width.locator('select').selectOption('%');
+	await width.locator('input').fill('0');
+	await close();
+	const changed = await value('button');
+	assert.equal(changed.design.width, '0%');
+	assert.equal(changed.design.font_size, '');
+	assert.equal(changed.url, '/walk/');
+}
+
 async function editorShortcuts() {
 	await load(fixtures.posts.single, 1);
 	await linkedPreview();
@@ -1337,9 +1370,10 @@ async function editorShortcuts() {
 	await modal.waitFor({ state: 'hidden' });
 	await close();
 	assert.equal((await value('button')).text, 'Trail guide 1');
+	await measurementEdit();
 	assert.deepEqual(failures, [], 'Editor shortcut checks completed without browser errors.');
 	console.log(
-		'Linked preview, dialog undo, redo, link search and extension data passed in ' +
+		'Linked preview, dialog history, unit edits, link search and extension data passed in ' +
 			engine +
 			'.',
 	);
@@ -1535,6 +1569,7 @@ async function run() {
 	await login();
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	await previewRequests();
+	await measurementEdit();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	await editImageDimensions();
