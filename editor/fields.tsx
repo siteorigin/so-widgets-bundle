@@ -60,7 +60,10 @@ function Tool({ title, icon, disabled, onClick }: Action) {
 	);
 }
 
+type Guidance = { descriptionId?: string; helper: ReactNode };
 function Group({
+	descriptionId,
+	helper,
 	widget,
 	label,
 	open = false,
@@ -70,7 +73,7 @@ function Group({
 	widget?: boolean;
 	open?: boolean;
 	children: ReactNode;
-}) {
+} & Guidance) {
 	const [expanded, setExpanded] = useState(open);
 	return (
 		<details
@@ -81,12 +84,13 @@ function Group({
 				if (e.currentTarget === e.target) setExpanded(e.currentTarget.open);
 			}}
 		>
-			<summary>{label}</summary>
+			<summary aria-describedby={descriptionId}>{label}</summary>
+			{helper}
 			{expanded && <div className="sowb-group-body">{children}</div>}
 		</details>
 	);
 }
-function Repeater(ctx: Single) {
+function Repeater(ctx: Single & Guidance) {
 	const { root, path, field, commit, name } = ctx;
 	const items = rows(get(root, path) ?? field.default);
 	const [expanded, setExpanded] = useState<number[]>([]);
@@ -110,11 +114,19 @@ function Repeater(ctx: Single) {
 	};
 	const uid = useId();
 	return (
-		<div className="sowb-repeater">
+		<div
+			className="sowb-repeater"
+			role="group"
+			aria-labelledby={uid + '-label'}
+			aria-describedby={ctx.descriptionId}
+		>
 			<div className="sowb-line">
-				<span className="sowb-label">{field.label || humanize(name)}</span>
+				<span className="sowb-label" id={uid + '-label'}>
+					{field.label || humanize(name)}
+				</span>
 				<span className="sowb-count">{items.length}</span>
 			</div>
+			{ctx.helper}
 			{items.map((item, index) => {
 				const title = itemName(item) || itemTitle + ' ' + (index + 1);
 				const open = expanded.includes(index);
@@ -279,7 +291,16 @@ function Control(ctx: Single) {
 		}
 		return commit(set(root, path, next));
 	};
-	const props = { value, change, field, id, label };
+	const guidance = scalar(field.description)
+		.replace(/<[^>]*>/g, '')
+		.trim();
+	const descriptionId = guidance ? id + '-help' : undefined;
+	const helper = descriptionId ? (
+		<p className="sowb-helper" id={descriptionId}>
+			{guidance}
+		</p>
+	) : null;
+	const props = { value, change, field, id, label, descriptionId };
 	const placeholder = field.placeholder || '';
 	const dimensions =
 		(type === 'image-size' || type === 'image_size') && Array.isArray(value)
@@ -300,6 +321,7 @@ function Control(ctx: Single) {
 						<input
 							type="checkbox"
 							id={id}
+							aria-describedby={descriptionId}
 							checked={checked(value)}
 							onChange={(e) => change(e.target.checked)}
 						/>
@@ -434,6 +456,7 @@ function Control(ctx: Single) {
 						{' '}
 						<select
 							id={id}
+							aria-describedby={descriptionId}
 							multiple={multi}
 							value={multi ? keys(value) : text}
 							onChange={(e) =>
@@ -564,6 +587,7 @@ function Control(ctx: Single) {
 						<input
 							type="range"
 							id={id}
+							aria-describedby={descriptionId}
 							min={min}
 							max={max}
 							step={field.step}
@@ -573,6 +597,7 @@ function Control(ctx: Single) {
 						<input
 							className="sowb-short"
 							type="number"
+							aria-describedby={descriptionId}
 							aria-label={label}
 							min={min}
 							max={max}
@@ -588,6 +613,7 @@ function Control(ctx: Single) {
 				return (
 					<input
 						id={id}
+						aria-describedby={descriptionId}
 						type="number"
 						min={field.min}
 						max={field.max}
@@ -598,7 +624,14 @@ function Control(ctx: Single) {
 					/>
 				);
 			case 'font':
-				return <FontField id={id} value={text} onChange={change} />;
+				return (
+					<FontField
+						id={id}
+						descriptionId={descriptionId}
+						value={text}
+						onChange={change}
+					/>
+				);
 			case 'color': {
 				const palette = swatches(window.sowbConfig.palettes, field.palettes);
 				const current = editableColor(text);
@@ -608,6 +641,7 @@ function Control(ctx: Single) {
 						<div className="sowb-controls">
 							<input
 								type="color"
+								aria-describedby={descriptionId}
 								aria-label={wp.i18n.__('Choose color', 'so-widgets-bundle')}
 								value={current?.base || '#000000'}
 								onChange={(e) =>
@@ -617,6 +651,7 @@ function Control(ctx: Single) {
 							<input
 								type="text"
 								id={id}
+								aria-describedby={descriptionId}
 								value={text}
 								placeholder={
 									placeholder || wp.i18n.__('Default', 'so-widgets-bundle')
@@ -678,6 +713,7 @@ function Control(ctx: Single) {
 				return (
 					<Measurement
 						id={id}
+						descriptionId={descriptionId}
 						label={label}
 						text={text}
 						change={change}
@@ -691,6 +727,7 @@ function Control(ctx: Single) {
 					<input
 						type="text"
 						id={id}
+						aria-describedby={descriptionId}
 						value={text}
 						placeholder={placeholder || '0px 0px 0px 0px'}
 						onChange={(e) => change(e.target.value)}
@@ -719,7 +756,7 @@ function Control(ctx: Single) {
 							...files.map((file) => mediaItem(config.setting, file.id, file.url)),
 						]),
 					);
-				return <MultipleMedia field={field} add={add} />;
+				return <MultipleMedia field={field} descriptionId={descriptionId} add={add} />;
 			}
 			case 'icon':
 				return <IconPicker {...props} />;
@@ -755,6 +792,7 @@ function Control(ctx: Single) {
 					<textarea
 						rows={field.rows ?? 2}
 						id={id}
+						aria-describedby={descriptionId}
 						placeholder={
 							placeholder || wp.i18n.__('Address or coordinates', 'so-widgets-bundle')
 						}
@@ -772,6 +810,7 @@ function Control(ctx: Single) {
 				return (
 					<textarea
 						id={id}
+						aria-describedby={descriptionId}
 						rows={field.rows ?? 4}
 						placeholder={placeholder}
 						value={text}
@@ -791,6 +830,7 @@ function Control(ctx: Single) {
 				return (
 					<input
 						id={id}
+						aria-describedby={descriptionId}
 						type={kind}
 						autoComplete={kind === 'password' ? 'new-password' : undefined}
 						value={text}
@@ -818,12 +858,14 @@ function Control(ctx: Single) {
 				<label className="sowb-check">
 					<input
 						id={id}
+						aria-describedby={descriptionId}
 						type="checkbox"
 						checked={enabled}
 						onChange={(e) => change(toggleValue(value, e.target.checked))}
 					/>
 					<span>{label}</span>
 				</label>
+				{helper}
 				{enabled && <Stack {...ctx} schema={field.fields} />}
 			</div>
 		);
@@ -841,6 +883,8 @@ function Control(ctx: Single) {
 		return (
 			<Group
 				widget={type === 'widget'}
+				descriptionId={descriptionId}
+				helper={helper}
 				label={label}
 				open={slug === 'headline' && name === 'headline'}
 			>
@@ -857,9 +901,15 @@ function Control(ctx: Single) {
 			</Group>
 		);
 	}
-	if (type === 'repeater') return <Repeater {...ctx} />;
+	if (type === 'repeater')
+		return <Repeater {...ctx} descriptionId={descriptionId} helper={helper} />;
 	if (type === 'posts' || type === 'multiple-media' || type === 'multiple_media')
-		return control();
+		return (
+			<>
+				{control()}
+				{helper}
+			</>
+		);
 	const check = ['checkbox', 'toggle', 'message', 'label', 'information'].includes(type);
 	const group = [
 		'builder',
@@ -879,6 +929,7 @@ function Control(ctx: Single) {
 			data-sow-field-type={type}
 			role={group ? 'group' : undefined}
 			aria-labelledby={group ? id + '-label' : undefined}
+			aria-describedby={group ? descriptionId : undefined}
 		>
 			{!check &&
 				(group ? (
@@ -907,6 +958,7 @@ function Control(ctx: Single) {
 				label,
 				field,
 				name,
+				descriptionId,
 				path,
 				value,
 				onChange: change,
@@ -914,9 +966,7 @@ function Control(ctx: Single) {
 				commit,
 				slug,
 			})}
-			{field.description && (
-				<p className="sowb-helper">{scalar(field.description).replace(/<[^>]*>/g, '')}</p>
-			)}
+			{helper}
 		</div>
 	);
 }

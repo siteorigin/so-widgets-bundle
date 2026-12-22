@@ -158,6 +158,7 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 			)}
 			<input
 				id={id}
+				aria-describedby={description ? id + '-help' : undefined}
 				role="combobox"
 				type="search"
 				value={text}
@@ -250,7 +251,11 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 					)}
 				</>
 			)}
-			{description && <p className="sowb-helper">{description}</p>}
+			{description && (
+				<p className="sowb-helper" id={id + '-help'}>
+					{description}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -304,6 +309,7 @@ function Total({ value }: { value: unknown }) {
 type QueryControls = NonNullable<Definition['query_fields']>;
 type QueryControl = QueryControls[string];
 function PostTypes({ value, change, label, config }: Input & { config?: QueryControl }) {
+	const help = useId();
 	const options = config?.options ?? {
 		...window.sowbConfig.postTypes,
 		_all: wp.i18n.__('All public types', 'so-widgets-bundle'),
@@ -321,7 +327,10 @@ function PostTypes({ value, change, label, config }: Input & { config?: QueryCon
 		change(Array.isArray(value) ? next : next.join(','));
 	}
 	return (
-		<fieldset className="sowb-query-types">
+		<fieldset
+			className="sowb-query-types"
+			aria-describedby={config?.description ? help : undefined}
+		>
 			<legend className="sowb-label">{label}</legend>
 			<div className="sowb-controls">
 				{Object.entries(options).map(([key, name]) => (
@@ -341,7 +350,11 @@ function PostTypes({ value, change, label, config }: Input & { config?: QueryCon
 					</label>
 				))}
 			</div>
-			{config?.description && <span className="sowb-helper">{config.description}</span>}
+			{config?.description && (
+				<span className="sowb-helper" id={help}>
+					{config.description}
+				</span>
+			)}
 		</fieldset>
 	);
 }
@@ -362,6 +375,7 @@ function Dates({
 	change: QueryChange;
 	config: QueryControls;
 }) {
+	const date = useId();
 	const absolute = object(settings.date_query);
 	const relative = object(settings.date_query_relative);
 	const mode =
@@ -407,10 +421,15 @@ function Dates({
 	return (
 		<div className="sowb-field">
 			<label className="sowb-field">
-				<span className="sowb-label">
+				<span className="sowb-label" id={date + '-label'}>
 					{config.date_type?.label || wp.i18n.__('Date range', 'so-widgets-bundle')}
 				</span>
-				<select value={mode} onChange={(event) => setRange(event.target.value)}>
+				<select
+					aria-labelledby={date + '-label'}
+					aria-describedby={config.date_type?.description ? date + '-help' : undefined}
+					value={mode}
+					onChange={(event) => setRange(event.target.value)}
+				>
 					{!Object.hasOwn(choices, mode) && <option value={mode}>{mode}</option>}
 					{Object.entries(choices).map(([key, name]) => (
 						<option key={key} value={key}>
@@ -419,7 +438,9 @@ function Dates({
 					))}
 				</select>
 				{config.date_type?.description && (
-					<span className="sowb-helper">{config.date_type.description}</span>
+					<span className="sowb-helper" id={date + '-help'}>
+						{config.date_type.description}
+					</span>
 				)}
 			</label>
 			{!config.date_query?.remove &&
@@ -572,7 +593,14 @@ function structured(value: unknown) {
 	);
 }
 
-export function PostQuery({ value, change, label, field }: Input & { field: Definition }) {
+export function PostQuery({
+	value,
+	change,
+	label,
+	field,
+	descriptionId,
+}: Input & { field: Definition; descriptionId?: string }) {
+	const scope = useId();
 	const [open, setOpen] = useState(false);
 	const settings = queryValues(value);
 	const config = field.query_fields || {};
@@ -589,11 +617,20 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 		if (config[key]?.remove) return null;
 		const current = scalar(settings[key] ?? config[key]?.default ?? fallback);
 		const choices = config[key]?.options ?? options;
+		const name = scope + '-' + key + '-label';
+		const help = config[key]?.description ? scope + '-' + key + '-help' : undefined;
 		return (
 			<label className="sowb-field">
-				<span className="sowb-label">{config[key]?.label || title}</span>
+				<span className="sowb-label" id={name}>
+					{config[key]?.label || title}
+				</span>
 				{choices ? (
-					<select value={current} onChange={(event) => update(key)(event.target.value)}>
+					<select
+						aria-labelledby={name}
+						aria-describedby={help}
+						value={current}
+						onChange={(event) => update(key)(event.target.value)}
+					>
 						{!Object.hasOwn(choices, current) && (
 							<option value={current}>{current}</option>
 						)}
@@ -606,13 +643,17 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 				) : (
 					<input
 						type={mode}
+						aria-labelledby={name}
+						aria-describedby={help}
 						value={current}
 						placeholder={config[key]?.placeholder}
 						onChange={(event) => update(key)(event.target.value)}
 					/>
 				)}
 				{config[key]?.description && (
-					<span className="sowb-helper">{config[key]?.description}</span>
+					<span className="sowb-helper" id={help}>
+						{config[key]?.description}
+					</span>
 				)}
 			</label>
 		);
@@ -635,7 +676,7 @@ export function PostQuery({ value, change, label, field }: Input & { field: Defi
 				if (event.currentTarget === event.target) setOpen(event.currentTarget.open);
 			}}
 		>
-			<summary>{label}</summary>
+			<summary aria-describedby={descriptionId}>{label}</summary>
 			{open && (
 				<div className="sowb-stack">
 					{field.show_count !== false && <Total value={value} />}

@@ -15,6 +15,7 @@ export type MediaItem = {
 	filename?: string;
 };
 type PickerProps = {
+	descriptionId?: string;
 	id: string;
 	label: string;
 	field: Definition;
@@ -52,15 +53,22 @@ export function filePicker(
 	frame.open();
 }
 export function MultipleMedia({
+	descriptionId,
 	field,
 	add,
 }: {
 	field: Definition;
 	add: (items: MediaItem[]) => void;
+	descriptionId?: string;
 }) {
 	if (!window.sowbConfig.media || !wp.media) return null;
 	return (
-		<button type="button" className="sowb-button" onClick={() => filePicker(true, field, add)}>
+		<button
+			type="button"
+			className="sowb-button"
+			aria-describedby={descriptionId}
+			onClick={() => filePicker(true, field, add)}
+		>
 			{field.label || wp.i18n.__('Add images', 'so-widgets-bundle')}
 		</button>
 	);
@@ -76,6 +84,7 @@ function localMedia(value: string): boolean {
 }
 
 export function MediaPicker({
+	descriptionId,
 	id,
 	label,
 	value,
@@ -144,6 +153,7 @@ export function MediaPicker({
 			<input
 				type="text"
 				id={id}
+				aria-describedby={descriptionId}
 				aria-label={label}
 				placeholder={
 					selected
@@ -534,11 +544,12 @@ export function LinkChoices({
 	);
 }
 
-export function LinkPicker({ value, change, id, label, field }: PickerProps) {
+export function LinkPicker({ value, change, id, label, field, descriptionId }: PickerProps) {
 	return (
 		<>
 			<input
 				id={id}
+				aria-describedby={descriptionId}
 				value={scalar(value)}
 				placeholder={
 					field.placeholder ||

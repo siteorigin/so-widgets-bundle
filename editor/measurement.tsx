@@ -4,6 +4,7 @@ import { measurementParts } from './legacy.ts';
 const { useState } = wp.element;
 
 type Props = {
+	descriptionId?: string;
 	id: string;
 	label: string;
 	field: Definition;
@@ -16,7 +17,7 @@ type Props = {
  * Keep a local draft so typing a decimal does not jump past a suffix.
  * Commit the complete length immediately, including on a quick Apply.
  */
-export function Measurement({ id, label, field, text, saved, change }: Props) {
+export function Measurement({ id, descriptionId, label, field, text, saved, change }: Props) {
 	const [draft, setDraft] = useState<{ visible: string; accepted: string; unit: string }>();
 	const local = draft?.accepted === text ? draft : undefined;
 	const visible = local?.visible ?? text;
@@ -40,6 +41,7 @@ export function Measurement({ id, label, field, text, saved, change }: Props) {
 			<input
 				type="text"
 				id={id}
+				aria-describedby={descriptionId}
 				placeholder={field.placeholder || wp.i18n.__('Default', 'so-widgets-bundle')}
 				value={visible}
 				onChange={(event) => input(event.target.value)}
@@ -48,6 +50,7 @@ export function Measurement({ id, label, field, text, saved, change }: Props) {
 				}}
 			/>
 			<select
+				aria-describedby={descriptionId}
 				className="sowb-short"
 				aria-label={wp.i18n.sprintf(wp.i18n.__('%s unit', 'so-widgets-bundle'), label)}
 				value={parts.selected}

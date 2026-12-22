@@ -1387,9 +1387,153 @@ async function reorderedAccounts() {
 	);
 }
 
+// Description references must be unique across repeated controls and still
+// resolve in this document after React moves a row or changes an editor mode.
+async function helpFor(control) {
+	return control.evaluate((input) => {
+		const id = input.getAttribute('aria-describedby');
+		if (!id) return '';
+		const help = input.ownerDocument.getElementById(id);
+		return help?.textContent.trim();
+	});
+}
+async function fieldGuidance() {
+	const mount = await page.evaluateHandle(() => {
+		const panel = document.createElement('div');
+		panel.id = 'sowb-guidance';
+		panel.style.cssText =
+			'position:fixed;inset:64px 10% 10%;z-index:130000;overflow:auto;background:white';
+		document.body.append(panel);
+		const root = wp.element.createRoot(panel);
+		const schema = {
+			tracks: {
+				type: 'repeater',
+				label: 'Coast routes',
+				description: 'Sort routes in walking order.',
+				fields: {
+					title: {
+						type: 'text',
+						label: 'Trail',
+						description: 'Enter a <strong>short</strong> name.',
+					},
+				},
+			},
+			opened: { type: 'toggle', fields: {}, label: 'Open', description: 'Activate listing.' },
+			width: {
+				type: 'measurement',
+				label: 'Width',
+				description: 'Choose a length and unit.',
+			},
+			target: { type: 'link', label: 'Download', description: 'Choose the guide.' },
+			image: { type: 'media', label: 'Photo', description: 'Pick an image.' },
+			body: { type: 'textarea', label: 'Notes', description: 'Leave a note.' },
+			post: {
+				type: 'posts',
+				label: 'Listings',
+				description: 'Choose articles.',
+				show_count: false,
+				query_fields: {
+					posts_per_page: {
+						label: 'Entries per page',
+						description: 'Enter a page size.',
+					},
+					post__in: {
+						label: 'Selected entries',
+						description: 'Search the available posts.',
+					},
+					order: { label: 'Direction', description: 'Sort by first or last.' },
+				},
+			},
+			empty: { type: 'text', label: 'Unhinted' },
+		};
+		const render = (value) =>
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					schema,
+					value,
+					onChange: render,
+				}),
+			);
+		render({ tracks: [{ title: 'Headland' }, { title: 'Estuary' }] });
+		return () => {
+			root.unmount();
+			panel.remove();
+		};
+	});
+	try {
+		const host = page.locator('#sowb-guidance');
+		const titles = host.getByRole('textbox', { name: 'Trail', exact: true });
+		await host.locator('.sowb-item-title').first().click();
+		await host.locator('.sowb-item-title').last().click();
+		assert.equal(await titles.count(), 2);
+		assert.equal(await helpFor(titles.first()), 'Enter a short name.');
+		assert.equal(await helpFor(titles.last()), 'Enter a short name.');
+		assert.notEqual(
+			await titles.first().getAttribute('aria-describedby'),
+			await titles.last().getAttribute('aria-describedby'),
+		);
+		await host
+			.locator('.sowb-item')
+			.last()
+			.getByRole('button', { name: /^Move .* up$/ })
+			.click();
+		assert.equal(await titles.first().inputValue(), 'Estuary');
+		assert.equal(await helpFor(titles.first()), 'Enter a short name.');
+		assert.equal(
+			await helpFor(host.getByRole('group', { name: 'Coast routes' })),
+			'Sort routes in walking order.',
+		);
+		assert.equal(
+			await helpFor(host.getByRole('checkbox', { name: 'Open' })),
+			'Activate listing.',
+		);
+		for (const [name, description] of [
+			['width', 'Choose a length and unit.'],
+			['target', 'Choose the guide.'],
+			['body', 'Leave a note.'],
+			['image', 'Pick an image.'],
+			['empty', ''],
+		]) {
+			assert.equal(
+				await helpFor(
+					host
+						.locator(
+							'[data-field="' +
+								name +
+								'"] input,[data-field="' +
+								name +
+								'"] textarea',
+						)
+						.first(),
+				),
+				description,
+			);
+		}
+		const listings = host.locator('.sowb-query summary');
+		assert.equal(await helpFor(listings), 'Choose articles.');
+		await listings.click();
+		assert.equal(
+			await helpFor(host.getByRole('spinbutton', { name: 'Entries per page', exact: true })),
+			'Enter a page size.',
+		);
+		assert.equal(
+			await helpFor(host.getByRole('combobox', { name: 'Direction', exact: true })),
+			'Sort by first or last.',
+		);
+		assert.equal(
+			await helpFor(host.getByRole('combobox', { name: 'Selected entries', exact: true })),
+			'Search the available posts.',
+		);
+	} finally {
+		await mount.evaluate((destroy) => destroy());
+		await mount.dispose();
+	}
+}
+
 // A host may render unrelated form changes while it is still applying a
 // visual editor onChange. That render must not write stale HTML back.
 async function deferredVisualEdit() {
+	await fieldGuidance();
 	const form = await page.evaluateHandle((widgetClass) => {
 		const panel = document.createElement('div');
 		panel.id = 'sowb-delayed-visual';
@@ -1398,11 +1542,16 @@ async function deferredVisualEdit() {
 		document.body.append(panel);
 		const root = wp.element.createRoot(panel);
 		let draft;
-		const refresh = async (title, text = '<p>Inside the bay</p>') => {
+		const fields = window.sowbConfig.widgets[widgetClass].fields;
+		const refresh = async (title, text = '<p>Inside the bay</p>', mode = 'tinymce') => {
 			root.render(
 				wp.element.createElement(window.SiteOriginWidgets.Fields, {
 					widgetClass,
-					value: { title, text, text_selected_editor: 'tinymce' },
+					schema: {
+						...fields,
+						text: { ...fields.text, description: 'Help for ' + title },
+					},
+					value: { title, text, text_selected_editor: mode },
 					onChange: (next) => {
 						draft = next;
 					},
@@ -1428,6 +1577,8 @@ async function deferredVisualEdit() {
 			.frameLocator('#sowb-delayed-visual .sowb-visual:not([aria-busy]) iframe')
 			.locator('body');
 		await body.getByText('Inside the bay').waitFor();
+		const frame = page.locator('#sowb-delayed-visual .sowb-visual iframe');
+		assert.equal(await helpFor(frame), 'Help for First render');
 		await body.click();
 		await body.press('End');
 		await page.keyboard.insertText(' at sunset');
@@ -1445,7 +1596,13 @@ async function deferredVisualEdit() {
 		assert.equal(snapshot.title, 'Updated title');
 		await form.evaluate((app) => app.refresh('Accepted', '<p>Outside the bay</p>'));
 		await body.getByText('Outside the bay').waitFor();
+		assert.equal(await helpFor(frame), 'Help for Accepted');
 		assert.doesNotMatch(await body.innerText(), /at sunset/);
+		await form.evaluate((app) => app.refresh('Source', '<p>Outside the bay</p>', 'html'));
+		assert.equal(
+			await helpFor(page.locator('#sowb-delayed-visual [data-field="text"] textarea')),
+			'Help for Source',
+		);
 	} finally {
 		await form.evaluate((app) => app.dispose());
 		await form.dispose();

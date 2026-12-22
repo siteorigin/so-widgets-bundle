@@ -6,6 +6,7 @@ import { richSource } from './form-data.ts';
 const { useLayoutEffect, useState, useRef } = wp.element;
 
 type PickerProps = {
+	descriptionId?: string;
 	id: string;
 	label: string;
 	field: Definition;
@@ -64,6 +65,7 @@ function wpUrl(value: string) {
 
 type Insert = (content: string) => void;
 function Source({
+	descriptionId,
 	value,
 	change,
 	id,
@@ -164,6 +166,7 @@ function Source({
 			</div>
 			<textarea
 				id={id}
+				aria-describedby={descriptionId}
 				ref={area}
 				aria-label={label}
 				value={scalar(value)}
@@ -177,7 +180,14 @@ function Source({
  * An editor instance owns a private DOM node. The current value is sent only
  * after a real edit. WordPress's normalized startup value is never a change.
  */
+function describe(frame: HTMLIFrameElement, label: string, descriptionId?: string) {
+	frame.title = label;
+	if (descriptionId) frame.setAttribute('aria-describedby', descriptionId);
+	else frame.removeAttribute('aria-describedby');
+}
+
 function Visual({
+	descriptionId,
 	options,
 	insert,
 	value,
@@ -187,7 +197,7 @@ function Visual({
 	failed,
 }: PickerProps & { options: Instance; failed: () => void; insert: { current: Insert } }) {
 	const container = useRef<HTMLDivElement>(null);
-	const latest = useRef({ change, value: scalar(value), label, failed });
+	const latest = useRef({ change, value: scalar(value), label, failed, descriptionId });
 	const editor = useRef<VisualEditor | undefined>(undefined);
 	const sent = useRef(scalar(value));
 	const shown = useRef('');
@@ -196,13 +206,17 @@ function Visual({
 	useLayoutEffect(() => {
 		const next = scalar(value);
 		const previous = latest.current.value;
-		latest.current = { change, value: next, label, failed };
+		if (latest.current.label !== label || latest.current.descriptionId !== descriptionId) {
+			const iframe = container.current?.querySelector('iframe');
+			if (iframe) describe(iframe, label, descriptionId);
+		}
+		latest.current = { change, value: next, label, failed, descriptionId };
 		// An unrelated parent render refreshes callbacks and labels. Its
 		// unchanged text must not replace input awaiting acknowledgement.
 		if (next === previous || next === sent.current) return;
 		sent.current = next;
 		bridge.current(next);
-	}, [value, change, label, failed]);
+	}, [value, change, label, failed, descriptionId]);
 	useLayoutEffect(() => {
 		const host = container.current;
 		if (!host) return;
@@ -278,7 +292,7 @@ function Visual({
 				const body = current.getBody();
 				body.setAttribute('aria-label', latest.current.label);
 				const iframe = current.getContainer().querySelector('iframe');
-				if (iframe) iframe.title = latest.current.label;
+				if (iframe) describe(iframe, latest.current.label, latest.current.descriptionId);
 				insert.current = (html) => {
 					if (!live || current.removed) return;
 					current.focus();

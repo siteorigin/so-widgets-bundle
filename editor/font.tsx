@@ -14,11 +14,13 @@ export function FontNotice() {
 }
 
 export function FontField({
+	descriptionId,
 	id,
 	value,
 	onChange,
 }: {
 	id: string;
+	descriptionId?: string;
 	value: string;
 	onChange: (value: string) => void;
 }) {
@@ -55,6 +57,7 @@ export function FontField({
 		<>
 			<input
 				id={id}
+				aria-describedby={descriptionId}
 				type="text"
 				list={id + '-choices'}
 				placeholder={wp.i18n.__('Font family', 'so-widgets-bundle')}
