@@ -52,6 +52,7 @@ export type Definition = {
 	palettes?: string[] | false;
 	alpha?: boolean;
 	library?: string | string[];
+	image_search?: string | false;
 	class?: string;
 	builder_type?: string;
 	required?: boolean | string;

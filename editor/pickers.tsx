@@ -1,4 +1,6 @@
 import { localHistory } from './form-extensions.ts';
+import { StockPicker } from './stock.tsx';
+import { stockEndpoint } from './stock-data.ts';
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize, mediaId } from './model.ts';
 const { useEffect, useState } = wp.element;
@@ -33,12 +35,15 @@ export function filePicker(
 			? wp.i18n.__('Add files', 'so-widgets-bundle')
 			: wp.i18n.__('Select a file', 'so-widgets-bundle'),
 		multiple: multi ? 'add' : false,
-		library: {
-			type:
-				field.library === 'application/json'
-					? ['application/json', 'text/plain']
-					: field.library || 'image',
-		},
+		library:
+			field.library === 'all' || field.library === '*'
+				? {}
+				: {
+						type:
+							field.library === 'application/json'
+								? ['application/json', 'text/plain']
+								: field.library || 'image',
+					},
 		button: {
 			text: multi
 				? wp.i18n.__('Add files', 'so-widgets-bundle')
@@ -97,6 +102,11 @@ export function MediaPicker({
 	const selected = mediaId(value);
 	const url = fallback || (!numeric ? scalar(value) : '');
 	const [thumbnail, setThumbnail] = useState('');
+	const [search, setSearch] = useState(false);
+	const available =
+		(!field.library || field.library === 'image') &&
+		field.image_search !== false &&
+		!!stockEndpoint(window.sowbConfig, window.location.href);
 	const [error, setError] = useState('');
 	function choose(file: MediaItem) {
 		if (
@@ -144,12 +154,18 @@ export function MediaPicker({
 						{wp.i18n.__('Media Library', 'so-widgets-bundle')}
 					</button>
 				)}
+				{available && (
+					<button type="button" className="sowb-button" onClick={() => setSearch(true)}>
+						{field.image_search || wp.i18n.__('Image Search', 'so-widgets-bundle')}
+					</button>
+				)}
 				{(url || numeric) && (
 					<button type="button" className="sowb-action" onClick={() => change('')}>
 						{wp.i18n.__('Remove', 'so-widgets-bundle')}
 					</button>
 				)}
 			</div>
+			{available && search && <StockPicker select={choose} close={() => setSearch(false)} />}
 			<input
 				type="text"
 				id={id}

@@ -250,6 +250,8 @@ try {
 		);
 		$expect( strpos( $markup, $filename ) !== false, 'The Image widget should display ' . $name );
 	}
+	$stock = require __DIR__ . '/fixtures/stock-images.php';
+	$stock( $source, $expect );
 	$upload_scope = require __DIR__ . '/fixtures/upload-scope.php';
 	$upload_scope( $attachment, $expect );
 	$media_visibility = require __DIR__ . '/portable-media.php';

@@ -267,7 +267,7 @@ final class Assets {
 			'ajax'       => admin_url( 'admin-ajax.php' ),
 			'nonces'     => array(
 				'widgets' => current_user_can( 'edit_posts' ) ? wp_create_nonce( 'widgets_action' ) : '',
-				'images'  => current_user_can( 'upload_files' ) ? wp_create_nonce( 'so-image' ) : '',
+				'images'  => Stock::enabled() ? wp_create_nonce( 'so-image' ) : '',
 			),
 			'media'      => current_user_can( 'upload_files' ),
 			'postTypes'  => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
@@ -354,7 +354,7 @@ final class Assets {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
-		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'default_unit', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'hidden', 'presets', 'values', 'default_preset', 'state', 'preset_scope', 'preserve_custom', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler', 'alpha', 'palettes' ) );
+		$allowed = array_flip( array( 'type', 'label', 'default', 'description', 'placeholder', 'min', 'max', 'step', 'unit', 'units', 'default_unit', 'multiple', 'rows', 'custom_size', 'custom_size_enforce', 'options', 'class', 'item_name', 'repeater', 'library', 'image_search', 'hidden', 'presets', 'values', 'default_preset', 'state', 'preset_scope', 'preserve_custom', 'required', 'show_count', 'posts_limit', 'state_emitter', 'state_handler', 'alpha', 'palettes' ) );
 		$out     = array();
 		foreach ( $schema as $key => $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {

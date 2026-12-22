@@ -11,6 +11,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { compareAppearance } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
+import { stockSearch } from './stock-search.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -1830,6 +1831,10 @@ async function run() {
 		return disclosureChecks(page);
 	}
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
+	if (process.env.SOWB_TEST_STOCK === '1') {
+		await load(fixtures.posts.single, 1);
+		return stockSearch(page);
+	}
 	if (process.env.SOWB_TEST_ACTIONS === '1') {
 		await load(fixtures.posts.single, 1);
 		return clickActions(page);
@@ -1848,6 +1853,7 @@ async function run() {
 	await extensionDateField();
 	await extensionQueryFields();
 	await clickActions(page);
+	await stockSearch(page);
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
 	await bakeryParameter();

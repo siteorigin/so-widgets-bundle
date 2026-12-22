@@ -78,37 +78,25 @@ msgstr ""
 msgid "Post unavailable."
 msgstr ""
 
-#: src/Actions.php:14
+#: src/Actions.php:15
 msgid "Your request could not be verified. Reload the page to continue."
 msgstr ""
 
-#: src/Actions.php:165
-msgid "Image search is temporarily unavailable."
-msgstr ""
-
-#: src/Actions.php:208
+#: src/Actions.php:162
 #: src/BlockData.php:225
 msgid "The widget is unavailable."
 msgstr ""
 
-#: src/Actions.php:258
+#: src/Actions.php:212
 msgid "This post is unavailable."
 msgstr ""
 
-#: src/Actions.php:260
+#: src/Actions.php:214
 msgid "(No Title)"
 msgstr ""
 
-#: src/Actions.php:282
+#: src/Actions.php:236
 msgid "Enter a search term."
-msgstr ""
-
-#: src/Actions.php:301
-msgid "This image is unavailable."
-msgstr ""
-
-#: src/Actions.php:314
-msgid "The image could not be imported."
 msgstr ""
 
 #: src/Admin.php:14
@@ -4171,6 +4159,23 @@ msgstr ""
 msgid "Slides"
 msgstr ""
 
+#: src/Stock.php:38
+msgid "Enter a shorter search term and start again."
+msgstr ""
+
+#: src/Stock.php:101
+#: assets/editor.js:2
+msgid "Image search is temporarily unavailable. Try the Media Library."
+msgstr ""
+
+#: src/Stock.php:105
+msgid "The image could not be imported."
+msgstr ""
+
+#: src/Stock.php:113
+msgid "This image is unavailable. Search again before importing."
+msgstr ""
+
 #: src/Video.php:210
 msgid "Video player"
 msgstr ""
@@ -4217,6 +4222,69 @@ msgstr ""
 
 #: assets/editor.js:1
 msgid "Save anyway?"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Import could not be confirmed. Check the Media Library before trying again."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Image Search"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Searching sends your keywords to SiteOrigin. Previews load from Pixabay. Importing adds the selected image to your Media Library."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Pixabay terms"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Image keywords"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Search images"
+msgstr ""
+
+#: assets/editor.js:2
+#: assets/editor.js:6
+msgid "Searching…"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Importing image…"
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "Results for %1$s, page %2$d"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "No images found. Try different keywords."
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "Image %d"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Previous images"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Next images"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "View image details"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Import image"
 msgstr ""
 
 #: assets/editor.js:2
@@ -4311,11 +4379,6 @@ msgstr ""
 
 #: assets/editor.js:2
 msgid "Could not load suggestions. Try again."
-msgstr ""
-
-#: assets/editor.js:2
-#: assets/editor.js:6
-msgid "Searching…"
 msgstr ""
 
 #: assets/editor.js:2

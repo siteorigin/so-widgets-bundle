@@ -36,6 +36,10 @@ Google Fonts is off by default on a fresh installation. Sites upgrading from an 
 
 [Google Fonts and privacy](https://developers.google.com/fonts/faq/privacy) | [Google APIs Terms of Service](https://developers.google.com/terms)
 
+Image Search appears on image controls for people who can upload files. Searching or choosing a suggested keyword sends the words and page number through the site to SiteOrigin’s stock service. After a search, the browser requests preview images from Pixabay. This can disclose the browser’s IP address and request headers to that host. Importing a selection downloads the file to the WordPress Media Library. Check the image details and license before use.
+
+[SiteOrigin image controls](https://siteorigin.com/widgets-bundle/image-widget/) | [SiteOrigin privacy](https://siteorigin.com/privacy/) | [SiteOrigin terms](https://siteorigin.com/terms/) | [Pixabay terms](https://pixabay.com/service/terms/) | [Pixabay privacy](https://pixabay.com/service/privacy/)
+
 Previously saved click actions can call an existing installation of Popup Maker, Calendly, Google Analytics, Google Tag Manager or Meta Pixel when a visitor activates a Button or Contact submit control. The bundle does not install those services. Review your site's provider and consent settings before using a saved action.
 
 == Frequently Asked Questions ==

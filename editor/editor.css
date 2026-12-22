@@ -899,3 +899,55 @@ body.wp-customizer .sowb-icon-overlay {
 .sowb-form .siteorigin-widget-form-notification > .button {
 	margin-inline-start: 8px;
 }
+.sowb-stock-modal {
+	width: min(680px, calc(100% - 32px));
+}
+.sowb-stock {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.sowb-stock input[type='search'] {
+	flex: 1;
+	min-width: min(180px, 100%);
+}
+.sowb-stock-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr));
+	gap: 8px;
+}
+.sowb-stock-list button {
+	overflow-wrap: anywhere;
+	aspect-ratio: 4/3;
+	box-sizing: border-box;
+	padding: 0;
+	background: transparent;
+	border: none;
+	cursor: pointer;
+}
+.sowb-stock-list button:is([aria-pressed='true'], :focus-visible) {
+	outline: 3px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 1px;
+}
+.sowb-stock-list img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.sowb-stock-words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.sowb-stock-preview {
+	display: grid;
+	gap: 12px;
+}
+.sowb-stock-preview img {
+	max-width: 100%;
+	max-height: 230px;
+}
+.sowb-stock-preview .button-primary {
+	margin-inline-start: auto;
+}

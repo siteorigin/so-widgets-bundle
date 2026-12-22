@@ -3,6 +3,7 @@
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Rest;
+use SiteOrigin\Widgets\Stock;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -145,58 +146,11 @@ class SiteOrigin_Widgets_Bundle_Actions {
 	}
 
 	public static function imageResults( string $query, int $page ) {
-		$endpoint = add_query_arg(
-			array(
-				'action' => 'image_search',
-				'q'      => rawurlencode( sanitize_text_field( $query ) ),
-				'page'   => max( 1, $page ),
-			),
-			'https://stock.siteorigin.com/wp-admin/admin-ajax.php'
-		);
-		$response = wp_safe_remote_get(
-			$endpoint,
-			array(
-				'timeout'             => 8,
-				'redirection'         => 1,
-				'limit_response_size' => 1048576,
-			)
-		);
-		if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
-			return new WP_Error( 'sowb_stock_unavailable', __( 'Image search is temporarily unavailable.', 'so-widgets-bundle' ) );
-		}
-		$payload = json_decode( wp_remote_retrieve_body( $response ), true, 24 );
-		$items   = array();
-		foreach ( array_slice( (array) ( $payload['items'] ?? array() ), 0, 100 ) as $image ) {
-			$url = self::remoteImage( $image['full_url'] ?? '' );
-			if ( ! $url || ! is_array( $image ) ) {
-				continue;
-			}
-			$item = array();
-			foreach ( $image as $field => $value ) {
-				if ( is_string( $field ) && is_scalar( $value ) ) {
-					$item[ sanitize_key( $field ) ] = strpos( $field, 'url' ) !== false ? esc_url_raw( $value, array( 'https' ) ) : sanitize_text_field( $value );
-				}
-			}
-			$item['full_url']         = $url;
-			$item['import_signature'] = wp_create_nonce( 'sowb_image_' . $url );
-			$items[]                  = $item;
-		}
-		return array(
-			'items' => $items,
-			'page'  => $page,
-			'total' => absint( $payload['total'] ?? count( $items ) ),
-			'pages' => absint( $payload['pages'] ?? 1 ),
-		);
+		return Stock::search( $query, $page );
 	}
 
 	public static function remoteImage( $input ): string {
-		$url   = esc_url_raw( Values::text( $input ), array( 'https' ) );
-		$parts = wp_parse_url( $url );
-		if ( ( $parts['scheme'] ?? '' ) !== 'https' || empty( $parts['host'] ) || isset( $parts['user'] ) ||
-			! preg_match( '/\.(?:jpe?g|webp|png|gif|avif)$/iD', $parts['path'] ?? '' ) ) {
-			return '';
-		}
-		return $url;
+		return Stock::address( $input, true );
 	}
 }
 
@@ -283,44 +237,26 @@ function siteorigin_widget_remote_image_search() {
 	}
 	$rows = SiteOrigin_Widgets_Bundle_Actions::imageResults( $query, max( 1, Values::id( SiteOrigin_Widgets_Bundle_Actions::request( 'page' ) ) ) );
 	if ( is_wp_error( $rows ) ) {
-		wp_send_json_error( array( 'message' => $rows->get_error_message() ), 503 );
+		wp_send_json_error( array( 'message' => $rows->get_error_message() ), 'sowb_stock_query' === $rows->get_error_code() ? 400 : 503 );
 	}
 	wp_send_json( $rows );
 }
 
 function siteorigin_widget_image_import() {
 	siteorigin_verify_request_permissions( 'upload_files', '_sononce', 'so-image' );
-	$parent  = trim( SiteOrigin_Widgets_Bundle_Actions::request( 'post_id' ) );
-	$post_id = Values::id( $parent );
-	$url     = SiteOrigin_Widgets_Bundle_Actions::remoteImage( SiteOrigin_Widgets_Bundle_Actions::request( 'full_url' ) );
-	$token   = SiteOrigin_Widgets_Bundle_Actions::request( 'import_signature' );
-	if ( ( $parent && ! $post_id ) || ! $url || ! wp_verify_nonce( $token, 'sowb_image_' . $url ) || ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) ) {
+	$parent   = trim( SiteOrigin_Widgets_Bundle_Actions::request( 'post_id' ) );
+	$post_id  = Values::id( $parent );
+	$url      = SiteOrigin_Widgets_Bundle_Actions::remoteImage( SiteOrigin_Widgets_Bundle_Actions::request( 'full_url' ) );
+	$token    = SiteOrigin_Widgets_Bundle_Actions::request( 'import_signature' );
+	$response = Stock::import( $url, $token, $parent && ! $post_id ? -1 : $post_id );
+	if ( is_wp_error( $response ) ) {
 		wp_send_json(
 			array(
 				'error'   => true,
-				'message' => __( 'This image is unavailable.', 'so-widgets-bundle' ),
+				'message' => $response->get_error_message(),
 			),
-			403
+			'sowb_stock_permission' === $response->get_error_code() ? 403 : 400
 		);
 	}
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-	require_once ABSPATH . 'wp-admin/includes/media.php';
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$id = media_sideload_image( $url, $post_id, null, 'id' );
-	if ( is_wp_error( $id ) ) {
-		wp_send_json(
-			array(
-				'error'   => true,
-				'message' => __( 'The image could not be imported.', 'so-widgets-bundle' ),
-			),
-			400
-		);
-	}
-	wp_send_json(
-		array(
-			'error'         => false,
-			'attachment_id' => $id,
-			'thumb'         => wp_get_attachment_image_url( $id, 'thumbnail' ),
-		)
-	);
+	wp_send_json( $response );
 }

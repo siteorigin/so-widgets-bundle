@@ -83,6 +83,7 @@ for (const file of schemas)
 for (const module of [
 	'ClassicDrafts',
 	'ClickAction',
+	'Stock',
 	'DocumentChange',
 	'SavedCopies',
 	'SavedCopiesTools',
