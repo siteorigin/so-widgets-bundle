@@ -4,6 +4,7 @@
  * multisite registration suite. Nothing here belongs in a release archive.
  */
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\CssMode;
 
 defined( 'ABSPATH' ) || exit;
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ! is_multisite() || ! preg_match( '/^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/D', DOMAIN_CURRENT_SITE ) ) {
@@ -19,6 +20,29 @@ add_action(
 		$site                                = $setup['site'];
 		$hold                                = $setup['hold'];
 		$GLOBALS['sowb_registration_checks'] = array();
+		// Emulate style invalidations before init, without modifying any option.
+		// The active site when providers finish loading may differ from either origin.
+		$GLOBALS['sowb_registration_purges'] = array();
+		add_action(
+			'siteorigin_widgets_stylesheet_cleared',
+			static function () {
+				$GLOBALS['sowb_registration_purges'][] = get_current_blog_id();
+			}
+		);
+		if ( true === $hold ) {
+			CssMode::invalidate();
+		}
+		switch_to_blog( $site );
+		try {
+			CssMode::invalidate();
+			CssMode::invalidate();
+		} finally {
+			restore_current_blog();
+		}
+		if ( 'late' === $hold ) {
+			CssMode::invalidate();
+		}
+
 		// Simulate a provider's per-site activation filter. No stored widget
 		// selection should be overwritten by this display-time change.
 		add_filter(

@@ -92,6 +92,15 @@ if ( ! array_key_exists( $mode, $modes ) ) {
 }
 $issues = array();
 $steps  = $GLOBALS['sowb_registration_checks'] ?? array();
+$purges = array( $setup['site'] );
+if ( 'hold' === $mode ) {
+	array_unshift( $purges, $main );
+} elseif ( 'late' === $mode ) {
+	$purges[] = $main;
+}
+if ( $purges !== ( $GLOBALS['sowb_registration_purges'] ?? null ) ) {
+	$issues[] = 'queued stylesheet cleanup site';
+}
 if ( 6 !== count( $steps ) || $modes[ $mode ] !== $setup['hold'] ) {
 	$issues[] = 'missing lifecycle checks';
 }

@@ -8,6 +8,8 @@ final class CssMode {
 	const OPTION = 'siteorigin_css_mode';
 	const MARKER = 'siteorigin_css_legacy';
 
+	private static $pending = array();
+
 	public static function register() {
 		// Some sites replace the plugin files without reactivating the plugin.
 		add_action( 'plugins_loaded', array( self::class, 'discover' ), -100 );
@@ -32,12 +34,41 @@ final class CssMode {
 	}
 
 	public static function invalidate() {
+		$site = (int) get_current_blog_id();
 		if ( ! did_action( 'init' ) ) {
-			// Page cache integrations register their hooks during init.
-			add_action( 'init', array( self::class, 'invalidate' ), 99 );
+			// Cache providers load during init. A must-use plugin can visit
+			// several sites before then and may keep one switch open.
+			self::$pending[ $site ] = true;
+			add_action( 'init', array( self::class, 'flushPending' ), 99 );
 			return;
 		}
+		unset( self::$pending[ $site ] );
 		\SiteOrigin_Widgets_Bundle::clear_file_cache( true );
+	}
+
+	public static function flushPending() {
+		remove_action( 'init', array( self::class, 'flushPending' ), 99 );
+		$origin = new DocumentScope();
+		foreach ( array_keys( self::$pending ) as $site ) {
+			if ( ! $origin->current() ) {
+				break;
+			}
+			try {
+				if ( $origin->site() !== $site ) {
+					if ( ! is_multisite() || ! get_site( $site ) ) {
+						continue;
+					}
+					switch_to_blog( $site );
+				}
+				// A switch callback may already have invalidated this site's styles.
+				if ( isset( self::$pending[ $site ] ) && $site === (int) get_current_blog_id() && $origin->account() === get_current_user_id() ) {
+					self::invalidate();
+				}
+			} finally {
+				$origin->restore();
+			}
+		}
+		self::$pending = array();
 	}
 
 	public static function automatic(): string {

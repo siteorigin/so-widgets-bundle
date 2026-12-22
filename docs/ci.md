@@ -69,6 +69,8 @@ Run `wp eval-file tests/registration-network.php --user=builder` on the same kin
 
 The final network check uses a temporary must-use plugin and separate WP-CLI processes. It switches to a subsite with a historical activation key and a provider filter at six registration stages. It repeats the test with one switch held across startup, then with a switch after widget registration but before the delayed image hooks. The runner compares the original site’s options, removes the test plugin and deletes its temporary site.
 
+Early stylesheet invalidations are also checked during the must-use plugin run. It simulates two changes on the subsite, then verifies only one cleanup there. The held-switch cases also request a main-site cleanup and verify that each site receives its own event in request order.
+
 ## Media Library query checks
 
 Run `wp eval-file /path/to/tests/media-batch.php --user=builder` on an isolated loopback installation. The test creates and removes twelve attachment rows with synthetic metadata. The separate `tests/media.php` suite uploads a real image and verifies generated sizes, shared file ownership and visibility changes.

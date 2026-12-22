@@ -567,25 +567,25 @@ msgstr ""
 msgid "%1$s on %2$s"
 msgstr ""
 
-#: src/CssMode.php:78
+#: src/CssMode.php:109
 msgid "Classic"
 msgstr ""
 
-#: src/CssMode.php:79
+#: src/CssMode.php:110
 msgid "Modern"
 msgstr ""
 
 #. translators: %s is the default appearance, Classic or Modern.
-#: src/CssMode.php:84
+#: src/CssMode.php:115
 #, php-format
 msgid "Automatic (%s)"
 msgstr ""
 
-#: src/CssMode.php:86
+#: src/CssMode.php:117
 msgid "SiteOrigin styles"
 msgstr ""
 
-#: src/CssMode.php:92
+#: src/CssMode.php:123
 msgid "Classic keeps the appearance of earlier SiteOrigin releases. Switch styles at any time without changing your saved content."
 msgstr ""
 
