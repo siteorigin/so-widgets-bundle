@@ -156,6 +156,25 @@ function command({ cli, run, env }, php, root, url) {
 	return { wp, install, local };
 }
 
+/** Check packaged files and unpackaged test fixtures. Omit log values and site paths. */
+export function diagnosticSources(log, directory) {
+	const fixture = join(directory, 'tests').replaceAll('\\', '/') + '/';
+	const issues = [];
+	for (const line of log.split('\n')) {
+		const fatal = /PHP (?:Fatal|Parse) error:/.test(line);
+		if (!fatal && !/(?:Warning|Notice|Deprecated):/.test(line)) continue;
+		const file = line.replaceAll('\\', '/');
+		const relative =
+			file.split('/plugins/so-widgets-bundle/').at(1) || file.split(fixture).at(1);
+		if (relative !== undefined) {
+			issues.push(relative.match(/^[\w./-]+\.php(?: on line \d+)?/)?.[0] || 'Widgets Bundle');
+		} else if (fatal) {
+			issues.push('core');
+		}
+	}
+	return issues;
+}
+
 const sets = {
 	standalone: [],
 	panels: ['panels'],
@@ -178,12 +197,17 @@ export async function matrix(context) {
 		? flags.profiles.split(',')
 		: Object.keys(sets).filter((key) => sets[key].every((id) => artifacts[id]));
 	const sqlite = join(fixtures, 'sqlite.zip');
-	const cores = ['wp66', 'wordpress'].map((label) => join(fixtures, label + '.zip'));
+	const cores = new Map();
+	for (const name of (flags.cores ?? 'wp66,wordpress').split(',')) {
+		assert(['wp66', 'wordpress'].includes(name), 'Unknown core fixture ' + name);
+		assert(!cores.has(name), 'Duplicate core fixture ' + name);
+		cores.set(name, join(fixtures, name + '.zip'));
+	}
 	for (const key of selected) {
 		assert(Object.hasOwn(sets, key), 'Unknown profile ' + key);
 		for (const id of sets[key]) assert(artifacts[id], 'Supply --' + id + '=ZIP for ' + key);
 	}
-	for (const file of [sqlite, ...cores, ...Object.values(artifacts).filter(Boolean)])
+	for (const file of [sqlite, ...cores.values(), ...Object.values(artifacts).filter(Boolean)])
 		assert(existsSync(file), 'Missing local archive ' + file);
 	const temp = mkdtempSync(join(tmpdir(), 'sowb-wp-'));
 	let complete = 0;
@@ -197,12 +221,12 @@ export async function matrix(context) {
 					{ stdio: 'pipe' },
 				),
 			);
-			for (const [index, core] of cores.entries()) {
-				const min = index === 0 ? 70224 : 70400;
+			for (const [name, core] of cores) {
+				const min = name === 'wp66' ? 70224 : 70400;
 				if (version < min) continue;
 				const wordpress = extract(
 					core,
-					join(temp, 'core-' + version + '-' + index),
+					join(temp, 'core-' + version + '-' + name),
 					'wordpress',
 				);
 				for (const key of selected) {
@@ -215,7 +239,7 @@ export async function matrix(context) {
 					const secret = randomBytes(32).toString('base64url');
 					console.log(
 						'Testing ' +
-							(index === 0 ? 'WordPress 6.6' : 'WordPress') +
+							(name === 'wp66' ? 'WordPress 6.6' : 'WordPress') +
 							' on PHP ' +
 							version +
 							' with ' +
@@ -328,36 +352,14 @@ export async function matrix(context) {
 					}
 					const log = join(sandbox, 'wordpress.log');
 					if (existsSync(log)) {
-						// The staged ZIP excludes tests. Check the source fixture directory too.
-						const fixture = join(directory, 'tests').replaceAll('\\', '/') + '/';
-						const origin = (line) => {
-							const file = line.replaceAll('\\', '/');
-							const relative =
-								file.split('/plugins/so-widgets-bundle/').at(1) ||
-								file.split(fixture).at(1);
-							if (relative === undefined) return;
-							return (
-								relative.match(/^[\w./-]+\.php(?: on line \d+)?/)?.[0] ||
-								'Widgets Bundle'
-							);
-						};
-						const issues = readFileSync(log, 'utf8')
-							.split('\n')
-							.filter(
-								(line) =>
-									/PHP (?:Fatal|Parse) error:/.test(line) ||
-									(/(?:Warning|Notice|Deprecated):/.test(line) && origin(line)),
-							);
+						const issues = diagnosticSources(readFileSync(log, 'utf8'), directory);
 						assert.equal(
 							issues.length,
 							0,
 							'WordPress log contains ' +
 								issues.length +
 								' relevant errors at ' +
-								issues
-									.slice(0, 4)
-									.map((row) => origin(row) || 'core')
-									.join(', '),
+								issues.slice(0, 4).join(', '),
 						);
 					}
 					complete++;

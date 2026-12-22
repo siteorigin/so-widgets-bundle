@@ -47,6 +47,8 @@ Each profile receives a fresh installation of the packaged Widgets Bundle and a 
 
 With no companion ZIPs the runner checks only the standalone plugin. Adding a companion checks both standalone and combined operation. Supplying both companions selects four profiles per WordPress version. To run a subset specify `--profiles=standalone`, `--profiles=panels,premium`, or `--profiles=both`. Every selected companion must have a supplied ZIP.
 
+The default matrix uses both `wp66.zip` and `wordpress.zip`. To repeat a particular profile, pass the fixture name without the file extension, for example `--cores=wordpress --profiles=panels`. The runner still creates a clean installation and uses the original time limits. Keep the logs of the first run and any repeats separate. A navigation failure reports the response status, elapsed milliseconds and counts of pending resource types, without query strings or request bodies.
+
 The optional repeatable `--php=/path/to/php` selects one or more executables for the WordPress suites. PHP 7.2.24 is the minimum for the 6.6 fixture. The newer fixture uses PHP 7.4 or later. Use a WP-CLI archive compatible with the chosen PHP runtime. The suite reports the core version and PHP version ID for each installation.
 
 ## Run an individual check

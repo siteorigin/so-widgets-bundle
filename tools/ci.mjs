@@ -14,6 +14,7 @@ const { values: flags } = parseArgs({
 		premium: { type: 'string' },
 		widgets: { type: 'string' },
 		profiles: { type: 'string' },
+		cores: { type: 'string' },
 		php: { type: 'string', multiple: true },
 		browser: { type: 'boolean' },
 		help: { type: 'boolean' },
@@ -21,9 +22,8 @@ const { values: flags } = parseArgs({
 });
 if (flags.help) {
 	console.log('npm run ci [-- --fixtures=DIR --panels=ZIP --premium=ZIP --widgets=ZIP]');
-	console.log(
-		'           [--php=BINARY ...] [--profiles=standalone,panels,premium,both] [--browser]',
-	);
+	console.log('           [--profiles=standalone,panels,premium,both] [--cores=wp66,wordpress]');
+	console.log('           [--php=BINARY ...] [--browser]');
 	process.exit(0);
 }
 const directory = fileURLToPath(new URL('../', import.meta.url));
@@ -31,7 +31,12 @@ process.chdir(directory);
 const fixtures = flags.fixtures && resolve(flags.fixtures);
 if (!fixtures)
 	assert(
-		!flags.browser && !flags.panels && !flags.premium && !flags.php && !flags.profiles,
+		!flags.browser &&
+			!flags.panels &&
+			!flags.premium &&
+			!flags.php &&
+			!flags.profiles &&
+			!flags.cores,
 		'Supply --fixtures=DIR for WordPress checks.',
 	);
 const composer = process.env.COMPOSER_PHAR || (fixtures && join(fixtures, 'composer.phar'));
