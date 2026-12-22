@@ -3,6 +3,7 @@
 use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Values;
 use SiteOrigin\Widgets\Context;
+use SiteOrigin\Widgets\StyleCache;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -70,31 +71,11 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	}
 
 	public function clear_page_cache( $name ) {
-		if ( ! preg_match( '/-(\d+)(?:\.css)?$/D', basename( Values::text( $name ) ), $matches ) ) {
-			return;
-		}
-		$id = absint( $matches[1] );
-		if ( ! $id || ! get_post_status( $id ) ) {
-			return;
-		}
-		clean_post_cache( $id );
-		do_action( 'litespeed_purge_post', $id );
-		do_action( 'wphb_clear_page_cache', $id );
-		foreach ( array( 'w3tc_flush_post', 'rocket_clean_post' ) as $purge ) {
-			if ( function_exists( $purge ) ) {
-				$purge( $id );
-			}
-		}
+		StyleCache::post( Values::text( $name ) );
 	}
 
 	public function clear_all_cache() {
-		do_action( 'litespeed_purge_all' );
-		do_action( 'wphb_clear_page_cache' );
-		foreach ( array( 'w3tc_flush_all', 'rocket_clean_domain', 'rocket_clean_minify', 'breeze_varnish_purge_cache' ) as $purge ) {
-			if ( function_exists( $purge ) ) {
-				$purge();
-			}
-		}
+		StyleCache::all();
 	}
 
 	public function amp_slider( $attributes ) {

@@ -117,3 +117,8 @@ add_filter(
 The override never changes the widget, post content, editor response or stored key. Clearing a saved key requires an explicit edit. Old revisions, reusable patterns, exports, backups and earlier copies of the widget may still hold that value. Rotate an old key with its provider when moving to server-managed storage.
 
 A configured version needs its own pair. Switching from v2 to v3 cannot combine keys across versions. Disabled challenges remain off even on a form with previously saved credentials. The server checks the response status and confirmation and, on v3, the `sowb_contact` action and score. The existing `siteorigin_widgets_contact_recaptcha_threshold` filter defaults to 0.5.
+## Legacy stylesheet cache events
+
+A theme or earlier widget implementation may still publish `siteorigin_widgets_stylesheet_added` and `siteorigin_widgets_stylesheet_deleted`. The first argument can be a handle ending in `-{post_id}` or a filename ending in `-{post_id}.css`. With cache compatibility enabled, a valid, existing post ID selects a single-post purge. Placement metadata has no bearing on the page ID. The `siteorigin_widgets_stylesheet_cleared` event requests a global purge.
+
+Widget styles in 2.0 ship as small static assets and instance rules. A widget update does not remove a legacy stylesheet on disk or send a deletion event for a file it did not delete. Use the normal WordPress save hooks to observe post or widget changes. The standalone integration test loads its own in-process observers and refuses to run when it detects active providers.

@@ -257,6 +257,7 @@ export async function matrix(context) {
 						'style-variables',
 						'contact-options',
 						'contact-services',
+						'cache-services',
 						'fonts',
 						'css-mode',
 						'wordpress',
