@@ -154,7 +154,9 @@ try {
 	remove_filter( 'siteorigin_widgets_search_posts_results', $notice );
 	remove_filter( 'siteorigin_widgets_search_terms_results', $notice );
 }
-$check( SiteOrigin_Widgets_Bundle_Actions::remoteImage( 'https://example.org/images/river.webp' ) === 'https://example.org/images/river.webp', 'HTTPS stock photo results are recognized.' );
+$stock_photo = 'https://cdn.pixabay.com/photo/river.webp';
+$check( SiteOrigin_Widgets_Bundle_Actions::remoteImage( $stock_photo ) === $stock_photo, 'Recognize an HTTPS image from the configured stock provider.' );
+$check( SiteOrigin_Widgets_Bundle_Actions::remoteImage( 'https://example.org/images/river.webp' ) === '', 'HTTPS alone does not authorize an unrelated image host.' );
 foreach ( array( 'so_widgets_preview', 'so_widgets_search_posts', 'so_widgets_search_terms', 'so_widgets_links_get_title', 'siteorigin_widgets_get_icons', 'sow_get_posts_count', 'so_widgets_bundle_manage', 'so_widgets_setting_form', 'so_widgets_setting_save', 'sow_get_javascript_variables' ) as $action ) {
 	$check( has_action( 'wp_ajax_' . $action ), $action . ' is registered.' );
 	$check( ! has_action( 'wp_ajax_nopriv_' . $action ), $action . ' is limited to signed-in users.' );
