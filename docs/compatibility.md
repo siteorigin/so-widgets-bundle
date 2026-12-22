@@ -285,3 +285,7 @@ A rendered link in the block editor acts as part of its block for selection. The
 Widget records can contain a complete dimension or a number with its own `_unit` sibling. A complete length takes precedence over stale metadata in a stored record. In a classic field submission, the unit from the selector overrides any suffix in the numeric input. A user can replace a number in the editor and immediately apply the change. The committed value already includes the unit.
 
 The PHP `siteorigin_widgets_get_measurements_list` filter changes the default list of supported units. A form can supply a subset through `units` or specify a `default_unit`. Widget arrays keep CSS lengths such as `1.25rem`, an explicit zero and a deliberately cleared measurement. The direct PHP field accepts a single length. It preserves valid global CSS keywords and rejects a multi-value string in a single-value control. The original field coerced those examples to zero or the first number.
+
+## Reordered accounts and repeated fields
+
+For Social Media Buttons, a unique provider and URL identify an account across a reorder or deletion. A provider alone is sufficient only if unique in both lists and one side omitted its URL. The saved account supplies unavailable extension controls. New accounts cannot introduce hidden settings. Other repeated fields can retain the same previously stored add-on data when that exact data accompanies a moved item. A missing value without an identifiable source cannot be reconstructed. An explicitly empty list still removes all rows.

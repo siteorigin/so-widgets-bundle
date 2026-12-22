@@ -17,7 +17,7 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 }
 
 $prefix   = 'sowb-browser-' . $session . '-';
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -488,6 +488,33 @@ for ( $i = 1; $i <= 10; ++$i ) {
 		$contents['static'] .= $widget_block;
 	}
 }
+// A real edit must preserve unavailable fields, even when a historic
+// associative array becomes a dense list after moving or deleting a row.
+$accounts = array();
+foreach ( array(
+	2  => 'trails',
+	7  => 'bikes',
+	13 => 'routes',
+) as $index => $label ) {
+	$accounts[ $index ] = array(
+		'name'          => 'instagram',
+		'url'           => 'https://example.org/' . $label,
+		'icon_color'    => '#321c54',
+		'provider_data' => array(
+			'list'    => sprintf( '%03d', $index ),
+			'visible' => 'routes' !== $label,
+		),
+	);
+}
+$contents['accounts'] = get_comment_delimited_block_content(
+	Catalog::block( $classes['social-media-buttons'] ),
+	array(
+		'widgetClass' => $classes['social-media-buttons'],
+		'widgetData'  => array( 'networks' => $accounts ),
+	),
+	''
+);
+
 // Earlier Hero documents kept measurements in design. Layout Slider later
 // split padding by device and changed the name of the extra top padding.
 $old_slides = array(

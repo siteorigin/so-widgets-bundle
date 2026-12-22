@@ -215,11 +215,12 @@ final class Values {
 					continue;
 				}
 				if ( $kind === 'repeater' ) {
-					$list = array();
-					foreach ( self::data( $value ) as $key => $row ) {
-						if ( is_array( $row ) ) {
-							$list[] = self::clean( self::children( $field, $widget ), $row, self::data( $old[ $key ] ?? array() ), $depth + 1, $widget );
-						}
+					$list                    = array();
+					$children                = self::children( $field, $widget );
+					$accounts                = 'networks' === $name && 'sow-social-media-buttons' === ( $widget->id_base ?? '' );
+					list( $rows, $previous ) = RepeaterRows::align( self::data( $value ), self::data( $old ), $children, $accounts );
+					foreach ( $rows as $key => $row ) {
+						$list[] = self::clean( $children, $row, $previous[ $key ] ?? array(), $depth + 1, $widget );
 					}
 					$out[ $name ] = $list;
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {

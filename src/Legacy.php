@@ -8,6 +8,16 @@ defined( 'ABSPATH' ) || exit;
  * original keys in memory until a widget has passed the complete save path.
  */
 final class Legacy {
+	public static function networkName( $value ): string {
+		$name = Values::text( $value );
+		return array(
+			'twitter'     => 'x-twitter',
+			'email'       => 'envelope',
+			'tripadvisor' => 'suitcase',
+			'google-plus' => 'google',
+		)[ $name ] ?? $name;
+	}
+
 	private static function pair( array &$to, array $from, array $keys ) {
 		foreach ( $keys as $key ) {
 			if ( isset( $from[ $key ] ) && ! isset( $to[ $key ] ) ) {
@@ -229,13 +239,7 @@ final class Legacy {
 				break;
 			case 'social-media-buttons':
 				foreach ( $data['networks'] ?? array() as $i => $network ) {
-					$name                           = Values::text( $network['name'] ?? '' );
-					$data['networks'][ $i ]['name'] = array(
-						'twitter'     => 'x-twitter',
-						'email'       => 'envelope',
-						'tripadvisor' => 'suitcase',
-						'google-plus' => 'google',
-					)[ $name ] ?? $name;
+					$data['networks'][ $i ]['name'] = self::networkName( $network['name'] ?? '' );
 				}
 				break;
 			case 'contact':

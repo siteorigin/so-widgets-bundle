@@ -1354,6 +1354,38 @@ async function measurementEdit() {
 	assert.equal(changed.url, '/walk/');
 }
 
+async function reorderedAccounts() {
+	const slug = 'social-media-buttons';
+	await load(fixtures.posts.accounts, 1);
+	await expand(slug);
+	const rows = side.locator('.sowb-repeater').first().locator(':scope > .sowb-item');
+	assert.equal(await rows.count(), 3);
+	await rows
+		.nth(1)
+		.getByRole('button', { name: /^Remove / })
+		.click();
+	await rows
+		.nth(1)
+		.getByRole('button', { name: /^Move .* up$/ })
+		.click();
+	for (const [index, color] of ['#111177', '#446644'].entries()) {
+		const row = rows.nth(index);
+		await row.locator('.sowb-item-title').click();
+		await field(row, 'icon_color').locator('input[type=text]').fill(color);
+	}
+	await close();
+	await save();
+	await load(fixtures.posts.accounts, 1);
+	const saved = (await value(slug)).networks;
+	assert.deepEqual(
+		saved.map(({ url, icon_color, provider_data }) => [url, icon_color, provider_data]),
+		[
+			['https://example.org/routes', '#111177', { list: '013', visible: false }],
+			['https://example.org/trails', '#446644', { list: '002', visible: true }],
+		],
+	);
+}
+
 async function editorShortcuts() {
 	await load(fixtures.posts.single, 1);
 	await linkedPreview();
@@ -1371,6 +1403,7 @@ async function editorShortcuts() {
 	await close();
 	assert.equal((await value('button')).text, 'Trail guide 1');
 	await measurementEdit();
+	await reorderedAccounts();
 	assert.deepEqual(failures, [], 'Editor shortcut checks completed without browser errors.');
 	console.log(
 		'Linked preview, dialog history, unit edits, link search and extension data passed in ' +
@@ -1570,6 +1603,7 @@ async function run() {
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	await previewRequests();
 	await measurementEdit();
+	await reorderedAccounts();
 	await slideSizing();
 	if (process.env.SOWB_TEST_TOGGLE === '1') await preferences();
 	await editImageDimensions();
