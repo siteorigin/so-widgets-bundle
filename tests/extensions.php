@@ -952,6 +952,47 @@ foreach ( Catalog::all() as $slug => $definition ) {
 sort( $no_titles );
 $check( $no_titles === array( 'author-box', 'blog', 'button-grid', 'features', 'hero', 'layout-slider', 'recent-posts', 'slider' ), 'Page Builder skips summary captions only on the eight matching 1.77.1 widget classes.' );
 
+// The PHP renderer and React schema expose the same extension classes.
+// A search should never change the selected identifiers.
+foreach ( array( true, false ) as $search ) {
+	foreach ( array( true, false ) as $multiple ) {
+		$option_field = array(
+			'type'              => 'select',
+			'options'           => array(
+				'0'     => 'No choice',
+				'tree'  => 'Forest',
+				'river' => 'River & stream',
+			),
+			'multiple'          => $multiple,
+			'input_css_classes' => array( 'season compact', 'season', 'change-hook' ),
+			'select2'           => $search,
+		);
+		$selected     = $multiple ? array( '0', 'river' ) : 'river';
+		$control      = new SiteOrigin_Widget_Field_Select( 'destination', 'destination-input', 'route[terrain]', $option_field );
+		$actual       = $control->sanitize( $selected );
+		$check( $selected === $actual, 'Select fields preserve zero and scalar or multiple storage.' );
+		$schema   = \SiteOrigin\Widgets\Assets::publicFields( array( 'destination' => $option_field ) )['destination'];
+		$expected = array( 'season', 'compact', 'change-hook' );
+		if ( $search ) {
+			$expected[] = 'sow-select2';
+		}
+		$check( ! empty( $schema['select2'] ) === $search && $expected === $schema['input_css_classes'], 'Only explicitly searchable selects use the enhancement.' );
+		ob_start();
+		$control->render( $actual );
+		$html = ob_get_clean();
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$check( $tags->next_tag( 'select' ) && $tags->get_attribute( 'id' ) === 'destination-input' && $tags->get_attribute( 'name' ) === 'route[terrain]' . ( $multiple ? '[]' : '' ), 'Classic select names reflect their multiplicity.' );
+		$check( explode( ' ', $tags->get_attribute( 'class' ) ) === array_merge( array( 'siteorigin-widget-input', 'siteorigin-widget-input-select' ), $expected ), 'Retain identifiers on a native PHP select.' );
+		$chosen = array();
+		while ( $tags->next_tag( 'option' ) ) {
+			if ( null !== $tags->get_attribute( 'selected' ) ) {
+				$chosen[] = $tags->get_attribute( 'value' );
+			}
+		}
+		$check( (array) $selected === $chosen && false !== strpos( $html, 'River &amp; stream' ), 'Selected choices and escaped labels survive the native fallback.' );
+	}
+}
+
 $schema = \SiteOrigin\Widgets\Assets::publicFields(
 	array(
 		'query' => array(

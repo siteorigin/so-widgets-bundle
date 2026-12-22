@@ -29,6 +29,7 @@ import { RichField } from './rich.tsx';
 import { FontField } from './font.tsx';
 import { PostQuery } from './query.tsx';
 import { Measurement } from './measurement.tsx';
+import { ChoiceInput } from './select.tsx';
 import { swatches, editableColor, withOpacity } from './color.ts';
 import { createVisibility } from './visibility.ts';
 
@@ -467,7 +468,7 @@ function Control(ctx: Single) {
 				const custom =
 					(type === 'image-size' || type === 'image_size') &&
 					(slug === 'image' || field.custom_size || text === 'custom_size');
-				const choices = options.length
+				const choices: [string, string][] = options.length
 					? options
 					: (type === 'image_shape'
 							? shapes
@@ -489,33 +490,16 @@ function Control(ctx: Single) {
 				return (
 					<>
 						{' '}
-						<select
+						<ChoiceInput
 							id={id}
-							aria-describedby={descriptionId}
-							multiple={multi}
+							label={label}
+							descriptionId={descriptionId}
+							field={field}
+							choices={choices}
 							value={multi ? keys(value) : text}
-							onChange={(e) =>
-								multi
-									? change(
-											Array.from(
-												e.target.selectedOptions,
-												(option) => option.value,
-											),
-										)
-									: update(e.target.value)
-							}
-						>
-							{!multi && !choices.some(([key]) => key === text) && (
-								<option value={text}>
-									{text || wp.i18n.__('Choose…', 'so-widgets-bundle')}
-								</option>
-							)}
-							{choices.map(([key, title]) => (
-								<option key={key} value={key}>
-									{title}
-								</option>
-							))}
-						</select>
+							onSingle={update}
+							onMultiple={change}
+						/>
 						{presetUndo && presetUndo.after === JSON.stringify(root) && (
 							<button
 								type="button"

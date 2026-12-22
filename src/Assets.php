@@ -350,6 +350,22 @@ final class Assets {
 		return $out;
 	}
 
+	/** Public class names are used by extension scripts in both form engines. */
+	public static function selectClasses( array $field ): array {
+		$classes = array();
+		foreach ( (array) ( $field['input_css_classes'] ?? array() ) as $item ) {
+			foreach ( preg_split( '/\s+/', trim( Values::text( $item ) ) ) as $name ) {
+				if ( '' !== $name && sanitize_html_class( $name ) === $name ) {
+					$classes[] = $name;
+				}
+			}
+		}
+		if ( ! empty( $field['select2'] ) ) {
+			$classes[] = 'sow-select2';
+		}
+		return array_values( array_unique( $classes ) );
+	}
+
 	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
@@ -366,6 +382,15 @@ final class Assets {
 				// Save the editor's site-default choice without freezing today's
 				// PHP date pattern into new blocks or nested widget instances.
 				$out[ $key ]['default'] = '';
+			}
+			if ( in_array( $field['type'], array( 'select', 'multi-select' ), true ) ) {
+				$classes = self::selectClasses( $field );
+				if ( $classes ) {
+					$out[ $key ]['input_css_classes'] = $classes;
+				}
+				if ( ! empty( $field['select2'] ) ) {
+					$out[ $key ]['select2'] = true;
+				}
 			}
 			if ( 'link' === $field['type'] ) {
 				$out[ $key ] += self::linkControl( $field );

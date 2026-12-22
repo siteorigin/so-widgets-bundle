@@ -122,3 +122,8 @@ A configured version needs its own pair. Switching from v2 to v3 cannot combine 
 A theme or earlier widget implementation may still publish `siteorigin_widgets_stylesheet_added` and `siteorigin_widgets_stylesheet_deleted`. The first argument can be a handle ending in `-{post_id}` or a filename ending in `-{post_id}.css`. With cache compatibility enabled, a valid, existing post ID selects a single-post purge. Placement metadata has no bearing on the page ID. The `siteorigin_widgets_stylesheet_cleared` event requests a global purge.
 
 Widget styles in 2.0 ship as small static assets and instance rules. A widget update does not remove a legacy stylesheet on disk or send a deletion event for a file it did not delete. Use the normal WordPress save hooks to observe post or widget changes. The standalone integration test loads its own in-process observers and refuses to run when it detects active providers.
+## Searchable choices
+
+Set `select2` to `true` on a `select` or `multi-select` field to request search. A plain search input narrows the adjacent native select locally. The original option identifiers and `multiple` behavior are unchanged. Enter picks the only matching single choice. Escape clears the search. Editing a filtered multi-select retains selections outside the result list.
+
+The direct PHP renderer and React controls keep valid extension-provided `input_css_classes` and add `sow-select2` once when enabled. The bundle does not load jQuery Select2. Extensions needing that library’s own methods or events should own those dependencies and use their own field renderer.

@@ -19,6 +19,8 @@ export type Definition = {
 	options?: Record<string, string | Record<string, string> | { label: string; values: Instance }>;
 	fields?: Schema;
 	multiple?: boolean;
+	select2?: boolean;
+	input_css_classes?: string | string[];
 	show_count?: boolean;
 	readonly?: boolean;
 	single?: boolean;

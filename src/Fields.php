@@ -133,6 +133,11 @@ abstract class SiteOrigin_Widget_Field_Base {
 				) + $attrs
 			) . '>';
 		} elseif ( isset( $options['options'] ) ) {
+			if ( $this instanceof SiteOrigin_Widget_Field_Select || in_array( $type, array( 'select', 'multi-select' ), true ) ) {
+				$attrs['class'] = array_unique(
+					array_merge( array( 'siteorigin-widget-input', 'siteorigin-widget-input-select' ), Assets::selectClasses( array( 'input_css_classes' => $this->input_css_classes ) + $options ) )
+				);
+			}
 			$multiple = ! empty( $options['multiple'] ) || in_array( $type, array( 'checkboxes', 'multi-select', 'order' ), true );
 			if ( $multiple ) {
 				$attrs['name']    .= '[]';

@@ -742,7 +742,7 @@ msgid "Read More"
 msgstr ""
 
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:546
+#: src/Fields.php:551
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "%s unit"
@@ -4794,6 +4794,26 @@ msgid "Query string"
 msgstr ""
 
 #: assets/editor.js:6
+msgid "Choose…"
+msgstr ""
+
+#: assets/editor.js:6
+#, js-format
+msgid "Search %s"
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Search choices"
+msgstr ""
+
+#: assets/editor.js:6
+#, js-format
+msgid "%d matching choice"
+msgid_plural "%d matching choices"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/editor.js:6
 #, js-format
 msgid "Move %s up"
 msgstr ""
@@ -4831,10 +4851,6 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "Custom dimensions"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Choose…"
 msgstr ""
 
 #: assets/editor.js:6

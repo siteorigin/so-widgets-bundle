@@ -12,6 +12,7 @@ import { compareAppearance } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
 import { stockSearch } from './stock-search.mjs';
+import { searchableFields } from './choice-fields.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -1983,6 +1984,10 @@ function undoCopies({ copyTarget, copySource, historical }) {
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_CHOICES === '1') {
+		await load(fixtures.posts.single, 1);
+		return searchableFields(page);
+	}
 	if (process.env.SOWB_TEST_COPIES === '1') {
 		undoCopies(await reviewCopies());
 		assert.deepEqual(failures, [], 'Browser and local HTTP errors');
@@ -2013,6 +2018,7 @@ async function run() {
 	await extensionVariables();
 	await extensionLinkField();
 	await extensionDateField();
+	await searchableFields(page);
 	await extensionQueryFields();
 	await clickActions(page);
 	await stockSearch(page);
