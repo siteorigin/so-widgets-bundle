@@ -221,10 +221,41 @@ final class Queries {
 		return min( $total, $args['posts_limit'] ?? PHP_INT_MAX );
 	}
 
-	public static function visible( $post, bool $portable = false ): bool {
-		if ( ! $post instanceof \WP_Post || ! is_post_publicly_viewable( $post ) || post_password_required( $post ) || ( $portable && $post->post_password !== '' ) ) {
+	private static function published( $post, bool $public ): bool {
+		if ( ! $post instanceof \WP_Post || ! $post->ID || ! is_post_publicly_viewable( $post ) ||
+			'0' === $post->post_password || ( $public && '' !== $post->post_password ) ) {
 			return false;
 		}
-		return ( ! $portable && has_filter( 'siteorigin_premium_block_visible' ) ) || ! Audience::document( $post->ID );
+		// Filters can return an earlier WP_Query after a password or status
+		// change. Core normally already has each current post in object cache.
+		$source = get_post( $post->ID );
+		return $source && $source->post_password === $post->post_password && is_post_publicly_viewable( $source ) && ! post_password_required( $source );
+	}
+
+	public static function visible( $post, bool $portable = false ): bool {
+		$public = $portable || Indexing::shared();
+		return self::published( $post, $public ) &&
+			( $public ? ! Audience::document( $post->ID ) : Audience::available( $post ) );
+	}
+
+	/**
+	 * Only an explicit live content-level grant can retain a linked title
+	 * after visible() declined the post. No excerpts, post templates or images.
+	 */
+	public static function listingTitle( $post ) {
+		if ( Context::portable() || Indexing::shared() || ! has_filter( 'siteorigin_premium_document_listing' ) ||
+			! has_filter( 'siteorigin_premium_document_visible' ) || ! self::published( $post, true ) ) {
+			return null;
+		}
+		$meta = Values::data( get_post_meta( $post->ID, 'siteorigin_premium_meta', true ) );
+		$rule = Values::data( $meta['toggle_visibility'] ?? null );
+		if ( 'content' !== ( $rule['target'] ?? '' ) || ! Audience::document( $post->ID ) ) {
+			return null;
+		}
+		$copy                        = clone $post;
+		$copy->post_content          = '';
+		$copy->post_content_filtered = '';
+		$copy->post_excerpt          = '';
+		return apply_filters( 'siteorigin_premium_document_listing', false, clone $copy ) ? $copy : null;
 	}
 }

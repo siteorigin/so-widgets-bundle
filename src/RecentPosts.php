@@ -159,6 +159,11 @@ final class RecentPosts {
 		);
 	}
 
+	public static function titleOnly( array $data, \WP_Post $post ): string {
+		$title = self::part( 'post_title', $data['recent_settings'], $post, $data['recent_design'] );
+		return '' !== $title ? Html::tag( 'li', array( 'class' => 'sow-recent-posts-item' ), Html::wrap( 'sow-recent-posts-item-hgroup', $title ) ) : '';
+	}
+
 	public static function row( array $data, \WP_Post $post ): string {
 		$design    = $data['recent_design'];
 		$thumbnail = $design['featured_image'];

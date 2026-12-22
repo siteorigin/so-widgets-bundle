@@ -22,6 +22,28 @@ final class BlogParts {
 		return Html::link( get_permalink( $post ), esc_html( $label ) . $arrow, false, array( 'class' => $classes ) );
 	}
 
+	/** Build a public heading and optional replacement without evaluating a protected post body. */
+	public static function notice( array $data, \WP_Post $post ): string {
+		$settings = array( 'template' => $data['template'] ) + $data['settings'];
+		$title    = self::title( $settings, $post, $data['design']['title'] ?? array() );
+		$body     = '';
+		if ( 'full' === ( $settings['content'] ?? null ) && ! isset( self::$bodies[ $post->ID ] ) &&
+			has_filter( 'siteorigin_widgets_blog_post_content' ) && apply_filters( 'siteorigin_widgets_blog_show_content', true, $settings, $post ) ) {
+			self::$bodies[ $post->ID ] = true;
+			try {
+				$body = Values::text( apply_filters( 'siteorigin_widgets_blog_post_content', '', $post, $settings ) );
+			} finally {
+				unset( self::$bodies[ $post->ID ] );
+			}
+			if ( '' !== $body && ! empty( $settings['read_more'] ) && apply_filters( 'siteorigin_widgets_blog_full_content_read_more', true ) ) {
+				$body .= self::more( $settings, $post, false );
+			}
+		}
+		$header = Html::tag( 'header', array( 'class' => 'sow-entry-header' ), $title );
+		$notice = '' !== $body ? Html::wrap( 'sow-entry-content', $body, Css::type( $data['design']['content'] ?? array() ) ) : '';
+		return Html::tag( 'article', array( 'class' => 'sow-blog-entry' ), Html::wrap( 'sow-blog-copy', $header . $notice ) );
+	}
+
 	public static function length( $length ): int {
 		return (int) Values::number( apply_filters( 'siteorigin_widgets_blog_excerpt_length', $length ), 0, 100000, 55 );
 	}

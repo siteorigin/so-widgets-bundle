@@ -86,6 +86,12 @@ final class Posts {
 			$items = array();
 			foreach ( $query->posts as $post ) {
 				if ( ! Queries::visible( $post, $portable ) ) {
+					if ( ! $portable ) {
+						$item = self::titleOnly( $slug, $data, $post );
+						if ( '' !== $item ) {
+							$items[] = $item;
+						}
+					}
 					continue;
 				}
 				if ( $portable ) {
@@ -139,7 +145,19 @@ final class Posts {
 		return esc_html( wp_trim_words( wp_strip_all_tags( $source ), $length, $end ) );
 	}
 
-	public static function slide( array $data, $post ): string {
+	/** A restricted listing never enters the original loop or a theme template. */
+	public static function titleOnly( string $slug, array $data, $post ): string {
+		$title = Queries::listingTitle( $post );
+		if ( ! $title ) {
+			return '';
+		}
+		if ( 'blog' === $slug ) {
+			return BlogParts::notice( $data, $title );
+		}
+		return 'recent-posts' === $slug ? RecentPosts::titleOnly( $data, $title ) : self::slide( $data, $title, true );
+	}
+
+	public static function slide( array $data, $post, bool $title_only = false ): string {
 		$url     = get_permalink( $post );
 		$name    = get_the_title( $post );
 		$new     = $data['link_target'] === 'new';
@@ -149,13 +167,7 @@ final class Posts {
 			// In the base theme the title color belongs to the link alone.
 			unset( $heading['color'] );
 		}
-		$src = get_the_post_thumbnail( $post, $data['image_size'] ?: 'medium' );
-		if ( ! $src ) {
-			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', $data['image_size'] ?: 'medium', array( 'alt' => $name ) );
-		}
-		$src   = apply_filters( 'siteorigin_widgets_post_carousel_thumbnail', $src, $post, $data );
-		$media = $src ? Html::link( $url, $src, $new, array( 'aria-label' => $name ) ) : '';
-		$html  = Html::wrap( 'sow-carousel-thumbnail', $media ) . Html::tag(
+		$title = Html::tag(
 			Html::heading( $style['tag'] ),
 			array(
 				'class' => 'sow-carousel-item-title',
@@ -163,6 +175,16 @@ final class Posts {
 			),
 			Html::link( $url, esc_html( $name ), $new, array( 'style' => array( 'color' => Css::color( $style['color'] ?? '' ) ) ) )
 		);
+		if ( $title_only ) {
+			return $title;
+		}
+		$src = get_the_post_thumbnail( $post, $data['image_size'] ?: 'medium' );
+		if ( ! $src ) {
+			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', $data['image_size'] ?: 'medium', array( 'alt' => $name ) );
+		}
+		$src   = apply_filters( 'siteorigin_widgets_post_carousel_thumbnail', $src, $post, $data );
+		$media = $src ? Html::link( $url, $src, $new, array( 'aria-label' => $name ) ) : '';
+		$html  = Html::wrap( 'sow-carousel-thumbnail', $media ) . $title;
 		return apply_filters( 'siteorigin_widgets_post_carousel_item_content', $html, $post, $data );
 	}
 

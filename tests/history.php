@@ -1080,6 +1080,8 @@ try {
 	}
 }
 
+require __DIR__ . '/fixtures/listing-visibility.php';
+
 // 538383b4. A total cap and a page size are independent.
 $ids        = array();
 $observed   = array();

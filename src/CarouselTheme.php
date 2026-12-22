@@ -66,6 +66,11 @@ final class CarouselTheme {
 						return Html::wrap( 'sow-carousel-item', Posts::slide( $data, $post ) );
 					}
 				);
+			} else {
+				$title = Posts::titleOnly( 'post-carousel', $data, $post );
+				if ( '' !== $title ) {
+					$markup .= Html::wrap( 'sow-carousel-item', $title );
+				}
 			}
 		}
 		return $markup;
