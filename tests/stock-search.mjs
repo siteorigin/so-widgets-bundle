@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 /** A synthetic provider. The browser never contacts an image service. */
-export async function stockSearch(page) {
+export async function stockSearch(page, outages) {
 	const origin = new URL(page.url()).origin;
 	const cdn = 'https://cdn.pixabay.com';
 	const media = origin + '/wp-includes/images/w-logo-blue-white-bg.png';
@@ -23,6 +23,7 @@ export async function stockSearch(page) {
 		if (action === 'so_widgets_image_import') {
 			imports.push([form.get('full_url'), form.get('import_signature')]);
 			const ok = imports.length > 1;
+			if (!ok) outages.add(request);
 			return route.fulfill({
 				status: ok ? 200 : 503,
 				json: ok
@@ -33,7 +34,10 @@ export async function stockSearch(page) {
 		const term = form.get('q');
 		const index = Number(form.get('page'));
 		searchLog.push([term, index]);
-		if (term === 'unavailable') return route.fulfill({ status: 503, json: { success: false } });
+		if (term === 'unavailable') {
+			outages.add(request);
+			return route.fulfill({ status: 503, json: { success: false } });
+		}
 		const items =
 			term === 'river'
 				? []
@@ -174,6 +178,11 @@ export async function stockSearch(page) {
 			[cdn + '/large-2.jpg', 'choice-2'],
 		]);
 		assert.equal(authorized, true);
+		assert.equal(
+			outages.size,
+			0,
+			'The two simulated outages returned the expected HTTP status.',
+		);
 		assert(previews.some(([file]) => file === '/preview-2.jpg'));
 		assert.deepEqual(
 			previews.filter(([file, sentReferrer]) => sentReferrer || file.includes('large')),

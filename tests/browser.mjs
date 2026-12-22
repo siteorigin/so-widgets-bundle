@@ -199,6 +199,9 @@ async function restoreCopies(copySource, original) {
 	assert.equal(copySource(), original);
 }
 const failures = [];
+// The provider fixture tags its two mocked requests before fulfilling them.
+// A real 503 at the same endpoint or on a retry must still fail the suite.
+const outages = new Set();
 const previews = new Set();
 page.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
 page.on('console', (message) => {
@@ -217,6 +220,7 @@ function widgetPreview(address) {
 page.on('response', (response) => {
 	const address = new URL(response.url());
 	if (address.origin !== url.origin) return;
+	if (response.status() === 503 && outages.delete(response.request())) return;
 	if (response.status() >= 400) failures.push(response.status() + ' ' + address.pathname);
 	if (widgetPreview(address)) {
 		const payload = response.request().postDataJSON();
@@ -563,7 +567,45 @@ async function extensionDateField() {
 	]);
 }
 async function load(post, expected) {
-	await page.goto('/wp-admin/post.php?post=' + post.id + '&action=edit');
+	const start = Date.now();
+	const pending = new Map();
+	const timing = {};
+	const begin = (request) => pending.set(request, request.resourceType());
+	const finish = (request) => pending.delete(request);
+	const ready = () => {
+		timing.dom = Date.now() - start;
+	};
+	const main = (response) => {
+		if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) {
+			timing.status = response.status();
+			timing.headers = Date.now() - start;
+		}
+	};
+	page.on('request', begin);
+	page.on('response', main);
+	page.on('requestfinished', finish);
+	page.on('requestfailed', finish);
+	page.on('domcontentloaded', ready);
+	try {
+		await page.goto('/wp-admin/post.php?post=' + post.id + '&action=edit');
+	} catch (error) {
+		// Record aggregate timing and resource types only, without URLs, nonces or bodies.
+		const waiting = {};
+		for (const type of pending.values()) waiting[type] = (waiting[type] || 0) + 1;
+		console.error('Editor navigation failed', {
+			expected,
+			...timing,
+			waiting,
+			elapsed: Date.now() - start,
+		});
+		throw error;
+	} finally {
+		page.off('request', begin);
+		page.off('response', main);
+		page.off('requestfinished', finish);
+		page.off('requestfailed', finish);
+		page.off('domcontentloaded', ready);
+	}
 	await page.waitForFunction(
 		() => window.wp?.data?.select('core/block-editor')?.getBlocks().length > 0,
 	);
@@ -2029,7 +2071,7 @@ async function run() {
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	if (process.env.SOWB_TEST_STOCK === '1') {
 		await load(fixtures.posts.single, 1);
-		return stockSearch(page);
+		return stockSearch(page, outages);
 	}
 	if (process.env.SOWB_TEST_ACTIONS === '1') {
 		await load(fixtures.posts.single, 1);
@@ -2050,7 +2092,7 @@ async function run() {
 	await searchableFields(page);
 	await extensionQueryFields();
 	await clickActions(page);
-	await stockSearch(page);
+	await stockSearch(page, outages);
 	assert.equal(initial.portable, 0);
 	console.log('Opened 28 previously saved widgets with both block formats.');
 	await bakeryParameter();
