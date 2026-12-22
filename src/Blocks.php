@@ -32,6 +32,8 @@ final class Blocks {
 		add_filter( 'content_pagination', array( Excerpt::class, 'pages' ), 12, 2 );
 		add_filter( 'pre_render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 3 );
 		add_filter( 'render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 2 );
+		add_filter( 'pre_render_block', array( self::class, 'unavailable' ), PHP_INT_MAX, 3 );
+		add_filter( 'render_block', array( self::class, 'unavailable' ), PHP_INT_MAX, 2 );
 		add_filter( 'the_content', array( WidgetDocuments::class, 'content' ), 1 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'beforeExcerpt' ), 8, 2 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'excerpt' ), PHP_INT_MAX, 2 );
@@ -153,6 +155,33 @@ final class Blocks {
 		return false;
 	}
 
+	/** Without its provider WordPress may print the old inner HTML of a named widget verbatim. */
+	public static function unavailable( $html, $parsed, $parent = null ) {
+		if ( '' === $html || self::stale( $parsed ) ) {
+			return '';
+		}
+		// A direct WP_Block::render() skips the outer pre-render callback.
+		return $parent instanceof \WP_Block && self::stale( $parent->parsed_block ) ? '' : $html;
+	}
+
+	private static function stale( $parsed ): bool {
+		$name = $parsed['blockName'] ?? '';
+		if ( ! is_string( $name ) || 0 !== strpos( $name, 'sowb/' ) ) {
+			return false;
+		}
+		$attrs = $parsed['attrs'] ?? array();
+		$type  = \WP_Block_Type_Registry::get_instance()->get_registered( $name );
+		if ( $type && $type->is_dynamic() ) {
+			// Let a live provider evaluate its own settings, including nested
+			// layouts. A generic wrapper can outlive the class it points at.
+			if ( self::LEGACY !== $name || array( self::class, 'render' ) !== $type->render_callback ||
+				( is_array( $attrs ) && '' !== self::resolve( $name, $attrs ) ) ) {
+				return false;
+			}
+		}
+		return Audience::restricted( $attrs );
+	}
+
 	public static function render( $attrs, $content, $block ) {
 		// A document grant never clears a rule on a widget or its containing group.
 		if ( ! Audience::block( $attrs, $block ) ) {
@@ -168,6 +197,11 @@ final class Blocks {
 		$class  = self::resolve( $block->name, $attrs );
 		$widget = $class ? Catalog::widget( $class ) : null;
 		if ( ! $widget ) {
+			// A grant on the outer block does not authorize a copy of a nested
+			// layout made in another context. Keep public missing-widget copies.
+			if ( Audience::restricted( $attrs ) || Audience::restricted( $block->parsed_block['attrs'] ?? null ) ) {
+				return '';
+			}
 			return wp_kses_post( $content );
 		}
 		$data              = Values::data( $attrs['widgetData'] ?? array() );

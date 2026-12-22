@@ -107,6 +107,7 @@ final class Indexing {
 		if ( ! is_string( $content ) || strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
+		$content  = Excerpt::shared( $content, true );
 		$out      = '';
 		$position = 0;
 		foreach ( BlockContent::tokens( $content ) as $token ) {

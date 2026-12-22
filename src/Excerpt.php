@@ -39,21 +39,40 @@ final class Excerpt {
 			return array_fill_keys( array_keys( $pages ), '' );
 		}
 
-		return self::project( $pages, $settings, $shortcodes, Indexing::shared() );
+		$shared = Indexing::shared();
+		return self::project(
+			$pages,
+			$shortcodes,
+			static function ( $name, $attrs ) use ( $settings, $shared ) {
+				$rule = $attrs['siteoriginPremium'] ?? null;
+				return Audience::hidden( $attrs ) ||
+					( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) );
+			}
+		);
 	}
 
 	/** The editing account cannot grant access to a shared search result. */
-	public static function shared( string $source ): string {
-		$shortcodes = false !== stripos( $source, 'toggle_visibility' );
-		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
-		$visibility = false !== strpos( $source, 'blockVisibility' );
-		if ( ( ! $visibility && ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
+	public static function shared( string $source, bool $widgets_only = false ): string {
+		$shortcodes = ! $widgets_only && false !== stripos( $source, 'toggle_visibility' );
+		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' ) ||
+			false !== strpos( $source, 'blockVisibility' ) || false !== strpos( $source, 'disable_' ) || false !== strpos( $source, 'toggle_' );
+		if ( ( ! $settings && ! $shortcodes ) || ! WidgetDocuments::contains( $source ) ) {
 			return $source;
 		}
-		return self::project( array( $source ), $settings, $shortcodes, true )[0];
+		return self::project(
+			array( $source ),
+			$shortcodes,
+			static function ( $name, $attrs ) use ( $widgets_only ) {
+				if ( 0 === strpos( $name, 'sowb/' ) ) {
+					// A provider can disappear before an indexer reads the previous preview.
+					return Audience::hidden( $attrs ) || Audience::restricted( $attrs );
+				}
+				return ! $widgets_only && Audience::guarded( $attrs );
+			}
+		)[0];
 	}
 
-	private static function project( array $pages, bool $settings, bool $shortcodes, bool $shared ): array {
+	private static function project( array $pages, bool $shortcodes, callable $withhold ): array {
 		$blocks  = 0;
 		$regions = 0;
 		foreach ( $pages as $key => $page ) {
@@ -75,8 +94,7 @@ final class Excerpt {
 				} else {
 					$text    = substr( $page, $offset, $at - $offset );
 					$result .= $shortcodes ? self::outside( $text, $regions ) : $text;
-					$rule    = $attrs['siteoriginPremium'] ?? null;
-					if ( Audience::hidden( $attrs ) || ( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) ) ) {
+					if ( 'block-closer' !== $kind && $withhold( $name, $attrs ) ) {
 						$blocks = 'block-opener' === $kind ? 1 : 0;
 					} elseif ( ! $regions ) {
 						$result .= substr( $page, $at, $length );

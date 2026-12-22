@@ -2,6 +2,8 @@
 
 Existing blocks can contain the widget settings alone. Their output disappears when Widgets Bundle is off. Version 2 normally includes a readable copy the next time someone saves the document. Administrators can also prepare missing copies on a staging site without opening each post in the editor.
 
+If a widget extension is missing, a public copy can still be readable. The bundle withholds a previous copy when the widget contains recognized audience rules or a restricted nested layout. The original settings stay in the document. Reinstall the extension on a staging site to preview its current output. If all SiteOrigin plugins are off, WordPress can show older saved HTML without checking those rules. Review conditional pages before deactivation.
+
 ## Review before writing
 
 1. Back up the database, media and plugins. Test on a private staging clone with the expected theme and add-ons active.

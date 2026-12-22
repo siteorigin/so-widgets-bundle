@@ -93,6 +93,11 @@ final class IndexPatterns {
 		if ( strpos( $name, 'sowb/' ) === 0 ) {
 			$class = Blocks::resolve( $name, $attrs );
 			if ( ! $class || ! Catalog::slug( $class ) || ! is_array( $attrs['widgetData'] ?? null ) || ! empty( $block['innerBlocks'] ) ) {
+				// A restricted static fallback still makes this occurrence our
+				// responsibility even when its original widget is unavailable.
+				if ( $hidden || Audience::restricted( $attrs ) ) {
+					++$this->widgets;
+				}
 				return '';
 			}
 			++$this->widgets;
