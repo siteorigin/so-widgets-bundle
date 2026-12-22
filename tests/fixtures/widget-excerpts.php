@@ -5,6 +5,12 @@ use SiteOrigin\Widgets\WidgetDocuments;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 ( static function () use ( $check, $insert, $ref, $image, $path, $dynamic, &$calls ) {
+	$widget   = static function ( $post_id ) use ( $path, $image ) {
+		$block  = parse_blocks( $image( $path ) )[0];
+		$native = new WP_Block( $block, array( 'postId' => $post_id ) );
+		$html   = call_user_func( $native->block_type->render_callback, $block['attrs'], '', $native );
+		return false !== strpos( $html, 'Eastern shore' );
+	};
 	$saved    = $GLOBALS['post'] ?? null;
 	$had      = array_key_exists( 'post', $GLOBALS );
 	$private  = array(
@@ -95,6 +101,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			);
 			$calls = 0;
 			$check( '' === get_the_excerpt( $post ) && 0 === $calls, 'A cached post object cannot lose the new zero password.' );
+			$check( ! $widget( $id ), 'A direct callback honors a zero password in the actual block context.' );
 			$check( $body === get_post_field( 'post_content', $id, 'raw' ), 'None of the display decisions change the saved widget settings.' );
 		}
 		$private_id   = $insert(
@@ -106,10 +113,12 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		);
 		$user_id      = get_current_user_id();
 		$private_post = get_post( $private_id );
+		$check( $widget( (string) $private_id ), 'A signed-in reader with permission can render the current private post in a block.' );
 		$check( false !== strpos( get_the_excerpt( $private_post ), 'Quarry' ) && WidgetDocuments::withheld( $private_post, true ), 'A permitted editor can review private text without including it in sharing tags.' );
 		try {
 			wp_set_current_user( 0 );
 			$calls = 0;
+			$check( ! $widget( $private_id ), 'The same block context cannot grant private access to a guest.' );
 			$check( '' === get_the_excerpt( $private_post ) && 0 === $calls, 'A guest cannot read an explicitly supplied private article.' );
 		} finally {
 			wp_set_current_user( $user_id );

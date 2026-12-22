@@ -104,11 +104,20 @@ final class Audience {
 		if ( ! self::document( $id ) ) {
 			return true;
 		}
-		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_document_visible' ) ) {
+		if ( Indexing::shared() ) {
 			return false;
 		}
-		$post = $document instanceof \WP_Post ? $document : get_post( $id );
-		return $post && apply_filters( 'siteorigin_premium_document_visible', true, $post );
+		$post = get_post( $id );
+		if ( ! $post ) {
+			return false;
+		}
+		if ( has_filter( 'siteorigin_premium_document_visible' ) ) {
+			return (bool) apply_filters( 'siteorigin_premium_document_visible', true, $post );
+		}
+		if ( is_callable( array( 'SiteOrigin\Panels\DocumentAccess', 'visible' ) ) ) {
+			return \SiteOrigin\Panels\DocumentAccess::visible( $post );
+		}
+		return LegacyAccess::canRead( $post );
 	}
 
 	/**

@@ -143,6 +143,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		require __DIR__ . '/pattern-live.php';
 		require __DIR__ . '/widget-excerpts.php';
 		require __DIR__ . '/block-permissions.php';
+		require __DIR__ . '/legacy-visibility.php';
 	} finally {
 		if ( WP_Block_Type_Registry::get_instance()->is_registered( 'sowb-test/counter' ) ) {
 			unregister_block_type( 'sowb-test/counter' );

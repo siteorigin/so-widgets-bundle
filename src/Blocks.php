@@ -155,7 +155,11 @@ final class Blocks {
 		if ( ! Audience::block( $attrs, $block ) ) {
 			return '';
 		}
-		if ( ! Audience::available( $block->context['postId'] ?? get_the_ID() ) ) {
+		// A template can supply a post from a different loop. Recheck the
+		// explicit source on each callback, including a changed password.
+		$source_id = Values::id( $block->context['postId'] ?? get_the_ID() );
+		$source    = $source_id && isset( $block->context['postId'] ) ? get_post( $source_id ) : null;
+		if ( $source ? ! WidgetDocuments::available( $source ) : ! Audience::available( $source_id ) ) {
 			return '';
 		}
 		$class  = self::resolve( $block->name, $attrs );
@@ -179,7 +183,7 @@ final class Blocks {
 		$GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] = true;
 		try {
 			return Languages::render(
-				(int) ( $block->context['postId'] ?? get_the_ID() ),
+				$source_id,
 				static function () use ( $widget, $data, $args ) {
 					return $widget->html( $data, $args );
 				}
