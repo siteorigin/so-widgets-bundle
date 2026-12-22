@@ -9,9 +9,18 @@ final class BuilderField {
 
 	/** Keep a document's input format and avoid storing display metadata in it. */
 	public static function updateBlock( \SiteOrigin_Widget $widget, array $input, array $stored ) {
+		// A widget-area display choice travels with the block, but should
+		// never affect validators, change detection or the widget timestamp.
+		$marked = array_key_exists( '_sow_plain_title', $input );
+		$plain  = Values::yes( $input['_sow_plain_title'] ?? false );
+		unset( $input['_sow_plain_title'], $stored['_sow_plain_title'] );
 		++self::$saving;
 		try {
-			return $widget->update( $input, $stored );
+			$result = $widget->update( $input, $stored );
+			if ( $marked && is_array( $result ) ) {
+				$result['_sow_plain_title'] = $plain;
+			}
+			return $result;
 		} finally {
 			--self::$saving;
 		}

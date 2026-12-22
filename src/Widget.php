@@ -187,6 +187,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			}
 			$new_instance = Values::data( $payload );
 		}
+		unset( $new_instance['_sow_plain_title'], $old['_sow_plain_title'] );
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
 		$clean  = Values::clean( $fields, $data, $old, 0, $this );

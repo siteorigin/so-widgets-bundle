@@ -249,7 +249,7 @@ final class BlockContent {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
-	public static function save( string $content, string $previous, int $author, bool $restricted_document = false ): string {
+	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false ): string {
 		$refs     = self::references( $previous );
 		$seen     = array();
 		$out      = '';
@@ -280,7 +280,8 @@ final class BlockContent {
 			}
 			$wrapper    = Blocks::wrapper( $attrs );
 			$restricted = $restricted_document || $token['conditional'] || Audience::conditional( $attrs['siteoriginPremium'] ?? null );
-			$portable   = $restricted ? '' : $widget->html( $instance, $wrapper + array( 'sow_author' => $author ), true );
+			$display    = $area && ! $restricted ? Blocks::areaTitle( $widget, $instance ) : array();
+			$portable   = $restricted ? '' : $widget->html( $instance, $wrapper + $display + array( 'sow_author' => $author ), true );
 			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );
 			$attrs['widgetClass'] = $class;
 			$attrs['widgetData']  = (object) $instance;

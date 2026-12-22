@@ -96,6 +96,7 @@ export interface Settings {
 	images: string[];
 	media: boolean;
 	editor: boolean;
+	widgetArea?: boolean;
 	postTypes: Record<string, string>;
 }
 declare global {

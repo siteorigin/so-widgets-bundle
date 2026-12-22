@@ -256,9 +256,6 @@ final class Values {
 				$out[ $name . '_selected_editor' ] = self::choices( $data[ $name . '_selected_editor' ], array( 'html', 'tinymce' ), 'tinymce' );
 			}
 		}
-		if ( isset( $data['_sow_plain_title'] ) ) {
-			$out['_sow_plain_title'] = self::yes( $data['_sow_plain_title'] );
-		}
 		foreach ( array( '_sow_form_id', 'so_field_container_state' ) as $key ) {
 			if ( isset( $data[ $key ] ) ) {
 				$out[ $key ] = sanitize_text_field( self::text( $data[ $key ] ) );

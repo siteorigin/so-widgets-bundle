@@ -39,7 +39,9 @@ type EditorProps = {
 function clean(name: string, value: Instance): Attributes {
 	return {
 		widgetClass: name,
-		widgetData: value,
+		// Set only during an actual edit in a widget area. Preview responses
+		// must never mark previously stored content as changed.
+		widgetData: window.sowbConfig.widgetArea ? { ...value, _sow_plain_title: true } : value,
 		sowVersion: 2,
 		widgetMarkup: '',
 		widgetIcons: [],

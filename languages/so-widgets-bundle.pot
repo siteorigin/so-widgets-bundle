@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:83
+#: src/Blocks.php:84
 msgid "SiteOrigin"
 msgstr ""
 
@@ -236,7 +236,7 @@ msgstr ""
 msgid "Provide valid editable widget fields."
 msgstr ""
 
-#: src/Blocks.php:30
+#: src/Blocks.php:31
 #: src/WPBakery.php:52
 #: assets/editor.js:6
 msgid "SiteOrigin Widget"
@@ -4175,7 +4175,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:568
+#: src/Widget.php:569
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

@@ -27,6 +27,7 @@ final class Blocks {
 			self::$map[ $name ] = $class;
 			self::define( $name, $widget->name, ! $slug || ! empty( $active[ $slug ] ) );
 		}
+		add_filter( 'siteorigin_widgets_block_exclude_widget', array( self::class, 'recentPosts' ), 10, 2 );
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
 		add_filter( 'the_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
 		add_filter( 'widget_block_content', array( MediaBatch::class, 'beforeBlocks' ), 8 );
@@ -110,6 +111,38 @@ final class Blocks {
 		return $args;
 	}
 
+	public static function recentPosts( $excluded, $class ) {
+		return 'SiteOrigin_Widget_Recent_Posts_Widget' === $class || $excluded;
+	}
+
+	/**
+	 * Widgets that always rendered live already used their heading in a
+	 * sidebar. An edit there must not switch those widgets to a plain label.
+	 */
+	public static function areaTitle( \SiteOrigin_Widget $widget, array $data ): array {
+		if ( ! Values::yes( $data['_sow_plain_title'] ?? false ) ||
+			in_array( $widget->id_base, array( 'sow-blog', 'sow-contact-form', 'sow-post-carousel' ), true ) ||
+			apply_filters( 'siteorigin_widgets_block_exclude_widget', false, get_class( $widget ), $data ) ) {
+			return array();
+		}
+		return array(
+			'before_title' => '',
+			'after_title'  => '',
+		);
+	}
+
+	private static function inArea(): bool {
+		// An article may render inside a sidebar. A shortcode in post content
+		// can also render a sidebar. Use the nearer context.
+		$filters = $GLOBALS['wp_current_filter'] ?? array();
+		for ( $index = count( $filters ) - 1; $index >= 0; --$index ) {
+			if ( 'widget_block_content' === $filters[ $index ] || 'the_content' === $filters[ $index ] ) {
+				return 'widget_block_content' === $filters[ $index ];
+			}
+		}
+		return false;
+	}
+
 	public static function render( $attrs, $content, $block ) {
 		if ( ! has_filter( 'siteorigin_premium_block_visible' ) && ( ! empty( $block->parsed_block['_sow_audience'] ) || Audience::restricted( $attrs ) || Audience::document( (int) ( $block->context['postId'] ?? get_the_ID() ) ) ) ) {
 			return '';
@@ -125,9 +158,8 @@ final class Blocks {
 		if ( isset( $args['align'] ) ) {
 			$args['className'] = trim( ( $args['className'] ?? '' ) . ' align' . $args['align'] );
 		}
-		if ( ! empty( $data['_sow_plain_title'] ) && doing_filter( 'widget_block_content' ) ) {
-			$args['before_title'] = '';
-			$args['after_title']  = '';
+		if ( self::inArea() ) {
+			$args += self::areaTitle( $widget, $data );
 		}
 		$previous                                  = $GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] ?? null;
 		$GLOBALS['SITEORIGIN_WIDGET_BLOCK_RENDER'] = true;
@@ -193,20 +225,25 @@ final class Blocks {
 		}
 		foreach ( $instances as $key => $item ) {
 			if ( isset( $item['content'] ) && is_string( $item['content'] ) ) {
-				$instances[ $key ]['content'] = self::rewrite( $item['content'], Values::text( $old[ $key ]['content'] ?? '' ) );
+				// WordPress submits the whole widget_block option even for a
+				// single changed sidebar. Unrelated saved entries keep their bytes.
+				$prior = Values::text( $old[ $key ]['content'] ?? '' );
+				if ( $prior !== $item['content'] ) {
+					$instances[ $key ]['content'] = self::rewrite( $item['content'], $prior, 0, false, true );
+				}
 			}
 		}
 		return $instances;
 	}
 
-	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false ): string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false, bool $area = false ): string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
 		return MediaBatch::copy(
 			$restricted ? array() : MediaBatch::document( $content ),
-			static function () use ( $content, $previous, $author, $restricted ) {
-				return BlockContent::save( $content, $previous, $author, $restricted );
+			static function () use ( $content, $previous, $author, $restricted, $area ) {
+				return BlockContent::save( $content, $previous, $author, $restricted, $area );
 			}
 		);
 	}

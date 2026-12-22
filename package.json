@@ -21,6 +21,7 @@
     "package": "npm run build && node package.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:classic": "node tests/classic-editor.mjs",
+    "test:widget-areas": "node tests/widget-area.mjs",
     "test:providers": "node tests/providers.mjs",
     "test:legacy-builder": "node tests/legacy-builder.mjs",
     "test:legacy-premium": "node tests/legacy-premium.mjs"

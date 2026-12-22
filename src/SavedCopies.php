@@ -138,8 +138,8 @@ final class SavedCopies extends DocumentChange {
 		// only this leaf to its unchanged-settings path. Rebuilding its parent
 		// would unnecessarily touch every sibling block and its whitespace.
 		$next = Context::preview(
-			static function () use ( $leaf, $author ) {
-				return Blocks::rewrite( $leaf, $leaf, $author );
+			static function () use ( $leaf, $author, $page ) {
+				return Blocks::rewrite( $leaf, $leaf, $author, false, 0 === $page );
 			},
 			$page
 		);

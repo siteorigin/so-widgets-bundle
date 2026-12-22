@@ -221,21 +221,22 @@ final class Assets {
 			);
 		}
 		$config = array(
-			'widgets'   => $definitions,
-			'postId'    => get_the_ID() ?: 0,
-			'ajax'      => admin_url( 'admin-ajax.php' ),
-			'nonces'    => array(
+			'widgets'    => $definitions,
+			'postId'     => get_the_ID() ?: 0,
+			'ajax'       => admin_url( 'admin-ajax.php' ),
+			'nonces'     => array(
 				'widgets' => current_user_can( 'edit_posts' ) ? wp_create_nonce( 'widgets_action' ) : '',
 				'images'  => current_user_can( 'upload_files' ) ? wp_create_nonce( 'so-image' ) : '',
 			),
-			'media'     => current_user_can( 'upload_files' ),
-			'postTypes' => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
-			'images'    => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),
-			'fonts'     => array_keys( Fonts::SYSTEM ),
-			'palettes'  => self::palette(),
-			'icons'     => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
+			'media'      => current_user_can( 'upload_files' ),
+			'postTypes'  => wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ),
+			'images'     => array_values( array_unique( array_merge( get_intermediate_image_sizes(), array( 'full' ) ) ) ),
+			'fonts'      => array_keys( Fonts::SYSTEM ),
+			'palettes'   => self::palette(),
+			'icons'      => plugins_url( 'assets/fonts/', SOW_BUNDLE_BASE_FILE ),
 
-			'editor'    => did_action( 'enqueue_block_editor_assets' ) > 0,
+			'editor'     => did_action( 'enqueue_block_editor_assets' ) > 0,
+			'widgetArea' => in_array( $GLOBALS['pagenow'] ?? '', array( 'widgets.php', 'customize.php' ), true ) && wp_use_widgets_block_editor(),
 		) + ( self::$icon_config ?? Icons::editor() );
 		if ( $variables ) {
 			$fields = wp_json_encode( $variables, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
