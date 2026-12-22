@@ -51,6 +51,24 @@
 	font-size: @size;
 }
 
+// Sets the text shadows of a column's header text and of its button.
+.header-text-shadow(@title, @price) {
+	.ow-pt-title {
+		text-shadow: @title;
+	}
+
+	.ow-pt-details .ow-pt-price,
+	.ow-pt-details .ow-pt-sale-price {
+		text-shadow: @price;
+	}
+}
+
+.button-text-shadow(@shadow) {
+	.ow-pt-button a.ow-pt-link {
+		text-shadow: @shadow;
+	}
+}
+
 /* Header colors */
 @header_color: #65707f;
 @featured_header_color: lighten(#65707f, 5%);
@@ -271,6 +289,19 @@
 
 		}
 
+		// A dark shadow blurs text that is darker than its background. The
+		// iscolor() check is on its own because `and` evaluates both sides, and
+		// luma() stops the stylesheet at a value that isn't a color.
+		& when (iscolor(@header_text_color)) {
+			& when (luma(@header_text_color) < luma(@header_color)) {
+				.header-text-shadow(none, none);
+			}
+		}
+
+		& when (luma(@button_text_color) < luma(@button_background_color)) {
+			.button-text-shadow(none);
+		}
+
 		&.ow-pt-featured {
 			color: @featured_header_text_color;
 			margin-top: -20px;
@@ -296,6 +327,28 @@
 					.gradient(@featured_button_background_color_hover, darken(@featured_button_background_color_hover, 10%), @featured_button_background_color_hover);
 					border: 1px solid darken(@featured_button_background_color_hover, 20%);
 				}
+			}
+
+			// These rules outweigh the column's own, so a featured column with
+			// light text gets back a shadow the other columns don't have.
+			& when (iscolor(@featured_header_text_color)) {
+				& when (luma(@featured_header_text_color) < luma(@featured_header_color)) {
+					.header-text-shadow(none, none);
+				}
+			}
+
+			& when (iscolor(@header_text_color)) and (iscolor(@featured_header_text_color)) {
+				& when (luma(@header_text_color) < luma(@header_color)) and (luma(@featured_header_text_color) >= luma(@featured_header_color)) {
+					.header-text-shadow(0 1px 0 rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.25));
+				}
+			}
+
+			& when (luma(@featured_button_text_color) < luma(@featured_button_background_color)) {
+				.button-text-shadow(none);
+			}
+
+			& when (luma(@button_text_color) < luma(@button_background_color)) and (luma(@featured_button_text_color) >= luma(@featured_button_background_color)) {
+				.button-text-shadow(0 1px 0 rgba(0, 0, 0, 0.5));
 			}
 		}
 	}
