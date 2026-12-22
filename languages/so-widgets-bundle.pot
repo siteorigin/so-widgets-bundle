@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:94
+#: src/Blocks.php:96
 msgid "SiteOrigin"
 msgstr ""
 
@@ -1080,7 +1080,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:183
+#: src/Rest.php:185
 #: src/WidgetBlock.php:188
 msgid "This widget is unavailable."
 msgstr ""
