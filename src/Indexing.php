@@ -152,6 +152,11 @@ final class Indexing {
 		return $post instanceof \WP_Post && IndexPatterns::possible( $post->post_content );
 	}
 
+	private static function restricted( \WP_Post $page ): bool {
+		return $page->post_password !== '' || ! is_post_publicly_viewable( $page ) ||
+			Audience::document( (int) $page->ID ) || ( function_exists( 'siteorigin_panels_render' ) && get_post_meta( $page->ID, 'panels_data', true ) );
+	}
+
 	/**
 	 * Most parsers receive only public URLs. AIOSEO also sends URLs it has
 	 * already discovered by calling do_blocks() outside the document context.
@@ -159,8 +164,7 @@ final class Indexing {
 	 * shortcodes or consults the saved block's untrusted HTML cache.
 	 */
 	private static function collect( \WP_Post $page, bool $reconcile = false ): array {
-		$restricted = $page->post_password !== '' || ! is_post_publicly_viewable( $page ) ||
-			Audience::document( (int) $page->ID ) || ( function_exists( 'siteorigin_panels_render' ) && get_post_meta( $page->ID, 'panels_data', true ) );
+		$restricted = self::restricted( $page );
 		if ( self::$running || ( $restricted && ! $reconcile ) ) {
 			return array( array(), array(), array() );
 		}
@@ -354,6 +358,53 @@ final class Indexing {
 	}
 
 	/**
+	 * An empty AIOSEO image batch can lose a public core/image which uses
+	 * exactly the same URL as a withdrawn widget. Recover only that overlap.
+	 * Never replay arbitrary block previews, bindings or unrelated images.
+	 */
+	private static function sharedImages( \WP_Post $page, array $overlap ): array {
+		$source = $page->post_content;
+		if ( ! $overlap || ! BlockContent::mentions( $source, 'core/image' ) || self::restricted( $page ) ) {
+			return array();
+		}
+		$containers = array( 'core/group', 'core/columns', 'core/column', 'core/gallery' );
+		$parents    = array();
+		$found      = array();
+		$pending    = null;
+		foreach ( BlockContent::delimiters( $source ) as $token ) {
+			list( $kind, $name, $attrs, $start, $length, $wrapped ) = $token;
+			if ( 'block-closer' === $kind ) {
+				$parent = array_pop( $parents );
+				if ( ! $parent || $name !== $parent[0] ) {
+					return array();
+				}
+				if ( null !== $pending && ! $wrapped ) {
+					$html = substr( $source, $pending, $start - $pending );
+					if ( ! Audience::restricted( $html ) ) {
+						$found += array_intersect_key( self::sources( $html ), $overlap );
+					}
+				}
+				$pending = null;
+				continue;
+			}
+			$pending = null;
+			if ( 'block-opener' !== $kind ) {
+				continue;
+			}
+			$public = ( ! $parents || end( $parents )[1] ) && ! $wrapped && is_array( $attrs )
+				&& empty( $attrs['metadata']['bindings'] ) && ! Audience::conditional( $attrs['siteoriginPremium'] ?? null );
+			if ( $public && 'core/image' === $name ) {
+				$id = Values::id( $attrs['id'] ?? null );
+				if ( empty( $attrs['id'] ) || ( $id && ! PortableMedia::restricted( $id ) ) ) {
+					$pending = $start + $length;
+				}
+			}
+			$parents[] = array( $name, $public && in_array( $name, $containers, true ) );
+		}
+		return $parents ? array() : $found;
+	}
+
+	/**
 	 * AIOSEO stores relative paths with query strings removed. Refresh just
 	 * the widget-owned entries so a visibility change does not require waiting
 	 * for the next scheduled scan. Do not override a later per-post filter.
@@ -391,11 +442,14 @@ final class Indexing {
 				}
 				$key                               = $keys[ $id ];
 				list( $visible, $hidden, $native ) = self::collect( $page, true );
-				$native                            = self::aliases( $native );
-				$known                             = self::aliases( $visible + $hidden );
-				$owned                             = array_diff_key( $known, $native );
-				$output                            = array();
-				$seen                              = array();
+				if ( empty( $entries[ $key ]['images'] ) && $hidden && $native ) {
+					$visible += self::sharedImages( $page, array_intersect_key( $native, $hidden ) );
+				}
+				$native = self::aliases( $native );
+				$known  = self::aliases( $visible + $hidden );
+				$owned  = array_diff_key( $known, $native );
+				$output = array();
+				$seen   = array();
 				foreach ( $entries[ $key ]['images'] as $item ) {
 					$image = (array) $item;
 					$url   = self::url( $image['image:loc'] ?? null );

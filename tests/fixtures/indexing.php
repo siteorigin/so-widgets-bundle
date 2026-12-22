@@ -147,3 +147,95 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		wp_delete_post( $id, true );
 	}
 } )();
+
+// An empty AIOSEO batch may omit an entire page of saved scanner rows.
+// Restore only the exact public use that overlaps an unavailable widget.
+( static function () use ( $check ) {
+	$class   = Catalog::all()['image'][0];
+	$content = '';
+	$public  = array();
+	foreach ( array( 'group', 'image', 'hidden', 'wrapped', 'bound', 'foreign', 'raw', 'excluded', 'missing' ) as $name ) {
+		$url      = home_url( '/' . $name . '-projection.png' );
+		$content .= get_comment_delimited_block_content(
+			Catalog::block( $class ),
+			array(
+				'widgetClass'       => $class,
+				'widgetData'        => array( 'image_fallback' => $url ),
+				'siteoriginPremium' => array( 'disable_widget' => true ),
+			),
+			''
+		);
+		$figure   = '<figure class="wp-block-image"><img src="' . esc_url( $url ) . '" alt="Separate use"></figure>';
+		$image    = get_comment_delimited_block_content( 'core/image', array(), $figure );
+		switch ( $name ) {
+			case 'group':
+				$content .= get_comment_delimited_block_content( 'core/group', array(), $image . $image );
+				$public[] = $url;
+				break;
+			case 'image':
+				$content .= "<!--\nwp:core/image -->" . $figure . '<!-- /wp:core/image -->';
+				$public[] = $url;
+				break;
+			case 'hidden':
+				$content .= get_comment_delimited_block_content( 'core/group', array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) ), $image );
+				break;
+			case 'wrapped':
+				$content .= '[toggle_visibility]' . $image . '[/toggle_visibility]';
+				break;
+			case 'bound':
+				$metadata = array( 'bindings' => array( 'url' => array( 'source' => 'core/post-meta' ) ) );
+				$content .= get_comment_delimited_block_content( 'core/image', array( 'metadata' => $metadata ), $figure );
+				break;
+			case 'foreign':
+				$content .= get_comment_delimited_block_content( 'test/unknown', array(), $image );
+				break;
+			case 'raw':
+				$content .= $figure;
+				break;
+			case 'excluded':
+				$content .= str_replace( '<img ', '<img data-sitemapexclude="1" ', $image );
+				break;
+		}
+	}
+	$content .= get_comment_delimited_block_content( 'core/image', array(), '<figure><img src="/unrelated.png"></figure>' );
+	$id       = wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'AIOSEO empty batch',
+				'post_content' => $content,
+			)
+		)
+	);
+	$check( $id > 0, 'Create a disposable page with shared image URLs.' );
+	try {
+		$listing = static function ( $rows ) use ( $id ) {
+			$entry = Indexing::remember(
+				array(
+					'loc'    => get_permalink( $id ),
+					'images' => $rows,
+				),
+				$id
+			);
+			return Indexing::listings( array( $entry ) )[0]['images'];
+		};
+		$check( $public === wp_list_pluck( $listing( array() ), 'image:loc' ), 'An empty scan recovers visible core Image siblings once and skips unrelated markup, hidden groups and bindings.' );
+		$stored = array(
+			array(
+				'image:loc' => home_url( '/unrelated.png' ),
+				'caption'   => 'Previously scanned',
+			),
+		);
+		$check( $stored === $listing( $stored ), 'A nonempty AIOSEO scan keeps its own core media choices and captions.' );
+		wp_update_post(
+			array(
+				'ID'            => $id,
+				'post_password' => wp_generate_password(),
+			)
+		);
+		$check( ! $listing( array() ), 'A protected page supplies no missing core-image rows.' );
+	} finally {
+		wp_delete_post( $id, true );
+	}
+} )();
