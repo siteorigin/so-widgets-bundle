@@ -8,6 +8,45 @@ defined( 'ABSPATH' ) || exit;
  * page of a longer article. Never change the WP_Post or its editor source.
  */
 final class Excerpt {
+	private static $reading = array();
+
+	/** A second loop must not trigger the current page's legacy content notice. */
+	public static function otherPost( \WP_Post $post ): string {
+		$key = get_current_blog_id() . ':' . $post->ID;
+		if ( isset( self::$reading[ $key ] ) ) {
+			return '';
+		}
+		self::$reading[ $key ] = true;
+		try {
+			return DocumentScope::review(
+				static function () use ( $post ) {
+					$source = get_post( $post->ID );
+					if ( ! $source || ! WidgetDocuments::available( $source ) ) {
+						return '';
+					}
+					// Keep core's explicit post, More marker, block allowlist,
+					// footnotes and word limit. Do not call the loop content filter.
+					$body = self::project(
+						array( get_the_content( '', false, $source ) ),
+						true,
+						static function ( $name, $attrs ) {
+							return Audience::guarded( $attrs ) || ( 0 === strpos( $name, 'sowb/' ) && Audience::restricted( $attrs ) );
+						}
+					)[0];
+					$text = excerpt_remove_blocks( strip_shortcodes( $body ) );
+					if ( function_exists( 'excerpt_remove_footnotes' ) ) {
+						$text = excerpt_remove_footnotes( $text );
+					}
+					$text = preg_replace( '~</(?:p|div|article|li|dt|dd|h[1-6]|td|figcaption|blockquote)>|<br\s*/?>~i', ' ', $text );
+					return wp_trim_words( $text, max( 0, (int) apply_filters( 'excerpt_length', 55 ) ), apply_filters( 'excerpt_more', ' [&hellip;]' ) );
+				},
+				''
+			);
+		} finally {
+			unset( self::$reading[ $key ] );
+		}
+	}
+
 	public static function pages( $pages, $post ) {
 		if ( ! $post instanceof \WP_Post || ! is_array( $pages ) || ! $pages ||
 			! IndexPatterns::possible( $post->post_content ) ) {

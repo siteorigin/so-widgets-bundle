@@ -93,6 +93,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	);
 	$removed = false;
 	try {
+		require __DIR__ . '/legacy-excerpt.php';
 		$GLOBALS['post'] = get_post( $host );
 		$surrounding     = $GLOBALS['post'];
 		foreach ( $tests as $label => list( $options, $signed, $guest ) ) {

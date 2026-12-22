@@ -9,9 +9,10 @@ defined( 'ABSPATH' ) || exit;
  * decision after the requested audience changes in the same WordPress request.
  */
 final class WidgetDocuments {
-	private $seen   = array();
-	private $visits = 0;
-	private $bytes  = 0;
+	const EMPTY_OTHER = '<!-- sowb-empty-related-summary -->';
+	private $seen     = array();
+	private $visits   = 0;
+	private $bytes    = 0;
 
 	public static function contains( string $source, bool $visible_only = false ): bool {
 		return ( new self() )->find( $source, $visible_only, 0 );
@@ -136,13 +137,24 @@ final class WidgetDocuments {
 
 	/** An empty excerpt makes wp_trim_excerpt render the post at priority 10. */
 	public static function beforeExcerpt( $excerpt, $post = null ) {
-		if ( ! self::withheld( $post ) ) {
-			return $excerpt;
+		if ( self::withheld( $post ) ) {
+			return '<!-- sowb-withheld -->';
 		}
-		return '<!-- sowb-withheld -->';
+		$host = $GLOBALS['post'] ?? null;
+		if ( is_string( $excerpt ) && '' === trim( $excerpt ) && $post instanceof \WP_Post && $post->ID > 0 &&
+			$host instanceof \WP_Post && $host->ID !== $post->ID &&
+			class_exists( 'SiteOrigin_Premium_Plugin_Toggle_Visibility_Metabox', false ) &&
+			false !== has_filter( 'get_the_excerpt', 'wp_trim_excerpt' ) && LegacyAccess::notice( $host ) ) {
+			$summary = Excerpt::otherPost( $post );
+			return '' === trim( $summary ) ? self::EMPTY_OTHER : $summary;
+		}
+		return $excerpt;
 	}
 
 	public static function excerpt( $excerpt, $post = null ) {
+		if ( self::EMPTY_OTHER === $excerpt && $post instanceof \WP_Post && '' === trim( $post->post_excerpt ) ) {
+			return '';
+		}
 		return self::withheld( $post ) || ( '<!-- sowb-withheld -->' === $excerpt && $post instanceof \WP_Post && self::contains( $post->post_content ) ) ? '' : $excerpt;
 	}
 }

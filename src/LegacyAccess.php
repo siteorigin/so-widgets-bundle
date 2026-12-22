@@ -29,6 +29,19 @@ final class LegacyAccess {
 		return null;
 	}
 
+	/**
+	 * Premium 1.x reads the global post from the_content, even while core
+	 * is building a different post's excerpt. Limit the workaround to an
+	 * actual content gate on a widget document with that callback active.
+	 */
+	public static function notice( \WP_Post $host ): bool {
+		if ( ! IndexPatterns::possible( $host->post_content ) || ! self::provider() || ! WidgetDocuments::withheld( $host ) ) {
+			return false;
+		}
+		$options = get_post_meta( $host->ID, 'siteorigin_premium_meta', true );
+		return 'content' === ( $options['toggle_visibility']['target'] ?? null );
+	}
+
 	/** Both ISO dates and the earlier date picker's English text are in use. */
 	private static function day( $value ): int {
 		if ( '' === $value ) {

@@ -397,6 +397,10 @@ A synced pattern with a saved document audience must be permitted by an active v
 
 The early check runs on `pre_render_block` after core preset styles. Calling `WP_Block::render()` directly bypasses that hook. In this case the block output filter still suppresses the result, but third-party child callbacks may already have run. For normal display, prefer WordPress `render_block()` or `do_blocks()`. This check covers reader-facing pattern references. It does not replace permissions on administrative APIs.
 
+### Excerpts on sites with Premium 1.x
+
+When a restricted widget page lists another post, Premium 1.x can apply the current page’s notice while WordPress prepares that other post’s automatic excerpt. Widgets Bundle checks the requested post independently, reads its public text and uses the theme’s excerpt length and ending. This narrow compatibility path skips the surrounding loop’s `the_content` filters. It retains the normal `wp_trim_excerpt` and `get_the_excerpt` hooks. A manual summary stays intact on an eligible post. An image-only post can have an empty summary. The original page, the visibility add-on’s settings and subsequent Page Builder loops remain unchanged.
+
 ## Existing video embeds in Editor blocks
 
 Both generations of the SiteOrigin Editor block keep a supported saved video visible to signed-out readers of a published, public WordPress post. The Embed Blocker extension can still gate that video on consent. Media are third-party resources and visitors’ browsers may contact the player when it loads.
