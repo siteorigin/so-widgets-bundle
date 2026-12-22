@@ -451,7 +451,7 @@ msgstr ""
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:373
+#: src/Collections.php:407
 msgid "Sections"
 msgstr ""
 
@@ -555,18 +555,18 @@ msgstr ""
 msgid "Missing subject"
 msgstr ""
 
-#: src/Content.php:250
+#: src/Content.php:258
 msgid "Open link"
 msgstr ""
 
 #. translators: %s is the site title.
-#: src/Content.php:279
+#: src/Content.php:287
 #, php-format
 msgid "Phone %s"
 msgstr ""
 
 #. translators: 1 is the site title, 2 is the network name.
-#: src/Content.php:281
+#: src/Content.php:289
 #, php-format
 msgid "%1$s on %2$s"
 msgstr ""
@@ -919,24 +919,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:401
+#: src/Media.php:405
 #: src/Slides.php:407
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:425
+#: src/Media.php:429
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:444
+#: src/Media.php:448
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:459
+#: src/Media.php:463
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:473
+#: src/Media.php:477
 msgid "Play animation"
 msgstr ""
 

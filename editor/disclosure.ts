@@ -7,9 +7,23 @@ function anchor() {
 		return '';
 	}
 }
-function reveal(node: HTMLElement) {
+/** Keep author choices for tab changes separate from navigation to an explicit fragment. */
+function reveal(host: HTMLElement, node: HTMLElement, navigation = false) {
+	if (!node.isConnected || (!navigation && host.dataset.scroll === '0')) return;
+	const offset = Number(host.dataset.scrollOffset ?? 90);
+	const inset = Number.isFinite(offset) ? Math.max(0, Math.min(offset, innerHeight * 0.8)) : 90;
 	const rect = node.getBoundingClientRect();
-	if (rect.top < 0 || rect.top > innerHeight * 0.85) node.scrollIntoView({ block: 'nearest' });
+	// Avoid scrolling the whole document to an already visible choice. In
+	// particular horizontal keyboard navigation must not move a wide page.
+	if (
+		!navigation &&
+		host.dataset.alwaysScroll !== '1' &&
+		rect.top >= 0 &&
+		rect.top <= innerHeight * 0.85
+	)
+		return;
+	const top = Math.max(0, window.scrollY + rect.top - inset);
+	window.scrollTo({ top, behavior: 'instant' });
 }
 export function tabs(host: HTMLElement, signal: AbortSignal) {
 	const items = Array.from(
@@ -33,7 +47,7 @@ export function tabs(host: HTMLElement, signal: AbortSignal) {
 		});
 		if (focus) {
 			selected.focus({ preventScroll: true });
-			if (host.dataset.scroll !== '0') reveal(selected);
+			reveal(host, selected);
 		}
 		selected.dispatchEvent(new CustomEvent('sowb:tab', { bubbles: true, detail: { index } }));
 	};
@@ -52,7 +66,7 @@ export function tabs(host: HTMLElement, signal: AbortSignal) {
 					);
 		if (index >= 0) {
 			activate(index);
-			reveal(items[index]);
+			reveal(host, items[index], true);
 			return true;
 		}
 		return false;
@@ -121,7 +135,7 @@ export function accordion(host: HTMLElement, signal: AbortSignal) {
 	const initial = panels[Number(data.initialScrollPanel) - 1];
 	if (initial && !anchor()) {
 		initial.open = true;
-		requestAnimationFrame(() => reveal(initial));
+		requestAnimationFrame(() => reveal(host, initial, true));
 	}
 	const navigate = () => {
 		const fragment = anchor();
@@ -137,7 +151,7 @@ export function accordion(host: HTMLElement, signal: AbortSignal) {
 			];
 		if (target) {
 			target.open = true;
-			reveal(target);
+			reveal(host, target, true);
 		}
 	};
 	panels.forEach((panel) => {
@@ -145,7 +159,9 @@ export function accordion(host: HTMLElement, signal: AbortSignal) {
 			'click',
 			() => {
 				if (!panel.open && host.dataset.scroll !== '0')
-					requestAnimationFrame(() => reveal(panel));
+					requestAnimationFrame(() => {
+						if (panel.open && !signal.aborted) reveal(host, panel);
+					});
 			},
 			{ signal },
 		);

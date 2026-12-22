@@ -140,7 +140,15 @@ final class Content {
 		);
 		$props = array( 'style' => $style ) + ( $data['_sow_link_props'] ?? array() );
 		$url   = Html::buttonUrl( $data['url'] );
-		$link  = $url ? Html::link( $url, $label, false, $props ) : Html::tag( 'span', $props, $label );
+		if ( $url ) {
+			$link = Html::link( $url, $label, false, $props );
+		} else {
+			// Classic themes often style the anchor even on labels without
+			// a destination. Never turn an unresolved URL into a page link.
+			$anchor = ! $portable && Values::yes( apply_filters( 'siteorigin_widgets_button_always_add_anchor', Context::legacy() ) );
+			unset( $props['download'], $props['target'], $props['rel'], $props['hreflang'] );
+			$link = Html::tag( $anchor ? 'a' : 'span', $props, $label );
+		}
 		return Html::wrap(
 			$base,
 			$link,

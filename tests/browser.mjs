@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { compareAppearance } from './appearance.mjs';
+import { disclosureChecks } from './disclosure.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -1666,6 +1667,10 @@ async function extensionVariables() {
 async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_DISCLOSURE === '1') {
+		await page.goto(fixtures.posts.controls.url);
+		return disclosureChecks(page);
+	}
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	await previewRequests();
 	await measurementEdit();
@@ -2498,6 +2503,7 @@ async function run() {
 	await front.evaluate(() =>
 		history.replaceState(history.state, '', location.pathname + location.search),
 	);
+	await disclosureChecks(front);
 	console.log('Verified individual panel border widths, hover styles and Unicode navigation.');
 	const controlsView = () =>
 		front.evaluate(() => {

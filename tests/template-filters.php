@@ -48,6 +48,70 @@ $disclosure = Catalog::widget( 'accordion' );
 $input      = $examples['sow-accordion'];
 $plain      = $variables( $disclosure, $input );
 $expect( 'div' === $plain['title_tag'] && 2 === $plain['title_level'] && ! $plain['title_has_native_heading'], 'Plain panel labels retain level two semantics.' );
+// Keep the global option independent of explicit anchors and individual frames.
+foreach ( array( 'tabs', 'accordion' ) as $slug ) {
+	$widget        = Catalog::widget( $slug );
+	$source        = $examples[ 'sow-' . $slug ];
+	$settings_hook = 'pre_option_so_widget_settings[' . get_class( $widget ) . ']';
+	$offset_hook   = 'siteorigin_widgets_' . $slug . '_scrollto_offset';
+	$disable       = static function () {
+		return array( 'scrollto_after_change' => false );
+	};
+	$offset        = static function ( $pixels ) use ( $expect ) {
+		$expect( 90 === $pixels, 'Themes receive the historic ninety pixel disclosure offset.' );
+		return '0';
+	};
+	add_filter( $settings_hook, $disable, 999 );
+	add_filter( $offset_hook, $offset );
+	add_filter( 'siteorigin_widgets_tabs_always_scroll', '__return_true' );
+	try {
+		$live = $render( $widget, $source, array() );
+		$expect( false !== strpos( $live, 'data-scroll="0"' ) && false !== strpos( $live, 'data-scroll-offset="0"' ), 'Settings and an explicit zero offset survive independently for ' . $slug . '.' );
+		$expect( ( 'tabs' === $slug ) === ( false !== strpos( $live, 'data-always-scroll="1"' ) ), 'The forced-scroll preference is specific to Tabs.' );
+		$copy = $render( $widget, $source, array(), 'modern', true );
+		$expect( false === strpos( $copy, 'data-scroll' ), 'Portable sections carry no scrolling state.' );
+	} finally {
+		remove_filter( $settings_hook, $disable, 999 );
+		remove_filter( $offset_hook, $offset );
+		remove_filter( 'siteorigin_widgets_tabs_always_scroll', '__return_true' );
+	}
+}
+
+$frames           = static function () {
+	return '<iframe src="/frame"></iframe><iframe src="/explicit" loading="eager"></iframe><iframe data-consent="pending"></iframe>';
+};
+$filter_frames    = static function ( $default, $row, $owner ) use ( $expect ) {
+	$expect( true === $default && isset( $row['content_text'], $owner['panels'] ), 'The lazy-frame hook receives the individual panel and its widget.' );
+	return 'Second item' !== $row['title'];
+};
+$sample           = $input;
+$sample['panels'] = array(
+	array(
+		'title'        => 'First item',
+		'content_text' => '[sowb_test_frame]',
+	),
+	array(
+		'title'        => 'Second item',
+		'content_text' => '[sowb_test_frame]',
+	),
+);
+add_shortcode( 'sowb_test_frame', $frames );
+add_filter( 'siteorigin_widgets_accordion_lazy_iframes', $filter_frames, 999, 3 );
+try {
+	$live  = $render( $disclosure, $sample, array() );
+	$tags  = new WP_HTML_Tag_Processor( $live );
+	$loads = array();
+	while ( $tags->next_tag( 'iframe' ) ) {
+		$loads[] = $tags->get_attribute( 'loading' );
+	}
+	$expect( array( 'lazy', 'eager', null, null, 'eager', null ) === $loads, 'Only eligible frames defer loading, without replacing consent placeholders or explicit choices.' );
+	$copy = $render( $disclosure, $sample, array(), 'modern', true );
+	$expect( false === strpos( $copy, '<iframe' ), 'A portable disclosure never runs a live frame provider.' );
+} finally {
+	remove_shortcode( 'sowb_test_frame' );
+	remove_filter( 'siteorigin_widgets_accordion_lazy_iframes', $filter_frames, 999 );
+}
+
 $explicit                      = $input;
 $explicit['design']['heading'] = array(
 	'title_tag'  => 'h5',
@@ -110,7 +174,7 @@ $expect( $view['show_avatar'] && $view['link_avatar'] && $view['link_name'] && $
 $expect( '64px' === $view['avatar_image_size'] && 'h3' === $view['title_tag'], 'Author templates include the avatar unit and heading.' );
 $expect( $view['responsive_breakpoint'] === Responsive::size( $author->get_global_settings( 'responsive_breakpoint' ) ), 'An author template sees the site breakpoint.' );
 $avatar                     = static function ( $unused, $user, $settings ) {
-	return '<img class="demo-avatar" width="' . absint( $settings['width'] ) . '" alt="">';
+	return '<img class="demo-avatar" width="' . absint( $settings['width'] ) . '" data-request="' . absint( $settings['size'] ) . '" alt="">';
 };
 $features                   = Catalog::widget( 'features' );
 $columns                    = $examples['sow-features'];
@@ -145,6 +209,18 @@ try {
 		$card  = $render( $author, $profile, $strip, $mode );
 		$expect( false !== strpos( $card, 'sow-author-box-breakpoint-640px' ) && false !== strpos( $card, '<h2 class="sow-author-box-title"' ), 'Author display uses the filtered breakpoint and heading.' );
 		$expect( false !== strpos( $card, 'width="47"' ) && false === strpos( $card, 'sow-author-box-bio' ) && false === strpos( $card, 'sow-author-box-author' ), 'Size, biography and links can be changed independently.' );
+		$expect( false !== strpos( $card, 'data-request="' . ( 'legacy' === $mode ? '94' : '47' ) . '"' ), 'Legacy mode requests a high resolution image for the layout size.' );
+		$avatar_request = static function ( $size ) use ( $expect ) {
+			$expect( 64 === $size, 'The avatar request hook receives the author design size.' );
+			return '81';
+		};
+		add_filter( 'siteorigin_widgets_avatar_size', $avatar_request );
+		try {
+			$filtered = $render( $author, $profile, array(), $mode );
+			$expect( false !== strpos( $filtered, 'width="64"' ) && false !== strpos( $filtered, 'data-request="' . ( 'legacy' === $mode ? '162' : '81' ) . '"' ), 'The requested source resolution may change independently of avatar layout width.' );
+		} finally {
+			remove_filter( 'siteorigin_widgets_avatar_size', $avatar_request );
+		}
 		$without = $render( $author, $profile, array( 'show_avatar' => false ), $mode );
 		$expect( false === strpos( $without, 'sow-author-box-avatar' ), 'An extension can suppress the avatar.' );
 		$type = $render(
@@ -162,6 +238,55 @@ try {
 	}
 } finally {
 	remove_filter( 'pre_get_avatar', $avatar, PHP_INT_MAX );
+}
+
+$button      = Catalog::widget( 'button' );
+$destination = $examples['sow-button'];
+$unlinked    = array(
+	'url'        => '',
+	'new_window' => true,
+	'download'   => true,
+) + $destination;
+$classic     = $render( $button, $unlinked, array() );
+$expect( false !== strpos( $classic, '<a ' ) && false === strpos( $classic, ' href=' ) && false === strpos( $classic, ' target=' ) && false === strpos( $classic, ' download' ), 'Classic themes can style the empty anchor without giving it a destination.' );
+$expect( false === strpos( $render( $button, $unlinked, array(), 'modern' ), '<a ' ), 'An unlinked Modern button is text by default.' );
+add_filter( 'siteorigin_widgets_button_always_add_anchor', '__return_false' );
+try {
+	$expect( false === strpos( $render( $button, $unlinked, array() ), '<a ' ), 'An extension can suppress an unnecessary anchor.' );
+	$expect( false !== strpos( $render( $button, $destination, array() ), ' href=' ), 'A real button link stays intact.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_button_always_add_anchor', '__return_false' );
+}
+add_filter( 'siteorigin_widgets_button_always_add_anchor', '__return_true' );
+try {
+	$expect( false !== strpos( $render( $button, $unlinked, array(), 'modern' ), '<a ' ), 'An extension can opt in to an empty anchor in either mode.' );
+	$expect( false === strpos( $render( $button, $unlinked, array(), 'legacy', true ), '<a ' ), 'Portable buttons carry no placeholder links.' );
+} finally {
+	remove_filter( 'siteorigin_widgets_button_always_add_anchor', '__return_true' );
+}
+
+$movie              = Catalog::widget( 'video' );
+$source             = $examples['sow-video'];
+$source['playback'] = array(
+	'autoplay'      => true,
+	'hide_controls' => true,
+);
+$regular            = $render( $movie, $source, array() );
+$expect( false !== strpos( $regular, ' muted' ) && false !== strpos( $regular, ' data-toggle-playback=' ), 'The accessible toggle enhances a muted autoplay request.' );
+$player_choice = static function ( $value ) use ( $expect ) {
+	$expect( true === $value, 'Legacy self-hosted playback hooks receive the requested hide and mute states.' );
+	return false;
+};
+add_filter( 'sow_video_add_controls', $player_choice );
+add_filter( 'sow_video_autoplay_mute_self_hosted', $player_choice );
+try {
+	$video = $render( $movie, $source, array() );
+	$expect( false === strpos( $video, ' muted' ) && false === strpos( $video, 'data-toggle-playback' ) && false !== strpos( $video, ' controls' ), 'A playback policy can explicitly request sound with native controls.' );
+	$copy = $render( $movie, $source, array(), 'legacy', true );
+	$expect( false === strpos( $copy, ' autoplay' ) && false !== strpos( $copy, ' controls' ), 'A portable player always keeps native controls and waits for input.' );
+} finally {
+	remove_filter( 'sow_video_add_controls', $player_choice );
+	remove_filter( 'sow_video_autoplay_mute_self_hosted', $player_choice );
 }
 
 $headline = Catalog::widget( 'headline' );

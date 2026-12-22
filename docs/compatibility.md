@@ -289,3 +289,12 @@ The PHP `siteorigin_widgets_get_measurements_list` filter changes the default li
 ## Reordered accounts and repeated fields
 
 For Social Media Buttons, a unique provider and URL identify an account across a reorder or deletion. A provider alone is sufficient only if unique in both lists and one side omitted its URL. The saved account supplies unavailable extension controls. New accounts cannot introduce hidden settings. Other repeated fields can retain the same previously stored add-on data when that exact data accompanies a moved item. A missing value without an identifiable source cannot be reconstructed. An explicitly empty list still removes all rows.
+## Disclosure and media preferences
+
+Accordion and Tabs read the site’s **Scroll top** setting. Switching between visible choices keeps the current position. A direct fragment still navigates to its section, using the filtered offset (90 pixels by default). The Tabs always-scroll filter applies only when scrolling is enabled. Iframes supplied by a provider inside an Accordion use native lazy loading unless the provider already set a policy or the per-panel filter opts out. A consent placeholder keeps its missing source.
+
+Classic Author Box requests twice the filtered avatar resolution without changing its layout size. Classic Button keeps a styleable anchor without an address for an unlinked label, while Modern defaults to a span. The `siteorigin_widgets_button_always_add_anchor` filter can select either behavior. A saved copy always uses a plain label without a destination.
+
+On self-hosted videos, `sow_video_add_controls` receives the original **Hide controls** choice. Returning false retains native controls. The replacement play and pause button takes over only after initialization. Autoplay requests are muted unless the theme opts out with `sow_video_autoplay_mute_self_hosted`. Browsers can decline autoplay with sound. Saved copies always include native controls and wait for input.
+
+Run `SOWB_TEST_DISCLOSURE=1 npm run test:browser` using the disposable WordPress test environment to check focus, scroll preferences, iframe requests and horizontal position.

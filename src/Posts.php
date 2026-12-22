@@ -183,14 +183,14 @@ final class Posts {
 		$avatar   = '';
 		if ( $settings['avatar'] && ! $portable ) {
 			$size       = (int) Values::number( $design['avatar']['size'], 16, 512, 100 );
-			$resolution = $classic ? 2 * $size : $size;
+			$requested  = (int) Values::number( apply_filters( 'siteorigin_widgets_avatar_size', $size ), 1, 512, $size );
+			$resolution = $classic ? 2 * $requested : $requested;
 			$picture    = get_avatar(
 				$author,
-				$size,
+				$resolution,
 				'',
 				'',
 				array(
-					'size'   => $resolution,
 					'height' => $size,
 					'width'  => $size,
 				)

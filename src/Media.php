@@ -328,13 +328,17 @@ final class Media {
 			'preload' => 'auto',
 			'style'   => 'width:100%;height:100%;',
 		);
-		if ( ! $play['hide_controls'] ) {
+		// The original hook receives hide_controls despite its historical
+		// name. Keep controls available while the keyboard player initializes.
+		if ( ! Values::yes( apply_filters( 'sow_video_add_controls', $play['hide_controls'] ) ) ) {
 			$defaults['controls'] = '';
 		}
 		if ( $play['autoplay'] ) {
 			$defaults['autoplay']    = '';
 			$defaults['playsinline'] = '';
-			$defaults['muted']       = true;
+			if ( Values::yes( apply_filters( 'sow_video_autoplay_mute_self_hosted', true ) ) ) {
+				$defaults['muted'] = true;
+			}
 		}
 		if ( $play['loop'] ) {
 			$defaults['loop'] = 'true';

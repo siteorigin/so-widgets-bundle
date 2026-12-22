@@ -227,6 +227,39 @@ final class Collections {
 		return $styles;
 	}
 
+	/** Keep per-site scrolling preferences independent of individual panel data. */
+	private static function scrolling( string $slug, bool $portable ): array {
+		if ( $portable ) {
+			return array();
+		}
+		$widget  = Catalog::widget( $slug );
+		$enabled = $widget ? $widget->get_global_settings( 'scrollto_after_change' ) : null;
+		$offset  = apply_filters( 'siteorigin_widgets_' . $slug . '_scrollto_offset', 90 );
+		$attrs   = array(
+			'data-scroll'        => Values::yes( $enabled ?? true ) ? '1' : '0',
+			'data-scroll-offset' => Values::number( $offset, 0, 2000, 90 ),
+		);
+		if ( 'tabs' === $slug && Values::yes( apply_filters( 'siteorigin_widgets_tabs_always_scroll', false ) ) ) {
+			$attrs['data-always-scroll'] = '1';
+		}
+		return $attrs;
+	}
+
+	/** Preserve the actual element for consent plugins and visitors without scripts. */
+	private static function frameLoading( string $html, array $row, array $data ): string {
+		$lazy = apply_filters( 'siteorigin_widgets_accordion_lazy_iframes', true, $row, $data );
+		if ( ! Values::yes( $lazy ) || stripos( $html, '<iframe' ) === false ) {
+			return $html;
+		}
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag( 'iframe' ) ) {
+			if ( $tags->get_attribute( 'src' ) && null === $tags->get_attribute( 'loading' ) ) {
+				$tags->set_attribute( 'loading', 'lazy' );
+			}
+		}
+		return $tags->get_updated_html();
+	}
+
 	public static function accordion( array $data, array $args, bool $portable ): string {
 		$design  = $data['design'];
 		$header  = $design['heading'];
@@ -286,6 +319,7 @@ final class Collections {
 				$content .= Html::tag( 'h4', array(), $heading ) . "\n" . $text . "\n";
 				continue;
 			}
+			$text     = self::frameLoading( $text, $row, $data );
 			$summary  = Html::tag( 'summary', array( 'class' => 'sow-accordion-panel-header-container' ), Html::tag( 'span', array( 'class' => 'sow-accordion-panel-header' ), $label . $icons ) );
 			$inner    = Html::wrap( 'sow-accordion-panel-content', Html::wrap( 'sow-accordion-panel-border', $text ) );
 			$content .= Html::tag(
@@ -298,7 +332,7 @@ final class Collections {
 				$summary . "\n" . $inner
 			) . "\n";
 		}
-		return "\n" . Html::title( $data['title'], $args ) . "\n" . Html::wrap( $custom ? 'sow-accordion sow-accordion-custom-icons' : 'sow-accordion', $content, $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
+		return "\n" . Html::title( $data['title'], $args ) . "\n" . Html::wrap( $custom ? 'sow-accordion sow-accordion-custom-icons' : 'sow-accordion', $content, $styles, self::scrolling( 'accordion', $portable ) + array( 'data-spacing' => $classic ? 'legacy' : ( $header['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 
 	public static function tabs( array $data, array $args, bool $portable ): string {
@@ -373,6 +407,6 @@ final class Collections {
 				'aria-label' => $data['title'] ?: __( 'Sections', 'so-widgets-bundle' ),
 			)
 		) : '';
-		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles, array( 'data-spacing' => $classic ? 'legacy' : ( $list['border_width'] === '' ? 'classic' : '' ) ) );
+		return Html::title( $data['title'], $args ) . Html::wrap( 'sow-tabs', $navigators . Html::wrap( 'sow-tabs-panel-container', $contents ), $styles, self::scrolling( 'tabs', $portable ) + array( 'data-spacing' => $classic ? 'legacy' : ( $list['border_width'] === '' ? 'classic' : '' ) ) );
 	}
 }
