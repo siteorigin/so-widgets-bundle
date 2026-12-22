@@ -52,3 +52,72 @@ export async function canvasVisibility(page) {
 	assert.equal(report.count, 1, 'Only the public instance contributes its active preview.');
 	assert.equal(report.group, false, 'Sibling text in the hidden Group stays out of analysis.');
 }
+
+/** Use a fresh in-memory clipboard in the canvas's own browser realm. */
+export async function canvasClipboard(page) {
+	const results = await page.evaluate(async () => {
+		const canvas =
+			document.querySelector('iframe[name="editor-canvas"]')?.contentDocument ?? document;
+		const editor = wp.data.select('core/block-editor');
+		const serialized = () => wp.blocks.serialize(editor.getBlocks());
+		const initial = serialized();
+		const id = editor.getSelectedBlockClientId();
+		const view = canvas.defaultView;
+		const original = canvas.activeElement;
+		const results = [];
+		for (const type of ['copy', 'cut', 'paste']) {
+			for (const target of ['button', 'body']) {
+				const button = canvas.querySelector('.sowb-editable .sowb-block-bar button');
+				if (!button)
+					throw new Error('Lost the selected widget after ' + results.at(-1)?.type);
+				button.focus({ preventScroll: true });
+				if (canvas.activeElement !== button)
+					throw new Error('The edit button needs keyboard focus.');
+				const data = new view.DataTransfer();
+				if (type === 'paste') data.setData('text/plain', 'Sample from a second window');
+				const before = data.getData('text/plain');
+				const event = new view.ClipboardEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					clipboardData: data,
+				});
+				if (event.clipboardData !== data)
+					Object.defineProperty(event, 'clipboardData', { value: data });
+				let global = false;
+				const received = () => {
+					global = true;
+				};
+				canvas.addEventListener(type, received);
+				try {
+					(target === 'body' ? canvas.body : button).dispatchEvent(event);
+				} finally {
+					canvas.removeEventListener(type, received);
+				}
+				await new Promise((done) =>
+					view.requestAnimationFrame(() => view.requestAnimationFrame(done)),
+				);
+				const status = {
+					type,
+					target,
+					global,
+					selected: editor.getSelectedBlockClientId() === id,
+					unchanged: serialized() === initial,
+					clipboard: before === data.getData('text/plain') && !data.getData('text/html'),
+				};
+				results.push(status);
+				if (!status.unchanged || !status.selected) return results;
+			}
+		}
+		if (original?.isConnected && original !== canvas.body)
+			original.focus({ preventScroll: true });
+		return results;
+	});
+	for (const { type, target, ...status } of results) {
+		assert.deepEqual(
+			status,
+			{ global: false, selected: true, unchanged: true, clipboard: true },
+			type + ' on ' + target + ' must leave the enclosing block alone',
+		);
+	}
+	assert.equal(results.length, 6);
+}

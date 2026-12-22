@@ -4,6 +4,7 @@ import { newDefaults, record, scalar, set } from './model.ts';
 import { updateAnalysis, removeAnalysis } from './analysis.ts';
 import { previewScheduler } from './preview.ts';
 import { Fields } from './fields.tsx';
+import { isolateControl } from './clipboard.ts';
 import { connectCanvas } from './validation.ts';
 import { FontNotice, previewFonts } from './font.tsx';
 
@@ -131,6 +132,15 @@ function usePreview(
 	};
 }
 
+function useControlFocus() {
+	const stop = useRef<(() => void) | undefined>(undefined);
+	useEffect(() => () => stop.current?.(), []);
+	return (event: React.FocusEvent<HTMLElement>) => {
+		stop.current?.();
+		stop.current = isolateControl(event.currentTarget);
+	};
+}
+
 function Screen({
 	state,
 	definition,
@@ -140,6 +150,7 @@ function Screen({
 	definition: Widget;
 	open?: () => void;
 }) {
+	const controlFocus = useControlFocus();
 	const view = useRef<HTMLDivElement>(null);
 	const { preview, busy, error, refresh } = state;
 	// Make the inserted markup inert before the canvas can paint or focus
@@ -172,7 +183,7 @@ function Screen({
 					{blockIcon(definition, true)}
 					<strong>{definition.name}</strong>
 					{open && !busy && (
-						<Button variant="primary" onClick={open}>
+						<Button variant="primary" onClick={open} onFocus={controlFocus}>
 							{wp.i18n.__('Edit widget', 'so-widgets-bundle')}
 						</Button>
 					)}
@@ -191,7 +202,7 @@ function Screen({
 							'so-widgets-bundle',
 						)}
 					</span>
-					<Button variant="link" onClick={refresh}>
+					<Button variant="link" onClick={refresh} onFocus={controlFocus}>
 						{wp.i18n.__('Retry', 'so-widgets-bundle')}
 					</Button>
 				</div>
@@ -342,6 +353,7 @@ function Editor({
 	clientId,
 	context,
 }: EditorProps & { fixed: string }) {
+	const controlFocus = useControlFocus();
 	const { useBlockProps, BlockControls } = wp.blockEditor;
 	const props = useBlockProps({ className: 'sowb-editable' });
 	const widgetClass = fixed || attributes.widgetClass || '';
@@ -419,6 +431,7 @@ function Editor({
 			<BlockControls group="other">
 				<ToolbarButton
 					icon="edit"
+					onFocus={controlFocus}
 					label={wp.i18n.__('Edit widget', 'so-widgets-bundle')}
 					onClick={open}
 				/>
@@ -449,7 +462,12 @@ function Editor({
 				)}
 				{isSelected && (
 					<div className="sowb-block-bar">
-						<Button variant="secondary" icon="edit" onClick={open}>
+						<Button
+							variant="secondary"
+							icon="edit"
+							onClick={open}
+							onFocus={controlFocus}
+						>
 							{wp.i18n.__('Edit widget', 'so-widgets-bundle')}
 						</Button>
 					</div>
