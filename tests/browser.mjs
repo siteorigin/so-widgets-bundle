@@ -3529,7 +3529,7 @@ async function run() {
 				await visitor.locator('img[src*="sheltered"], img[alt*="sheltered"]').count(),
 				0,
 			);
-			await visitor.goto(copies.url);
+			await visitor.goto(fixtures.posts.copies.url);
 			assert.equal(
 				await visitor
 					.getByRole('link', { name: 'Waves at high tide' })
