@@ -40,7 +40,7 @@ class SiteOrigin_Widgets_Bundle_Widget_Block {
 
 	public function setup_rest_validation() {
 		// One save callback covers REST, classic editing and programmatic inserts.
-		add_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18, 2 );
+		add_filter( 'wp_insert_post_data', array( Blocks::class, 'save' ), 18, 3 );
 	}
 
 	public function add_rest_validation_for_registered_post_type( $post_type, $post_type_object ) {

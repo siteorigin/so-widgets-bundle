@@ -210,7 +210,8 @@ class SiteOrigin_Widgets_Bundle_AI_Exposure {
 	}
 
 	public function validate_post_id( $value ) {
-		return is_scalar( $value ) && (bool) preg_match( '/^[1-9][0-9]*$/D', (string) $value );
+		$id = Values::id( $value );
+		return $id > 0 && (string) $id === (string) $value;
 	}
 
 	public function rest_get_widgets_permission( $request ) {
@@ -227,7 +228,7 @@ class SiteOrigin_Widgets_Bundle_AI_Exposure {
 	}
 
 	public function read_widgets( $post_id ) {
-		$post = $post_id ? get_post( $post_id ) : null;
+		$post = $this->validate_post_id( $post_id ) ? get_post( $post_id ) : null;
 		if ( ! $post ) {
 			return new WP_Error( 'sowb_widgets_post_not_found', __( 'Post unavailable.', 'so-widgets-bundle' ), array( 'status' => 404 ) );
 		}

@@ -1,4 +1,5 @@
 <?php
+use SiteOrigin\Widgets\RepeaterRows;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Values;
 
@@ -77,7 +78,7 @@ class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 
 	public static function merge( array $stored, array $patch ): array {
 		foreach ( $patch as $key => $value ) {
-			if ( is_array( $value ) && isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ) {
+			if ( $value && is_array( $value ) && isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ) {
 				$stored[ $key ] = self::merge( $stored[ $key ], $value );
 			} else {
 				$stored[ $key ] = $value;
@@ -185,6 +186,38 @@ class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 		return $out;
 	}
 
+	/**
+	 * Keep the distinction between omission and submission throughout update().
+	 * Walk its output, so a field a widget deliberately removed stays absent.
+	 * The timestamp belongs to the widget, never to the caller.
+	 */
+	private static function reconcile( array $updated, array $stored, array $sent, int $depth = 0 ): array {
+		if ( $depth > self::MAX_DEPTH ) {
+			throw new InvalidArgumentException( 'Too many levels in the updated widget.' );
+		}
+		foreach ( $updated as $name => $value ) {
+			$provided = array_key_exists( $name, $sent );
+			$existed  = array_key_exists( $name, $stored );
+			if ( ! $provided && $existed && '_sow_form_timestamp' !== $name && ( ! is_array( $stored[ $name ] ) || ! is_array( $value ) ) ) {
+				// Preserve original line endings, checkbox representations and
+				// array keys, even for legacy sparse repeated fields.
+				$updated[ $name ] = $stored[ $name ];
+			} elseif ( is_array( $value ) ) {
+				$updated[ $name ] = self::reconcile(
+					$value,
+					isset( $stored[ $name ] ) && is_array( $stored[ $name ] ) ? $stored[ $name ] : array(),
+					isset( $sent[ $name ] ) && is_array( $sent[ $name ] ) ? $sent[ $name ] : array(),
+					$depth + 1
+				);
+			} elseif ( is_string( $value ) ) {
+				$updated[ $name ] = self::neutralize_shortcodes( wp_kses_post( $value ) );
+			} elseif ( ! is_scalar( $value ) && null !== $value ) {
+				throw new InvalidArgumentException( 'Invalid widget result.' );
+			}
+		}
+		return $updated;
+	}
+
 	public static function patch( array $attrs, $changes ) {
 		$class  = Values::text( $attrs['widgetClass'] ?? '' );
 		$widget = SiteOrigin_Widgets_Widget_Manager::get_widget_instance( $class );
@@ -197,8 +230,13 @@ class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 				throw new InvalidArgumentException( 'Provide widget fields to change.' );
 			}
 			self::assert_patch_keys( $raw );
-			$patch               = self::scrub( $widget->form_options(), $raw );
-			$attrs['widgetData'] = self::merge( Values::data( $attrs['widgetData'] ?? array() ), $patch );
+			$patch   = self::scrub( $widget->form_options(), $raw );
+			$stored  = Values::data( $attrs['widgetData'] ?? array() );
+			$updated = RepeaterRows::updatePatch( $widget, self::merge( $stored, $patch ), $stored );
+			if ( ! is_array( $updated ) ) {
+				throw new InvalidArgumentException( 'Invalid widget result.' );
+			}
+			$attrs['widgetData'] = self::reconcile( $updated, $stored, $patch );
 		} catch ( InvalidArgumentException $failure ) {
 			return new WP_Error( 'sowb_widget_data_invalid', __( 'Provide valid editable widget fields.', 'so-widgets-bundle' ), array( 'status' => 400 ) );
 		}

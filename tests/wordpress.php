@@ -403,6 +403,8 @@ try {
 	$available = $api->widget_list();
 	$expect( ! is_wp_error( $available ) && isset( $available['widgets'] ), 'Active widget discovery.' );
 	$actions = SiteOrigin_Widgets_Block_Abilities::single();
+	$partial = require __DIR__ . '/fixtures/partial-update.php';
+	$partial( $expect, $create, $actions );
 	$expect( $actions->widget_get( array( 'post_id' => $draft ) )['widget_count'] === 28, 'Reader returns the expected count.' );
 	$patch = array(
 		'post_id'     => $draft,

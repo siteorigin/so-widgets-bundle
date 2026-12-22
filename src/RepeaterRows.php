@@ -8,6 +8,23 @@ defined( 'ABSPATH' ) || exit;
  * stored item before the ordinary field validators inspect prior values.
  */
 final class RepeaterRows {
+	private static $partial;
+
+	/** Partial requests address saved indices. They never imply a reorder. */
+	public static function updatePatch( \SiteOrigin_Widget $widget, array $merged, array $stored ) {
+		$before        = self::$partial;
+		self::$partial = $widget;
+		try {
+			return BuilderField::updateBlock( $widget, $merged, $stored );
+		} finally {
+			self::$partial = $before;
+		}
+	}
+
+	public static function keyed( $widget ): bool {
+		return null !== $widget && self::$partial === $widget;
+	}
+
 	private static function extra( array $row, array $fields ): array {
 		$values = array_diff_key( $row, $fields );
 		unset( $values['panels_info'], $values['icon_name'], $values['so_field_container_state'] );

@@ -298,3 +298,8 @@ Classic Author Box requests twice the filtered avatar resolution without changin
 On self-hosted videos, `sow_video_add_controls` receives the original **Hide controls** choice. Returning false retains native controls. The replacement play and pause button takes over only after initialization. Autoplay requests are muted unless the theme opts out with `sow_video_autoplay_mute_self_hosted`. Browsers can decline autoplay with sound. Saved copies always include native controls and wait for input.
 
 Run `SOWB_TEST_DISCLOSURE=1 npm run test:browser` using the disposable WordPress test environment to check focus, scroll preferences, iframe requests and horizontal position.
+## Partial widget updates
+
+The `sowb/widget-update` ability updates one widget on an editable draft. Select the current widget index using `sowb/widget-get` when several widgets share the document. A partial change passes through the field schema and the active widget’s own update routine. A supplied text value is filtered even when the supplied text matches what is stored. Existing text, checkbox representations and extension fields omitted from the request retain their values if the validator keeps those keys.
+
+Within repeated fields, a key refers to the saved row at that key. Submitting an empty list clears the collection. Interactive editor saves still follow the displayed order. Patches are separate from ordinary full-form submissions, stay subject to draft permissions and post locks, and use the usual WordPress save for revisions and portable content.

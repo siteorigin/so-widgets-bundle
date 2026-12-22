@@ -170,6 +170,11 @@ final class Blocks {
 			if ( isset( $original['post_content'] ) && is_string( $original['post_content'] ) && $original['post_content'] !== $post['post_content'] ) {
 				$content = BlockContent::restore( $content, wp_unslash( $original['post_content'] ) );
 			}
+			// Only a verified patch has already run update(). Normal saves and
+			// any edits from earlier filters still use the actual stored version.
+			if ( \SiteOrigin_Widgets_Block_Abilities::prepared_for( $id, $previous, $content ) ) {
+				$previous = $content;
+			}
 			$post['post_content'] = Languages::render(
 				$id,
 				static function () use ( $content, $previous, $author, $id ) {

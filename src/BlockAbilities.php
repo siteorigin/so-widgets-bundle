@@ -5,6 +5,42 @@ use SiteOrigin\Widgets\Values;
 defined( 'ABSPATH' ) || exit;
 
 class SiteOrigin_Widgets_Block_Abilities {
+	/**
+	 * A widget update validates its proposed values before acquiring the final
+	 * write check. Recognize only that exact proposal during wp_update_post().
+	 */
+	private static $prepared;
+
+	public static function prepared_for( int $id, string $previous, string $content ): bool {
+		$write = self::$prepared;
+		return $write && $write['post'] === $id && $write['blog'] === get_current_blog_id() &&
+			$write['user'] === get_current_user_id() && $write['previous'] === $previous && $write['content'] === $content;
+	}
+
+	private static function commit( WP_Post $current, string $content ) {
+		$before         = self::$prepared;
+		self::$prepared = array(
+			'blog'     => get_current_blog_id(),
+			'user'     => get_current_user_id(),
+			'post'     => (int) $current->ID,
+			'previous' => $current->post_content,
+			'content'  => $content,
+		);
+		try {
+			return wp_update_post(
+				wp_slash(
+					array(
+						'ID'           => $current->ID,
+						'post_content' => $content,
+					)
+				),
+				true
+			);
+		} finally {
+			self::$prepared = $before;
+		}
+	}
+
 	public static function single() {
 		static $instance;
 		if ( ! $instance ) {
@@ -212,15 +248,7 @@ class SiteOrigin_Widgets_Block_Abilities {
 		if ( $reason ) {
 			return $reason;
 		}
-		$stored = wp_update_post(
-			wp_slash(
-				array(
-					'ID'           => $id,
-					'post_content' => $content,
-				)
-			),
-			true
-		);
+		$stored = self::commit( $current, $content );
 		if ( is_wp_error( $stored ) ) {
 			return $stored;
 		}
