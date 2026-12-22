@@ -204,6 +204,17 @@ final class Contact {
 		);
 	}
 
+	/** WordPress restores its own unpadded bracket entities after a shortcode pass. */
+	public static function encodeBrackets( string $control ): string {
+		return strtr(
+			$control,
+			array(
+				'[' => '&#091;',
+				']' => '&#093;',
+			)
+		);
+	}
+
 	/** Links in a consent choice belong outside the input and retain their own hit target. */
 	public static function inline( string $value ): string {
 		$allowed         = array_fill_keys( array( 'b', 'br', 'code', 'em', 'i', 'small', 'strong', 'sub', 'sup', 'u' ), array() );
@@ -293,15 +304,8 @@ final class Contact {
 				),
 			)
 		);
-		// A later shortcode pass must leave the visitor's text untouched.
-		$control = strtr(
-			$control,
-			array(
-				'[' => '&#91;',
-				']' => '&#93;',
-			)
-		);
-		$control = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $value, $id, $data );
+		$control  = self::encodeBrackets( $control );
+		$control  = apply_filters( 'siteorigin_widgets_contact_field_html', $control, $field, $name, $value, $id, $data );
 		if ( $field['description'] ) {
 			$description = $design['descriptions'];
 			$control    .= Html::tag(

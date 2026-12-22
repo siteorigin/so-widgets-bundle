@@ -461,29 +461,29 @@ msgid "Contact"
 msgstr ""
 
 #. Translators: %s is one selected choice in the contact form.
-#: src/Contact.php:421
+#: src/Contact.php:425
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "Remove %s"
 msgstr ""
 
-#: src/Contact.php:422
+#: src/Contact.php:426
 msgid "No matching choices"
 msgstr ""
 
-#: src/Contact.php:423
+#: src/Contact.php:427
 msgid "Select one or more options."
 msgstr ""
 
-#: src/Contact.php:476
+#: src/Contact.php:480
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:497
+#: src/Contact.php:501
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:525
+#: src/Contact.php:529
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
@@ -531,15 +531,15 @@ msgstr ""
 msgid "Please complete the CAPTCHA before sending."
 msgstr ""
 
-#: src/ContactWidget.php:159
+#: src/ContactWidget.php:153
 msgid "A valid email is required"
 msgstr ""
 
-#: src/ContactWidget.php:161
+#: src/ContactWidget.php:155
 msgid "The email address is invalid"
 msgstr ""
 
-#: src/ContactWidget.php:164
+#: src/ContactWidget.php:158
 msgid "Missing subject"
 msgstr ""
 

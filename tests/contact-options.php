@@ -188,6 +188,66 @@ try {
 		remove_filter( 'siteorigin_css_mode', $select_mode, PHP_INT_MAX );
 		Catalog::clearLocale();
 	}
+	// A visitor can quote a shortcode in a message. Even if the theme
+	// prints the form with a shortcode, a second parse must keep that
+	// message and the field names exactly as the visitor entered them.
+	$display                                 = $editable;
+	$display['settings']['default_subject'] .= ' quotation';
+	$display['fields'][]                     = array(
+		'type'  => 'textarea',
+		'label' => 'Notes',
+	);
+	$literal                                 = 'The [sowb_fixture_place] stairs & the terrace.';
+	$posted                                  = array(
+		'sowb_browser' => '1',
+		'notes-1'      => $literal,
+		'full-name-1'  => $literal,
+	);
+	$_POST                                   = array();
+	$_SERVER['REQUEST_METHOD']               = 'GET';
+	$parser                                  = new WP_HTML_Tag_Processor( $widget->html( $display ) );
+	while ( $parser->next_tag( 'input' ) ) {
+		$name = $parser->get_attribute( 'name' );
+		if ( in_array( $name, array( 'sowb_contact', 'sowb_check' ), true ) ) {
+			$posted[ $name ] = $parser->get_attribute( 'value' );
+		}
+	}
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_POST                     = wp_slash( $posted );
+	add_shortcode(
+		'sowb_fixture_place',
+		static function () {
+			return 'harbour';
+		}
+	);
+	add_shortcode(
+		'sowb_fixture_form',
+		static function () use ( $widget, $display ) {
+			return $widget->html( $display );
+		}
+	);
+	try {
+		$count  = count( $messages );
+		$markup = do_shortcode( '[sowb_fixture_form]' );
+		foreach ( array( 1, 2, 3 ) as $pass ) {
+			$parser = new WP_HTML_Tag_Processor( $markup );
+			$value  = '';
+			while ( $parser->next_tag( 'input' ) ) {
+				if ( 'full-name-1' === $parser->get_attribute( 'name' ) ) {
+					$value = $parser->get_attribute( 'value' );
+				}
+			}
+			$expect( $literal === $value, 'Submitted field text after content pass ' . $pass );
+			$expect( false !== strpos( $markup, 'sow-form-errors' ) && preg_match( '/<textarea\b[^>]*>(.*?)<\/textarea>/is', $markup, $matches ) && $literal === html_entity_decode( $matches[1], ENT_QUOTES, 'UTF-8' ), 'Submitted message after content pass ' . $pass );
+			$expect( $count === count( $messages ), 'Incomplete forms do not send a message.' );
+			$markup = do_shortcode( $markup . ' [sowb_fixture_place]' );
+			$expect( 'harbour' === substr( $markup, -7 ), 'An independent shortcode still renders.' );
+		}
+	} finally {
+		remove_shortcode( 'sowb_fixture_place' );
+		remove_shortcode( 'sowb_fixture_form' );
+	}
+
 	// #471. Only the submitted copy should echo answers or a confirmation.
 	foreach ( array( false, true ) as $complete ) {
 		$duplicate                                 = $editable;

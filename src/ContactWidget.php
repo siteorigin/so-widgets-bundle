@@ -108,13 +108,7 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	}
 
 	public function encode_brackets( $html ) {
-		return strtr(
-			Values::text( $html ),
-			array(
-				'[' => '&#091;',
-				']' => '&#093;',
-			)
-		);
+		return Contact::encodeBrackets( Values::text( $html ) );
 	}
 
 	public function render_form_field( $field, $errors, $label_position, $instance, $indicate_required_fields, $i = 0 ) {
