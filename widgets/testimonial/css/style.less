@@ -28,6 +28,13 @@
 			display: block;
 		}
 
+		// The wrapper has the image size. The photo fills its width and is cropped to a square, as a round one is to a circle.
+		.sow-image-wrapper-shape-square img {
+			width: 100%;
+			aspect-ratio: 1;
+			object-fit: cover;
+		}
+
 		.sow-text {
 			strong {
 				display: block;
