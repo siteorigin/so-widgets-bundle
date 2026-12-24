@@ -265,8 +265,8 @@ test.describe( 'Testimonials text alignment with other settings', () => {
 } );
 
 test.describe( 'Testimonials text alignment with the editor and the theme', () => {
-	const THEME = '<!-- wp:html --><style>.theme-box, .theme-box p, .theme-box li { text-align: right; }</style><!-- /wp:html -->';
-	const HAND = '<p style="text-align: left;">Left by hand.</p><p>Not by hand.</p><div style="text-align: left;"><p>In a box.</p></div>';
+	const THEME = '<!-- wp:html --><style>.theme-box, .theme-box div, .theme-box p, .theme-box li { text-align: right; }</style><!-- /wp:html -->';
+	const HAND = '<p style="text-align: left;">Left by hand.</p><p>Not by hand.</p><div style="text-align: left;"><p>In a box.</p></div><p class="has-text-align-left">Pasted from a post.</p><div><p>In a plain box.</p></div>';
 	const LIST = '<ul><li>Fast</li><li>Tidy work</li></ul>';
 	const inTheme = ( blocks ) => `<!-- wp:group {"className":"theme-box"} --><div class="wp-block-group theme-box">${ blocks }</div><!-- /wp:group -->`;
 
@@ -284,7 +284,7 @@ test.describe( 'Testimonials text alignment with the editor and the theme', () =
 		const [ set, byHand, unset ] = await measureAt( browser, themePage, { width: 1280 } );
 
 		expectText( set, 'center', 'setting' );
-		expect( byHand.text ).toEqual( [ 'left', 'center', 'left' ] );
+		expect( byHand.text ).toEqual( [ 'left', 'center', 'left', 'left', 'center' ] );
 		expectText( unset, 'right', 'Default' );
 	} );
 

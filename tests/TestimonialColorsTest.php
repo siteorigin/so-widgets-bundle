@@ -517,13 +517,16 @@ class TestimonialColorsTest extends SiteOriginTests {
 
 	private static function text_alignment_rules( $value ) {
 		$text = '.sow-testimonials .sow-testimonial-text';
-		$tags = array( 'p', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' );
+		$tags = array( 'div', 'p', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' );
 		$wrapper = '.sow-testimonials .sow-testimonial-wrapper';
 
 		return array(
 			'.sow-testimonials .sow-testimonial' => 'width: 100%;',
 			$text => "text-align: $value; flex-direction: column;",
 			"$text " . implode( ", $text ", $tags ) => 'text-align: inherit;',
+			"$text .has-text-align-left" => 'text-align: left;',
+			"$text .has-text-align-center" => 'text-align: center;',
+			"$text .has-text-align-right" => 'text-align: right;',
 			"$wrapper.sow-layout-text-above .sow-testimonial-user, $wrapper.sow-layout-text-below .sow-testimonial-user" => 'padding-left: 30px; padding-right: 30px;',
 			'.so-widget-sow-testimonials > .sow-testimonials > .sow-testimonial-wrapper .sow-testimonial .sow-testimonial-user' => "padding-left: 30px; padding-right: 30px; text-align: $value;",
 		);

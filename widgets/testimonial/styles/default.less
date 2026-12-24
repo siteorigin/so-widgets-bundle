@@ -116,8 +116,21 @@
 			flex-direction: column;
 
 			// A theme's alignment on these tags gives way. The editor's inline alignment still wins.
-			p, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6 {
+			div, p, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6 {
 				text-align: inherit;
+			}
+
+			// Text pasted from a post keeps the alignment of its WordPress class.
+			.has-text-align-left {
+				text-align: left;
+			}
+
+			.has-text-align-center {
+				text-align: center;
+			}
+
+			.has-text-align-right {
+				text-align: right;
 			}
 		}
 	}
