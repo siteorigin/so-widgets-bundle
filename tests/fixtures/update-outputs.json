@@ -807,6 +807,7 @@
             },
             "padding": 10,
             "border_radius": 4,
+            "text_alignment": "default",
             "user_position": "left",
             "layout": "side",
             "equalize_testimonial_height": ""

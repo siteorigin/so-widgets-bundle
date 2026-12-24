@@ -252,6 +252,18 @@ class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Widget {
 						'min' => 0,
 					),
 
+					'text_alignment' => array(
+						'type' => 'select',
+						'label' => __( 'Text alignment', 'so-widgets-bundle' ),
+						'options' => array(
+							'default' => __( 'Default', 'so-widgets-bundle' ),
+							'left' => __( 'Left', 'so-widgets-bundle' ),
+							'center' => __( 'Center', 'so-widgets-bundle' ),
+							'right' => __( 'Right', 'so-widgets-bundle' ),
+						),
+						'default' => 'default',
+					),
+
 					'user_position' => array(
 						'type' => 'select',
 						'label' => __( 'User position', 'so-widgets-bundle' ),
@@ -321,6 +333,13 @@ class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Widget {
 			if ( ! empty( $instance['design']['colors'][ $color ] ) ) {
 				$vars[ $color ] = $instance['design']['colors'][ $color ];
 			}
+		}
+
+		// Text alignment is also passed only when set, for the same reason.
+		$text_alignment = $instance['design']['text_alignment'] ?? '';
+
+		if ( in_array( $text_alignment, array( 'left', 'center', 'right' ), true ) ) {
+			$vars['text_alignment'] = $text_alignment;
 		}
 
 		return $vars;
