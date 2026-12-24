@@ -8,6 +8,7 @@
 @name_color: default;
 @location_color: default;
 @text_border_radius: 4px;
+@text_alignment: default;
 @equalize_testimonial_height: default;
 
 @title_font_family: default;
@@ -102,6 +103,23 @@
 		color: @text_color;
 		padding: @testimonial_padding @testimonial_padding*1.5;
 		.rounded(@text_border_radius);
+	}
+
+	& when not ( @text_alignment = default ) {
+		// With equal heights the testimonial and its text are flexboxes. Both fill their width, so a short text has room to align.
+		.sow-testimonial {
+			width: 100%;
+		}
+
+		.sow-testimonial-text {
+			text-align: @text_alignment;
+			flex-direction: column;
+
+			// A theme's alignment on these tags gives way. The editor's inline alignment still wins.
+			p, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6 {
+				text-align: inherit;
+			}
+		}
 	}
 
 	.sow-round-image-frame {
@@ -208,6 +226,17 @@
 
 		}
 
+		// The user has the text's side padding, so their edges line up.
+		& when not ( @text_alignment = default ) {
+			&.sow-layout-text-above,
+			&.sow-layout-text-below {
+				.sow-testimonial-user {
+					padding-left: @testimonial_padding*1.5;
+					padding-right: @testimonial_padding*1.5;
+				}
+			}
+		}
+
 	}
 
 }
@@ -247,6 +276,15 @@
 						max-width: 100%;
 					}
 				}
+			}
+		}
+
+		// The user is above or below the text in every layout here, so they share its alignment.
+		& when not ( @text_alignment = default ) {
+			.sow-testimonial .sow-testimonial-user {
+				padding-left: @testimonial_padding*1.5;
+				padding-right: @testimonial_padding*1.5;
+				text-align: @text_alignment;
 			}
 		}
 	}

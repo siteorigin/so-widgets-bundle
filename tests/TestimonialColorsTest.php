@@ -30,7 +30,7 @@ require_once __DIR__ . '/../base/inc/widget-describer.php';
  * Pins the CSS and LESS variables of the Testimonials widget.
  *
  * tests/fixtures/testimonial-css.json holds the output of saved widgets that
- * set no Name or Location color. The CSS is compared exactly as
+ * set no Name or Location color and no Text alignment. The CSS is compared exactly as
  * get_instance_css() returns it, widget class and whitespace included, so a
  * saved widget keeps its style hash and its stylesheet byte for byte.
  *
@@ -421,5 +421,111 @@ class TestimonialColorsTest extends SiteOriginTests {
 
 		$this->assertArrayNotHasKey( 'name_color', $vars );
 		$this->assertArrayNotHasKey( 'location_color', $vars );
+	}
+
+	public function test_text_alignment_is_a_select_before_user_position() {
+		$design = $this->widget()->get_widget_form()['design']['fields'];
+		$keys = array_keys( $design );
+		$field = $design['text_alignment'];
+
+		$this->assertSame( 'select', $field['type'] );
+		$this->assertSame( 'Text alignment', $field['label'] );
+		$this->assertSame( 'On phones, where the person is above or below the text, this also aligns the person.', $field['description'] );
+		$this->assertSame( array( 'default' => 'Default', 'left' => 'Left', 'center' => 'Center', 'right' => 'Right' ), $field['options'] );
+		$this->assertSame( 'default', $field['default'] );
+
+		$at = array_search( 'text_alignment', $keys, true );
+		$this->assertSame( array( 'border_radius', 'text_alignment', 'user_position' ), array_slice( $keys, $at - 1, 3 ) );
+	}
+
+	public function test_schema_offers_text_alignment() {
+		$schema = SiteOrigin_Widgets_Widget_Describer::single()->get_schema( $this->widget() );
+		$field = $schema['properties']['design']['properties']['text_alignment'];
+
+		$this->assertSame( 'Text alignment', $field['title'] );
+		$this->assertSame( array( 'default', 'left', 'center', 'right' ), $field['enum'] );
+		$this->assertSame( 'default', $field['default'] );
+	}
+
+	public static function unset_text_alignments() {
+		return array(
+			'default' => array( 'default' ),
+			'empty' => array( '' ),
+			'false' => array( false ),
+			'unknown' => array( 'justify' ),
+			'a User position value' => array( 'middle' ),
+			'an array' => array( array( 'center' ) ),
+		);
+	}
+
+	#[DataProvider( 'unset_text_alignments' )]
+	public function test_no_text_alignment_keeps_the_variables_and_css( $value ) {
+		$fixture = json_decode( file_get_contents( self::FIXTURE_FILE ), true )['instances']['default colors'];
+
+		$design = self::default_design();
+		$design['text_alignment'] = $value;
+		$instance = self::instance( $design );
+
+		$this->assertSame( $fixture['less_variables'], $this->widget()->get_less_variables( $instance ) );
+		$this->assertSame( $fixture['css'], $this->widget()->get_instance_css( $instance ) );
+	}
+
+	public function test_a_string_design_section_has_no_text_alignment() {
+		$vars = $this->widget()->get_less_variables( self::instance( '' ) );
+
+		$this->assertArrayNotHasKey( 'text_alignment', $vars );
+	}
+
+	public static function text_alignments() {
+		$rows = array();
+
+		foreach ( array( 'left', 'center', 'right' ) as $value ) {
+			$rows[ $value ] = array( $value, false );
+			$rows[ "$value, equal heights" ] = array( $value, true );
+		}
+
+		return $rows;
+	}
+
+	#[DataProvider( 'text_alignments' )]
+	public function test_a_text_alignment_adds_only_its_own_rules( $value, $equalize ) {
+		$design = self::default_design();
+		$design['padding'] = 20;
+		$design['equalize_testimonial_height'] = $equalize;
+		$before = $this->rules( self::instance( $design ) );
+
+		$design['text_alignment'] = $value;
+		$this->assertSame( $value, $this->widget()->get_less_variables( self::instance( $design ) )['text_alignment'] );
+		$after = $this->rules( self::instance( $design ) );
+
+		$added = array();
+
+		foreach ( $after as $selector => $declarations ) {
+			$new = array_slice( $declarations, count( $before[ $selector ] ?? array() ) );
+
+			if ( ! empty( $new ) ) {
+				$added[ $selector ] = implode( ' ', $new );
+			}
+		}
+
+		$this->assertSame( self::text_alignment_rules( $value ), $added );
+
+		foreach ( $before as $selector => $declarations ) {
+			$this->assertSame( $declarations, array_slice( $after[ $selector ], 0, count( $declarations ) ), $selector );
+		}
+	}
+
+	private static function text_alignment_rules( $value ) {
+		$text = '.sow-testimonials .sow-testimonial-text';
+		$tags = array( 'p', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' );
+		$wrapper = '.sow-testimonials .sow-testimonial-wrapper';
+
+		return array(
+			'.sow-testimonials .sow-testimonial' => 'width: 100%;',
+			$text => "text-align: $value; flex-direction: column;",
+			"$text " . implode( ", $text ", $tags ) => 'text-align: inherit;',
+			"$wrapper.sow-layout-text-above .sow-testimonial-user, $wrapper.sow-layout-text-below .sow-testimonial-user" => 'padding-left: 30px; padding-right: 30px;',
+			'.so-widget-sow-testimonials > .sow-testimonials > .sow-testimonial-wrapper .sow-testimonial .sow-testimonial-user' => "padding-left: 30px; padding-right: 30px; text-align: $value;",
+		);
 	}
 }
