@@ -255,7 +255,6 @@ class SiteOrigin_Widgets_Testimonials_Widget extends SiteOrigin_Widget {
 					'text_alignment' => array(
 						'type' => 'select',
 						'label' => __( 'Text alignment', 'so-widgets-bundle' ),
-						'description' => __( 'On phones, where the person is above or below the text, this also aligns the person.', 'so-widgets-bundle' ),
 						'options' => array(
 							'default' => __( 'Default', 'so-widgets-bundle' ),
 							'left' => __( 'Left', 'so-widgets-bundle' ),

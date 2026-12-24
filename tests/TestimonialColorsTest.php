@@ -430,7 +430,7 @@ class TestimonialColorsTest extends SiteOriginTests {
 
 		$this->assertSame( 'select', $field['type'] );
 		$this->assertSame( 'Text alignment', $field['label'] );
-		$this->assertSame( 'On phones, where the person is above or below the text, this also aligns the person.', $field['description'] );
+		$this->assertArrayNotHasKey( 'description', $field );
 		$this->assertSame( array( 'default' => 'Default', 'left' => 'Left', 'center' => 'Center', 'right' => 'Right' ), $field['options'] );
 		$this->assertSame( 'default', $field['default'] );
 
