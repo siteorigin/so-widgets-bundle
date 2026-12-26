@@ -165,6 +165,14 @@ class CacheCompatTest extends SiteOriginTests {
 				return in_array( (int) $id, $existing, true ) ? 'publish' : false;
 			}
 		);
+
+		// Reading a batch of posts caches those that exist.
+		Functions\when( '_prime_post_caches' )->justReturn( null );
+		Functions\when( 'wp_cache_get' )->alias(
+			function ( $key, $group = '' ) use ( $existing ) {
+				return $group === 'posts' && in_array( (int) $key, $existing, true ) ? (object) array( 'ID' => (int) $key ) : false;
+			}
+		);
 	}
 
 	/**
@@ -360,12 +368,13 @@ class CacheCompatTest extends SiteOriginTests {
 	}
 
 	/**
-	 * A wipe of a large folder looks up no more posts than the record
-	 * can keep, in batches.
+	 * A wipe of a large folder reads no more posts than the record can
+	 * keep, in batches, and a post that doesn't exist costs no query of
+	 * its own.
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_looks_up_no_more_posts_than_the_limit() {
+	public function test_reads_no_more_posts_than_the_limit_in_batches() {
 		$this->declare_wp_rocket();
 		$limit = SiteOrigin_Widgets_Bundle_Compatibility::CLEARED_STYLESHEETS_LIMIT;
 		$batches = array();
@@ -373,6 +382,12 @@ class CacheCompatTest extends SiteOriginTests {
 		Functions\when( '_prime_post_caches' )->alias(
 			function ( $ids ) use ( &$batches ) {
 				$batches[] = count( $ids );
+			}
+		);
+		// Posts with even IDs exist.
+		Functions\when( 'wp_cache_get' )->alias(
+			function ( $key, $group = '' ) {
+				return $group === 'posts' && $key % 2 === 0 ? (object) array( 'ID' => $key ) : false;
 			}
 		);
 		Functions\when( 'get_post_status' )->alias(
@@ -390,10 +405,11 @@ class CacheCompatTest extends SiteOriginTests {
 
 		$this->clear( $deleted );
 
-		$this->assertSame( $limit, $lookups );
 		$this->assertSame( $limit, array_sum( $batches ) );
 		$this->assertLessThanOrEqual( 1000, max( $batches ) );
-		$this->assertCount( $limit, $this->options[ self::RECORD ] );
+		$this->assertSame( 0, $lookups );
+		$this->assertCount( $limit / 2, $this->options[ self::RECORD ] );
+		$this->assertSame( 'sow-button-flat-x2y-2.css', $this->options[ self::RECORD ][0] );
 	}
 
 	#[RunInSeparateProcess]

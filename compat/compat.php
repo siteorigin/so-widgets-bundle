@@ -309,15 +309,22 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 				}
 			}
 
-			// Read the posts in batches rather than one query per stylesheet.
-			if ( function_exists( '_prime_post_caches' ) ) {
-				foreach ( array_chunk( array_unique( array_values( $candidates ) ), 1000 ) as $ids ) {
-					_prime_post_caches( $ids, false, false );
+			// Read the posts in batches of 1,000. A post that isn't in the
+			// cache after its batch was read doesn't exist.
+			$existing = array();
+
+			foreach ( array_chunk( array_unique( array_values( $candidates ) ), 1000 ) as $ids ) {
+				_prime_post_caches( $ids, false, false );
+
+				foreach ( $ids as $id ) {
+					if ( wp_cache_get( $id, 'posts' ) ) {
+						$existing[ $id ] = true;
+					}
 				}
 			}
 
-			foreach ( array_keys( $candidates ) as $name ) {
-				if ( $this->get_cache_post_id( $name ) !== false ) {
+			foreach ( $candidates as $name => $id ) {
+				if ( isset( $existing[ $id ] ) ) {
 					$names[] = basename( $name );
 				}
 			}
