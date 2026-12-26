@@ -390,3 +390,171 @@ test.describe( 'Cleaning a widget block\'s settings keeps its stylesheet', () =>
 		}
 	} );
 } );
+
+/**
+ * With WP Rocket as the only cache plugin, a stylesheet the weekly cleanup
+ * or a full wipe deleted is rebuilt under the same name without purging its
+ * post: WP Rocket cleared every page when it was deleted, and purging the
+ * post would also clear the home page and other pages cached since. A new
+ * name, or a write that fails, still purges.
+ *
+ * The probe stands in for WP Rocket's purge functions and logs each call.
+ */
+test.describe( 'A rebuilt stylesheet purges its post only when it changed', () => {
+	let postId;
+
+	const probe = ( data ) => requestUtils.rest( {
+		method: 'POST',
+		path: '/sowb-e2e/v1/purge-probe',
+		data,
+	} );
+
+	// Shows the post's Button, as the post's first uncached view does.
+	const renderButton = async ( data = {} ) => {
+		const result = await requestUtils.rest( {
+			method: 'POST',
+			path: '/sowb-e2e/v1/post-stylesheet',
+			data: { post_id: postId, ...data },
+		} );
+		postId = result.post_id;
+	};
+
+	const postStylesheets = async () => ( await folder() ).names.filter( ( name ) => name.endsWith( `-${ postId }.css` ) );
+
+	// Age the post's stylesheets and let the weekly cleanup run.
+	const runCleanup = async () => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/sowb-e2e/v1/age-stylesheets',
+			data: { post_id: postId },
+		} );
+		await loadAdminPage();
+	};
+
+	const purges = ( events ) => eventsNamed( events, 'purge_post' ).map( ( entry ) => entry.name );
+
+	// Hello Dolly's status before this group, restored after it.
+	let helloStatus;
+
+	const setHello = ( status ) => requestUtils.rest( {
+		method: 'POST',
+		path: '/wp/v2/plugins/hello',
+		data: { status },
+	} );
+
+	test.beforeAll( async () => {
+		helloStatus = ( await requestUtils.rest( { path: '/wp/v2/plugins/hello' } ) ).status;
+		if ( helloStatus !== 'inactive' ) {
+			await setHello( 'inactive' );
+		}
+		await probe( { wp_rocket: true, fail_writes: false } );
+	} );
+
+	test.afterAll( async () => {
+		const failures = [];
+		const attempt = async ( label, step ) => {
+			try {
+				await step();
+			} catch ( error ) {
+				failures.push( `${ label }: ${ error.message }` );
+			}
+		};
+
+		await attempt( 'turn the probe off', () => probe( { wp_rocket: false, fail_writes: false } ) );
+
+		if ( postId ) {
+			await attempt( 'forget the hash', () => renderButton( { hash: '' } ) );
+			await attempt( 'remove the stylesheets', async () => requestUtils.rest( {
+				method: 'DELETE',
+				path: ROUTE,
+				data: { names: await postStylesheets() },
+			} ) );
+			await attempt( 'delete the page', () => requestUtils.rest( {
+				method: 'DELETE',
+				path: `/wp/v2/pages/${ postId }`,
+				params: { force: true },
+			} ) );
+		}
+
+		if ( helloStatus ) {
+			await attempt( 'restore Hello Dolly', () => setHello( helloStatus ) );
+		}
+
+		expect( failures ).toEqual( [] );
+	} );
+
+	test( 'after the weekly cleanup, the same stylesheet rebuilt purges nothing, and a renamed one purges', async () => {
+		await renderButton( { hash: 'e2eaaaaaaaaa' } );
+		const [ original ] = await postStylesheets();
+		expect( original ).toMatch( /^sow-button-.+-e2eaaaaaaaaa-\d+\.css$/ );
+
+		await runCleanup();
+		let { events, recorded } = await folder();
+		expect( await postStylesheets() ).toEqual( [] );
+		expect( eventsNamed( events, 'cleared' ) ).toHaveLength( 1 );
+		expect( eventsNamed( events, 'cleared' )[ 0 ].name.split( ',' ) ).toContain( original );
+		expect( eventsNamed( events, 'purge_all' ) ).toHaveLength( 1 );
+		expect( recorded ).toContain( original );
+		const cleanupPurges = purges( events ).length;
+
+		// The first view rebuilds it under the same name: no purge.
+		await renderButton();
+		( { events } = await folder() );
+		expect( eventsNamed( events, 'added' ).map( ( entry ) => entry.name ) ).toEqual( [ original ] );
+		expect( purges( events ) ).toHaveLength( cleanupPurges );
+
+		// A setting change renames it: the post is purged, once.
+		await renderButton( { hash: 'e2ebbbbbbbbb' } );
+		( { events } = await folder() );
+		expect( eventsNamed( events, 'added' ) ).toHaveLength( 2 );
+		expect( purges( events ).slice( cleanupPurges ) ).toEqual( [ String( postId ) ] );
+	} );
+
+	test( 'after a plugin is activated, the same stylesheet rebuilt purges nothing', async () => {
+		await renderButton( { hash: 'e2ecccccccccc' } );
+		const [ original ] = ( await postStylesheets() ).filter( ( name ) => name.includes( 'e2ecccccccccc' ) );
+		expect( original ).toBeTruthy();
+
+		await probe( { reset: true } );
+		expect( ( await requestUtils.rest( { path: '/wp/v2/plugins/hello' } ) ).status ).toBe( 'inactive' );
+		await setHello( 'active' );
+		let { events, recorded } = await folder();
+		expect( await postStylesheets() ).toEqual( [] );
+		expect( eventsNamed( events, 'cleared' ) ).toHaveLength( 1 );
+		expect( eventsNamed( events, 'purge_all' ) ).toHaveLength( 1 );
+		expect( recorded ).toContain( original );
+
+		await probe( { reset: true } );
+		await renderButton();
+		( { events } = await folder() );
+		expect( eventsNamed( events, 'added' ).map( ( entry ) => entry.name ) ).toEqual( [ original ] );
+		expect( purges( events ) ).toEqual( [] );
+	} );
+
+	test( 'a cleared stylesheet that fails to write purges its post', async () => {
+		await renderButton( { hash: 'e2edddddddddd' } );
+		const [ original ] = ( await postStylesheets() ).filter( ( name ) => name.includes( 'e2edddddddddd' ) );
+		expect( original ).toBeTruthy();
+
+		const fullSize = ( await folder() ).sizes[ original ];
+		expect( fullSize ).toBeGreaterThan( 0 );
+
+		await runCleanup();
+		expect( ( await folder() ).recorded ).toContain( original );
+
+		await probe( { fail_writes: true, reset: true } );
+		try {
+			await renderButton();
+		} finally {
+			await probe( { fail_writes: false } ).catch( () => {} );
+		}
+
+		// Half the file was written and the write reported failure.
+		const { events, sizes } = await folder();
+		expect( sizes[ original ] ).toBeGreaterThan( 0 );
+		expect( sizes[ original ] ).toBeLessThan( fullSize );
+		expect( eventsNamed( events, 'added_unwritten' ).map( ( entry ) => entry.name ) ).toEqual( [ original ] );
+		expect( eventsNamed( events, 'added' ) ).toEqual( [] );
+		expect( purges( events ) ).toEqual( [ String( postId ) ] );
+	} );
+} );

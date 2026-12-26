@@ -2,6 +2,25 @@
 
 class SiteOrigin_Widgets_Bundle_Compatibility {
 	/**
+	 * The option holding the stylesheets the last cleanup or wipe deleted.
+	 */
+	const CLEARED_STYLESHEETS_OPTION = 'siteorigin_widgets_cleared_stylesheets';
+
+	/**
+	 * The most deleted stylesheet names kept in CLEARED_STYLESHEETS_OPTION.
+	 */
+	const CLEARED_STYLESHEETS_LIMIT = 10000;
+
+	/**
+	 * What rocket_clean_domain() returned in the current clear_all_cache()
+	 * call. WP Rocket returns true once it has gone through every cached
+	 * URL; it doesn't confirm that each file was deleted.
+	 *
+	 * @var mixed
+	 */
+	private $domain_cleared = null;
+
+	/**
 	 * Get the singleton instance
 	 *
 	 * @return SiteOrigin_Widgets_Bundle_Compatibility
@@ -38,8 +57,11 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		// These actions handle alerting cache plugins that they need to regenerate a page cache.
 		if ( apply_filters( 'siteorigin_widgets_load_cache_compatibility', true ) ) {
 			add_action( 'siteorigin_widgets_stylesheet_deleted', array( $this, 'clear_page_cache' ) );
-			add_action( 'siteorigin_widgets_stylesheet_added', array( $this, 'clear_page_cache' ) );
+			add_action( 'siteorigin_widgets_stylesheet_added', array( $this, 'stylesheet_added' ), 10, 3 );
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
+			// After clear_all_cache(), which keeps what rocket_clean_domain()
+			// returned.
+			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'record_cleared_stylesheets' ), 11 );
 		}
 
 		// Compatibility with AMP plugin.
@@ -222,9 +244,166 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	}
 
 	/**
+	 * Purge a post's page cache when one of its stylesheets is written.
+	 *
+	 * Cached copies of the post may link the stylesheet it used before, so
+	 * a new stylesheet purges the post. A stylesheet the last cleanup or
+	 * wipe deleted, rebuilt under the same name, is different: WP Rocket
+	 * reported clearing every page when it was deleted, and cached copies
+	 * that still link it get the file back. Had the file not been
+	 * deleted, the view would have found it and nothing would be purged,
+	 * so its rebuild isn't purged either. Purging would also clear the
+	 * home page and other pages WP Rocket purges with the post, which may
+	 * have just been cached again.
+	 *
+	 * @param string $name     The name of the stylesheet file.
+	 * @param array  $instance The widget instance.
+	 * @param bool   $written  Whether the whole file was written. A call
+	 *                         without it purges.
+	 */
+	public function stylesheet_added( $name, $instance = array(), $written = false ) {
+		if (
+			$written === true &&
+			$this->only_wp_rocket() &&
+			$this->is_cleared_stylesheet( $name )
+		) {
+			return;
+		}
+
+		$this->clear_page_cache( $name );
+	}
+
+	/**
+	 * Remember the post stylesheets a cleanup or wipe deleted.
+	 *
+	 * They're only remembered when WP Rocket is the only cache plugin
+	 * found and rocket_clean_domain() returned true in this request. Otherwise the list
+	 * is removed, and every rebuilt stylesheet purges its post.
+	 *
+	 * @param array $deleted The names of the deleted stylesheets.
+	 */
+	public function record_cleared_stylesheets( $deleted = array() ) {
+		$domain_cleared = $this->domain_cleared;
+		$this->domain_cleared = null;
+
+		if ( ! $this->only_wp_rocket() || $domain_cleared !== true ) {
+			delete_option( self::CLEARED_STYLESHEETS_OPTION );
+
+			return;
+		}
+
+		$names = array();
+
+		if ( is_array( $deleted ) ) {
+			// Only names ending in a post ID can belong to a post, and no
+			// more than the limit are kept, so no more than that are looked up.
+			$candidates = array();
+
+			foreach ( $deleted as $name ) {
+				if ( is_string( $name ) && preg_match( '/-(\d+)\.css$/', $name, $match ) ) {
+					$candidates[ $name ] = (int) $match[1];
+
+					if ( count( $candidates ) >= self::CLEARED_STYLESHEETS_LIMIT ) {
+						break;
+					}
+				}
+			}
+
+			// Find which posts exist, 1,000 IDs a query.
+			global $wpdb;
+			$existing = array();
+
+			foreach ( array_chunk( array_unique( array_values( $candidates ) ), 1000 ) as $ids ) {
+				$found = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_map( 'absint', $ids ) ) . ')' );
+
+				foreach ( $found as $id ) {
+					$existing[ (int) $id ] = true;
+				}
+			}
+
+			foreach ( $candidates as $name => $id ) {
+				if ( isset( $existing[ $id ] ) ) {
+					$names[] = basename( $name );
+				}
+			}
+		}
+
+		$recorded = get_option( self::CLEARED_STYLESHEETS_OPTION, array() );
+		$names = array_merge( $names, is_array( $recorded ) ? $recorded : array() );
+
+		// A name that's back on disk was rebuilt and not deleted again, so
+		// a later rebuild of it wasn't caused by this clear.
+		$upload_dir = wp_upload_dir();
+		$folder = $upload_dir['basedir'] . '/siteorigin-widgets/';
+		$names = array_filter(
+			array_unique( $names ),
+			function ( $name ) use ( $folder ) {
+				return is_string( $name ) && ! file_exists( $folder . $name );
+			}
+		);
+
+		$names = array_slice( array_values( $names ), 0, self::CLEARED_STYLESHEETS_LIMIT );
+
+		if ( empty( $names ) ) {
+			delete_option( self::CLEARED_STYLESHEETS_OPTION );
+		} else {
+			update_option( self::CLEARED_STYLESHEETS_OPTION, $names, false );
+		}
+	}
+
+	/**
+	 * Whether the last cleanup or wipe deleted this stylesheet.
+	 *
+	 * @param string $name The name of the stylesheet file.
+	 *
+	 * @return bool
+	 */
+	private function is_cleared_stylesheet( $name ) {
+		if ( ! is_string( $name ) ) {
+			return false;
+		}
+
+		$recorded = get_option( self::CLEARED_STYLESHEETS_OPTION, array() );
+
+		return is_array( $recorded ) && in_array( basename( $name ), $recorded, true );
+	}
+
+	/**
+	 * Whether WP Rocket is the only cache plugin found.
+	 *
+	 * These are the functions and classes clear_page_cache() and
+	 * clear_all_cache() check for.
+	 *
+	 * @return bool
+	 */
+	private function only_wp_rocket() {
+		if (
+			! function_exists( 'rocket_clean_post' ) ||
+			! function_exists( 'rocket_clean_domain' ) ||
+			! function_exists( 'rocket_clean_minify' )
+		) {
+			return false;
+		}
+
+		return ! (
+			function_exists( 'w3tc_flush_post' ) ||
+			function_exists( 'w3tc_flush_all' ) ||
+			class_exists( 'Swift_Performance_Cache' ) ||
+			class_exists( '\Hummingbird\\WP_Hummingbird' ) ||
+			function_exists( 'breeze_varnish_purge_cache' ) ||
+			class_exists( 'Breeze_PurgeCache' ) ||
+			defined( 'LSCWP_V' ) ||
+			function_exists( 'run_litespeed_cache' ) ||
+			class_exists( 'WP_Optimize' )
+		);
+	}
+
+	/**
 	 * Tell cache plugins that they need to regenerate their all page cache.
 	 */
 	public function clear_all_cache() {
+		$this->domain_cleared = null;
+
 		if ( function_exists( 'w3tc_flush_all' ) ) {
 			w3tc_flush_all();
 		}
@@ -249,7 +428,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		}
 
 		if ( function_exists( 'rocket_clean_domain' ) && function_exists( 'rocket_clean_minify' ) ) {
-			rocket_clean_domain();
+			$this->domain_cleared = rocket_clean_domain();
 			rocket_clean_minify( 'css' );
 		}
 

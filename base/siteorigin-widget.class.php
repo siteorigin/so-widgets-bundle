@@ -1140,8 +1140,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 						$css
 					);
 
-					// Alert other plugins that we've added a new CSS file
-					do_action( 'siteorigin_widgets_stylesheet_added', $name, $instance );
+					// Alert other plugins that we've added a new CSS file. The
+					// third argument says whether the whole file was written.
+					do_action( 'siteorigin_widgets_stylesheet_added', $name, $instance, ! empty( $file_put_success ) );
 				}
 			}
 
