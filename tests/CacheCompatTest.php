@@ -166,13 +166,46 @@ class CacheCompatTest extends SiteOriginTests {
 			}
 		);
 
-		// Reading a batch of posts caches those that exist.
-		Functions\when( '_prime_post_caches' )->justReturn( null );
-		Functions\when( 'wp_cache_get' )->alias(
-			function ( $key, $group = '' ) use ( $existing ) {
-				return $group === 'posts' && in_array( (int) $key, $existing, true ) ? (object) array( 'ID' => (int) $key ) : false;
+		$this->mock_posts_table( $existing );
+	}
+
+	/**
+	 * A $wpdb whose get_col() answers "SELECT ID FROM posts WHERE ID IN
+	 * (...)" with the IDs in $existing, and logs each query's IDs in
+	 * $GLOBALS['sowb_post_queries'].
+	 *
+	 * @param array|callable $existing Post ids that exist, or a callback
+	 *                                 that says whether an id exists.
+	 */
+	private function mock_posts_table( $existing ) {
+		$GLOBALS['sowb_post_queries'] = array();
+		$GLOBALS['wpdb'] = new class( $existing ) {
+			public $posts = 'wp_posts';
+
+			private $existing;
+
+			public function __construct( $existing ) {
+				$this->existing = $existing;
 			}
-		);
+
+			public function get_col( $query ) {
+				preg_match( '/^SELECT ID FROM wp_posts WHERE ID IN \(([\d,]+)\)$/', $query, $match );
+				$ids = array_map( 'intval', explode( ',', $match[1] ) );
+				$GLOBALS['sowb_post_queries'][] = $ids;
+
+				return array_map(
+					'strval',
+					array_values(
+						array_filter(
+							$ids,
+							is_callable( $this->existing ) ? $this->existing : function ( $id ) {
+								return in_array( $id, $this->existing, true );
+							}
+						)
+					)
+				);
+			}
+		};
 	}
 
 	/**
@@ -368,26 +401,20 @@ class CacheCompatTest extends SiteOriginTests {
 	}
 
 	/**
-	 * A wipe of a large folder reads no more posts than the record can
-	 * keep, in batches, and a post that doesn't exist costs no query of
+	 * A wipe of a large folder looks up no more posts than the record can
+	 * keep, 1,000 a query, and a post that doesn't exist costs no query of
 	 * its own.
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_reads_no_more_posts_than_the_limit_in_batches() {
+	public function test_looks_up_no_more_posts_than_the_limit_in_batches() {
 		$this->declare_wp_rocket();
 		$limit = SiteOrigin_Widgets_Bundle_Compatibility::CLEARED_STYLESHEETS_LIMIT;
-		$batches = array();
 		$lookups = 0;
-		Functions\when( '_prime_post_caches' )->alias(
-			function ( $ids ) use ( &$batches ) {
-				$batches[] = count( $ids );
-			}
-		);
 		// Posts with even IDs exist.
-		Functions\when( 'wp_cache_get' )->alias(
-			function ( $key, $group = '' ) {
-				return $group === 'posts' && $key % 2 === 0 ? (object) array( 'ID' => $key ) : false;
+		$this->mock_posts_table(
+			function ( $id ) {
+				return $id % 2 === 0;
 			}
 		);
 		Functions\when( 'get_post_status' )->alias(
@@ -405,6 +432,7 @@ class CacheCompatTest extends SiteOriginTests {
 
 		$this->clear( $deleted );
 
+		$batches = array_map( 'count', $GLOBALS['sowb_post_queries'] );
 		$this->assertSame( $limit, array_sum( $batches ) );
 		$this->assertLessThanOrEqual( 1000, max( $batches ) );
 		$this->assertSame( 0, $lookups );

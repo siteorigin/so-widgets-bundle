@@ -309,17 +309,15 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 				}
 			}
 
-			// Read the posts in batches of 1,000. A post that isn't in the
-			// cache after its batch was read doesn't exist.
+			// Find which posts exist, 1,000 IDs a query.
+			global $wpdb;
 			$existing = array();
 
 			foreach ( array_chunk( array_unique( array_values( $candidates ) ), 1000 ) as $ids ) {
-				_prime_post_caches( $ids, false, false );
+				$found = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_map( 'absint', $ids ) ) . ')' );
 
-				foreach ( $ids as $id ) {
-					if ( wp_cache_get( $id, 'posts' ) ) {
-						$existing[ $id ] = true;
-					}
+				foreach ( $found as $id ) {
+					$existing[ (int) $id ] = true;
 				}
 			}
 
