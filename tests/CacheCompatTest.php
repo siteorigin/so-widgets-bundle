@@ -359,6 +359,43 @@ class CacheCompatTest extends SiteOriginTests {
 		$this->assertNotContains( 'sow-old-x-000-6.css', $this->options[ self::RECORD ] );
 	}
 
+	/**
+	 * A wipe of a large folder looks up no more posts than the record
+	 * can keep, in batches.
+	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_looks_up_no_more_posts_than_the_limit() {
+		$this->declare_wp_rocket();
+		$limit = SiteOrigin_Widgets_Bundle_Compatibility::CLEARED_STYLESHEETS_LIMIT;
+		$batches = array();
+		$lookups = 0;
+		Functions\when( '_prime_post_caches' )->alias(
+			function ( $ids ) use ( &$batches ) {
+				$batches[] = count( $ids );
+			}
+		);
+		Functions\when( 'get_post_status' )->alias(
+			function () use ( &$lookups ) {
+				++$lookups;
+
+				return 'publish';
+			}
+		);
+
+		$deleted = array( 'sow-button-flat-a1b2c3.css' );
+		for ( $i = 1; $i <= $limit + 500; $i++ ) {
+			$deleted[] = 'sow-button-flat-x' . $i . 'y-' . $i . '.css';
+		}
+
+		$this->clear( $deleted );
+
+		$this->assertSame( $limit, $lookups );
+		$this->assertSame( $limit, array_sum( $batches ) );
+		$this->assertLessThanOrEqual( 1000, max( $batches ) );
+		$this->assertCount( $limit, $this->options[ self::RECORD ] );
+	}
+
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_records_nothing_from_a_clear_without_names() {

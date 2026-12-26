@@ -13,7 +13,8 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 
 	/**
 	 * What rocket_clean_domain() returned in the current clear_all_cache()
-	 * call: true only when WP Rocket finished clearing every page.
+	 * call. WP Rocket returns true once it has gone through every cached
+	 * URL; it doesn't confirm that each file was deleted.
 	 *
 	 * @var mixed
 	 */
@@ -58,8 +59,8 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_action( 'siteorigin_widgets_stylesheet_deleted', array( $this, 'clear_page_cache' ) );
 			add_action( 'siteorigin_widgets_stylesheet_added', array( $this, 'stylesheet_added' ), 10, 3 );
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
-			// After clear_all_cache(), which says whether WP Rocket cleared
-			// every page.
+			// After clear_all_cache(), which keeps what rocket_clean_domain()
+			// returned.
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'record_cleared_stylesheets' ), 11 );
 		}
 
@@ -248,8 +249,8 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	 * Cached copies of the post may link the stylesheet it used before, so
 	 * a new stylesheet purges the post. A stylesheet the last cleanup or
 	 * wipe deleted, rebuilt under the same name, is different: WP Rocket
-	 * cleared every page when it was deleted, and cached copies that link
-	 * it are repaired by the file coming back. Had the file not been
+	 * reported clearing every page when it was deleted, and cached copies
+	 * that still link it get the file back. Had the file not been
 	 * deleted, the view would have found it and nothing would be purged,
 	 * so its rebuild isn't purged either. Purging would also clear the
 	 * home page and other pages WP Rocket purges with the post, which may
@@ -276,7 +277,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	 * Remember the post stylesheets a cleanup or wipe deleted.
 	 *
 	 * They're only remembered when WP Rocket is the only cache plugin
-	 * found and it cleared every page in this request. Otherwise the list
+	 * found and rocket_clean_domain() returned true in this request. Otherwise the list
 	 * is removed, and every rebuilt stylesheet purges its post.
 	 *
 	 * @param array $deleted The names of the deleted stylesheets.
@@ -294,21 +295,29 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		$names = array();
 
 		if ( is_array( $deleted ) ) {
-			// Read the posts in one query rather than one per stylesheet.
-			if ( function_exists( '_prime_post_caches' ) ) {
-				$ids = array();
-
-				foreach ( $deleted as $name ) {
-					if ( is_string( $name ) && preg_match( '/-(\d+)\.css$/', $name, $match ) ) {
-						$ids[] = (int) $match[1];
-					}
-				}
-
-				_prime_post_caches( array_unique( $ids ), false, false );
-			}
+			// Only names ending in a post ID can belong to a post, and no
+			// more than the limit are kept, so no more than that are looked up.
+			$candidates = array();
 
 			foreach ( $deleted as $name ) {
-				if ( is_string( $name ) && $this->get_cache_post_id( $name ) !== false ) {
+				if ( is_string( $name ) && preg_match( '/-(\d+)\.css$/', $name, $match ) ) {
+					$candidates[ $name ] = (int) $match[1];
+
+					if ( count( $candidates ) >= self::CLEARED_STYLESHEETS_LIMIT ) {
+						break;
+					}
+				}
+			}
+
+			// Read the posts in batches rather than one query per stylesheet.
+			if ( function_exists( '_prime_post_caches' ) ) {
+				foreach ( array_chunk( array_unique( array_values( $candidates ) ), 1000 ) as $ids ) {
+					_prime_post_caches( $ids, false, false );
+				}
+			}
+
+			foreach ( array_keys( $candidates ) as $name ) {
+				if ( $this->get_cache_post_id( $name ) !== false ) {
 					$names[] = basename( $name );
 				}
 			}
