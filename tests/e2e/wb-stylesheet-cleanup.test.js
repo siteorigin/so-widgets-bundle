@@ -433,7 +433,20 @@ test.describe( 'A rebuilt stylesheet purges its post only when it changed', () =
 
 	const purges = ( events ) => eventsNamed( events, 'purge_post' ).map( ( entry ) => entry.name );
 
+	// Hello Dolly's status before this group, restored after it.
+	let helloStatus;
+
+	const setHello = ( status ) => requestUtils.rest( {
+		method: 'POST',
+		path: '/wp/v2/plugins/hello',
+		data: { status },
+	} );
+
 	test.beforeAll( async () => {
+		helloStatus = ( await requestUtils.rest( { path: '/wp/v2/plugins/hello' } ) ).status;
+		if ( helloStatus !== 'inactive' ) {
+			await setHello( 'inactive' );
+		}
 		await probe( { wp_rocket: true, fail_writes: false } );
 	} );
 
@@ -463,11 +476,9 @@ test.describe( 'A rebuilt stylesheet purges its post only when it changed', () =
 			} ) );
 		}
 
-		await attempt( 'deactivate Hello Dolly', () => requestUtils.rest( {
-			method: 'POST',
-			path: '/wp/v2/plugins/hello',
-			data: { status: 'inactive' },
-		} ) );
+		if ( helloStatus ) {
+			await attempt( 'restore Hello Dolly', () => setHello( helloStatus ) );
+		}
 
 		expect( failures ).toEqual( [] );
 	} );
@@ -505,11 +516,8 @@ test.describe( 'A rebuilt stylesheet purges its post only when it changed', () =
 		expect( original ).toBeTruthy();
 
 		await probe( { reset: true } );
-		await requestUtils.rest( {
-			method: 'POST',
-			path: '/wp/v2/plugins/hello',
-			data: { status: 'active' },
-		} );
+		expect( ( await requestUtils.rest( { path: '/wp/v2/plugins/hello' } ) ).status ).toBe( 'inactive' );
+		await setHello( 'active' );
 		let { events, recorded } = await folder();
 		expect( await postStylesheets() ).toEqual( [] );
 		expect( eventsNamed( events, 'cleared' ) ).toHaveLength( 1 );
@@ -528,6 +536,9 @@ test.describe( 'A rebuilt stylesheet purges its post only when it changed', () =
 		const [ original ] = ( await postStylesheets() ).filter( ( name ) => name.includes( 'e2edddddddddd' ) );
 		expect( original ).toBeTruthy();
 
+		const fullSize = ( await folder() ).sizes[ original ];
+		expect( fullSize ).toBeGreaterThan( 0 );
+
 		await runCleanup();
 		expect( ( await folder() ).recorded ).toContain( original );
 
@@ -539,7 +550,9 @@ test.describe( 'A rebuilt stylesheet purges its post only when it changed', () =
 		}
 
 		// Half the file was written and the write reported failure.
-		const { events } = await folder();
+		const { events, sizes } = await folder();
+		expect( sizes[ original ] ).toBeGreaterThan( 0 );
+		expect( sizes[ original ] ).toBeLessThan( fullSize );
 		expect( eventsNamed( events, 'added_unwritten' ).map( ( entry ) => entry.name ) ).toEqual( [ original ] );
 		expect( eventsNamed( events, 'added' ) ).toEqual( [] );
 		expect( purges( events ) ).toEqual( [ String( postId ) ] );

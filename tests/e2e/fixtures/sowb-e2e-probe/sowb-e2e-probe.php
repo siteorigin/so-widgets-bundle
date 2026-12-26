@@ -630,13 +630,16 @@ add_action(
 					'callback' => function () {
 						$upload_dir = wp_upload_dir();
 						$names = array();
+						$sizes = array();
 
 						foreach ( (array) glob( $upload_dir['basedir'] . '/siteorigin-widgets/*' ) as $path ) {
 							$names[] = basename( $path );
+							$sizes[ basename( $path ) ] = filesize( $path );
 						}
 
 						return array(
 							'names' => $names,
+							'sizes' => (object) $sizes,
 							'events' => get_option( 'sowb_e2e_stylesheet_events', array() ),
 							'recorded' => get_option( 'siteorigin_widgets_cleared_stylesheets', array() ),
 						);
