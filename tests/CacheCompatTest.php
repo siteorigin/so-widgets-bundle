@@ -31,6 +31,11 @@ class CacheCompatTest extends SiteOriginTests {
 	private $autoload = array();
 
 	/**
+	 * The number of option writes and deletes.
+	 */
+	private $writes = 0;
+
+	/**
 	 * A temporary uploads folder, so file_exists() checks a real folder.
 	 */
 	private $uploads;
@@ -42,6 +47,7 @@ class CacheCompatTest extends SiteOriginTests {
 		$this->actions = array();
 		$this->options = array();
 		$this->autoload = array();
+		$this->writes = 0;
 
 		Functions\when( 'get_option' )->alias(
 			function ( $name, $default = false ) {
@@ -50,6 +56,7 @@ class CacheCompatTest extends SiteOriginTests {
 		);
 		Functions\when( 'update_option' )->alias(
 			function ( $name, $value, $autoload = null ) {
+				++$this->writes;
 				$this->options[ $name ] = $value;
 				$this->autoload[ $name ] = $autoload;
 
@@ -58,6 +65,7 @@ class CacheCompatTest extends SiteOriginTests {
 		);
 		Functions\when( 'delete_option' )->alias(
 			function ( $name ) {
+				++$this->writes;
 				unset( $this->options[ $name ] );
 
 				return true;
@@ -389,18 +397,39 @@ class CacheCompatTest extends SiteOriginTests {
 	}
 
 	/**
-	 * Third-party code firing the action with two arguments.
+	 * Code firing the action with two arguments doesn't say whether the
+	 * file was written, so the post is purged.
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_a_rebuild_announced_without_the_write_result_counts_as_written() {
+	public function test_a_rebuild_announced_without_the_write_result_purges_its_post() {
 		$this->declare_wp_rocket();
 		$this->mock_posts( array( 6 ) );
 		$this->clear( array( 'sow-button-flat-aaa111-6.css' ) );
 
 		$this->compat()->stylesheet_added( 'sow-button-flat-aaa111-6.css', array() );
 
-		$this->assertSame( array(), $GLOBALS['sowb_rocket_purged'] );
+		$this->assertSame( array( 6 ), $GLOBALS['sowb_rocket_purged'] );
+	}
+
+	/**
+	 * A view that writes a stylesheet only reads the record.
+	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_a_rebuild_writes_no_option() {
+		$this->declare_wp_rocket();
+		$this->mock_posts( array( 6 ) );
+		$this->clear( array( 'sow-button-flat-aaa111-6.css' ) );
+		$record = $this->options[ self::RECORD ];
+		$this->writes = 0;
+
+		$this->compat()->stylesheet_added( 'sow-button-flat-aaa111-6.css', array(), true );
+		$this->compat()->stylesheet_added( 'sow-button-flat-ddd444-6.css', array(), true );
+		$this->compat()->stylesheet_added( 'sow-button-flat-aaa111-6.css', array(), false );
+
+		$this->assertSame( 0, $this->writes );
+		$this->assertSame( $record, $this->options[ self::RECORD ] );
 	}
 
 	#[RunInSeparateProcess]
@@ -435,11 +464,13 @@ class CacheCompatTest extends SiteOriginTests {
 		$this->clear( array( 'sow-button-flat-aaa111-6.css' ) );
 		// A record written before the other plugin was activated.
 		$this->options[ self::RECORD ] = array( 'sow-button-flat-aaa111-6.css' );
-		eval( 'function w3tc_flush_post( $id ) {}' );
+		$GLOBALS['sowb_w3tc_purged'] = array();
+		eval( 'function w3tc_flush_post( $id ) { $GLOBALS[\'sowb_w3tc_purged\'][] = $id; }' );
 
 		$this->compat()->stylesheet_added( 'sow-button-flat-aaa111-6.css', array(), true );
 
 		$this->assertSame( array( 6 ), $GLOBALS['sowb_rocket_purged'] );
+		$this->assertSame( array( 6 ), $GLOBALS['sowb_w3tc_purged'] );
 	}
 
 	#[RunInSeparateProcess]

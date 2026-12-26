@@ -257,11 +257,12 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	 *
 	 * @param string $name     The name of the stylesheet file.
 	 * @param array  $instance The widget instance.
-	 * @param bool   $written  Whether the whole file was written.
+	 * @param bool   $written  Whether the whole file was written. A call
+	 *                         without it purges.
 	 */
-	public function stylesheet_added( $name, $instance = array(), $written = true ) {
+	public function stylesheet_added( $name, $instance = array(), $written = false ) {
 		if (
-			$written &&
+			$written === true &&
 			$this->only_wp_rocket() &&
 			$this->is_cleared_stylesheet( $name )
 		) {
