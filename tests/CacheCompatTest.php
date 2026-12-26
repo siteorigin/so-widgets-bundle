@@ -433,8 +433,7 @@ class CacheCompatTest extends SiteOriginTests {
 		$this->clear( $deleted );
 
 		$batches = array_map( 'count', $GLOBALS['sowb_post_queries'] );
-		$this->assertSame( $limit, array_sum( $batches ) );
-		$this->assertLessThanOrEqual( 1000, max( $batches ) );
+		$this->assertSame( array_fill( 0, $limit / 1000, 1000 ), $batches );
 		$this->assertSame( 0, $lookups );
 		$this->assertCount( $limit / 2, $this->options[ self::RECORD ] );
 		$this->assertSame( 'sow-button-flat-x2y-2.css', $this->options[ self::RECORD ][0] );
