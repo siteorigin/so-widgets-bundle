@@ -329,9 +329,91 @@ add_action(
 
 add_action(
 	'siteorigin_widgets_stylesheet_cleared',
-	function () {
-		sowb_e2e_probe_log_stylesheet_event( 'cleared' );
+	function ( $deleted = array() ) {
+		sowb_e2e_probe_log_stylesheet_event( 'cleared', is_array( $deleted ) ? implode( ',', $deleted ) : '' );
 	}
+);
+
+add_action(
+	'siteorigin_widgets_stylesheet_added',
+	function ( $name, $instance = array(), $written = true ) {
+		sowb_e2e_probe_log_stylesheet_event( $written ? 'added' : 'added_unwritten', $name );
+	},
+	10,
+	3
+);
+
+/**
+ * Stand-ins for WP Rocket's purge functions, while the stylesheet spec turns
+ * them on, so it can see which purges the cache compatibility code asks
+ * for. The site under test has no page cache plugin. rocket_clean_domain()
+ * reports a finished clear, as WP Rocket does.
+ */
+if ( get_option( 'sowb_e2e_wp_rocket' ) ) {
+	if ( ! function_exists( 'rocket_clean_post' ) ) {
+		function rocket_clean_post( $post_id ) {
+			sowb_e2e_probe_log_stylesheet_event( 'purge_post', (string) $post_id );
+		}
+	}
+
+	if ( ! function_exists( 'rocket_clean_domain' ) ) {
+		function rocket_clean_domain() {
+			sowb_e2e_probe_log_stylesheet_event( 'purge_all' );
+
+			return true;
+		}
+	}
+
+	if ( ! function_exists( 'rocket_clean_minify' ) ) {
+		function rocket_clean_minify( $extensions = array() ) {
+		}
+	}
+}
+
+/**
+ * While the stylesheet spec turns it on, files are written through a
+ * filesystem that writes half of the contents and reports failure, as
+ * WordPress does when a write runs out of space.
+ */
+add_filter(
+	'filesystem_method',
+	function ( $method ) {
+		if ( ! get_option( 'sowb_e2e_fail_writes' ) ) {
+			return $method;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+
+		if ( ! class_exists( 'WP_Filesystem_sowbe2efail' ) ) {
+			class WP_Filesystem_sowbe2efail extends WP_Filesystem_Direct {
+				public function put_contents( $file, $contents, $mode = false ) {
+					file_put_contents( $file, substr( $contents, 0, (int) ( strlen( $contents ) / 2 ) ) );
+
+					return false;
+				}
+			}
+		}
+
+		return 'sowbe2efail';
+	},
+	999
+);
+
+/**
+ * The hash a Button stylesheet is named by, while the stylesheet spec sets
+ * one. Changing it stands in for a global setting changing a widget's
+ * style without its post being saved.
+ */
+add_filter(
+	'siteorigin_widgets_widget_style_hash',
+	function ( $hash, $widget ) {
+		$forced = get_option( 'sowb_e2e_button_style_hash' );
+
+		return $forced && $widget->id_base === 'sow-button' ? $forced : $hash;
+	},
+	10,
+	2
 );
 
 add_action(
@@ -548,14 +630,18 @@ add_action(
 					'callback' => function () {
 						$upload_dir = wp_upload_dir();
 						$names = array();
+						$sizes = array();
 
 						foreach ( (array) glob( $upload_dir['basedir'] . '/siteorigin-widgets/*' ) as $path ) {
 							$names[] = basename( $path );
+							$sizes[ basename( $path ) ] = filesize( $path );
 						}
 
 						return array(
 							'names' => $names,
+							'sizes' => (object) $sizes,
 							'events' => get_option( 'sowb_e2e_stylesheet_events', array() ),
+							'recorded' => get_option( 'siteorigin_widgets_cleared_stylesheets', array() ),
 						);
 					},
 				),
@@ -636,6 +722,114 @@ add_action(
 					require_once ABSPATH . 'wp-admin/includes/widgets.php';
 
 					return array( 'number' => next_widget_id_number( (string) $request->get_param( 'id_base' ) ) );
+				},
+			)
+		);
+
+		// Turn the WP Rocket stand-ins and the failing writes on or off, and
+		// forget the events so far when asked. Turning WP Rocket off forgets
+		// the cleared stylesheets it recorded.
+		register_rest_route(
+			'sowb-e2e/v1',
+			'/purge-probe',
+			array(
+				'methods' => 'POST',
+				'permission_callback' => $admin_only,
+				'callback' => function ( WP_REST_Request $request ) {
+					$body = json_decode( $request->get_body(), true );
+
+					foreach ( array( 'wp_rocket', 'fail_writes' ) as $key ) {
+						if ( ! array_key_exists( $key, (array) $body ) ) {
+							continue;
+						}
+
+						if ( $body[ $key ] ) {
+							update_option( 'sowb_e2e_' . $key, 1, false );
+						} else {
+							delete_option( 'sowb_e2e_' . $key );
+						}
+					}
+
+					if ( ! get_option( 'sowb_e2e_wp_rocket' ) ) {
+						delete_option( 'siteorigin_widgets_cleared_stylesheets' );
+					}
+
+					if ( ! empty( $body['reset'] ) ) {
+						delete_option( 'sowb_e2e_stylesheet_events' );
+					}
+
+					return array( 'ok' => true );
+				},
+			)
+		);
+
+		// Write a Button's stylesheet as a Page Builder post showing it does:
+		// the name ends in the post's ID. Creates the post when none is given.
+		register_rest_route(
+			'sowb-e2e/v1',
+			'/post-stylesheet',
+			array(
+				'methods' => 'POST',
+				'permission_callback' => $admin_only,
+				'callback' => function ( WP_REST_Request $request ) {
+					global $wp_widget_factory, $post;
+
+					$body = json_decode( $request->get_body(), true );
+					$post_id = isset( $body['post_id'] ) ? (int) $body['post_id'] : 0;
+
+					if ( ! $post_id ) {
+						$post_id = wp_insert_post( array(
+							'post_type' => 'page',
+							'post_status' => 'publish',
+							'post_title' => 'SOWB e2e stylesheet purge',
+						) );
+					}
+
+					if ( array_key_exists( 'hash', (array) $body ) ) {
+						if ( $body['hash'] ) {
+							update_option( 'sowb_e2e_button_style_hash', (string) $body['hash'] );
+						} else {
+							delete_option( 'sowb_e2e_button_style_hash' );
+						}
+					}
+
+					$widget = $wp_widget_factory->get_widget_object( 'sow-button' );
+					$post = get_post( $post_id );
+					setup_postdata( $post );
+
+					$widget->generate_and_enqueue_instance_styles( array(
+						'text' => 'E2E',
+						'panels_info' => array( 'grid' => 0, 'cell' => 0, 'id' => 0, 'widget_index' => 0 ),
+					) );
+					wp_reset_postdata();
+
+					return array( 'post_id' => $post_id );
+				},
+			)
+		);
+
+		// Age a post's stylesheets without changing them, so the next admin
+		// request's cleanup deletes them, and forget the events so far.
+		register_rest_route(
+			'sowb-e2e/v1',
+			'/age-stylesheets',
+			array(
+				'methods' => 'POST',
+				'permission_callback' => $admin_only,
+				'callback' => function ( WP_REST_Request $request ) {
+					$body = json_decode( $request->get_body(), true );
+					$upload_dir = wp_upload_dir();
+					$aged = array();
+
+					foreach ( (array) glob( $upload_dir['basedir'] . '/siteorigin-widgets/*-' . (int) $body['post_id'] . '.css' ) as $path ) {
+						touch( $path, time() - DAY_IN_SECONDS * 8 );
+						$aged[] = basename( $path );
+					}
+
+					delete_transient( 'sow:cleared' );
+					delete_option( 'sowb_e2e_stylesheet_events' );
+
+					return array( 'aged' => $aged );
 				},
 			)
 		);

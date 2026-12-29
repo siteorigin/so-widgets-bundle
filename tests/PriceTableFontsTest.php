@@ -197,6 +197,87 @@ class PriceTableFontsTest extends SiteOriginTests {
 		return $rules;
 	}
 
+	/**
+	 * The text shadow each part of a column ends up with.
+	 */
+	private function shadows( $instance, $featured ) {
+		$column = '.ow-pt-columns-atom .ow-pt-column';
+		$bases = $featured ? array( $column, "$column.ow-pt-featured" ) : array( $column );
+		$parts = array(
+			'title' => array( ' .ow-pt-title' ),
+			'price' => array( ' .ow-pt-details .ow-pt-price' ),
+			'sale price' => array( '.ow-pt-on-sale .ow-pt-sale-price', ' .ow-pt-details .ow-pt-sale-price' ),
+			'button' => array( ' .ow-pt-button a.ow-pt-link' ),
+		);
+		$shadows = array();
+
+		preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $this->css( $instance ), $matches, PREG_SET_ORDER );
+
+		foreach ( $parts as $part => $suffixes ) {
+			foreach ( $bases as $base ) {
+				foreach ( $matches as $match ) {
+					$selectors = array_map( 'trim', explode( ',', $match[1] ) );
+					$wanted = array_map( fn( $suffix ) => $base . $suffix, $suffixes );
+
+					if ( array_intersect( $wanted, $selectors ) && preg_match( '/text-shadow: ([^;]+)/', $match[2], $shadow ) ) {
+						$shadows[ $part ] = $shadow[1] === 'none' ? 'none' : 'dark';
+					}
+				}
+			}
+		}
+
+		return $shadows;
+	}
+
+	private static function colors( $header, $button ) {
+		return array( 'design' => array( 'header' => $header, 'button' => $button ) );
+	}
+
+	/**
+	 * Settings, and whether the header text and button of a normal and a
+	 * featured column keep their dark shadow.
+	 */
+	public static function shadow_colors() {
+		$light = array( 'background_color' => '#eaf6f5', 'color' => '#12395b' );
+		$dark = array( 'background_color' => '#12395b', 'color' => '#ffffff' );
+		$light_featured = array( 'featured_background_color' => '#f4a261', 'featured_color' => '#1d3557' );
+		$dark_featured = array( 'featured_background_color' => '#2a9d8f', 'featured_color' => '#ffffff' );
+
+		return array(
+			'nothing set' => array( self::colors( array(), array() ), 'dark', 'dark', 'dark', 'dark' ),
+			'all light backgrounds' => array(
+				self::colors( $light + $light_featured, array( 'background_color' => '#e8f4f3', 'featured_background_color' => '#e8f4f3' ) ),
+				'none', 'none', 'none', 'none',
+			),
+			'light, featured dark' => array(
+				self::colors( $light + $dark_featured, array( 'background_color' => '#e8f4f3', 'featured_background_color' => '#0f4c5c' ) ),
+				'none', 'none', 'dark', 'dark',
+			),
+			'dark, featured light' => array(
+				self::colors( $dark + $light_featured, array( 'background_color' => '#0f4c5c', 'featured_background_color' => '#e8f4f3' ) ),
+				'dark', 'dark', 'none', 'none',
+			),
+			'white button' => array(
+				self::colors( array(), array( 'background_color' => '#ffffff' ) ),
+				'dark', 'none', 'dark', 'dark',
+			),
+			'dark text on the default header' => array( self::colors( array( 'color' => '#111111' ), array() ), 'none', 'dark', 'dark', 'dark' ),
+			'text color that is no color' => array( self::colors( array( 'color' => 'inherit', 'featured_color' => 'inherit' ), array() ), 'dark', 'dark', 'dark', 'dark' ),
+		);
+	}
+
+	#[DataProvider( 'shadow_colors' )]
+	public function test_text_darker_than_its_background_has_no_dark_shadow( $instance, $header, $button, $featured_header, $featured_button ) {
+		$this->assertSame(
+			array( 'title' => $header, 'price' => $header, 'sale price' => $header, 'button' => $button ),
+			$this->shadows( $instance, false )
+		);
+		$this->assertSame(
+			array( 'title' => $featured_header, 'price' => $featured_header, 'sale price' => $featured_header, 'button' => $featured_button ),
+			$this->shadows( $instance, true )
+		);
+	}
+
 	private static function with_fonts( $fonts ) {
 		return array( 'design' => array( 'fonts' => $fonts ) );
 	}

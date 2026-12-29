@@ -1,5 +1,12 @@
 == Changelog ==
 
+= 1.78.0 - 29 December 2026 =
+* Testimonials: Added a Text alignment setting.
+* Testimonials: Cropped square photos to the image size.
+* Price Table: Removed the dark shadow under dark text in the Atom theme.
+* General: Strengthened the check on widget styles.
+* General: Stopped clearing a post's WP Rocket cache when a deleted stylesheet is rebuilt unchanged.
+
 = 1.77.1 - 10 December 2026 =
 * Contact Form: Strengthened how submitted text is shown again after an error, so square brackets appear as typed.
 * Post Selector: Strengthened the check on date and meta query relations.
