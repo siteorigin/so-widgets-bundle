@@ -452,4 +452,116 @@ class LessStylesheetCheckTest extends SiteOriginTests {
 			$this->assertMatchesRegularExpression( '/^\.so-widget-so-less-stylesheet-test-default-[0-9a-f]{12} .*\{/m', $css );
 		}
 	}
+
+	/**
+	 * colorBlend() is the shared helper behind the blend functions. It isn't a
+	 * LESS function itself.
+	 */
+	public function test_color_blend_helper_is_not_public() {
+		$method = new ReflectionMethod( 'Less_Functions', 'colorBlend' );
+
+		$this->assertTrue( $method->isPrivate() );
+	}
+
+	/**
+	 * Values that aren't one of this object's nine blend methods.
+	 */
+	public static function unknown_blend_modes() {
+		return array(
+			'a function name'          => array( 'max' ),
+			'a closure'                => array( function ( $cb, $cs ) { return $cb; } ),
+			'a method name alone'      => array( 'colorBlendMultiply' ),
+			'another method'           => array( array( 'this', 'fade' ) ),
+			'another letter case'      => array( array( 'this', 'colorblendmultiply' ) ),
+			'a method on a new object' => array( array( 'other', 'colorBlendMultiply' ) ),
+			'a class name'             => array( array( 'Less_Functions', 'colorBlendAverage' ) ),
+			'an empty array'           => array( array() ),
+			'null'                     => array( null ),
+		);
+	}
+
+	#[DataProvider( 'unknown_blend_modes' )]
+	public function test_color_blend_helper_accepts_only_its_blend_methods( $mode ) {
+		$functions = new Less_Functions( new Less_Environment() );
+
+		if ( is_array( $mode ) && isset( $mode[0] ) && $mode[0] !== 'Less_Functions' ) {
+			$mode[0] = $mode[0] === 'this' ? $functions : new Less_Functions( new Less_Environment() );
+		}
+
+		$this->expectException( Less_Exception_Compiler::class );
+		$this->expectExceptionMessage( 'Unknown blend mode' );
+
+		( new ReflectionMethod( 'Less_Functions', 'colorBlend' ) )->invoke(
+			$functions,
+			$mode,
+			new Less_Tree_Color( '336699' ),
+			new Less_Tree_Color( 'aa5522' )
+		);
+	}
+
+	/**
+	 * Calls to colorblend, which isn't a LESS function, in several cases and
+	 * positions.
+	 */
+	public static function color_blend_calls() {
+		return array(
+			'in a rule'            => array( '.a { p: colorblend(multiply, #fff, #000); }' ),
+			'mixed case'           => array( '.a { p: ColorBlend(multiply, #fff, #000); }' ),
+			'nested in a function' => array( '.a { p: fade(colorblend(multiply, #fff, #000), 50%); }' ),
+			'in a mixin argument'  => array( '.m(@c) { p: @c; } .a { .m(colorblend(multiply, #fff, #000)); }' ),
+			'in a parameter default' => array( '.m(@c: colorblend(multiply, #fff, #000)) { p: @c; }' ),
+		);
+	}
+
+	#[DataProvider( 'color_blend_calls' )]
+	public function test_color_blend_call_is_refused( $less ) {
+		$this->assertSame( 'unknown function', SiteOrigin_Widgets_Less_Value_Guard::check_stylesheet( self::stylesheet( $less ) ) );
+	}
+
+	#[DataProvider( 'color_blend_calls' )]
+	public function test_color_blend_call_never_reaches_the_compiler( $less ) {
+		$this->filters['siteorigin_widgets_less_compiler'] = function () {
+			return new SiteOrigin_Counting_Compiler();
+		};
+
+		$this->assertSame( '', $this->compile( $less ) );
+		$this->assertSame( 0, SiteOrigin_Counting_Compiler::$calls );
+	}
+
+	/**
+	 * The blend functions that colorBlend() backs are accepted and each
+	 * compiles to its blended colour.
+	 */
+	public static function blend_colours() {
+		return array(
+			'multiply'   => array( 'multiply', '#222214' ),
+			'screen'     => array( 'screen', '#bb99a7' ),
+			'overlay'    => array( 'overlay', '#44444e' ),
+			'softlight'  => array( 'softlight', '#48526c' ),
+			'hardlight'  => array( 'hardlight', '#774429' ),
+			'difference' => array( 'difference', '#771177' ),
+			'exclusion'  => array( 'exclusion', '#997792' ),
+			'average'    => array( 'average', '#6e5e5e' ),
+			'negation'   => array( 'negation', '#ddbbbb' ),
+		);
+	}
+
+	#[DataProvider( 'blend_colours' )]
+	public function test_blend_function_is_accepted( $function, $colour ) {
+		$this->assertTrue( SiteOrigin_Widgets_Less_Value_Guard::check_stylesheet( self::stylesheet( ".a { p: $function(#336699, #aa5522); }" ) ) );
+	}
+
+	#[DataProvider( 'blend_colours' )]
+	public function test_blend_function_compiles_to_its_colour( $function, $colour ) {
+		$this->assertStringContainsString( "p: $colour", $this->compile( ".a { p: $function(#336699, #aa5522); }" ) );
+	}
+
+	/**
+	 * A blend function given a non-colour argument yields no CSS: the
+	 * compiler rejects it and the widget gets no broken rule.
+	 */
+	#[DataProvider( 'blend_colours' )]
+	public function test_blend_function_with_a_non_colour_gives_no_css( $function, $colour ) {
+		$this->assertSame( '', $this->compile( ".a { p: $function(5px, #aa5522); }" ) );
+	}
 }

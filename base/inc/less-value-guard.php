@@ -51,7 +51,7 @@ class SiteOrigin_Widgets_Less_Value_Guard {
 	 */
 	const BUNDLED_FUNCTIONS = array(
 		'_percent', 'abs', 'acos', 'alpha', 'argb', 'asin', 'atan', 'average',
-		'blue', 'ceil', 'clamp', 'color', 'colorblend', 'colorblendaverage', 'colorblendnegation', 'contrast',
+		'blue', 'ceil', 'clamp', 'color', 'colorblendaverage', 'colorblendnegation', 'contrast',
 		'convert', 'cos', 'darken', 'datauri', 'desaturate', 'difference', 'e', 'encodeuricomponent',
 		'escape', 'exclusion', 'extract', 'fade', 'fadein', 'fadeout', 'floor', 'fround',
 		'getunit', 'green', 'greyscale', 'hardlight', 'hsl', 'hsla', 'hsla_hue', 'hsv',

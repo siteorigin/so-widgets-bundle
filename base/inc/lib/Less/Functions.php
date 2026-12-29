@@ -1018,7 +1018,17 @@ class Less_Functions{
 	// Color Blending
 	// ref: http://www.w3.org/TR/compositing-1
 
-	public function colorBlend( $mode, $color1, $color2 ){
+	private function colorBlend( $mode, $color1, $color2 ){
+		$modes = array(
+			'colorBlendMultiply', 'colorBlendScreen', 'colorBlendOverlay',
+			'colorBlendSoftlight', 'colorBlendHardlight', 'colorBlendDifference',
+			'colorBlendExclusion', 'colorBlendAverage', 'colorBlendNegation',
+		);
+
+		if( !is_array($mode) || !isset($mode[0], $mode[1]) || $mode[0] !== $this || !in_array($mode[1], $modes, true) ){
+			throw new Less_Exception_Compiler('Unknown blend mode');
+		}
+
 		$ab = $color1->alpha;	// backdrop
 		$as = $color2->alpha;	// source
 		$r = array();			// result
