@@ -110,11 +110,14 @@ SOWB_TEST_DETACH=1 SOWB_TEST_BROWSER=chromium npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
 SOWB_TEST_GALLERY=1 npm run test:browser
+SOWB_TEST_VIDEO_FORMAT=1 npm run test:browser
 SOWB_TEST_RICH_TOOLS=1 npm run test:browser
 npm run test:site-editor
 ```
 
 The resize check visits the public page with both CSS modes. It crosses the custom mobile and tablet boundaries and the 781px to 780px slide boundary, which can change a media query without changing a fixed-width slide's width. It verifies slide heights, portrait crops, paragraph positions, carousel paging and uncaught browser errors. Cleanup restores the previous mode.
+
+The Video format check needs Unwind with Button, Image and Video Player active. It edits a neighboring paragraph, saves and reopens the post. A separate signed-out WP-CLI request skips all three SiteOrigin plugins and checks both links and the local player in the theme output. The check removes its temporary post.
 
 The gallery check opens an Editor block that mixes private and public photos, a linked caption, and a table and list with optional HTML tags. On a disposable test site, add `SOWB_TEST_TOGGLE=1` to disable the bundle briefly, read the guest page and reactivate it. The test checks that no private image is present, the public image and caption remain, and the source reopens without validation errors.
 
