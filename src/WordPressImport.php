@@ -1,6 +1,8 @@
 <?php
 namespace SiteOrigin\Widgets;
 
+use WordPress\DataLiberation\BlockMarkup\BlockMarkupUrlProcessor;
+
 defined( 'ABSPATH' ) || exit;
 
 /** One WordPress Importer run. Page Builder owns the batch when both plugins are active. */
@@ -12,13 +14,14 @@ final class WordPressImport {
 	private $new_files  = array();
 	private $selections = array();
 	private $links      = array();
+	private $rewrites   = array();
 
 	public static function start() {
 		$run           = new self();
 		$run->scope    = new DocumentScope();
 		self::$stack[] = $run;
 		add_action( 'wp_insert_post', array( $run, 'created' ), PHP_INT_MIN, 3 );
-		add_action( 'wp_import_insert_post', array( $run, 'imported' ), PHP_INT_MIN, 3 );
+		add_action( 'wp_import_insert_post', array( $run, 'imported' ), PHP_INT_MIN, 4 );
 		add_action( 'add_attachment', array( $run, 'added' ) );
 		add_filter( 'wp_import_post_meta', array( $run, 'media' ), PHP_INT_MIN, 3 );
 		add_action( 'import_end', array( $run, 'finish' ) );
@@ -36,7 +39,7 @@ final class WordPressImport {
 		}
 	}
 
-	public function imported( $id, $original, $data ) {
+	public function imported( $id, $original, $data, $raw = array() ) {
 		$id = Values::id( $id );
 		if ( ! $this->active() || ! isset( $this->inserted[ $id ] ) || ! Values::id( $original ) ||
 			Values::id( $original ) !== Values::id( $data['import_id'] ?? null ) ) {
@@ -46,8 +49,46 @@ final class WordPressImport {
 		if ( empty( $data['ID'] ) && $post->post_type === ( $data['post_type'] ?? '' ) &&
 			(int) $post->post_author === Values::id( $data['post_author'] ?? null ) ) {
 			$this->documents[ $id ] = $this->inserted[ $id ];
+			if ( is_array( $raw ) && is_string( $raw['post_content'] ?? null ) && is_string( $data['post_content'] ?? null ) &&
+				class_exists( BlockMarkupUrlProcessor::class, false ) && method_exists( BlockMarkupUrlProcessor::class, 'next_url' ) &&
+				method_exists( BlockMarkupUrlProcessor::class, 'get_raw_url' ) ) {
+				try {
+					$this->rewrites[ $id ] = self::rewrittenUrls( $raw['post_content'], wp_unslash( $data['post_content'] ) );
+				} catch ( \Throwable $unsupported ) {
+					// Keep the strict source comparison for other processor versions.
+				}
+			}
 		}
 		unset( $this->inserted[ $id ] );
+	}
+
+	/**
+	 * Importer 0.9.7 can change the source site in a native image before
+	 * insertion. Its later SQL replacement uses that exact intermediate URL,
+	 * while the resized-image stem still starts at the WXR source.
+	 */
+	private static function rewrittenUrls( string $source, string $processed ): array {
+		if ( $source === $processed ) {
+			return array();
+		}
+		$site = trailingslashit( get_site_url() );
+		$urls = array();
+		$old  = new BlockMarkupUrlProcessor( $source, $site );
+		$new  = new BlockMarkupUrlProcessor( $processed, $site );
+		while ( $old->next_url() ) {
+			if ( ! $new->next_url() ) {
+				return array();
+			}
+			$from = $old->get_raw_url();
+			$to   = $new->get_raw_url();
+			if ( $from !== $to && is_string( $from ) && is_string( $to ) && 0 === strpos( $to, $site ) && preg_match( '~^https?://~i', $from ) ) {
+				if ( isset( $urls[ $from ] ) && $urls[ $from ] !== $to ) {
+					return array();
+				}
+				$urls[ $from ] = $to;
+			}
+		}
+		return $new->next_url() ? array() : $urls;
 	}
 
 	public function added( $id ) {
@@ -133,7 +174,8 @@ final class WordPressImport {
 				foreach ( $this->links as $old => $urls ) {
 					if ( ! isset( $required[ $old ] ) && $this->selections[ $old ] ) {
 						foreach ( $urls as $url ) {
-							if ( is_string( $url ) && $url && false !== strpos( $post->post_content, self::stem( $url ) ) ) {
+							if ( is_string( $url ) && $url && ( false !== strpos( $post->post_content, self::stem( $url ) ) ||
+								isset( $this->rewrites[ $id ][ $url ] ) ) ) {
 								$required[ $old ] = $this->selections[ $old ];
 								break;
 							}
@@ -187,21 +229,12 @@ final class WordPressImport {
 		if ( ! $required ) {
 			return;
 		}
-		uksort(
-			$urls,
-			static function ( $a, $b ) {
-				return strlen( $b ) <=> strlen( $a );
-			}
-		);
-		$from = array_keys( $urls );
-		$to   = array_values( $urls );
-		foreach ( $this->documents as $document ) {
+		foreach ( $this->documents as $id => $document ) {
 			$this->scope->check();
 			list( $post, $selected, $original ) = $document;
 			$used                               = array_intersect_key( $selected, $required );
 			$body                               = $post->post_content;
-			// Accept only the original source or the exact importer substitutions.
-			if ( ! $used || ( $body !== $original && $body !== str_replace( $from, $to, $original ) ) ) {
+			if ( ! $used || ( $body !== $original && ! $this->sameSource( $id, $original, $body, $urls ) ) ) {
 				continue;
 			}
 			// The ID was retained but the attachment arrived after the page.
@@ -211,6 +244,27 @@ final class WordPressImport {
 				$this->save( $post, $next, $used );
 			}
 		}
+	}
+
+	/** Replay only exact importer substitutions, in its longest-first order. */
+	private function sameSource( $id, string $original, string $body, array $urls ): bool {
+		foreach ( $this->rewrites[ $id ] ?? array() as $remote => $local ) {
+			if ( ! isset( $urls[ $remote ] ) ) {
+				continue;
+			}
+			if ( isset( $urls[ $local ] ) && $urls[ $local ] !== $urls[ $remote ] ) {
+				return false;
+			}
+			$urls[ $local ] = $urls[ $remote ];
+			unset( $urls[ $remote ] );
+		}
+		uksort(
+			$urls,
+			static function ( $a, $b ) {
+				return strlen( $b ) <=> strlen( $a );
+			}
+		);
+		return str_replace( array_keys( $urls ), array_values( $urls ), $original ) === $body;
 	}
 
 	private static function stem( string $url ): string {

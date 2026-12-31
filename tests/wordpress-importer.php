@@ -20,6 +20,7 @@ if ( ! class_exists( 'WP_Import', false ) ) {
 
 $prefix   = 'sowb-wxr-' . strtolower( wp_generate_password( 14, false ) ) . '-';
 $media    = home_url( '/' . $prefix . 'coast.png' );
+$neighbor = null;
 $seen     = array();
 $requests = 0;
 $count    = 0;
@@ -29,9 +30,9 @@ $assert   = static function ( $ok, $message ) use ( &$count ) {
 	}
 	++$count;
 };
-$stream   = static function ( $response, $args, $url ) use ( &$media, &$requests ) {
+$stream   = static function ( $response, $args, $url ) use ( &$media, &$requests, &$neighbor ) {
 	$file = $args['filename'] ?? '';
-	if ( $media !== $url || empty( $args['stream'] ) || 'GET' !== $args['method'] || ! is_file( $file ) ||
+	if ( ( $media !== $url && $neighbor !== $url ) || empty( $args['stream'] ) || 'GET' !== $args['method'] || ! is_file( $file ) ||
 		is_link( $file ) || 0 !== filesize( $file ) || realpath( dirname( $file ) ) !== realpath( get_temp_dir() ) ) {
 		return new WP_Error( 'offline' );
 	}
@@ -67,12 +68,13 @@ $item     = static function ( $id, $name, $content = null ) use ( $prefix, &$med
 		'<wp:post_parent>0</wp:post_parent><wp:post_password/><wp:menu_order>0</wp:menu_order><wp:is_sticky>0</wp:is_sticky>' .
 		( $page ? '<wp:status>publish</wp:status>' : '<wp:status>inherit</wp:status><wp:attachment_url>' . $url . '</wp:attachment_url>' ) . '</item>';
 };
-$import   = static function ( $items ) use ( $assert, $prefix ) {
+$import   = static function ( $items, $origin = '' ) use ( $assert, $prefix ) {
+	$site = $origin ? $origin : home_url();
 	$xml  = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" ' .
 		'xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" ' .
 		'xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Coast</title>' .
-		'<wp:wxr_version>1.2</wp:wxr_version><wp:base_site_url>' . home_url() . '</wp:base_site_url>' .
-		'<wp:base_blog_url>' . home_url() . '</wp:base_blog_url>' . $items . '</channel></rss>';
+		'<wp:wxr_version>1.2</wp:wxr_version><wp:base_site_url>' . $site . '</wp:base_site_url>' .
+		'<wp:base_blog_url>' . $site . '</wp:base_blog_url>' . $items . '</channel></rss>';
 	$file = wp_tempnam( $prefix . 'transfer.xml' );
 	$assert( $file && file_put_contents( $file, $xml ) === strlen( $xml ), 'Create the temporary WXR.' );
 	$reader                    = new WP_Import();
@@ -81,7 +83,7 @@ $import   = static function ( $items ) use ( $assert, $prefix ) {
 	$assert( is_int( $reader->id ) && $reader->id, 'Give the importer its own temporary attachment.' );
 	ob_start();
 	try {
-		$reader->import( $file );
+		$reader->import( $file, array( 'rewrite_urls' => (bool) $origin ) );
 		return $reader->processed_posts;
 	} finally {
 		ob_end_clean();
@@ -96,7 +98,7 @@ $capture  = static function ( $id ) use ( $prefix, &$seen ) {
 	}
 };
 $edit     = static function ( $id ) use ( $prefix ) {
-	if ( is_int( $id ) && $prefix . 'stale' === get_post_field( 'post_title', $id, 'raw' ) ) {
+	if ( is_int( $id ) && in_array( get_post_field( 'post_title', $id, 'raw' ), array( $prefix . 'stale', $prefix . 'moved-stale' ), true ) ) {
 		wp_update_post(
 			wp_slash(
 				array(
@@ -222,6 +224,33 @@ try {
 
 	$resumed = $import( $file . $item( $from + 8, 'resumed', $body ) );
 	$assert( array( $local, $local ) === $ids( $read( $resumed[ $from + 8 ] ) ) && 1 === $requests, 'A new import can resume without earlier hooks or extra downloads.' );
+
+	// The importer screen defaults to replacing the source domain. A native
+	// image changes once before insertion and again in the SQL backfill.
+	$origin   = 'https://example.invalid/old-site';
+	$neighbor = $origin . '/images/' . $prefix . 'near.png';
+	$media    = $neighbor;
+	$second   = $item( $foreign + 1, 'near' );
+	$media    = $origin . '/images/' . $prefix . 'moved.png';
+	$moved    = str_replace( $attrs['widgetData']['image_fallback'], $media, $body );
+	$native   = static function ( $src ) {
+		return get_comment_delimited_block_content( 'core/image', array(), '<figure class="wp-block-image"><img src="' . $src . '" alt=""/></figure>' );
+	};
+	$combo    = $native( $media ) . $moved . $native( $neighbor );
+	$transfer = $import(
+		$item( $from + 9, 'moved', $combo ) . $item( $from + 10, 'moved-stale', $combo ) .
+		$item( $foreign, 'moved-image' ) . $second,
+		$origin
+	);
+	$leading  = $transfer[ $foreign ];
+	$trailing = $transfer[ $foreign + 1 ];
+	$content  = $read( $transfer[ $from + 9 ] );
+	$stale    = $read( $transfer[ $from + 10 ] );
+	$assert( $leading && $trailing && $leading !== $foreign && $leading !== $trailing, 'Both moved files arrived despite occupied IDs.' );
+	$assert( array( $leading, $leading ) === $ids( $content ), 'Native and widget URL rewrites retain the imported widget selections.' );
+	$assert( 0 === strpos( $content, $native( wp_get_attachment_url( $leading ) ) ) && false !== strpos( $content, $native( wp_get_attachment_url( $trailing ) ) ), 'Keep both native images exactly as WordPress rewrote them.' );
+	$assert( 0 === strpos( $stale, 'Later edit ' ) && array( $foreign, $foreign ) === $ids( $stale ), 'URL replacements cannot excuse an unrelated text edit.' );
+	$neighbor = null;
 
 	// Free an ID that the importer can retain. Only pages preceding the attachment
 	// should need a second save. Exercise an otherwise empty map and a mixed map.
