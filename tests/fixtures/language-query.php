@@ -1,5 +1,5 @@
 <?php
-/** The picker, count, preview, sitemap and saved fallback must agree on the page language. */
+/** Keep live articles in the page language and the translated heading in static copies. */
 defined( 'WP_CLI' ) && WP_CLI || exit;
 $choices = static function ( string $method, string $route, array $args ) use ( $expect ) {
 	$query = new WP_REST_Request( $method, '/sowb/v2/' . $route );
@@ -69,11 +69,12 @@ try {
 			)
 		);
 		$expect( $size['count'] === 1, 'The post count matches one translated item.' );
-		$data      = array(
+		$data    = array(
+			'title'    => $copy[0],
 			'posts'    => $listing,
 			'template' => 'standard',
 		);
-		$preview   = $choices(
+		$preview = $choices(
 			'POST',
 			'preview',
 			array(
@@ -82,18 +83,23 @@ try {
 				'widgetData'  => $data,
 			)
 		);
-		$body      = $widget_block( 'blog', $data );
-		$saved     = $request( 'POST', $id, array( 'content' => $body ) );
-		$fragments = array(
-			'preview'         => $preview['html'],
-			'client fallback' => $preview['fallback'],
-			'stored copy'     => $saved['content']['raw'],
-			'REST output'     => $saved['content']['rendered'],
-			'analysis'        => \SiteOrigin\Widgets\Indexing::content( $body, get_post( $id ) ),
+		$body    = $widget_block( 'blog', $data );
+		$saved   = $request( 'POST', $id, array( 'content' => $body ) );
+		$live    = array(
+			'preview'     => $preview['html'],
+			'REST output' => $saved['content']['rendered'],
 		);
-		foreach ( $fragments as $label => $html ) {
+		foreach ( $live as $label => $html ) {
 			preg_match_all( '/Trailhead ' . $token . ' (en|fr|ar)/', wp_strip_all_tags( $html ), $visible );
 			$expect( $visible[1] === array( $language ), 'Expected one listing in ' . $language . ' for ' . $label . ', observed ' . implode( ',', $visible[1] ) );
+		}
+		$static = array(
+			'client fallback' => $preview['fallback'],
+			'stored copy'     => $saved['content']['raw'],
+			'analysis'        => \SiteOrigin\Widgets\Indexing::content( $body, get_post( $id ) ),
+		);
+		foreach ( $static as $label => $html ) {
+			$expect( $copy[0] === trim( wp_strip_all_tags( $html ) ), 'Only the authored ' . $language . ' heading belongs in ' . $label . '.' );
 		}
 	}
 } finally {
