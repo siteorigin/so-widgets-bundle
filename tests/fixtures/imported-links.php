@@ -111,11 +111,14 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$check( $input === ImportedMedia::instance( $cards, $input, $map ), 'An unmapped exclusion keeps the whole Cards selection unchanged.' );
 			$expected = array( 'posts' => 'post__in=94&post__not_in=95' ) + $input;
 			$check( $expected === ImportedMedia::instance( $cards, $input, $ids ), 'Only the verified dormant Cards selector participates in import.' );
-			$make = static function ( $name, $settings ) use ( $cards ) {
+			$make = static function ( $name, $settings, $flag = null ) use ( $cards ) {
 				$attrs = array(
 					'widgetClass' => $cards,
 					'widgetData'  => $settings,
 				);
+				if ( null !== $flag ) {
+					$attrs['widgetNotFound'] = $flag;
+				}
 				return 'Before' . get_comment_delimited_block_content( $name, $attrs, '<p>Existing copy</p>' ) . 'After';
 			};
 			foreach ( array( Blocks::LEGACY, Catalog::block( $cards ) ) as $name ) {
@@ -126,7 +129,14 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			}
 			$mismatch = $make( Catalog::block( $image ), $input );
 			$check( $mismatch === ImportedMedia::blocks( $mismatch, $ids ), 'A different named block cannot use the Cards exception.' );
+			$stale = $make( Blocks::LEGACY, $input, true );
+			$check( $make( Blocks::LEGACY, $expected, true ) === ImportedMedia::blocks( $stale, $ids ), 'A generic Cards block marked missing in 1.67 keeps its marker and moves only the declared selector.' );
+			$check( $stale === ImportedMedia::blocks( $stale, $map ), 'The old marker cannot authorize a partial selection.' );
+			foreach ( array( $make( Blocks::LEGACY, $input, 'true' ), $make( Catalog::block( $cards ), $input, true ) ) as $unsupported ) {
+				$check( $unsupported === ImportedMedia::blocks( $unsupported, $ids ), 'Only the original boolean flag on a generic block allows the exception.' );
+			}
 			$types['posts']['type'] = 'text';
+			$check( $stale === ImportedMedia::blocks( $stale, $ids ), 'The generic migration still requires a declared posts control.' );
 			$check( $input === ImportedMedia::instance( $cards, $input, $ids ), 'A different declaration keeps the dormant value intact.' );
 		} finally {
 			remove_filter( $opt, '__return_false', PHP_INT_MAX );

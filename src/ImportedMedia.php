@@ -180,12 +180,15 @@ final class ImportedMedia {
 				( ! empty( $block['inactive'] ) && ! self::cards() ) ) {
 				continue;
 			}
-			// Bundle 1.67 marked inactive built-ins as missing during migration
-			// (f65ce693). They can still render here. Keep the historical flag
-			// and trust only a matching built-in class for this exception.
-			if ( ! empty( $attrs['widgetNotFound'] ) && ( true !== $attrs['widgetNotFound'] ||
-				$block['class'] !== ( Catalog::all()[ Catalog::slug( $block['class'] ) ][0] ?? '' ) ) ) {
-				continue;
+			// Bundle 1.67 marked inactive widgets as missing during migration
+			// (f65ce693). Keep that flag, including on the generic Cards block.
+			$class = $block['class'];
+			$cards = false;
+			if ( ! empty( $attrs['widgetNotFound'] ) ) {
+				$cards = Blocks::LEGACY === $block['name'] && 'SiteOrigin_Premium_Post_Carousel_Cards' === $class;
+				if ( true !== $attrs['widgetNotFound'] || ( ! $cards && $class !== ( Catalog::all()[ Catalog::slug( $class ) ][0] ?? '' ) ) ) {
+					continue;
+				}
 			}
 			// Hidden controls still need remapping. Their unchanged IDs cannot add
 			// anything to the public copy if an attachment arrives later.
@@ -196,7 +199,18 @@ final class ImportedMedia {
 					$refresh = true;
 				}
 			} : null;
-			$settings = self::instance( $block['class'], $attrs['widgetData'], $ids, $observe );
+			$settings = $attrs['widgetData'];
+			if ( $cards ) {
+				// A historical missing-widget marker can enable only the selector
+				// declared by Premium and confirmed by the active or dormant schema.
+				if ( ! isset( $settings['posts'] ) || 'posts' !== ( self::schema( $class )['posts']['type'] ?? '' ) ||
+					'posts' !== ( self::selectors( $class )['posts']['type'] ?? '' ) ) {
+					continue;
+				}
+				$settings['posts'] = ImportedQuery::rewrite( $settings['posts'], $ids, $observe );
+			} else {
+				$settings = self::instance( $class, $settings, $ids, $observe );
+			}
 			if ( $settings === $attrs['widgetData'] ) {
 				continue;
 			}
