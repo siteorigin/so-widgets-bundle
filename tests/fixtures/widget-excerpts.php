@@ -137,6 +137,36 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$check( false === strpos( $html, 'High moor' ) && ! $calls, 'Core split-post output respects the source document audience ' . $split );
 			$check( false !== strpos( $fragment( $opening . 'Another route' ), 'Another route' ), 'A private split post does not absorb another loop.' );
 		}
+
+		// Corp, Unwind and Vantage replace core's fragment link. A theme can
+		// also wrap it, change the text or remove all link-specific classes.
+		$links  = 0;
+		$custom = static function ( $original, $label ) use ( &$links ) {
+			++$links;
+			return '<div class="entry-foot"><a href="/walks/"><span>' . esc_html( $label ) . '</span></a></div>';
+		};
+		add_filter( 'the_content_more_link', $custom, 99, 2 );
+		try {
+			$id = $insert( $opening . '<section>Walking <!--more-->further</section>' . $next, array( 'post_type' => 'post' ) );
+			update_post_meta( $id, 'siteorigin_premium_meta', $private );
+			$GLOBALS['post'] = get_post( $id );
+			$first           = get_the_content( 'Continue', false, $GLOBALS['post'] );
+			$second          = get_the_content( 'Go on', false, $GLOBALS['post'] );
+			$check( 2 === $links && false !== strpos( $first, 'Continue' ) && false !== strpos( $second, 'Go on' ), 'Core applies two different theme links to the same teaser.' );
+			$plain = get_the_content( '', false, $GLOBALS['post'] );
+			$check( '' === WidgetDocuments::content( $plain ), 'Core also balances a teaser when the theme requests no link.' );
+			foreach ( array( $first, $second ) as $part ) {
+				$calls = 0;
+				$check( '' === WidgetDocuments::content( $part ) && ! $calls, 'Theme link replacements and balanced HTML preserve the document audience.' );
+				$other = str_replace( '/walks/', '/places/', $part );
+				$check( $other === WidgetDocuments::content( $other ), 'A different link sharing the opening belongs to another loop.' );
+			}
+			$check( 2 === $links, 'Matching the document never runs a theme link filter a second time.' );
+			delete_post_meta( $id, 'siteorigin_premium_meta' );
+			$check( $first === WidgetDocuments::content( $first ), 'Lifting the rule immediately restores the original theme HTML.' );
+		} finally {
+			remove_filter( 'the_content_more_link', $custom, 99 );
+		}
 	} finally {
 		remove_filter( 'excerpt_allowed_blocks', $allowed );
 		if ( $had ) {

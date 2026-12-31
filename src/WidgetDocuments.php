@@ -9,10 +9,11 @@ defined( 'ABSPATH' ) || exit;
  * decision after the requested audience changes in the same WordPress request.
  */
 final class WidgetDocuments {
-	const EMPTY_OTHER = '<!-- sowb-empty-related-summary -->';
-	private $seen     = array();
-	private $visits   = 0;
-	private $bytes    = 0;
+	const EMPTY_OTHER          = '<!-- sowb-empty-related-summary -->';
+	private static $more_links = array();
+	private $seen              = array();
+	private $visits            = 0;
+	private $bytes             = 0;
 
 	public static function contains( string $source, bool $visible_only = false ): bool {
 		return ( new self() )->find( $source, $visible_only, 0 );
@@ -86,6 +87,18 @@ final class WidgetDocuments {
 		return '0' !== $current->post_password && ! post_password_required( $current ) && Audience::available( $current );
 	}
 
+	/** Themes can remove the post anchor and even the link itself. Remember
+	 * what core was actually given so a later content check need not guess
+	 * the theme's HTML or repeat a potentially stateful filter. */
+	public static function moreLink( $link ) {
+		$post = $GLOBALS['post'] ?? null;
+		if ( $post instanceof \WP_Post && $post->ID && is_string( $link ) && '' !== $link &&
+			false !== strpos( $post->post_content, '<!--more' ) && IndexPatterns::possible( $post->post_content ) ) {
+			self::$more_links[ get_current_blog_id() ][ $post->ID ][ $link ] = true;
+		}
+		return $link;
+	}
+
 	/** A theme can ask for a page or a teaser instead of the raw source. */
 	private static function part( \WP_Post $post, string $output ): bool {
 		$source = $post->post_content;
@@ -112,6 +125,16 @@ final class WidgetDocuments {
 			// A singular request can omit its teaser and leave the continuation marker.
 			if ( 0 === strpos( $output, '<span id="more-' . $post->ID . '"></span>' ) ) {
 				return true;
+			}
+			// get_the_content() balances markup after appending the final
+			// link, even if the theme requested none. A matching prefix
+			// alone could belong to another loop.
+			$links     = self::$more_links[ get_current_blog_id() ][ $post->ID ] ?? array();
+			$links[''] = true;
+			foreach ( array_keys( $links ) as $link ) {
+				if ( $output === trim( force_balance_tags( $pieces[0] . $link ) ) ) {
+					return true;
+				}
 			}
 		}
 		return false;

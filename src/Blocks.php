@@ -35,6 +35,7 @@ final class Blocks {
 		add_filter( 'render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 2 );
 		add_filter( 'pre_render_block', array( self::class, 'unavailable' ), PHP_INT_MAX, 3 );
 		add_filter( 'render_block', array( self::class, 'unavailable' ), PHP_INT_MAX, 2 );
+		add_filter( 'the_content_more_link', array( WidgetDocuments::class, 'moreLink' ), PHP_INT_MAX );
 		add_filter( 'the_content', array( WidgetDocuments::class, 'content' ), 1 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'beforeExcerpt' ), 8, 2 );
 		add_filter( 'get_the_excerpt', array( WidgetDocuments::class, 'excerpt' ), PHP_INT_MAX, 2 );
