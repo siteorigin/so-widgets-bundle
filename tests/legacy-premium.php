@@ -101,6 +101,9 @@ try {
 } finally {
 	remove_filter( $map_option, $local_map );
 }
+$legacy_author = require __DIR__ . '/fixtures/legacy-author.php';
+$legacy_author( $expect );
+
 // Verify replacement through the installed 1.x template filter on a custom-only button.
 $custom_logo = static function ( $src, $attachment_id ) {
 	if ( $attachment_id === 910043 ) {

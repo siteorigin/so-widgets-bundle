@@ -223,13 +223,64 @@ final class Posts {
 		if ( ! $author ) {
 			return '';
 		}
+		// Premium 1 registers these children only while rendering a box. Its
+		// cleanup used a different method name for Recent Posts, so a second
+		// box could inherit the first box's query.
+		$class = 'SiteOrigin_Premium_Plugin_Author_Box';
+		if ( ! $portable && class_exists( $class, false ) && is_callable( array( $class, 'single' ) ) ) {
+			$addon = $class::single();
+			if ( is_object( $addon ) && $class === get_class( $addon ) && false !== has_action( 'siteorigin_widgets_author_box_before', array( $addon, 'setup_widget_hooks' ) ) ) {
+				$slot     = 'siteorigin_widgets_author_box_description_below';
+				$recent   = array( $addon, 'add_recent_posts_widget' );
+				$previous = has_action( $slot, $recent );
+				try {
+					return self::authorContent( $data, false, $author, $addon );
+				} finally {
+					if ( false === $previous ) {
+						remove_action( $slot, $recent );
+					}
+				}
+			}
+		}
+		return self::authorContent( $data, $portable, $author );
+	}
+
+	private static function authorContent( array $data, bool $portable, int $author, $addon = null ): string {
 		$classic  = Context::legacy();
 		$settings = $data['settings'];
 		$design   = $data['design'];
 		$profile  = get_author_posts_url( $author );
 		$name     = esc_html( get_the_author_meta( 'display_name', $author ) );
-		$hook     = static function ( $part ) use ( $data, $portable ) {
-			return $portable ? '' : Html::action( 'siteorigin_widgets_author_box_' . $part, $data );
+		$hook     = static function ( $part ) use ( $data, $portable, $addon ) {
+			if ( $portable ) {
+				return '';
+			}
+			$tag = 'siteorigin_widgets_author_box_' . $part;
+			if ( ! $addon ) {
+				return Html::action( $tag, $data );
+			}
+			// The old template checks class_exists() but dereferences the
+			// WordPress factory. A disabled widget still has a PHP class.
+			$children = array(
+				'recent_posts'         => 'SiteOrigin_Widget_Recent_Posts_Widget',
+				'social_media_buttons' => 'SiteOrigin_Widget_SocialMediaButtons_Widget',
+			);
+			$skipped  = array();
+			foreach ( $children as $field => $class ) {
+				$child = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
+				$call  = array( $addon, 'add_' . $field . '_widget' );
+				if ( ( empty( $data['settings'][ $field ] ) || empty( $data['settings'][ $field . '_widget' ] ) || ! is_callable( array( $child, 'widget' ) ) )
+					&& remove_action( $tag, $call ) ) {
+					$skipped[] = $call;
+				}
+			}
+			try {
+				return Html::action( $tag, $data );
+			} finally {
+				foreach ( $skipped as $call ) {
+					add_action( $tag, $call );
+				}
+			}
 		};
 		$before   = $hook( 'before' );
 		$avatar   = '';
