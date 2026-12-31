@@ -168,6 +168,30 @@ try {
 	);
 	$banner   = $headline->html( $title );
 	$expect( strpos( $banner, 'line-height:1.25em' ) !== false && strpos( $banner, 'border-top-width:1px' ) !== false && strpos( $banner, '--sow-align:center' ) !== false, 'A direct Headline preserved its original rule, line-height unit and centering.' );
+	// Theme layouts can store an unanswered measurement as JSON false, even with a unit.
+	$empty_height = array(
+		'line_height'      => false,
+		'line_height_unit' => 'px',
+	);
+	$imported     = array(
+		'headline'     => array(
+			'text' => 'Rock pools',
+			'tag'  => 'h2',
+		) + $empty_height,
+		'sub_headline' => array(
+			'text' => 'Visit at low tide',
+			'tag'  => 'p',
+		) + $empty_height,
+		'divider'      => array( 'style' => 'none' ),
+	);
+	foreach ( array( array(), $native ) as $args ) {
+		$expect( 2 === substr_count( $headline->html( $imported, $args ), 'line-height:1.4em' ), 'Both lines of a prebuilt Headline retain the original line spacing for an unset measurement.' );
+		$custom_height                                = $imported;
+		$custom_height['headline']['line_height']     = '32px';
+		$custom_height['sub_headline']['line_height'] = '1.7em';
+		$sized                                        = $headline->html( $custom_height, $args );
+		$expect( false !== strpos( $sized, 'line-height:32px' ) && false !== strpos( $sized, 'line-height:1.7em' ), 'Explicit measurements still take precedence over the theme layout defaults.' );
+	}
 	$button = $render();
 	$expect( strpos( $button, 'data-theme="atom"' ) !== false && strpos( $button, '--sow-align:inherit' ) !== false, 'An instance saved before the Flat default still inherits alignment and uses Atom.' );
 	$expect( strpos( $button, '--sow-bg:#41a9d5' ) !== false && strpos( $button, '--sow-shade:#298fba' ) !== false && strpos( $button, 'ow-button-hover' ) === false, 'A sparse button keeps its original gradient without automatic hover.' );

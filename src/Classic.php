@@ -218,7 +218,9 @@ final class Classic {
 						if ( empty( $item['align'] ) ) {
 							$item['align'] = 'inherit';
 						}
-					} elseif ( ( $item['line_height'] ?? '' ) === '' ) {
+					} elseif ( Values::text( $item['line_height'] ?? '' ) === '' ) {
+						// Corp exports false for an unset measurement. The original
+						// style (8a441ad2) supplied its own line height in this case.
 						$item['line_height'] = '1.4em';
 					} elseif ( ! $block && is_numeric( $item['line_height'] ) && (float) $item['line_height'] <= 5 ) {
 						// Direct widget measurements without a stored unit were em.
