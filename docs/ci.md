@@ -101,10 +101,13 @@ SOWB_TEST_CONTRIBUTOR=1 npm run test:browser
 SOWB_TEST_CANVAS=1 SOWB_TEST_BROWSER=webkit npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
+SOWB_TEST_GALLERY=1 npm run test:browser
 npm run test:site-editor
 ```
 
 The resize check visits the public page with both CSS modes. It crosses the custom mobile and tablet boundaries and the 781px to 780px slide boundary, which can change a media query without changing a fixed-width slide's width. It verifies slide heights, portrait crops, paragraph positions, carousel paging and uncaught browser errors. Cleanup restores the previous mode.
+
+The gallery check opens an Editor block that mixes private and public photos, a linked caption, and a table and list with optional HTML tags. On a disposable test site, add `SOWB_TEST_TOGGLE=1` to disable the bundle briefly, read the guest page and reactivate it. The test checks that no private image is present, the public image and caption remain, and the source reopens without validation errors.
 
 The typography check tests a 635px breakpoint immediately above the cutoff and at the cutoff. It reads actual column counts for Features and Testimonials, checks Author Box and Headline text alignment and saves an edit from the block preview. Cleanup restores the widget settings.
 

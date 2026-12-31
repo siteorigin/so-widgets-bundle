@@ -100,6 +100,14 @@ An extension needing the full LESS language can ship a compiled stylesheet throu
 The Gutenberg canvas uses the core RichText component. Visual fields inside a form use the site's installed [WordPress dynamic editor](https://developer.wordpress.org/reference/functions/wp_enqueue_editor/), including [initialization and removal](https://make.wordpress.org/core/2017/05/20/editor-api-changes-in-4-8/) when field groups open or close. The [tiny_mce_before_init filter](https://developer.wordpress.org/reference/hooks/tiny_mce_before_init/) can provide toolbar rows, formatting choices and visibility settings. External editor plugin scripts must be on an installed site or content host. Unsupported hosts, disabled rich editing and markup such as nested block comments use the source field. Original HTML is kept until a field actually changes.
 
 The local browser trials covered the Gutenberg modal, classic widget sidebar, Vantage Customizer live preview and Page Builder's classic and Gutenberg editors. The Media Library check uses a temporary upload of the local WordPress logo. The tests remove it after completion.
+### Editor galleries and captions in saved copies
+
+When the bundle is disabled, an Editor widget can still show a WordPress gallery on its own line. The copy reads an explicit list of up to 500 image IDs and retains their order, named size, column count and file, attachment or unlinked setting. A standard `[caption]` or `[wp_caption]` wrapping one image with an `attachment_…` ID keeps the image, its link and the caption. Saving the block leaves the original shortcodes editable.
+
+The copy excludes private, password-protected and audience-restricted media, including photos attached to a restricted page. Review and refresh saved copies after changing access to a photo or its parent. Other pictures remain visible. Gallery captions containing shortcodes or block comments are omitted.
+
+This reader never runs a shortcode. It leaves code samples, escaped syntax, implicit galleries, custom orderings and provider overrides as inert text. The normal live renderer continues to use the site's registered handlers.
+
 ### Rich editor extensions
 
 The four WordPress `mce_buttons` filters, `quicktags_settings`, `mce_css` and `tiny_mce_before_init` apply to mounted editors. The visual editor accepts theme and plugin styles from the configured site and asset hosts. Use a local file or an existing WordPress asset URL. Remote stylesheet URLs on other hosts are omitted.

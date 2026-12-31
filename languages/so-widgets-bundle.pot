@@ -745,7 +745,7 @@ msgstr ""
 msgid "The database did not accept the unchanged source document. Check for concurrent edits."
 msgstr ""
 
-#: src/EditorContent.php:95
+#: src/EditorContent.php:96
 msgid "Read More"
 msgstr ""
 

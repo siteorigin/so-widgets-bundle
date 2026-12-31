@@ -2149,6 +2149,42 @@ function undoCopies({ copyTarget, copySource, historical }) {
 	assert.equal(originals[0].applied, true);
 	assert.equal(copySource(), historical);
 }
+async function galleryEditor() {
+	const state = await load(fixtures.posts['gallery-copy'], 1);
+	assert.equal(state.portable, 1);
+	// Wait for the real preview before deactivating its REST provider.
+	await page.waitForFunction(() => {
+		const canvas =
+			document.querySelector('iframe[name="editor-canvas"]')?.contentDocument || document;
+		return canvas.querySelector(
+			'.sowb-screen[aria-busy="false"] .sowb-result .trail-copy table.times',
+		);
+	});
+	const original = await page.evaluate(
+		() => wp.data.select('core/block-editor').getBlocks()[0].attributes.widgetData.text,
+	);
+	assert.match(original, /\[gallery link="file" ids="\d+,\d+"\]/);
+	assert.match(original, /\[caption id="attachment_\d+"/);
+	assert.match(
+		original,
+		/<table class="times"><tr><td>Noon<\/td><\/tr><\/table><ul><li>East<li>West<\/ul>/,
+	);
+}
+async function galleryPage(visitor) {
+	await visitor.goto(fixtures.posts['gallery-copy'].url);
+	const scope = visitor.locator('.trail-copy');
+	assert.equal(await scope.locator('img').count(), 2);
+	assert.equal(await scope.locator('[src*="sheltered"],[alt*="sheltered"]').count(), 0);
+	assert.equal(await scope.locator('a[href="/turn/"] img[alt="Route symbol"]').count(), 1);
+	assert.equal(await scope.locator('a img[alt="Turn at the blue marker"]').count(), 1);
+	assert.match(await scope.innerText(), /Blue route/);
+	assert.doesNotMatch(await scope.innerText(), /\[(?:gallery|caption)/);
+	assert.equal(await scope.locator('table.times > tbody > tr > td').innerText(), 'Noon');
+	assert.deepEqual(await scope.locator('ul > li').allTextContents(), ['East', 'West']);
+	console.log(
+		'Opened a valid Editor gallery with a table and list, retaining only public images after deactivation.',
+	);
+}
 async function run() {
 	if (process.env.SOWB_TEST_RESIZE === '1') {
 		wp('eval-file', file, 'settings', session);
@@ -2164,6 +2200,25 @@ async function run() {
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	if (process.env.SOWB_TEST_CONTRIBUTOR === '1') return contributor();
 	await login();
+	if (process.env.SOWB_TEST_GALLERY === '1') {
+		await galleryEditor();
+		if (process.env.SOWB_TEST_TOGGLE !== '1') return;
+		await page.goto('about:blank');
+		wp('plugin', 'deactivate', 'so-widgets-bundle');
+		try {
+			const visitor = await browser.newPage();
+			await visitor.route('**/*', (route) =>
+				new URL(route.request().url()).origin === url.origin
+					? route.continue()
+					: route.fulfill({ status: 204 }),
+			);
+			await galleryPage(visitor);
+			await visitor.close();
+		} finally {
+			wp('plugin', 'activate', 'so-widgets-bundle');
+		}
+		return galleryEditor();
+	}
 	if (process.env.SOWB_TEST_TYPOGRAPHY === '1') {
 		wp('eval-file', file, 'settings', session);
 		return typography();
@@ -3590,6 +3645,7 @@ async function run() {
 	console.log(
 		'Flagged an old media copy and refreshed it without dropping the attachment source.',
 	);
+	await galleryEditor();
 	const audience = fixtures.posts.audience;
 	await load(audience, 1);
 	const schemas = await page.evaluate(() => {
@@ -3734,6 +3790,7 @@ async function run() {
 			const guard = JSON.parse(wp('eval-file', file, 'inactive-audience', session));
 			console.log('Audience hooks after deactivation', guard);
 			await visibleCopy(visitor, guard.visibility || (!guard.panels && !guard.premium));
+			await galleryPage(visitor);
 			await visitor.goto(mediaReview.url);
 			await visitor.getByAltText('The open path is still available').waitFor();
 			assert.equal(

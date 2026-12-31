@@ -9,8 +9,10 @@ use SiteOrigin\Widgets\SavedCopies;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 return static function ( int $id, callable $expect ) {
-	$listing = 0;
-	$parent  = wp_insert_post(
+	$listing  = 0;
+	$neighbor = 0;
+	$upload   = array();
+	$parent   = wp_insert_post(
 		array(
 			'post_title'  => 'Uploaded for this walk',
 			'post_status' => 'publish',
@@ -58,13 +60,30 @@ return static function ( int $id, callable $expect ) {
 		$url   = wp_get_attachment_url( $id );
 		$thumb = wp_get_attachment_image_url( $id, 'thumbnail' );
 		$expect( $url && $thumb && $url !== $thumb, 'Use real upload and intermediate paths.' );
-		$name   = basename( $url );
-		$photo  = array(
+		$upload = wp_upload_bits( 'coast-' . wp_generate_password( 12, false, false ) . '.png', null, file_get_contents( ABSPATH . 'wp-admin/images/w-logo-blue.png' ) );
+		$expect( ! $upload['error'], 'Prepare the independent public gallery image.' );
+		$neighbor = wp_insert_attachment(
+			array(
+				'post_title'     => 'Coast',
+				'post_excerpt'   => 'Public shore',
+				'post_mime_type' => 'image/png',
+				'post_status'    => 'inherit',
+			),
+			$upload['file'],
+			0,
+			true
+		);
+		$expect( is_int( $neighbor ) && $neighbor > 0, 'Insert a public image outside the gated source.' );
+		wp_update_attachment_metadata( $neighbor, wp_generate_attachment_metadata( $neighbor, $upload['file'] ) );
+		$gallery        = require __DIR__ . '/fixtures/editor-gallery.php';
+		$verify_gallery = $gallery( $id, $url, $thumb, $alt, $caption, $neighbor, $expect );
+		$name           = basename( $url );
+		$photo          = array(
 			'image'          => $id,
 			'image_fallback' => $fallback,
 			'title_position' => 'below',
 		);
-		$block  = get_comment_delimited_block_content(
+		$block          = get_comment_delimited_block_content(
 			Catalog::block( get_class( $widget ) ),
 			array(
 				'widgetClass' => get_class( $widget ),
@@ -72,11 +91,12 @@ return static function ( int $id, callable $expect ) {
 			),
 			''
 		);
-		$before = Blocks::rewrite( $block );
+		$before         = Blocks::rewrite( $block );
 		$expect( false !== strpos( $body( $before ), $name ) && false !== strpos( $body( $before ), $caption ), 'The initial public projection contains metadata.' );
 		$expect( 0 === SavedCopies::inspect( $before )['stats']['restricted_media'], 'Public copies do not prompt for review.' );
 		$change( $parent, array( 'post_status' => 'private' ) );
 		$status( true, 'A private parent restricts this attachment.' );
+		$verify_gallery();
 		$report = SavedCopies::inspect( $before );
 		$expect( 1 === $report['stats']['restricted_media'] && 1 === $report['stats']['present'] && ! $report['changed'] && $report['content'] === $before, 'Flag stale media without overwriting a previous copy.' );
 		$after = Blocks::rewrite( $before, $before );
@@ -203,18 +223,23 @@ return static function ( int $id, callable $expect ) {
 			)
 		);
 		$status( true, 'Parent password protection applies even for an authenticated editor.' );
+		$verify_gallery();
 		$change( $parent, array( 'post_password' => '' ) );
 		update_post_meta( $parent, 'siteorigin_premium_meta', $policy );
 		$status( true, 'The Premium document policy on the source is respected.' );
+		$verify_gallery();
 		delete_post_meta( $parent, 'siteorigin_premium_meta' );
 		update_post_meta( $id, 'siteorigin_premium_meta', $policy );
 		$status( true, 'The attachment may have its own document policy.' );
+		$verify_gallery();
 		delete_post_meta( $id, 'siteorigin_premium_meta' );
 		$change( $id, array( 'post_password' => 'Evening' ) );
 		$status( true, 'The attachment password is independent of the parent.' );
+		$verify_gallery();
 		$change( $id, array( 'post_password' => '' ) );
 		$change( $id, array( 'post_status' => 'private' ) );
 		$status( true, 'The attachment itself may be private.' );
+		$verify_gallery();
 		$change( $id, array( 'post_status' => 'inherit' ) );
 		$status( false, 'The public state becomes available again, with no request-wide visibility cache.' );
 		$expect( false !== strpos( $body( Blocks::rewrite( $after, $after ) ), $name ), 'Re-saving a now-public picture restores the current image.' );
@@ -227,6 +252,12 @@ return static function ( int $id, callable $expect ) {
 		);
 		if ( is_int( $listing ) && $listing ) {
 			wp_delete_post( $listing, true );
+		}
+		if ( is_int( $neighbor ) && $neighbor ) {
+			wp_delete_attachment( $neighbor, true );
+		}
+		if ( ! empty( $upload['file'] ) && is_file( $upload['file'] ) ) {
+			wp_delete_file( $upload['file'] );
 		}
 		wp_delete_post( $parent, true );
 	}

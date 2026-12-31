@@ -36,7 +36,7 @@ if ( 'contributor' === $action || 'cleanup' === $action ) {
 		return;
 	}
 }
-$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review', 'bakery-review' );
+$modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review', 'gallery-copy', 'bakery-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );
 $bakery   = SiteOrigin_Widgets_Bundle_Visual_Composer::single();
@@ -1101,6 +1101,23 @@ wp_update_post(
 	array(
 		'ID'          => $private_media,
 		'post_status' => 'private',
+	)
+);
+
+$gallery_text             = '<div class="trail-copy"><p>[gallery link="file" ids="' . $private_media . ',' . $media . '"]</p>' .
+	'<p>[caption id="attachment_' . $media . '" width="80"]<a href="/turn/"><img src="' . esc_url( $file['url'] ) . '" alt="Route symbol" width="80" /></a> Blue route[/caption]</p>' .
+	'<table class="times"><tr><td>Noon</td></tr></table><ul><li>East<li>West</ul></div>';
+$contents['gallery-copy'] = Blocks::rewrite(
+	get_comment_delimited_block_content(
+		Catalog::block( $classes['editor'] ),
+		array(
+			'widgetClass' => $classes['editor'],
+			'widgetData'  => array(
+				'text'  => $gallery_text,
+				'autop' => false,
+			),
+		),
+		''
 	)
 );
 
