@@ -87,6 +87,7 @@ try {
 	$expect( false !== strpos( $read['innerHTML'], '<li>East</li><li>West</li>' ), 'Close both list items in the static copy.' );
 	$expect( $stored === Blocks::rewrite( $stored, $stored, $user ), 'Saving the block again does not add another table section.' );
 	foreach ( array(
+		'<div class="example" data-theme="flat" aria-hidden="true" hidden style="color:red"><span>Two  words</span></div>' => '<div class="example" style="color:red"><span>Two  words</span></div>',
 		'<p>Early<p>Late'                             => '<p>Early</p><p>Late</p>',
 		'<ol><li>North<ul><li>A</ul><li>South</ol>'   => '<ol><li>North<ul><li>A</li></ul></li><li>South</li></ol>',
 		'<dl><dt>Where<dd>The harbour</dl>'           => '<dl><dt>Where</dt><dd>The harbour</dd></dl>',
@@ -128,6 +129,7 @@ try {
 		$expect( has_block( $block, $updated ), $slug . ' identity survived save' );
 		$parsed = parse_blocks( $updated );
 		$expect( count( $parsed ) === 1 && $parsed[0]['innerHTML'] !== '', $slug . ' stored readable fallback' );
+		$expect( $parsed[0]['innerHTML'] === wp_kses_post( $parsed[0]['innerHTML'] ), $slug . ' saves portable HTML that survives another KSES pass' );
 		$expect( strpos( do_blocks( $updated ), 'so-widget-' . $base ) !== false, $slug . ' dynamic rendering' );
 		$expect( Blocks::rewrite( $updated, $updated, $user ) === $updated, $slug . ' stable repeat save' );
 		$combined .= $raw . "\n\n";

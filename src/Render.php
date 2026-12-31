@@ -74,11 +74,8 @@ final class Render {
 
 	/** Save the readable subset. Do not make contact forms, embeds or shortcodes live in fallback HTML. */
 	public static function portable( string $body ): string {
-		// Keep the same registered link schemes in a copy. Stripping only the
-		// prefix from a Steam or Skype link can turn it into an unrelated URL.
 		$body      = \SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $body );
-		$html      = wp_kses( $body, 'post', sow_get_allowed_esc_url_protocols() );
-		$processor = new \WP_HTML_Tag_Processor( PortableMedia::markup( $html ) );
+		$processor = new \WP_HTML_Tag_Processor( $body );
 		while ( $processor->next_tag() ) {
 			foreach ( $processor->get_attribute_names_with_prefix( 'data-' ) ?? array() as $key ) {
 				$processor->remove_attribute( $key );
@@ -87,7 +84,16 @@ final class Render {
 				$processor->remove_attribute( $key );
 			}
 		}
-		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
+		// KSES normalizes the extra spaces left by removing attributes. A
+		// filtered WordPress save must read the same bytes on the next pass.
+		// Keep the registered link schemes, including Steam and Skype.
+		$protocols = sow_get_allowed_esc_url_protocols();
+		$clean     = wp_kses( preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() ), 'post', $protocols );
+		$html      = PortableMedia::markup( $clean );
+		if ( $html !== $clean ) {
+			// A restricted attachment can remove more attributes.
+			$html = wp_kses( $html, 'post', $protocols );
+		}
 		return Html::literalBrackets( PortableStructure::expand( $html ) );
 	}
 }

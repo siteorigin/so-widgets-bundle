@@ -132,6 +132,8 @@ return static function ( int $id, callable $expect ) {
 		$expect( ! PortableMedia::allowsUrl( $url ) && PortableMedia::allowsUrl( $external ), 'Standalone destination check agrees with the batch.' );
 		$rich      = '<p>First</p><img class="wp-image-' . $id . '" alt="Former caption" src="' . $fallback . '"><a href="' . $url . '">Label</a><video poster="' . $thumb . '" src="' . $external . '"></video><img src="' . $foreign . '" srcset="' . $thumb . ' 120w, ' . $foreign . ' 300w"><p>Last</p>';
 		$projected = PortableMedia::markup( $rich );
+		$filtered  = SiteOrigin\Widgets\Render::portable( $rich );
+		$expect( wp_kses_post( $filtered ) === $filtered && false === strpos( $filtered, $fallback ) && false === strpos( $filtered, $thumb ) && false === strpos( $filtered, 'Former caption' ), 'Removing restricted attributes also keeps the saved markup stable through KSES.' );
 		$expect( false === strpos( $projected, $fallback ) && false === strpos( $projected, 'Former caption' ) && false === strpos( $projected, $url ) && false === strpos( $projected, $thumb ), 'The editor class, original URL, poster and source set are checked.' );
 		$expect( false !== strpos( $projected, $foreign ) && false !== strpos( $projected, $external ) && false !== strpos( $projected, 'First' ) && false !== strpos( $projected, 'Last' ), 'Unrelated media and adjacent text survive.' );
 		$expect( $projected === PortableMedia::markup( $projected ), 'A second media pass is stable.' );
