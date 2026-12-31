@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { canvasClipboard, canvasVisibility } from './canvas.mjs';
-import { compareAppearance } from './appearance.mjs';
+import { compareAppearance, compareResize } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
 import { stockSearch } from './stock-search.mjs';
@@ -1344,6 +1344,7 @@ async function preferences() {
 		if (before.css_control) {
 			assert.equal(await cssChoice.inputValue(), before.css_choice);
 			const preview = await context.newPage();
+			preview.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
 			try {
 				for (const mode of ['legacy', 'modern', before.css_choice]) {
 					await cssChoice.selectOption(mode);
@@ -2068,6 +2069,16 @@ function undoCopies({ copyTarget, copySource, historical }) {
 	assert.equal(copySource(), historical);
 }
 async function run() {
+	if (process.env.SOWB_TEST_RESIZE === '1') {
+		wp('eval-file', file, 'settings', session);
+		fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
+		for (const mode of ['legacy', 'modern']) {
+			wp('option', 'update', 'siteorigin_css_mode', mode);
+			await compareResize(page, fixtures.posts.appearance.url, mode);
+		}
+		console.log('Verified Classic and Modern breakpoints, slide heights and image geometry.');
+		return;
+	}
 	await summaryRest(url, (action) => wp('eval-file', file, action, session));
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();

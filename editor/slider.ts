@@ -625,7 +625,17 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		schedule();
 	});
 	monitor.observe(host);
-	const observer = new ResizeObserver(() => resize());
+	// A breakpoint can change the height of the observed slider itself.
+	// Finish this layout pass first and coalesce changes from the other
+	// observed slide surfaces before measuring and writing the next state.
+	let resizeFrame: number | undefined;
+	const observer = new ResizeObserver(() => {
+		if (signal.aborted || resizeFrame !== undefined) return;
+		resizeFrame = requestAnimationFrame(() => {
+			resizeFrame = undefined;
+			if (!signal.aborted && host.isConnected) resize();
+		});
+	});
 	observer.observe(host);
 	if (classicPost) observer.observe(track);
 	if (dynamicHeight) {
@@ -655,9 +665,13 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		},
 		{ signal },
 	);
+	// WebKit can dispatch window.resize just before its media queries
+	// change. A fixed-width parent won't deliver another size observation.
+	mobile.addEventListener('change', resize, { signal });
 	window.addEventListener('resize', resize, { passive: true, signal });
 	signal.addEventListener('abort', () => {
 		observer.disconnect();
+		if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
 		monitor.disconnect();
 		if (trailing) items.forEach((item) => item.classList.remove('sow-carousel-trailing'));
 		clearTimeout(timer);

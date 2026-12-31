@@ -1255,10 +1255,8 @@ async function compareSlides(preview, classic) {
 		['16px', '8px 16px', 'rgb(255, 255, 255)'],
 	);
 	const h2 = hero.locator('h2').first();
-	assert.equal(
-		await h2.evaluate((node) => getComputedStyle(node).fontSize),
-		classic ? '27.2px' : '32px',
-	);
+	const headingPixels = await h2.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+	assert(Math.abs(headingPixels - (classic ? 27.2 : 32)) < 0.001);
 	const prev = hero.getByRole('button', { name: 'Previous slide' });
 	if (classic) {
 		const box = await prev.boundingBox();
@@ -1535,6 +1533,17 @@ async function compareMasonry(preview, classic) {
 		release();
 		await preview.unroute(pattern);
 	}
+}
+
+/** Observe repeated breakpoint crossings, including a fixed-width theme. */
+export async function compareResize(preview, url, mode) {
+	await preview.goto(url);
+	await preview.evaluate(() => document.fonts.ready);
+	const classic = mode === 'legacy';
+	await compareTestimonials(preview, classic);
+	await compareSlides(preview, classic);
+	await compareCarousel(preview, classic);
+	await comparePostCarousel(preview, classic);
 }
 
 export async function compareAppearance(preview, url, mode) {

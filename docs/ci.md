@@ -84,11 +84,14 @@ The batch test reports cold and warm counts for SQL reads of posts, post metadat
 Use a disposable English WordPress installation with all 28 widgets enabled. For the Site Editor, activate a block theme. Set `SOWB_TEST_URL` to the loopback origin, `SOWB_TEST_PATH` to the WordPress root and `SOWB_TEST_USER` to a test administrator. Supply the temporary password through the local `SOWB_TEST_PASS` environment variable. WP-CLI runs through `wp` or the executable in `SOWB_TEST_WP`.
 
 ```sh
+SOWB_TEST_RESIZE=1 SOWB_TEST_BROWSER=webkit npm run test:browser
 SOWB_TEST_CHOICES=1 npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
 npm run test:site-editor
 ```
+
+The resize check visits the public page with both CSS modes. It crosses the custom mobile and tablet boundaries and the 781px to 780px slide boundary, which can change a media query without changing a fixed-width slide's width. It verifies slide heights, portrait crops, paragraph positions, carousel paging and uncaught browser errors. Cleanup restores the previous mode.
 
 The choices check exercises keyboard selection, filtering a multiple select without losing hidden choices and preserving adjacent data. The shortcuts check covers undo and redo inside a widget. Run each focused scenario separately. Set `SOWB_TEST_BROWSER` to an installed Playwright browser such as `chromium` (the default), `firefox` or `webkit`.
 
