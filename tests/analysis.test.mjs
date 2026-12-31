@@ -207,7 +207,7 @@ test('the locked template resolves patterns through the page’s own Post Conten
 				return id === 'page' ? roots : children;
 			},
 		},
-		core: { getEntityRecord: () => ({ status: 'publish' }) },
+		core: { getEntityRecord: () => ({ status: 'publish', siteoriginCanDetachWidgets: true }) },
 	};
 	globalThis.window = { sowbConfig: { widgets: { Example: { blockName: 'sowb/example' } } } };
 	globalThis.wp = {
@@ -225,6 +225,35 @@ test('the locked template resolves patterns through the page’s own Post Conten
 			assert(reads.every((id) => ['page', 'first', 'hidden', 'last'].includes(id)));
 			assert.equal(JSON.stringify([layout, roots, children]), snapshot);
 		}
+		for (const hint of [false, undefined]) {
+			stores.core.getEntityRecord = () => ({
+				status: 'publish',
+				siteoriginCanDetachWidgets: hint,
+			});
+			assert.equal(
+				expandPatterns(source.document),
+				'ABCD',
+				'Require a public editor record for a synced widget.',
+			);
+		}
+		stores.core.hasEntityRecord = () => true;
+		stores.core.getEditedEntityRecord = () => ({
+			status: 'publish',
+			siteoriginCanDetachWidgets: true,
+		});
+		assert.equal(
+			expandPatterns(source.document),
+			'AOcean overlook:See trailsBCRiver district:See trailsD',
+		);
+		stores.core.getEntityRecord = () => ({
+			status: 'publish',
+			siteoriginCanDetachWidgets: false,
+		});
+		assert.equal(
+			expandPatterns(source.document),
+			'ABCD',
+			'An explicit denial overrides a second copy loaded in another context.',
+		);
 		locked = true;
 		layout.pop();
 		assert.equal(
@@ -276,11 +305,15 @@ test('only the exact Yoast substitution of the whole post qualifies for de-dupli
 	const sourceText = source.document;
 	const inflated = 'A' + sourceText + 'B' + sourceText + 'C' + sourceText + 'D';
 	assert.equal(expandPatterns(inflated, source), expandPatterns(sourceText, source));
+	const plain = 'A' + modified + 'B' + sourceText + 'C' + sourceText + 'D';
+	assert.equal(expandPatterns(plain, source), expandPatterns(sourceText, source));
 	const modifiedSibling = inflated.replace('B' + sourceText, 'other' + sourceText);
 	assert.equal(expandPatterns(modifiedSibling, source), modifiedSibling);
 	for (const unchanged of [
 		marker,
 		modified,
+		plain.replace('B' + sourceText, 'Changed' + sourceText),
+		'A' + sourceText + 'B' + marker + 'C' + sourceText + 'D',
 		sourceText + sourceText,
 		sourceText.replaceAll('"ref":9', '"ref":5'),
 	]) {
@@ -328,6 +361,9 @@ test('index a synced pattern only when its edited record is visibly published', 
 		meta: { siteorigin_premium_meta: { toggle_visibility } },
 	});
 	assert(publishedPattern({ status: 'publish' }));
+	assert.equal(publishedPattern({ status: 'publish', siteoriginCanDetachWidgets: false }), false);
+	assert.equal(publishedPattern({ status: 'publish', siteoriginPatternPublic: false }), false);
+	assert.equal(publishedPattern({ status: 'publish', content: { protected: true } }), false);
 	assert(publishedPattern(wrap({ target: 'content', action: 'show' })));
 	assert(
 		publishedPattern(wrap({ target: 'content', action: 'show', advanced: { user_roles: [] } })),

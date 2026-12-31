@@ -131,29 +131,47 @@ function positions(document: string): Position[] {
 }
 
 /**
- * Yoast 29 can substitute the entire host post for every unresolved reference.
- * Recognize the exact composition in place. Repeated text alone is meaningful.
+ * On a page with both plain and overridden references Yoast 29 can replace
+ * only the plain ones with the entire post. Match every surrounding byte
+ * before treating this as an editor artifact rather than repeated content.
  */
 function original(content: string, source: string, spans: Position[]): string {
-	if (!source || content === source) return content;
+	if (!source || content.length <= source.length) return content;
+	const plain = spans.filter(
+		({ start, end, ref }) =>
+			source.slice(start, end) === '<!-- wp:block ' + JSON.stringify({ ref }) + ' /-->',
+	);
+	if (plain.length && plain.length < spans.length && matchesPost(content, source, plain))
+		return source;
+	return matchesPost(content, source, spans) ? source : content;
+}
+
+function matchesPost(content: string, source: string, spans: Position[]): boolean {
 	let length = source.length;
 	for (const span of spans) length += source.length - (span.end - span.start);
-	if (length !== content.length) return content;
+	if (length !== content.length) return false;
 	let from = 0;
 	let offset = 0;
 	for (const { start, end } of spans) {
-		if (!content.startsWith(source.slice(from, start), offset)) return content;
+		if (!content.startsWith(source.slice(from, start), offset)) return false;
 		offset += start - from;
-		if (!content.startsWith(source, offset)) return content;
+		if (!content.startsWith(source, offset)) return false;
 		offset += source.length;
 		from = end;
 	}
-	return content.startsWith(source.slice(from), offset) ? source : content;
+	return content.startsWith(source.slice(from), offset);
 }
 
 export function publishedPattern(value: unknown): boolean {
 	const post = record(value);
-	if (post.status !== 'publish' || post.password) return false;
+	if (
+		post.status !== 'publish' ||
+		post.password ||
+		record(post.content).protected === true ||
+		post.siteoriginCanDetachWidgets === false ||
+		post.siteoriginPatternPublic === false
+	)
+		return false;
 	const settings = record(record(post.meta).siteorigin_premium_meta);
 	const rule = record(settings.toggle_visibility);
 	if (!['page', 'content'].includes(scalar(rule.target))) return true;
@@ -224,11 +242,19 @@ function editorSource(): PatternSource | undefined {
 				? Object.hasOwn(definitions, scalar(node.attributes.widgetClass))
 				: names.has(node.name),
 		published: (id) => {
-			const post = entities?.getEntityRecord?.('postType', 'wp_block', id, {
-				context: 'view',
-			});
-			return publishedPattern(
-				post ?? entities?.getEditedEntityRecord?.('postType', 'wp_block', id),
+			// A published wp_block can still have a gated document whose
+			// metadata isn't exposed to this editor. Use the server decision
+			// from the loaded record and honor a denial in either context.
+			const key = ['postType', 'wp_block', id];
+			const view = entities?.getEntityRecord?.(...key, { context: 'view' });
+			const edit =
+				!view || entities?.hasEntityRecord?.(...key)
+					? entities?.getEditedEntityRecord?.(...key)
+					: undefined;
+			const available = [view, edit].filter(Boolean);
+			return (
+				available.some((item) => item.siteoriginCanDetachWidgets === true) &&
+				available.every(publishedPattern)
 			);
 		},
 		serialize: (items) => wp.blocks.serialize(items),

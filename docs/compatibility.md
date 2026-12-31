@@ -17,6 +17,8 @@ WordPress saves visible fallback HTML inside each widget block. Server-side anal
 
 The integration uses [Yoast's custom content analysis interface](https://developer.yoast.com/customization/yoast-seo/adding-custom-data-analysis/) and [Rank Math's analysis API](https://rankmath.com/kb/content-analysis-api/). A priority of 7 allows Page Builder's priority 5 filter to process layouts first. When the editor shows the template, synced pattern analysis follows the page’s own Post Content block. Repeated uses retain their individual text overrides. Other queried posts, headers and footers stay outside that page analysis.
 
+For a synced widget, the editor uses the publication check from the pattern’s own WordPress record. It omits protected or unconfirmed patterns, including nested references. Yoast 29 can substitute the full page for plain references while leaving overrides untouched. The analysis recognizes that substitution only when all surrounding markup and every inserted copy match the source exactly. It leaves repeated paragraphs and independent plugin edits alone.
+
 Regenerate `wpml-config.xml` with `npm run translations`. Review the diff before committing. The generator separates text and links from purely visual settings, email recipients and service keys. Consult [WPML language configuration](https://wpml.org/documentation/support/language-configuration-files/), [Gutenberg field configuration](https://wpml.org/documentation/support/language-configuration-files/make-custom-gutenberg-blocks-translatable/) and the [language-switch action](https://wpml.org/wpml-hook/wpml_switch_language/) for the supported formats.
 
 ### Reproducing the provider checks

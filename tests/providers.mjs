@@ -484,8 +484,14 @@ async function checkPattern(id) {
 	await page.waitForFunction(() => {
 		const store = window.wp?.data?.select('core/block-editor');
 		const nodes = store?.getBlocks?.() ?? [];
-		if (nodes.length !== 6 || !window.SiteOriginWidgets?.analysis) return false;
-		return [nodes[1], nodes[3]].every((node) => store.getBlocks(node.clientId)?.length === 2);
+		if (nodes.length !== 8 || !window.SiteOriginWidgets?.analysis) return false;
+		const nested = store.getBlocks(nodes[6].clientId)?.[1];
+		return (
+			nested?.name === 'core/block' &&
+			[nodes[1], nodes[3], nodes[5], nested].every(
+				(node) => store.getBlocks(node.clientId)?.length === 2,
+			)
+		);
 	});
 	const canLock = await page.evaluate(() => {
 		const post = wp.data.select('core/editor');
@@ -583,6 +589,7 @@ async function checkPattern(id) {
 				'Bay crossing',
 				'Take a break at the lake',
 				'Clifftop path',
+				'Public boardwalk',
 				'The final lookout',
 			]) {
 				assert.equal(
@@ -596,7 +603,10 @@ async function checkPattern(id) {
 				2,
 				'Preserve each visible occurrence of the synced widget.',
 			);
-			assert.doesNotMatch(text, /Private entrance|Original trail|Earlier language copy/);
+			assert.doesNotMatch(
+				text,
+				/Private entrance|Original trail|Earlier language copy|Staff only boardwalk|Subscribers route guide/,
+			);
 		}
 	}
 	if (canLock)
