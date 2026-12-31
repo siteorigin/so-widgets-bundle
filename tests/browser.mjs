@@ -485,6 +485,62 @@ async function previewRequests() {
 		page.off('request', record);
 	}
 }
+async function filteredQueryFields() {
+	const result = await page.evaluate(async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const root = wp.element.createRoot(host);
+		const posts =
+			'?post_type=post&amp;order=ASC&amp;posts_per_page=2&amp;orderby=post__in&amp;additional=offset%3D2%26amp%3Bs%3DR%2526D&amp;other=%2b';
+		const changes = [];
+		const wait = () =>
+			new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		try {
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					schema: {
+						posts: {
+							type: 'posts',
+							label: 'Filtered choices',
+							show_count: false,
+							query_fields: { post__in: { remove: true } },
+						},
+					},
+					value: { posts },
+					onChange: (next) => changes.push(next.posts),
+				}),
+			);
+			await wait();
+			const query = host.querySelector('.sowb-query');
+			query.open = true;
+			for (let i = 0; i < 10 && !query.querySelector('select'); i++) await wait();
+			const read = (key) => query.querySelector('[aria-labelledby$="-' + key + '-label"]');
+			const order = read('order');
+			const inputs = [
+				order.value,
+				read('posts_per_page').value,
+				read('orderby').value,
+				read('additional').value,
+			];
+			order.value = 'DESC';
+			order.dispatchEvent(new Event('change', { bubbles: true }));
+			await wait();
+			return {
+				inputs,
+				changes,
+				expected: posts.replace('&amp;order=ASC', '') + '&amp;order=DESC',
+			};
+		} finally {
+			root.unmount();
+			host.remove();
+		}
+	});
+	assert.deepEqual(result.inputs, ['ASC', '2', 'post__in', 'offset=2&s=R%26D']);
+	assert.deepEqual(result.changes, [result.expected]);
+	console.log(
+		'Kept filtered post selectors and untouched encoded parameters while changing sort order.',
+	);
+}
 async function extensionQueryFields() {
 	const result = await page.evaluate(async () => {
 		const host = document.createElement('div');
@@ -2305,6 +2361,7 @@ async function run() {
 	await searchableFields(page);
 	await mediaSelection(page, fixtures.media);
 	await extensionQueryFields();
+	await filteredQueryFields();
 	await clickActions(page);
 	await stockSearch(page, outages);
 	assert.equal(initial.portable, 0);
