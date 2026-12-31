@@ -74,8 +74,8 @@ final class BlockContent {
 		}
 	}
 
-	public static function tokens( string $content, bool $skip_opaque = false ): \Generator {
-		yield from self::leaves( $content, false, $skip_opaque );
+	public static function tokens( string $content, bool $skip_opaque = false, bool $inactive = false ): \Generator {
+		yield from self::leaves( $content, false, $skip_opaque, $inactive );
 	}
 
 	/** Keep unrelated siblings byte-for-byte intact during search analysis. */

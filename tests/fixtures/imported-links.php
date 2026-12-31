@@ -1,5 +1,7 @@
 <?php
 /** A selected post reference must be distinct from a numeric media field and an ordinary URL. */
+use SiteOrigin\Widgets\BlockContent;
+use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\ImportedLinks;
 use SiteOrigin\Widgets\ImportedMedia;
@@ -82,6 +84,54 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$check( $data === ImportedMedia::instance( $button, $data, $map ), 'A replacement field and an add-on link cannot silently join a native transfer.' );
 		} finally {
 			remove_filter( 'siteorigin_widgets_form_options_sow-button', $replacement, 100 );
+		}
+	}
+
+	$cards = 'SiteOrigin_Premium_Post_Carousel_Cards';
+	if ( ! class_exists( $cards, false ) && ! isset( $GLOBALS['wp_widget_factory']->widgets[ $cards ] ) ) {
+		$input        = array(
+			'posts' => 'post__in=81&post__not_in=82',
+			'other' => 'post__in=81',
+		);
+		$ids          = $map + array( 'post: 82' => 95 );
+		$types        = array(
+			'posts' => array( 'type' => 'posts' ),
+			'other' => array( 'type' => 'posts' ),
+		);
+		$enroll_cards = static function () use ( &$types ) {
+			return $types;
+		};
+		$opt          = 'siteorigin_widgets_import_dormant_cards_posts';
+		$declare      = 'siteorigin_widgets_imported_post_fields';
+		add_filter( $opt, '__return_false', PHP_INT_MAX );
+		add_filter( $declare, $enroll_cards, PHP_INT_MAX );
+		try {
+			$check( $input === ImportedMedia::instance( $cards, $input, $ids ), 'A declaration alone cannot enroll an absent widget.' );
+			add_filter( $opt, '__return_true', PHP_INT_MAX );
+			$check( $input === ImportedMedia::instance( $cards, $input, $map ), 'An unmapped exclusion keeps the whole Cards selection unchanged.' );
+			$expected = array( 'posts' => 'post__in=94&post__not_in=95' ) + $input;
+			$check( $expected === ImportedMedia::instance( $cards, $input, $ids ), 'Only the verified dormant Cards selector participates in import.' );
+			$make = static function ( $name, $settings ) use ( $cards ) {
+				$attrs = array(
+					'widgetClass' => $cards,
+					'widgetData'  => $settings,
+				);
+				return 'Before' . get_comment_delimited_block_content( $name, $attrs, '<p>Existing copy</p>' ) . 'After';
+			};
+			foreach ( array( Blocks::LEGACY, Catalog::block( $cards ) ) as $name ) {
+				$raw = $make( $name, $input );
+				$check( $make( $name, $expected ) === ImportedMedia::blocks( $raw, $ids ), 'Remap a matching dormant Cards block without altering its copy or siblings.' );
+				$check( $raw === ImportedMedia::blocks( $raw, $map ), 'Retain the complete original block when the destination list is partial.' );
+				$check( ! iterator_count( BlockContent::tokens( $raw ) ), 'An importer declaration never turns on an inactive block.' );
+			}
+			$mismatch = $make( Catalog::block( $image ), $input );
+			$check( $mismatch === ImportedMedia::blocks( $mismatch, $ids ), 'A different named block cannot use the Cards exception.' );
+			$types['posts']['type'] = 'text';
+			$check( $input === ImportedMedia::instance( $cards, $input, $ids ), 'A different declaration keeps the dormant value intact.' );
+		} finally {
+			remove_filter( $opt, '__return_false', PHP_INT_MAX );
+			remove_filter( $opt, '__return_true', PHP_INT_MAX );
+			remove_filter( $declare, $enroll_cards, PHP_INT_MAX );
 		}
 	}
 

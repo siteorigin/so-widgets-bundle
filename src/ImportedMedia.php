@@ -23,6 +23,13 @@ final class ImportedMedia {
 		}
 	}
 
+	/** The optional Cards add-on can identify its own inactive post selector for WXR only. */
+	public static function cards(): bool {
+		$class = 'SiteOrigin_Premium_Post_Carousel_Cards';
+		return ! isset( $GLOBALS['wp_widget_factory']->widgets[ $class ] ) && ! class_exists( $class, false ) &&
+			true === apply_filters( 'siteorigin_widgets_import_dormant_cards_posts', false );
+	}
+
 	/** Never instantiate a class named by an import or run its update or template. */
 	private static function schema( string $class ): array {
 		$slug   = Catalog::slug( $class );
@@ -31,6 +38,8 @@ final class ImportedMedia {
 			$fields = (array) $widget->form_options();
 		} elseif ( $slug && Catalog::all()[ $slug ][0] === $class ) {
 			$fields = Catalog::schema( $slug );
+		} elseif ( 'SiteOrigin_Premium_Post_Carousel_Cards' === $class && self::cards() ) {
+			$fields = array( 'posts' => array( 'type' => 'posts' ) );
 		} else {
 			return array();
 		}
@@ -165,9 +174,10 @@ final class ImportedMedia {
 		}
 		$out    = '';
 		$offset = 0;
-		foreach ( BlockContent::tokens( $source, true ) as $block ) {
+		foreach ( BlockContent::tokens( $source, true, true ) as $block ) {
 			$attrs = $block['attrs'];
-			if ( ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
+			if ( ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ||
+				( ! empty( $block['inactive'] ) && ! self::cards() ) ) {
 				continue;
 			}
 			// Bundle 1.67 marked inactive built-ins as missing during migration

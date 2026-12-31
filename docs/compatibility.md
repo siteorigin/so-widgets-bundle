@@ -230,6 +230,8 @@ On a WordPress XML import, a compatible SiteOrigin Premium release can opt in to
 
 Enable the add-on before importing if you also need its container spacing or other provider-specific settings. The export retains the original settings. Ordinary new forms and pasted widgets still require the registered controls.
 
+Premium 2 can also identify the Post Carousel Cards widget’s saved post selector during a WordPress import while the Carousel add-on is off. The same complete selection rule applies. Check any unresolved numbers on staging before turning the add-on back on. This support leaves the remaining Cards settings untouched and keeps the widget inactive.
+
 Widget authors can opt their own post controls into WXR matching with the `siteorigin_widgets_imported_post_fields` filter. It receives the original field definitions and the exact widget class. Add only the intended `link` or `posts` descriptors, retaining the parent `fields` hierarchy for nested controls. An embedded `widget` descriptor also needs its exact `class`. Register this filter only when the add-on providing the control is active. The importer checks the live widget form as well, so a removed control or changed field type keeps its data. The filter receives no imported values.
 
 Check galleries in SiteOrigin Editor widgets and native Shortcode blocks on staging. A shortcode such as `[gallery ids="81,82"]` keeps the numbers the author typed. If the destination already used either number, the same shortcode can now show a different photo. Compare each gallery with the original page and select the intended photos from the new Media Library. Leave literal shortcode examples alone.
