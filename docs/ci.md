@@ -32,9 +32,13 @@ Test an in-place upgrade and a rollback under an active PHP process if the insta
 
 ## Test a dashboard replacement
 
-On staging, start with Widgets Bundle 1.77.1 active and its SiteOrigin Installer notice visible. Disable Page Builder and Premium for this check. In the browser’s Network panel disable the HTTP cache. Upload the 2.0 ZIP through Plugins, choose to replace the installed plugin and keep recording until the confirmation screen finishes loading.
+On staging, start with Widgets Bundle 1.77.1 active and its SiteOrigin Installer notice visible. Publish a Button block with a recognizable label and link. Record the saved `post_content` and open the page while signed out. Disable Page Builder and Premium for this check. In the browser’s Network panel disable the HTTP cache. Upload the 2.0 ZIP through Plugins, choose to replace the installed plugin and keep recording until the confirmation screen finishes loading.
 
 The first response can still reference the outgoing Installer. Check that `base/inc/installer/css/menu-icon.css`, `css/notices.css` and `js/notices.js` under that same folder return the expected styles and script directly. A redirect to an HTML page is a failure even when the final status is 200. Dismiss the notice and open the Plugins page again. The new dashboard should remember that choice and make no further requests under `base/inc/installer/`.
+
+Confirm the active plugin version and compare the installed files against the ZIP. Check the Button again while signed out and compare the saved post bytes. Repeat those checks after replacing the plugin with the original 1.77.1 archive through the dashboard. Keep recording network requests during the downgrade too. Allow enough upload space for **both** archives. Our staging server accepted the 2.0 candidate under a 2 MiB upload limit. The 1.77.1 ZIP in our fixture was 5,075,738 bytes, so we used 8 MiB for the rollback upload.
+
+Where the host supports both archive readers, repeat the exercise on a disposable installation with the WordPress `unzip_file_use_ziparchive` filter returning `false`. This checks PclZip extraction.
 
 ## Exercise an isolated installation
 
