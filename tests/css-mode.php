@@ -174,6 +174,24 @@ try {
 	);
 	$banner   = $headline->html( $title );
 	$expect( strpos( $banner, 'line-height:1.25em' ) !== false && strpos( $banner, 'border-top-width:1px' ) !== false && strpos( $banner, '--sow-align:center' ) !== false, 'A direct Headline preserved its original rule, line-height unit and centering.' );
+	$figure = array(
+		'headline' => array(
+			'text'      => '2,785',
+			'tag'       => 'h3',
+			'font_size' => '4em',
+		),
+	);
+	$expect( false !== strpos( $headline->html( $figure ), '--sow-number-width:4.5' ), 'Classic can fit a large grouped number to the available heading width.' );
+	$expect( false === strpos( $headline->html( $figure, $native, true ), 'sow-headline-number' ), 'The portable heading stays ordinary text.' );
+	$figure['headline']['text'] = '٢٬٧٨٥';
+	$expect( false !== strpos( $headline->html( $figure, $native ), '--sow-number-width:4.5' ), 'Localized digits count once each in the original numeric heading.' );
+	$figure['headline']['destination_url'] = '/route/';
+	$expect( false === strpos( $headline->html( $figure ), 'sow-headline-number' ), 'Linked numeric labels remain ordinary anchors.' );
+	unset( $figure['headline']['destination_url'] );
+	foreach ( array( '2,785 kilometres', '1,000,000', '<em>2,785</em>', '1234567890', 'AWordWithoutSpaces' ) as $label ) {
+		$figure['headline']['text'] = $label;
+		$expect( false === strpos( $headline->html( $figure ), 'sow-headline-number' ), 'Headings with words, longer labels and inline formatting retain normal wrapping.' );
+	}
 	// Theme layouts can store an unanswered measurement as JSON false, even with a unit.
 	$empty_height = array(
 		'line_height'      => false,

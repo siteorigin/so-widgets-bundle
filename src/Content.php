@@ -31,6 +31,20 @@ final class Content {
 				'--sow-mobile-align' => Css::align( $item['mobile_align'] ),
 				'line-height'        => Css::length( $item['line_height'] ),
 			);
+			// Classic statistics in narrow columns can be wider than their
+			// entire heading. Count one three-digit group and its separator
+			// only for a plain number. Leave links and rich labels untouched.
+			if ( $classic && 'headline' === $name && 'h' === $tag[0] && ! empty( $styles['font-size'] ) &&
+				preg_match( '/^\p{Nd}{1,3}[.,\x{066c}\x{00a0}\x{202f}]\p{Nd}{3}$/uD', $label ) ) {
+				$label = Html::tag(
+					'span',
+					array(
+						'class' => 'sow-headline-number',
+						'style' => array( '--sow-number-width' => preg_match_all( '/\p{Nd}/u', $label ) + 0.5 ),
+					),
+					$label
+				);
+			}
 			$margin = Css::length( $item['margin'], 4 );
 			if ( $classic ) {
 				$margin = explode( ' ', $margin )[0];

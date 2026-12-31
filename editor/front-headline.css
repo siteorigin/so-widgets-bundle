@@ -37,6 +37,21 @@
 .sow-headline-container:not(.sow-headline-classic) .sow-sub-headline:not(:first-child) {
 	margin-block-start: 1em;
 }
+/* Keep the heading’s line box and apply the available width to its
+ * digits. A shortfall of one digit width is about half an em. Text that
+ * still does not fit at the zoom-sensitive minimum can wrap normally. */
+@supports (width: 1cqi) and selector(:has(> span)) {
+	.sow-headline-classic > .sow-headline:has(> .sow-headline-number) {
+		container-type: inline-size;
+	}
+	.sow-headline-classic > .sow-headline > .sow-headline-number {
+		font-size: min(
+			1em,
+			max(1.125rem, 0.6em, 1em + 2 * (100cqi / var(--sow-number-width) - 1ch))
+		);
+		line-height: 1;
+	}
+}
 .sow-headline-classic > :first-child {
 	margin-top: 0;
 }

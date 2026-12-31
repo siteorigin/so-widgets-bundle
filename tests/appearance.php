@@ -362,6 +362,25 @@ return ( static function ( int $media, array $articles ) {
 		'sub_headline' => array( 'text' => 'Look out for dolphins' ),
 	);
 	$add( 'headline', 'untagged', $headline );
+	$add(
+		'headline',
+		'figures',
+		array(
+			'headline'     => array(
+				'tag'         => 'h3',
+				'text'        => '2,785',
+				'align'       => 'center',
+				'font_size'   => '4em',
+				'line_height' => '1.4em',
+			),
+			'sub_headline' => array(
+				'tag'             => 'p',
+				'text'            => str_repeat( 'PlacesVisited', 4 ),
+				'destination_url' => '/trails/',
+			),
+			'divider'      => array( 'style' => 'none' ),
+		)
+	);
 	$headline['headline']     += array(
 		'tag'       => 'h2',
 		'font_size' => '25px',

@@ -522,7 +522,56 @@ async function compareButtons(preview, classic) {
 	assert.equal(await full('wire'), false);
 }
 
+async function compareFigures(preview, classic) {
+	const host = preview.locator('#appearance-figures .sow-headline-container');
+	const results = await host.evaluate((row) => {
+		const label = row.querySelector('h3');
+		const words = row.querySelector('p');
+		const inner = label.querySelector('.sow-headline-number') || label;
+		const measure = (width, size) => {
+			row.style.width = width + 'px';
+			row.style.fontSize = size + 'px';
+			const style = getComputedStyle(label);
+			return {
+				size: parseFloat(getComputedStyle(inner).fontSize),
+				line: Math.round(parseFloat(style.lineHeight)),
+				height: label.offsetHeight,
+				overflow: Math.max(
+					label.scrollWidth - label.clientWidth,
+					words.scrollWidth - words.clientWidth,
+				),
+			};
+		};
+		const before = [row.style.cssText, label.style.cssText];
+		try {
+			label.style.fontFamily = 'Arial, sans-serif';
+			return ['ltr', 'rtl'].map((direction) => {
+				row.style.direction = direction;
+				return [measure(260, 15), measure(101.4, 15), measure(101.4, 30), measure(260, 15)];
+			});
+		} finally {
+			[row.style.cssText, label.style.cssText] = before;
+		}
+	});
+	for (const [wide, narrow, zoom, restored] of results) {
+		assert.equal(wide.size, 60);
+		assert.deepEqual(restored, wide);
+		for (const layout of [wide, narrow, zoom])
+			assert(layout.overflow <= 1, JSON.stringify(layout));
+		assert(zoom.size > narrow.size, 'The number can enlarge and wrap at 200% text size.');
+		if (classic) {
+			assert.equal(
+				narrow.line,
+				narrow.height,
+				'Keep the original line box in a narrow column.',
+			);
+			assert(narrow.size >= 36 && narrow.size < 60);
+		} else assert.equal(narrow.size, wide.size);
+	}
+}
+
 async function compareText(preview, classic) {
+	await compareFigures(preview, classic);
 	for (const [id, count] of [
 		['words', classic ? 0 : 2],
 		['paragraphs', 2],
@@ -1733,6 +1782,7 @@ export async function compareResize(preview, url, mode) {
 	await preview.goto(url);
 	await preview.evaluate(() => document.fonts.ready);
 	const classic = mode === 'legacy';
+	await compareFigures(preview, classic);
 	await compareTestimonials(preview, classic);
 	await compareSlides(preview, classic);
 	await compareCarousel(preview, classic);
