@@ -137,15 +137,21 @@ class SiteOrigin_Widget_Field_Factory {
 			}
 		}
 		if ( is_callable( $callback ) ) {
-			if ( is_array( $callback ) ) {
-				$signature = new ReflectionMethod( $callback[0], $callback[1] );
-			} elseif ( is_string( $callback ) && strpos( $callback, '::' ) !== false ) {
-				list( $class, $method ) = explode( '::', $callback, 2 );
-				$signature              = new ReflectionMethod( $class, $method );
-			} elseif ( is_object( $callback ) && ! $callback instanceof Closure ) {
-				$signature = new ReflectionMethod( $callback, '__invoke' );
-			} else {
-				$signature = new ReflectionFunction( $callback );
+			try {
+				if ( is_array( $callback ) ) {
+					$signature = new ReflectionMethod( $callback[0], $callback[1] );
+				} elseif ( is_string( $callback ) && strpos( $callback, '::' ) !== false ) {
+					list( $class, $method ) = explode( '::', $callback, 2 );
+					$signature              = new ReflectionMethod( $class, $method );
+				} elseif ( is_object( $callback ) && ! $callback instanceof Closure ) {
+					$signature = new ReflectionMethod( $callback, '__invoke' );
+				} else {
+					$signature = new ReflectionFunction( $callback );
+				}
+			} catch ( ReflectionException $exception ) {
+				// A dynamic method handled by __call() or __callStatic() has no
+				// reflectable signature. It still uses the two-argument contract.
+				return $callback( $value, $old_value );
 			}
 			if ( $signature->isInternal() && $signature->getNumberOfRequiredParameters() < 2 ) {
 				return $callback( $value );

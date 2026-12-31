@@ -2044,5 +2044,6 @@ require __DIR__ . '/fixtures/public-hooks.php';
 require __DIR__ . '/fixtures/autocomplete.php';
 require __DIR__ . '/fixtures/ordered-fields.php';
 require __DIR__ . '/fixtures/posts-field.php';
+require __DIR__ . '/fixtures/field-callbacks.php';
 require __DIR__ . '/fixtures/numbers-and-shapes.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
