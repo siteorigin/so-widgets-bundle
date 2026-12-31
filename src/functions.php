@@ -268,7 +268,7 @@ function siteorigin_widget_add_bundle_groups( $widgets ) {
 			continue;
 		}
 		$suffix                      = preg_replace( '/^SiteOrigin_Widgets?_|_Widget$/i', '', $class );
-		$widgets[ $class ]['icon']   = 'so-widget-icon so-widget-icon-' . strtolower( sanitize_html_class( $suffix ) );
+		$widgets[ $class ]['icon']   = SiteOrigin_Widgets_Bundle_Compatibility::widget_dialog_icon( $class, $suffix, $item['icon'] ?? '' );
 		$groups                      = (array) ( $item['groups'] ?? array() );
 		$widgets[ $class ]['groups'] = array_values( array_unique( array_merge( $groups, array( 'so-widgets-bundle' ) ) ) );
 	}

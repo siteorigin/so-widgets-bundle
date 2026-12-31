@@ -4,6 +4,28 @@
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 ( static function ( $expect ) {
+	$entries = array();
+	foreach ( SiteOrigin\Widgets\Catalog::all() as $item ) {
+		$entries[ $item[0] ] = array();
+	}
+	$grouped = siteorigin_widget_add_bundle_groups( $entries );
+	foreach ( SiteOrigin\Widgets\Catalog::all() as $item ) {
+		$icons  = explode( ' ', $grouped[ $item[0] ]['icon'] );
+		$needed = array( 'so-widget-icon', 'dashicons', 'dashicons-' . $item[3] );
+		$expect( ! array_diff( $needed, $icons ), $item[2] . ' has a visible core icon in the classic picker.' );
+	}
+	$expect( $grouped === siteorigin_widget_add_bundle_groups( $grouped ), 'Repeating the filter cannot duplicate the icon classes.' );
+	$class                       = 'SiteOrigin_Widget_Headline_Widget';
+	$entries[ $class ]['icon']   = 'brand custom-heading';
+	$entries[ $class ]['groups'] = array( 'custom' );
+	$custom                      = siteorigin_widget_add_bundle_groups( $entries )[ $class ];
+	$expect( 'so-widget-icon so-widget-icon-headline brand custom-heading' === $custom['icon'], 'Keep both legacy classes and a custom icon without adding a second glyph.' );
+	$expect( in_array( 'custom', $custom['groups'], true ), 'Keep an earlier widget category.' );
+	$entries[ $class ]['icon'] = 'dashicons-screenoptions';
+	$expect( $grouped[ $class ]['icon'] === siteorigin_widget_add_bundle_groups( $entries )[ $class ]['icon'], 'The generic Page Builder 3 placeholder can use the widget icon.' );
+} )( $expect );
+
+( static function ( $expect ) {
 	$bundle = SiteOrigin_Widgets_Bundle::single();
 	$option = 'siteorigin_widgets_active';
 	$before = get_option( $option );

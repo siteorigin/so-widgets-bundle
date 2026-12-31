@@ -42,6 +42,18 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		}
 	}
 
+	/** Keep the old selectors. Page Builder 2 draws the icon from these classes alone. */
+	public static function widget_dialog_icon( $class, $suffix, $existing ) {
+		$classes = array( 'so-widget-icon', 'so-widget-icon-' . strtolower( sanitize_html_class( $suffix ) ) );
+		$custom  = is_string( $existing ) ? trim( $existing ) : '';
+		if ( $custom && 'dashicons-screenoptions' !== $custom ) {
+			return implode( ' ', array_unique( array_merge( $classes, preg_split( '/\s+/', $custom ) ) ) );
+		}
+		$slug = SiteOrigin\Widgets\Catalog::slug( $class );
+		$icon = SiteOrigin\Widgets\Catalog::all()[ $slug ][3] ?? 'screenoptions';
+		return implode( ' ', $classes ) . ' dashicons dashicons-' . $icon;
+	}
+
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
