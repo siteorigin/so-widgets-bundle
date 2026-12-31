@@ -152,7 +152,7 @@ final class SavedCopies extends DocumentChange {
 		return self::known( $item ) ? 'eligible' : 'unsupported';
 	}
 
-	private static function prepare( string $leaf, string $name, int $page, int $author, ?Unwind $unwind ): string {
+	private static function prepare( string $leaf, string $name, int $page, int $author, $unwind ): string {
 		// The current editor already defines the allowed static subset. Feed
 		// only this leaf to its unchanged-settings path. Rebuilding its parent
 		// would unnecessarily touch every sibling block and its whitespace.

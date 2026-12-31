@@ -35,7 +35,7 @@ final class Unwind {
 	}
 
 	/** Separate state per saved document, including nested saves and copy preparation. */
-	public static function copies( int $id, array $input = array() ): ?self {
+	public static function copies( int $id, array $input = array() ) {
 		if ( ! self::supported() ) {
 			return null;
 		}
@@ -47,7 +47,7 @@ final class Unwind {
 	}
 
 	/** Account for any images and page breaks in surrounding blocks. */
-	public function advance( string $html ): void {
+	public function advance( string $html ) {
 		$boundary = strrpos( $html, '<!--nextpage-->' );
 		if ( false !== $boundary ) {
 			$this->first = true;

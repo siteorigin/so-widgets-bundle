@@ -294,7 +294,7 @@ final class Blocks {
 		return $instances;
 	}
 
-	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false, bool $area = false, ?Unwind $unwind = null ): string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false, bool $area = false, $unwind = null ): string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}

@@ -250,7 +250,7 @@ final class BlockContent {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
-	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false, ?Unwind $unwind = null ): string {
+	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false, $unwind = null ): string {
 		$refs     = self::references( $previous );
 		$seen     = array();
 		$out      = '';
