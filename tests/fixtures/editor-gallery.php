@@ -28,6 +28,12 @@ return static function ( $id, $url, $thumb, $alt, $caption, $neighbor, $expect )
 	$saved   = Blocks::rewrite( $block );
 	$parsed  = parse_blocks( $saved )[0];
 	$expect( $source === $parsed['attrs']['widgetData']['text'], 'Editor media shortcodes are editable after the save.' );
+	$expect( false === strpos( $saved, '[gallery' ) && false !== strpos( $saved, '\u005Bgallery' ), 'A theme cannot lift a slideshow from a saved widget comment when the plugin is off.' );
+	$group  = get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), $block );
+	$review = SavedCopies::inspect( $group );
+	$expect( $group === $review['content'] && 1 === $review['stats']['gallery_settings'] && 1 === $review['stats']['protected'], 'The review counts settings without unprotecting the group.' );
+	$prepared = SavedCopies::inspect( $group, 0, 0, true );
+	$expect( 1 === $prepared['changed'] && str_replace( '[gallery', '\u005Bgallery', $group ) === $prepared['content'], 'Preparing a hidden group changes only the opening bracket in its widget settings.' );
 	$expect( $saved === Blocks::rewrite( $saved, $saved ), 'Static gallery and linked captions are stable on repeated saves.' );
 	foreach ( array( $parsed['innerHTML'], do_shortcode( $parsed['innerHTML'] ) ) as $copy ) {
 		$expect( 3 === substr_count( $copy, '<img ' ) && false !== strpos( $copy, 'src="' . $thumb . '"' ) && false !== strpos( $copy, 'href="' . $url . '"' ), 'A real thumbnail links to the full image only once.' );

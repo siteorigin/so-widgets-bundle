@@ -13,12 +13,18 @@ Individual article titles and links can go stale as posts change status. The new
 ## Review before writing
 
 1. Back up the database, media and plugins. Test on a private staging clone with the expected theme and add-ons active.
-2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body. The review reads block information without running widgets, executing shortcodes or generating previews.
+2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body, plus blocks that need only a gallery settings update. The review reads block information without running widgets, executing shortcodes or generating previews.
 3. Choose **Prepare saved copies** beside a document. Each choice covers that document alone. The block widget areas share one WordPress option, so they form a single target.
 4. Compare the page with the plugin active and inactive. A readable copy can contain links, text and images. Live forms, queries and controls still need the plugin. Some widgets have no useful static output. Page Builder layouts require their own saved-copy workflow.
 5. To undo, choose **Review snapshots** and then **Restore original**. When more than one tool touched a document, undo in reverse order. A later edit prevents restoration. Keep the backup for manual reconciliation.
 
 A review does not expand a synced pattern into its host. Review the published pattern as its own document. The scan recognizes both the original generic Widget block and the named blocks. It preserves an existing body, Page Builder markup, code examples, unknown widgets, incomplete block trees and conditional content. Password-protected pages, visibility schedules, roles and visibility shortcode ranges receive no new copies. Existing saved content can still include earlier markup. Check its audience separately.
+
+## Check Gallery posts before turning off Widgets Bundle
+
+Some themes read gallery shortcodes directly from saved text, including a widget’s settings. That can move a gallery out of a widget or show it even when the surrounding group is hidden. When you save the document, Widgets Bundle encodes the opening bracket in gallery shortcode names inside the block’s JSON. The Editor still receives the original text.
+
+**Prepare saved copies** also offers this change for older named and generic widgets. The `gallery_settings` count identifies extra widgets where only the encoding changes. These include protected blocks and blocks with an existing body. Their saved HTML stays as it was. Check existing content separately, especially if you intend to disable the plugin. A review alone leaves the document unchanged.
 
 ## Check WPBakery pages before turning off Widgets Bundle
 

@@ -5,11 +5,31 @@ defined( 'ABSPATH' ) || exit;
 
 /** A static reading of explicit core media in the Editor. Never dispatch a shortcode. */
 final class EditorGallery {
+	/**
+	 * Vantage delegates ordinary galleries unchanged. Slider attributes
+	 * are outside the small set accepted by gallery() below. Never invoke
+	 * that callback, or assume an additional provider is also a pass-through.
+	 */
+	private static function coreGallery(): bool {
+		if ( ! has_filter( 'post_gallery' ) ) {
+			return true;
+		}
+		$hooks = $GLOBALS['wp_filter']['post_gallery']->callbacks ?? array();
+		if ( 'vantage' !== get_template() || 1 !== count( $hooks ) ||
+			array( 'vantage_gallery' ) !== array_keys( $hooks[10] ?? array() ) || ! function_exists( 'vantage_gallery' ) ) {
+			return false;
+		}
+
+		// Child themes can define a function of the same name first.
+		$file = ( new \ReflectionFunction( 'vantage_gallery' ) )->getFileName();
+		return $file && $file === realpath( get_template_directory() . '/inc/gallery.php' );
+	}
+
 	private static function core( string $tag ): bool {
 		$gallery = 'gallery' === $tag;
 		$owner   = $gallery ? 'gallery_shortcode' : 'img_caption_shortcode';
 		return $owner === ( $GLOBALS['shortcode_tags'][ $tag ] ?? null ) &&
-			! has_filter( $gallery ? 'post_gallery' : 'img_caption_shortcode' ) &&
+			( $gallery ? self::coreGallery() : ! has_filter( 'img_caption_shortcode' ) ) &&
 			! has_filter( $gallery ? 'shortcode_atts_gallery' : 'shortcode_atts_caption' );
 	}
 

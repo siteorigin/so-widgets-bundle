@@ -186,7 +186,8 @@ final class BlockContent {
 
 	/** Encode one previously tokenized widget without rebuilding the parent. */
 	public static function serialize( string $document, array $token, array $attrs, string $body ): string {
-		return get_comment_delimited_block_content( $token['name'], self::types( $document, $token, $attrs ), $body );
+		$block = get_comment_delimited_block_content( $token['name'], self::types( $document, $token, $attrs ), $body );
+		return ThemeGallery::settings( $block );
 	}
 
 	/**

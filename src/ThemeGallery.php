@@ -14,6 +14,21 @@ final class ThemeGallery {
 			'gallery' === get_post_format( $post ) && self::supported();
 	}
 
+	/**
+	 * Keep a theme or core gallery scan out of the JSON, including after
+	 * deactivation. Encode only the opening bracket in a shortcode name.
+	 * Leave portable HTML, similar shortcode names and other blocks alone.
+	 */
+	public static function settings( string $block ): string {
+		$end = strpos( $block, '-->' );
+		if ( false === $end || false === strpos( $block, 'gallery' ) ) {
+			return $block;
+		}
+		$opening = substr( $block, 0, $end );
+		$escaped = preg_replace( '~\[(?=/?gallery(?![\w-]))~', '\u005B', $opening );
+		return null !== $escaped && $escaped !== $opening ? $escaped . substr( $block, $end ) : $block;
+	}
+
 	/** Only the opening comment belongs to the widget. Preserve authored HTML. */
 	private static function comments( string $source ): \Generator {
 		foreach ( BlockContent::tokens( $source, true ) as $token ) {
@@ -88,7 +103,7 @@ final class ThemeGallery {
 			foreach ( self::comments( $page ) as list( $start, $length ) ) {
 				$comment = substr( $page, $start, $length );
 				$result .= substr( $page, $offset, $start - $offset );
-				$result .= preg_replace( '/\[gallery(?![\w-])/', '\u005Bgallery', $comment ) ?? $comment;
+				$result .= self::settings( $comment );
 				$offset  = $start + $length;
 			}
 			if ( $offset ) {

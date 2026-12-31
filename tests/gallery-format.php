@@ -2,6 +2,7 @@
 /** Real Gallery templates and Editor blocks in a disposable WordPress site. */
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\SavedCopies;
 use SiteOrigin\Widgets\ThemeGallery;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
@@ -137,7 +138,14 @@ try {
 	foreach ( array( false, true ) as $generic ) {
 		foreach ( array( $quoted, $bare, '[gallery]' ) as $text ) {
 			$result = $read( $widget( $text, $generic ) . "\n\n" . $paragraph );
-			$photo  = '[gallery]' === $text ? $urls['native'] : $urls['widget'];
+			$saved  = parse_blocks( $result['stored'] )[0];
+			$expect( false === strpos( $result['stored'], '[gallery' ) && false !== strpos( $result['stored'], '\u005Bgallery' ), 'The stored settings cannot be read as a separate gallery by another plugin or theme.' );
+			$expect( "Widget start\n\n" . $text . "\n\nWidget end" === $saved['attrs']['widgetData']['text'], 'The Editor still receives the exact original text.' );
+			if ( '[gallery]' !== $text ) {
+				$copy = $saved['innerHTML'];
+				$expect( array( $urls['widget'] ) === $srcs( $copy ) && false === strpos( $copy, 'gallery ids=' ), 'With Widgets Bundle off, either quotation style keeps a single readable attachment.' );
+			}
+			$photo = '[gallery]' === $text ? $urls['native'] : $urls['widget'];
 			$expect( false === $result['top'] && ! $result['all'], 'A widget setting is never a separate theme slideshow.' );
 			$expect( array( $photo ) === $srcs( $result['body'] ), 'The Editor renders its own gallery once.' );
 			$expect( 1 === count( array_keys( $srcs( $result['rendered'] ), $photo, true ) ), 'One image remains in the template.' );
@@ -164,6 +172,7 @@ try {
 		$hidden = $widget( $bare, $generic, array( 'metadata' => array( 'blockVisibility' => false ) ) );
 		foreach ( array( $scoped, $group, $hidden ) as $restricted ) {
 			$result = $read( $restricted . $paragraph . $block );
+			$expect( false === strpos( $result['stored'], $bare ) && false === strpos( $result['stored'], $urls['widget'] ), 'A withheld widget has no gallery lead or body even when Widgets Bundle is off.' );
 			$expect( array( $urls['native'] ) === $result['top']['src'], 'A withheld gallery cannot take the place of a native gallery.' );
 			$expect( false === strpos( $result['rendered'], $urls['widget'] ) && false === strpos( $result['body'], 'Widget start' ), 'The gallery follows its widget or parent audience.' );
 			$expect( false !== strpos( $result['rendered'], 'Public trail' ), 'A public sibling remains readable.' );
@@ -174,8 +183,67 @@ try {
 	// can remove its own positions independently after this filter.
 	$sequence = $block . $widget( $quoted ) . $widget( $bare, true ) . $block;
 	$result   = $read( $sequence );
+	$expect( array( 0, 1 ) === array_keys( $result['all'] ), 'New widget saves leave only the real native shortcodes in the stored source.' );
+	$expect( 2 === substr_count( $result['stored'], $block ), 'Do not change either native block.' );
+	$save = array( Blocks::class, 'save' );
+	remove_filter( 'wp_insert_post_data', $save, 18 );
+	try {
+		$result = $read( $sequence );
+	} finally {
+		add_filter( 'wp_insert_post_data', $save, 18, 3 );
+	}
+	$expect( $sequence === $result['stored'], 'Reading a historical article does not alter its stored source.' );
 	$expect( array( 0, 3 ) === array_keys( $result['all'] ), 'Native entries keep their original shortcode ordinals.' );
 	$expect( 2 === count( array_keys( $srcs( $result['body'] ), $urls['widget'], true ) ), 'Both independent widget instances display once.' );
+
+	$existing = str_replace( ' /-->', ' --><p>Older copy</p><!-- /wp:' . Blocks::LEGACY . ' -->', $widget( $quoted, true ) );
+	$unknown  = get_comment_delimited_block_content(
+		Blocks::LEGACY,
+		array(
+			'widgetClass' => 'Other_Addon_Widget',
+			'widgetData'  => array( 'text' => $quoted ),
+		),
+		''
+	);
+	$history  = $paragraph . $group . "\r\n" . $existing . $widget( $bare ) . $block;
+	remove_filter( 'wp_insert_post_data', $save, 18 );
+	try {
+		$read( $history );
+	} finally {
+		add_filter( 'wp_insert_post_data', $save, 18, 3 );
+	}
+	$review = SavedCopies::result( $post_id );
+	$expect( 3 === $review['changed'] && 2 === $review['stats']['gallery_settings'] && 1 === $review['stats']['eligible'], 'Distinguish settings-only changes from a missing public copy.' );
+	$expect( $history === get_post_field( 'post_content', $post_id, 'raw' ), 'A review does not change any setting.' );
+	$expect( SavedCopies::result( $post_id, false, true, $review['check'] )['applied'], 'An explicit preparation updates the three known widget comments.' );
+	$prepared = get_post_field( 'post_content', $post_id, 'raw' );
+	$expect( 3 === substr_count( $prepared, '\u005Bgallery' ) && 1 === substr_count( $prepared, '[gallery' ), 'Native shortcodes remain outside all three widgets.' );
+	$expect( 1 === substr_count( $prepared, '<p>Older copy</p>' ) && array( $urls['widget'] ) === $srcs( $prepared ), 'Existing bodies are exact and the withheld widget gains no visible content.' );
+	$expect( ! SavedCopies::result( $post_id )['changed'], 'The same review reports no further updates.' );
+	$expect( SavedCopies::result( $post_id, true, true )['applied'] && $history === get_post_field( 'post_content', $post_id, 'raw' ), 'Restore the historical document byte for byte.' );
+	$expect( $unknown === SavedCopies::inspect( $unknown, $post_id, $owner, true )['content'], 'A foreign widget stays untouched.' );
+
+	$labels = '[gallery-one] [gallery_filter] [other] [/gallery2] /?filters[area]=west';
+	$source = $widget( $quoted . '[/gallery] ' . $labels );
+	$saved  = Blocks::rewrite( $source, $source );
+	$expect( false === strpos( $saved, '[/gallery]' ) && false !== strpos( $saved, '\u005B/gallery]' ) && false !== strpos( $saved, $labels ), 'Only exact opening and closing gallery names are escaped.' );
+	$expect( parse_blocks( $saved )[0]['attrs']['widgetData'] === parse_blocks( $source )[0]['attrs']['widgetData'], 'The complete JSON settings decode identically.' );
+	$expect( $saved === Blocks::rewrite( $saved, $saved ), 'Repeated writes keep the same bytes.' );
+	if ( 'vantage' === get_template() ) {
+		$slider = '[gallery type="slider" ids="' . $images['widget'] . '"]';
+		$expect( ! $srcs( Blocks::rewrite( $widget( $slider ) ) ), 'The live slider provider still owns its custom type.' );
+		$calls         = 0;
+		$other_gallery = static function ( $html ) use ( &$calls ) {
+			++$calls;
+			return $html;
+		};
+		add_filter( 'post_gallery', $other_gallery );
+		try {
+			$expect( ! $srcs( Blocks::rewrite( $widget( $bare ) ) ) && ! $calls, 'An additional gallery provider is never guessed or called while saving.' );
+		} finally {
+			remove_filter( 'post_gallery', $other_gallery );
+		}
+	}
 
 	$custom = static function ( $settings ) {
 		return '<strong>Custom route ' . esc_html( $settings['ids'] ?? 'all' ) . '</strong>';

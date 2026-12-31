@@ -128,24 +128,28 @@ final class SavedCopies extends DocumentChange {
 		return $stack ? false : $items;
 	}
 
+	private static function supported( $attrs ): bool {
+		return is_array( $attrs ) && is_array( $attrs['widgetData'] ?? null ) && empty( $attrs['widgetNotFound'] ) && ( $attrs['sowVersion'] ?? 0 ) <= 2;
+	}
+
+	private static function known( array $item ): bool {
+		$attrs = $item['attrs'];
+		$class = Blocks::resolve( $item['name'], $attrs );
+		return $class && Catalog::slug( $class ) && ( empty( $attrs['widgetClass'] ) || $class === $attrs['widgetClass'] );
+	}
+
 	private static function classify( array $item ): string {
 		$attrs = $item['attrs'];
 		if ( ! empty( $item['present'] ) ) {
 			return 'present';
 		}
-		if ( ! is_array( $attrs ) || ! is_array( $attrs['widgetData'] ?? null ) ||
-			! empty( $attrs['widgetNotFound'] ) || isset( $attrs['sowFallbackHash'] ) ||
-			! empty( $attrs['fallback'] ) || ! empty( $attrs['html'] ) || ( $attrs['sowVersion'] ?? 0 ) > 2 ) {
+		if ( ! self::supported( $attrs ) || isset( $attrs['sowFallbackHash'] ) || ! empty( $attrs['fallback'] ) || ! empty( $attrs['html'] ) ) {
 			return 'unsupported';
 		}
 		if ( $item['restricted'] || $item['wrapped'] || Audience::hidden( $attrs ) || Audience::restricted( $attrs ) ) {
 			return 'protected';
 		}
-		$class = Blocks::resolve( $item['name'], $attrs );
-		if ( ! $class || ! Catalog::slug( $class ) || ( ! empty( $attrs['widgetClass'] ) && $class !== $attrs['widgetClass'] ) ) {
-			return 'unsupported';
-		}
-		return 'eligible';
+		return self::known( $item ) ? 'eligible' : 'unsupported';
 	}
 
 	private static function prepare( string $leaf, string $name, int $page, int $author, ?Unwind $unwind ): string {
@@ -162,7 +166,7 @@ final class SavedCopies extends DocumentChange {
 	}
 
 	public static function inspect( string $content, int $post_id = 0, int $author = 0, bool $apply = false ): array {
-		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty', 'restricted_media' ), 0 );
+		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty', 'restricted_media', 'gallery_settings' ), 0 );
 		$items = false === strpos( $content, 'wp:sowb/' ) ? array() : self::leaves( $content, self::restricted( $post_id ) );
 		if ( false === $items ) {
 			$stats['unsupported'] = 1;
@@ -177,9 +181,10 @@ final class SavedCopies extends DocumentChange {
 	}
 
 	private static function summarize( array $items, array $stats, string $content, int $post_id, int $author, bool $apply ): array {
-		$position = 0;
-		$out      = '';
-		$unwind   = $apply && $post_id && $items ? Unwind::copies( $post_id ) : null;
+		$position  = 0;
+		$out       = '';
+		$galleries = false !== strpos( $content, '[gallery' ) || false !== strpos( $content, '[/gallery' );
+		$unwind    = $apply && $post_id && $items ? Unwind::copies( $post_id ) : null;
 		foreach ( $items as $item ) {
 			$reason = self::classify( $item );
 			++$stats[ $reason ];
@@ -189,15 +194,34 @@ final class SavedCopies extends DocumentChange {
 					++$stats['restricted_media'];
 				}
 			}
-			if ( ! $apply || 'eligible' !== $reason ) {
+			// Never generate or replace a body for a protected or existing block.
+			// A raw shortcode inside its comment still needs equivalent JSON
+			// escaping to keep themes from lifting it out of that widget.
+			$settings = $galleries && in_array( $reason, array( 'protected', 'present' ), true ) &&
+				self::supported( $item['attrs'] ) && self::known( $item );
+			if ( ! $settings && ( ! $apply || 'eligible' !== $reason ) ) {
 				continue;
+			}
+			$leaf = substr( $content, $item['start'], $item['length'] );
+			if ( $settings ) {
+				$next = ThemeGallery::settings( $leaf );
+				if ( $next === $leaf ) {
+					continue;
+				}
+				++$stats['gallery_settings'];
+				if ( ! $apply ) {
+					continue;
+				}
 			}
 			$before = substr( $content, $position, $item['start'] - $position );
 			if ( $unwind ) {
 				$unwind->advance( $before );
 			}
-			$leaf = substr( $content, $item['start'], $item['length'] );
-			$next = self::prepare( $leaf, $item['name'], $post_id, $author, $unwind );
+			if ( ! $settings ) {
+				$next = self::prepare( $leaf, $item['name'], $post_id, $author, $unwind );
+			} elseif ( $unwind ) {
+				$unwind->advance( $leaf );
+			}
 			if ( '' === $next || $next === $leaf ) {
 				++$stats['empty'];
 				continue;
@@ -208,7 +232,7 @@ final class SavedCopies extends DocumentChange {
 
 		return array(
 			'content' => $position ? $out . substr( $content, $position ) : $content,
-			'changed' => $stats['eligible'] - $stats['empty'],
+			'changed' => $stats['eligible'] - $stats['empty'] + $stats['gallery_settings'],
 			'skipped' => $stats['unsupported'] + $stats['protected'] + $stats['empty'],
 			'stats'   => $stats,
 		);

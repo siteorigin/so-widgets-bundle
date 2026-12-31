@@ -11,6 +11,8 @@ final class SavedCopiesCommand {
 	 * Without a target this command lists one read-only batch of documents.
 	 * A preview counts eligible blocks without rendering them. A write can
 	 * skip additional blocks which have no useful static representation.
+	 * The gallery_settings count covers protected or existing blocks where
+	 * only the JSON encoding of the shortcode changes.
 	 *
 	 * ## OPTIONS
 	 *
@@ -124,6 +126,7 @@ final class SavedCopiesCommand {
 			$rows[] = array(
 				'target'           => $target,
 				'changed'          => $result['changed'] ?? 0,
+				'gallery_settings' => $result['stats']['gallery_settings'] ?? 0,
 				'present'          => $result['stats']['present'] ?? 0,
 				'restricted_media' => $result['stats']['restricted_media'] ?? 0,
 				'protected'        => $result['stats']['protected'] ?? 0,
@@ -164,7 +167,7 @@ final class SavedCopiesCommand {
 				)
 			);
 		} else {
-			\WP_CLI\Utils\format_items( 'table', $rows, array( 'target', 'changed', 'present', 'restricted_media', 'protected', 'unsupported', 'empty', 'action' ) );
+			\WP_CLI\Utils\format_items( 'table', $rows, array( 'target', 'changed', 'gallery_settings', 'present', 'restricted_media', 'protected', 'unsupported', 'empty', 'action' ) );
 			if ( $next ) {
 				\WP_CLI::line( 'Continue with --after=' . $next );
 			}
