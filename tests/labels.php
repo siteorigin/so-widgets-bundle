@@ -141,6 +141,20 @@ try {
 		}
 	}
 	$button = Catalog::widget( 'button' );
+	// In a block, core can still apply the site's typography after the
+	// widget returns. Classic Page Builder inserts its labels later.
+	$invitation = 'LET\'S TALK about "the trail"';
+	foreach ( array( $invitation, '<em>' . $invitation . '</em>' ) as $label ) {
+		$buttonData = array(
+			'text' => $label,
+			'url'  => '#contact',
+		);
+		$live       = $button->html( $buttonData );
+		$expect( false !== strpos( $live, $label ), 'Keep literal quotes in a live inline label until the content filters run.' );
+		$expect( false !== strpos( wptexturize( $live ), wptexturize( $label ) ), 'Let the active WordPress typography rules format plain and emphasized labels alike.' );
+		$expect( $label === $button->update_without_saving( $buttonData )['text'], 'A display choice must not change an apostrophe in the editor.' );
+	}
+	$expect( 'R&amp;D &#039;Guide&#039;' === Html::inline( 'R&D &#039;Guide&#039;' ), 'Leave deliberately encoded punctuation alone and escape ampersands.' );
 	foreach ( array( 'Shore & Hill', 'Shore &amp; Hill', 'A  coast %20 walk', 'Cafés “nearby”' ) as $label ) {
 		$expect( $label === $button->update_without_saving( array( 'text' => $label ) )['text'], 'Plain label stays exact: ' . $label );
 	}

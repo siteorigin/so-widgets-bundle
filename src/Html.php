@@ -70,7 +70,9 @@ final class Html {
 	/** Preserve inline formatting in a tab, disclosure or link without nesting another interactive control. */
 	public static function inline( $value, bool $links = false ): string {
 		$text = Values::text( $value );
-		if ( false === strpos( $text, '<' ) ) {
+		// This is element content. Send quotes through the same KSES rules
+		// as rich labels so core can apply wptexturize in its normal order.
+		if ( false === strpbrk( $text, "<'\"" ) ) {
 			return esc_html( $text );
 		}
 		$tags = array_flip( array( 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'del', 'em', 'i', 'img', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr' ) );
