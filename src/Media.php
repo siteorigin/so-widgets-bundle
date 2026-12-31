@@ -462,10 +462,14 @@ final class Media {
 
 	public static function lottie( array $data, bool $portable ): string {
 		$source = self::source( $data['file'], $data['file_fallback'] ?? '' );
-		if ( ! $source ) {
+		if ( ! $source || Values::shortcodeLink( $source ) ) {
 			return '';
 		}
-		$link = Html::link( $data['url'] ?: $source, esc_html__( 'View animation', 'so-widgets-bundle' ), $data['new_window'] );
+		// Earlier Link controls could prepend http:// to a shortcode.
+		// This player has no shortcode provider. Keep the file link usable.
+		$url  = Values::text( $data['url'] );
+		$url  = Values::shortcodeLink( $url ) ? '' : Html::url( $url );
+		$link = Html::link( '' !== $url ? $url : $source, esc_html__( 'View animation', 'so-widgets-bundle' ), $data['new_window'] );
 		if ( $portable ) {
 			return $link;
 		}
@@ -490,7 +494,7 @@ final class Media {
 				'data-src'        => $source,
 				'data-loop'       => $data['loop'] ? '1' : '0',
 				'data-autoplay'   => $data['autoplay'] ? '1' : '0',
-				'data-link'       => Html::url( $data['url'] ),
+				'data-link'       => $url,
 				'data-new-window' => $data['new_window'] ? '1' : '0',
 			)
 		);

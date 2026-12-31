@@ -125,6 +125,8 @@ The Composer lock and the package step pin the source and MIT license. The build
 ## Lottie media
 
 The player accepts earlier `text/plain` JSON attachments and current `application/json` media. When the player is active it uses [WordPress's allowed MIME filter](https://developer.wordpress.org/reference/hooks/upload_mimes/) and leaves [file type detection](https://developer.wordpress.org/reference/functions/wp_check_filetype_and_ext/) to core. For uploads enabled by the player, both the upload and sideload paths require a JSON animation up to 8 MB with layers, frame rate, frame range and dimensions. An independent JSON provider retains its existing policy. The player uses the light distribution without an expression interpreter and omits external font and segment loading.
+A saved copy keeps the Lottie destination as a link. With no destination, it links directly to the animation file. An unresolved destination shortcode uses that same fallback, including an old value that acquired an `http://` prefix. The player ignores an unresolved file placeholder. WordPress array query parameters, fragments and IPv6 addresses keep their usual meaning.
+
 ## Gettext and editor translations
 
 The plugin uses `so-widgets-bundle` in PHP and JavaScript. English source strings in the widget schemas are translated before third-party fields are added. This covers labels, descriptions, repeaters, option text and human-readable defaults. Widget data, enum keys, units and identifiers stay unchanged. WordPress language changes clear the schema cache.
@@ -350,7 +352,7 @@ When a Headline includes its own links, the links in the text take precedence ov
 
 Version 1.77.1 allowed HTML in widget headings and selected text fields. The editor keeps emphasis in headings, captions and nested button labels through unrelated changes. The renderer permits the WordPress post markup used by headings. Buttons and disclosure controls permit inline formatting, with a single interactive element. Plain headings still use the theme’s `widget_title` filter. Authored heading markup follows the 1.x widget’s own rendering path so a theme that escapes ordinary labels does not display the markup as text.
 
-The Post Carousel and Anything Carousel headings and item names remain literal. So do image attributes, testimonial attribution, submit labels and the Taxonomy prefix. Run `wp eval-file tests/labels.php --user=builder` with the bundled widgets active. The same checks run against the unpacked package in the WordPress matrix.
+The Post Carousel and Anything Carousel headings and item names remain literal. Zero is a valid title, including on a single Anything Carousel item. So do image attributes, testimonial attribution, submit labels and the Taxonomy prefix. Run `wp eval-file tests/labels.php --user=builder` with the bundled widgets active. The same checks run against the unpacked package in the WordPress matrix.
 
 ## Encoded destinations
 

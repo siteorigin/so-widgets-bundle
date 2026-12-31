@@ -937,7 +937,7 @@ msgid "View map"
 msgstr ""
 
 #: src/Media.php:408
-#: src/Slides.php:407
+#: src/Slides.php:408
 msgid "Watch video"
 msgstr ""
 
@@ -949,11 +949,11 @@ msgstr ""
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:468
+#: src/Media.php:472
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:482
+#: src/Media.php:486
 msgid "Play animation"
 msgstr ""
 
@@ -4210,23 +4210,23 @@ msgstr ""
 msgid "carousel"
 msgstr ""
 
-#: src/Slides.php:312
+#: src/Slides.php:313
 msgid "Load more posts"
 msgstr ""
 
-#: src/Slides.php:315
+#: src/Slides.php:316
 msgid "Highlights"
 msgstr ""
 
-#: src/Slides.php:589
+#: src/Slides.php:590
 msgid "Open slide"
 msgstr ""
 
-#: src/Slides.php:630
+#: src/Slides.php:631
 msgid "Sound"
 msgstr ""
 
-#: src/Slides.php:721
+#: src/Slides.php:722
 msgid "Slides"
 msgstr ""
 

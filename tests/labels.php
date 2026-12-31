@@ -180,6 +180,69 @@ $has_url   = static function ( $html, $destination ) {
 	}
 	return false;
 };
+// A zero is a label. It must survive separately from an empty heading.
+$carousel = Catalog::widget( 'anything-carousel' );
+foreach ( array( '0', 0, '' ) as $name ) {
+	$values = array(
+		'title' => $name,
+		'items' => array(
+			array(
+				'title'        => $name,
+				'content_text' => 'Continue',
+			),
+		),
+	);
+	$copy   = Blocks::rewrite(
+		get_comment_delimited_block_content(
+			Catalog::block( get_class( $carousel ) ),
+			array(
+				'widgetClass' => get_class( $carousel ),
+				'widgetData'  => $values,
+			),
+			''
+		)
+	);
+	foreach ( array( $carousel->html( $values ), $carousel->html( $values, array(), true ), parse_blocks( $copy )[0]['innerHTML'] ) as $markup ) {
+		$expect( ( '' === $name ? 0 : 2 ) === substr_count( $markup, '>0</' ) && false !== strpos( $markup, 'Continue' ), 'Carousel and item headings display zero without inventing a label for empty titles.' );
+	}
+}
+
+$lottie = Catalog::widget( 'lottie-player' );
+$file   = 'https://media.example.test/trail.json';
+$hits   = 0;
+add_shortcode(
+	'sowb_missing_player_target',
+	static function () use ( &$hits ) {
+		++$hits;
+		return '/another/';
+	}
+);
+try {
+	foreach ( array( '[sowb_missing_player_target]', 'http://[sowb_missing_player_target]' ) as $target ) {
+		$item   = array(
+			'url'           => $target,
+			'file_fallback' => $file,
+		);
+		$stored = $lottie->update( $item, array() );
+		foreach ( array( $lottie->html( $item ), $lottie->html( $stored ), $lottie->html( $stored, array(), true ) ) as $markup ) {
+			$expect( $has_url( $markup, $file ) && false === strpos( $markup, 'sowb_missing_player_target' ) && false === strpos( $markup, 'data-link=' ), 'A placeholder destination leaves a working animation file link.' );
+		}
+		$expect( '' === $lottie->html( array( 'file_fallback' => $target ), array(), true ), 'An unsupported animation source produces no broken fallback URL.' );
+	}
+	$expect( 0 === $hits, 'A Lottie link never executes a shortcode provider.' );
+} finally {
+	remove_shortcode( 'sowb_missing_player_target' );
+}
+foreach ( array( '#route', '/?filters[location][country]=za&tags[]=walks', 'https://[::1]/view/' ) as $target ) {
+	$item = array(
+		'url'           => $target,
+		'file_fallback' => $file,
+	);
+	foreach ( array( true, false ) as $portable ) {
+		$expect( $has_url( $lottie->html( $item, array(), $portable ), esc_url_raw( $target ) ), 'Real fragment, query and IPv6 destinations remain usable.' );
+	}
+}
+
 add_filter( 'siteorigin_esc_url_protocols', $protocols );
 try {
 	$encoded = 'https://example.test/caf%C3%A9/?q=one%20two&next=%2Fwalk%2F';

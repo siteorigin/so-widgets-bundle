@@ -180,13 +180,14 @@ final class Slides {
 		$list          = array();
 		$content_style = Context::legacy() && ! $portable ? array() : Css::type( $view['item'] );
 		foreach ( $data['items'] as $item ) {
-			$title = $item['title'] ? Html::tag(
+			$name  = Values::text( $item['title'] ?? '' );
+			$title = '' !== $name ? Html::tag(
 				Html::heading( $view['item_title']['tag'] ),
 				array(
 					'class' => 'sow-carousel-item-title',
 					'style' => array( 'margin-block-end' => Css::length( $view['item_title']['bottom_margin'] ?? '' ) ) + Css::type( $view['item_title'] ),
 				),
-				esc_html( $item['title'] )
+				esc_html( $name )
 			) : '';
 			if ( ! $portable && $widget instanceof \SiteOrigin_Widget_Anything_Carousel_Widget ) {
 				ob_start();
@@ -252,7 +253,7 @@ final class Slides {
 		}
 		$desktop  = $data['responsive']['desktop'];
 		$autoplay = Values::yes( $controls['autoplay'] ) || $controls['autoplay'] === 'continuous';
-		$label    = $data['title'] ? Html::title( esc_html( $data['title'] ), $args ) : '';
+		$label    = Html::title( esc_html( Values::text( $data['title'] ?? '' ) ), $args );
 		$title    = $label ? Html::wrap( 'sow-carousel-title has-title', $label ) : '';
 		$styles   = array(
 			'--sow-visible'        => (int) Values::number( $desktop['slides_to_show'] ?? '', 1, 20, isset( $data['items'] ) ? 1 : 4 ),
