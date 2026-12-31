@@ -2,6 +2,7 @@
 use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\DocumentScope;
+use SiteOrigin\Widgets\PasswordFields;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -261,11 +262,17 @@ class SiteOrigin_Widgets_Bundle_AI_Exposure {
 		}
 		$library = array_column( SiteOrigin_Widgets_Abilities::single()->get_active_widgets(), 'name', 'class' );
 		$widgets = array();
+		$hidden  = array();
 		foreach ( $this->get_qualifying_widget_blocks( $post ) as $block ) {
 			$class                = $block['widget_class'];
 			$block['widget_name'] = $library[ $class ] ?? null;
 			$block['active']      = isset( $library[ $class ] );
-			$block['widget_data'] = SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::redact( $block['widget_data'] ) ?: new stdClass();
+			if ( $block['active'] && ! isset( $hidden[ $class ] ) ) {
+				$widget           = Catalog::widget( $class );
+				$hidden[ $class ] = $widget ? PasswordFields::paths( $widget->form_options(), $widget ) : array();
+			}
+			$values               = PasswordFields::omit( $block['widget_data'], $hidden[ $class ] ?? array() );
+			$block['widget_data'] = SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::redact( $values ) ?: new stdClass();
 			unset( $block['path'] );
 			$widgets[] = $block;
 		}

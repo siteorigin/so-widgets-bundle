@@ -137,6 +137,12 @@ Live providers receive the usual content hooks. For a selected layout, supply st
 ## Slider frame metadata
 
 The `siteorigin_widgets_template_variables_sow-slider` filter receives a `frames` list. Each entry includes `custom_height` with the desktop measurement or zero and `link_attributes` with the target and relation for a new window. A theme can change a single frame's height, add link metadata, set an accessible name or assign a gallery class here. The live anchor retains `sow-slider-link` for navigation. A saved copy keeps the ordinary destination and accessible name and omits runtime `data-*` attributes. Classic styles cap foreground images at their original Media Library height.
+## Password controls in extensions
+
+Use `'type' => 'password'` for a private control. Widgets Bundle removes its default from the public editor definition, including copies in enclosing defaults, repeated rows and presets. For active widgets, WordPress Abilities also omit these fields from their descriptions and returned values. A structured patch cannot change them.
+
+This is a presentation rule. A password written into a post or widget instance can remain in source, revisions, exports and backups. Keep service credentials in a server-side setting or key store where possible. If an extension is absent, its declarations are unavailable and a field with an arbitrary name cannot be recognized by type.
+
 ## Contact verification
 
 The optional `siteorigin_widgets_contact_recaptcha_secret` filter selects a secret at verification time. It also runs when determining whether the form has a complete key pair. The initial value is `null`, followed by the trimmed public site key and `v2` or `v3`. Return `null` to use the saved setting, a non-empty string for a server-managed key or an empty string to make that configured pair unavailable. Confirm both the public key and the version before supplying a credential. Keep the callback local and side-effect free.

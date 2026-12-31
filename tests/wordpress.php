@@ -521,6 +521,8 @@ try {
 	$actions = SiteOrigin_Widgets_Block_Abilities::single();
 	$partial = require __DIR__ . '/fixtures/partial-update.php';
 	$partial( $expect, $create, $actions );
+	$passwords = require __DIR__ . '/fixtures/password-fields.php';
+	$passwords( $expect, $create, $actions );
 	$titles = require __DIR__ . '/fixtures/sidebar-titles.php';
 	$titles( $expect );
 	$expect( $actions->widget_get( array( 'post_id' => $draft ) )['widget_count'] === 28, 'Reader returns the expected count.' );

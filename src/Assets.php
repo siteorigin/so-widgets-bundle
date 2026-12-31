@@ -389,6 +389,10 @@ final class Assets {
 	}
 
 	public static function publicFields( array $schema, $widget = null, array $stack = array(), int $depth = 0 ): array {
+		return PasswordFields::schema( self::descriptors( $schema, $widget, $stack, $depth ) );
+	}
+
+	private static function descriptors( array $schema, $widget, array $stack, int $depth ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return array();
 		}
@@ -452,7 +456,11 @@ final class Assets {
 				$class = Values::text( $field['class'] ?? '' );
 				if ( $class && ! in_array( $class, $stack, true ) ) {
 					$nested                = Values::children( $field, $widget );
-					$out[ $key ]['fields'] = self::publicFields( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
+					$out[ $key ]['fields'] = self::descriptors( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
+				} elseif ( ! $class && is_array( $field['fields'] ?? null ) ) {
+					$out[ $key ]['fields'] = self::descriptors( $field['fields'], $widget, $stack, $depth + 1 );
+				} else {
+					unset( $out[ $key ]['default'] );
 				}
 			} elseif ( $field['type'] === 'posts' ) {
 				if ( ! empty( $field['post_types'] ) && is_array( $field['post_types'] ) ) {
@@ -461,7 +469,7 @@ final class Assets {
 				}
 				$query = array_replace( (array) ( $field['fields'] ?? array() ), (array) ( $field['query_fields'] ?? array() ) );
 				foreach ( $query as $name => $options ) {
-					if ( ! is_array( $options ) ) {
+					if ( ! is_array( $options ) || 'password' === ( $options['type'] ?? '' ) ) {
 						continue;
 					}
 					$control = array_intersect_key( $options, array_flip( array( 'label', 'description', 'default', 'placeholder', 'remove' ) ) );
@@ -473,7 +481,7 @@ final class Assets {
 					$out[ $key ]['query_fields'][ $name ] = $control;
 				}
 			} elseif ( isset( $field['fields'] ) && is_array( $field['fields'] ) ) {
-				$out[ $key ]['fields'] = self::publicFields( $field['fields'], $widget, $stack, $depth + 1 );
+				$out[ $key ]['fields'] = self::descriptors( $field['fields'], $widget, $stack, $depth + 1 );
 			}
 			if ( $field['type'] === 'notify' && ! empty( $field['custom_label'] ) && is_string( $field['custom_label'] ) ) {
 				$out[ $key ]['type']  = 'message';

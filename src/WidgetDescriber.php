@@ -1,5 +1,6 @@
 <?php
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\PasswordFields;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -76,6 +77,7 @@ class SiteOrigin_Widgets_Widget_Describer {
 		switch ( $type ) {
 			case '':
 			case 'builder':
+			case 'password':
 			case 'presets':
 			case 'html':
 			case 'multiplemedia':
@@ -187,6 +189,10 @@ class SiteOrigin_Widgets_Widget_Describer {
 			} elseif ( $schema['type'] === 'string' && is_scalar( $value ) ) {
 				$schema['default'] = (string) $value;
 			} elseif ( $schema['type'] === 'array' && is_array( $value ) ) {
+				if ( 'repeater' === $type ) {
+					$paths = PasswordFields::paths( array( $field ), $this->root );
+					$value = PasswordFields::omit( array( $value ), $paths )[0] ?? array();
+				}
 				$schema['default'] = Values::safeTree( $value );
 			} elseif ( is_numeric( $value ) ) {
 				$schema['default'] = $value + 0;

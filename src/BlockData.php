@@ -149,7 +149,7 @@ class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 			$type = $field['type'] ?? '';
 			if ( ! $type || ! empty( $field['hidden'] ) || self::confidential( $name ) ||
 				in_array( $name, array( 'on_click', 'onclick', 'panels_info' ), true ) ||
-				in_array( $type, array( 'builder', 'code', 'hidden', 'html' ), true ) ) {
+				in_array( $type, array( 'builder', 'code', 'hidden', 'html', 'password' ), true ) ) {
 				throw new InvalidArgumentException( 'This setting cannot be updated here.' );
 			}
 			if ( in_array( $type, Values::MULTIPLE_MEDIA, true ) ) {

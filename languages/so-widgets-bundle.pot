@@ -14,7 +14,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: so-widgets-bundle.php:3
-#: src/Abilities.php:33
+#: src/Abilities.php:34
 #: src/Admin.php:14
 #: src/Admin.php:64
 msgid "SiteOrigin Widgets Bundle"
@@ -41,39 +41,39 @@ msgstr ""
 msgid "https://siteorigin.com/"
 msgstr ""
 
-#: src/Abilities.php:34
+#: src/Abilities.php:35
 msgid "Discover active SiteOrigin widgets and work with saved widget blocks."
 msgstr ""
 
-#: src/Abilities.php:75
+#: src/Abilities.php:76
 msgid "List SiteOrigin widgets"
 msgstr ""
 
-#: src/Abilities.php:76
+#: src/Abilities.php:77
 msgid "List the widgets currently active on this site and their block names."
 msgstr ""
 
-#: src/Abilities.php:98
+#: src/Abilities.php:99
 msgid "Describe a SiteOrigin widget"
 msgstr ""
 
-#: src/Abilities.php:99
+#: src/Abilities.php:100
 msgid "Return the form schema for an active widget identified by slug, class or block name."
 msgstr ""
 
-#: src/Abilities.php:125
+#: src/Abilities.php:126
 msgid "You cannot view widget definitions."
 msgstr ""
 
-#: src/Abilities.php:173
+#: src/Abilities.php:174
 msgid "Choose a widget returned by the active widget list."
 msgstr ""
 
-#: src/Abilities.php:219
+#: src/Abilities.php:220
 msgid "You cannot read these widget settings."
 msgstr ""
 
-#: src/Abilities.php:260
+#: src/Abilities.php:261
 #: src/BlockAbilities.php:237
 msgid "Post unavailable."
 msgstr ""
@@ -4260,15 +4260,15 @@ msgstr ""
 msgid "Invalid widget data."
 msgstr ""
 
-#: src/WidgetDescriber.php:63
+#: src/WidgetDescriber.php:64
 msgid "Alternative file URL when the media ID is unavailable."
 msgstr ""
 
-#: src/WidgetDescriber.php:95
+#: src/WidgetDescriber.php:97
 msgid "Embedded widget settings."
 msgstr ""
 
-#: src/WidgetDescriber.php:128
+#: src/WidgetDescriber.php:130
 msgid "Attachment ID."
 msgstr ""
 

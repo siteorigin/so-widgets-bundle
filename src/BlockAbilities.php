@@ -309,6 +309,8 @@ class SiteOrigin_Widgets_Block_Abilities {
 		if ( ! isset( $fresh[ $index ] ) || $fresh[ $index ]['widget_class'] !== $class ) {
 			return $this->unconfirmed( $id, $index );
 		}
-		return $this->result( $id, $index, 'ok', '', $fresh[ $index ]['widget_data'] );
+		$paths = SiteOrigin\Widgets\PasswordFields::paths( $instance->form_options(), $instance );
+		$scope->check();
+		return $this->result( $id, $index, 'ok', '', SiteOrigin\Widgets\PasswordFields::omit( $fresh[ $index ]['widget_data'], $paths ) );
 	}
 }
