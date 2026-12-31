@@ -22,11 +22,8 @@ ul.sow-features-classic > .sow-features-feature {
 	width: 100%;
 	height: 100%;
 }
-.sow-features-classic .sow-icon-image {
-	object-fit: contain;
-	height: auto;
-	max-width: 100%;
-	max-height: 100%;
+.sow-features-classic .sow-feature-picture .sow-icon-image {
+	max-width: none;
 }
 .sow-features-classic .sow-features-feature .sow-features-feature-title {
 	margin: 1em 0;
@@ -77,13 +74,32 @@ ul.sow-features-classic > .sow-features-feature {
 	max-width: 100%;
 	min-width: 0;
 }
-.sow-features-classic .sow-position-inherit .textwidget {
-	width: var(--sow-feature-width, auto);
+.sow-features-classic:not(.sow-features-more-at-bottom)
+	.sow-feature-no-more:not(.sow-icon-container-position-top)
+	.textwidget {
+	width: auto;
 }
-.sow-features-classic .sow-features-feature:only-child .sow-features-feature-right-left-container {
-	gap: var(--sow-icon-gap, 0px);
+.sow-features-classic:not(.sow-features-more-at-bottom)
+	.sow-feature-no-more:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
+	.sow-features-feature-right-left-container {
+	align-items: flex-start;
+}
+.sow-features-classic.sow-features-spaced
+	.sow-feature-no-more.sow-icon-container-position-bottom
+	.sow-features-feature-title:only-child {
+	margin-bottom: 0;
+}
+.sow-features-classic .sow-position-inherit .textwidget {
+	align-self: stretch;
+	width: auto;
+}
+.sow-features-classic .sow-position-inherit .sow-icon-container {
+	--sow-feature-width: var(--sow-icon-box, 84px);
 }
 .sow-features-classic .sow-position-inherit .sow-features-feature-right-left-container {
+	--sow-side-title: 1em;
+	--sow-side-direction: var(--sow-unset-direction, row-reverse);
+	justify-content: var(--sow-side-text, flex-start);
 	gap: 0;
 }
 .sow-features-title-spaced .sow-features-feature-title + .sow-features-feature-text > :first-child,
@@ -125,6 +141,14 @@ ul.sow-features-classic > .sow-features-feature {
 	flex-direction: column;
 	flex: 1 1 auto;
 }
+.sow-features-classic.sow-features-more-at-bottom .sow-features-feature-text {
+	flex-grow: 1;
+}
+.sow-features-classic.sow-features-more-at-bottom.sow-features-spaced
+	.sow-feature-no-more.sow-icon-container-position-bottom
+	.textwidget {
+	flex: initial;
+}
 .sow-features-classic.sow-features-more-at-bottom .sow-more-text {
 	margin-top: auto;
 }
@@ -135,7 +159,24 @@ ul.sow-features-classic > .sow-features-feature {
 	margin-bottom: var(--sow-icon-gap, 10px);
 }
 .sow-features-classic.sow-features-more-at-bottom .sow-icon-container-position-bottom {
-	flex-direction: column-reverse;
+	flex-direction: var(--sow-bottom-direction, column);
+}
+.sow-features-classic.sow-features-more-at-bottom
+	.sow-icon-container-position-bottom
+	> .sow-more-text {
+	align-self: center;
+}
+.sow-features-classic.sow-features-more-at-bottom
+	.sow-icon-container-position-bottom
+	> .sow-icon-container {
+	margin-top: 10px;
+	margin-bottom: 0;
+}
+.sow-features-classic.sow-features-more-at-bottom.sow-features-spaced
+	.sow-icon-container-position-bottom
+	> .sow-icon-container {
+	margin-top: var(--sow-side-title, var(--sow-icon-gap));
+	margin-bottom: var(--sow-side-gap, 0px);
 }
 .sow-features-classic
 	:is(.sow-icon-container-position-left, .sow-icon-container-position-right)
@@ -149,7 +190,30 @@ ul.sow-features-classic > .sow-features-feature {
 	max-width: 100%;
 	margin-inline: auto;
 }
+/* Center the old left-side inset within the mobile column. A margin on
+   the full-width wrapper would grow the page beyond the viewport. */
+.sow-features-classic.sow-features-more-at-bottom:not(.sow-features-spaced)
+	.sow-icon-container-position-left:not(.sow-feature-no-more)
+	.sow-icon-container {
+	box-sizing: border-box;
+	padding-left: var(--sow-side-inset, 0px);
+}
+.sow-features-classic.sow-features-more-at-bottom:not(.sow-features-spaced)
+	.sow-icon-container-position-left:not(.sow-feature-no-more)
+	.sow-icon-container::before {
+	left: var(--sow-side-inset, 0px);
+}
 @media (max-width: 780px) {
+	.sow-features-spaced.sow-features-responsive:not([class*='sow-features-breakpoint-'])
+		.sow-feature-mobile-text
+		:is(
+			.sow-features-feature-title,
+			.sow-features-feature-text:first-child > :first-child,
+			.sow-features-feature-text:first-child > :is(ol, ul):first-child > li:first-child,
+			.sow-features-feature-content:empty + .sow-more-text
+		) {
+		margin-top: 0;
+	}
 	.sow-features-classic.sow-features-fixed:not([class*='sow-features-breakpoint-']) {
 		gap: var(--mobile-gap-y) var(--mobile-gap-x);
 	}

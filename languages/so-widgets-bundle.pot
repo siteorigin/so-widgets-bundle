@@ -436,11 +436,11 @@ msgstr ""
 msgid "SiteOrigin Video Player"
 msgstr ""
 
-#: src/Collections.php:71
+#: src/Collections.php:89
 msgid "Learn more"
 msgstr ""
 
-#: src/Collections.php:407
+#: src/Collections.php:438
 msgid "Sections"
 msgstr ""
 

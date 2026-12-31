@@ -1030,6 +1030,59 @@ async function compareSplitPosts(preview, classic) {
 
 async function compareFeatures(preview, classic) {
 	await preview.setViewportSize({ width: 1280, height: 870 });
+	const individual = async (narrow) => {
+		const shapes = await preview.evaluate(() => {
+			const boxes = (name) => {
+				const host = document.getElementById('appearance-one-' + name);
+				const rect = (selector) => host.querySelector(selector)?.getBoundingClientRect();
+				const icon = rect('.sow-icon-container');
+				const image = rect('img.sow-icon-image');
+				const text = rect('.textwidget');
+				const more = rect('.sow-more-text');
+				const paragraph = rect('.sow-features-feature-text p');
+				const row = rect('.sow-features-feature');
+				return {
+					width: Math.round(image.width),
+					height: Math.round(image.height),
+					below: Math.round(text.top - icon.bottom),
+					above: Math.round(icon.top - more?.bottom),
+					aboveMore: Math.round(more?.top - icon.bottom),
+					side: Math.round(Math.abs(text.top - icon.top)),
+					adjacent: Math.round(
+						Math.abs(Math.max(icon.left - text.right, text.left - icon.right)),
+					),
+					iconFirst: icon.left < text.left,
+					first: Math.round(paragraph?.top - icon.bottom),
+					center: Math.round(image.x + image.width / 2 - row.x - row.width / 2),
+					ordered: text.bottom <= more?.top + 1,
+					reversed: more?.bottom <= text.top + 1,
+					overflow: host.scrollWidth - host.clientWidth,
+				};
+			};
+			return [boxes('stop'), boxes('side'), boxes('bottom'), boxes('column'), boxes('unset')];
+		});
+		const [solo, side, bottom, custom, unset] = shapes;
+		assert.equal(unset.side, 0);
+		assert.equal(unset.adjacent, 0);
+		assert.equal(unset.iconFirst, narrow);
+		assert.equal(solo.below, 10, 'A single top icon keeps the classic default spacing.');
+		assert.equal(side.width, 84);
+		assert.equal(side.height, 84);
+		assert(side.overflow <= 1, 'The image fits within a narrow feature column.');
+		assert.equal(custom.width, 48);
+		assert.equal(custom.height, 48);
+		if (narrow) {
+			assert.equal(side.center, 10);
+			assert.equal(custom.first, 15, 'The first paragraph contributes no extra mobile gap.');
+			assert.equal(bottom.aboveMore, 13);
+			assert(bottom.reversed, 'Pinned content follows the link and bottom icon on mobile.');
+		} else {
+			assert.equal(custom.side, 0);
+			assert.equal(bottom.above, 13);
+			assert(bottom.ordered, 'The pinned link belongs between the text and the bottom icon.');
+		}
+	};
+	if (classic) await individual(false);
 	const host = preview.locator('#appearance-stops .sow-features-list');
 	const geometry = () =>
 		host.evaluate((list) => {
@@ -1080,7 +1133,10 @@ async function compareFeatures(preview, classic) {
 	const mobile = await geometry();
 	assert.equal(mobile.columns, 1);
 	assert(mobile.visible);
-	if (classic) assert(mobile.stacked);
+	if (classic) {
+		assert(mobile.stacked);
+		await individual(true);
+	}
 }
 
 async function compareRecent(preview, classic) {

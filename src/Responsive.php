@@ -70,8 +70,10 @@ final class Responsive {
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;
 			case 'features':
-				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x);--sow-feature-width:100%;--sow-side-direction:column;--sow-side-text:center;--sow-side-gap:var(--sow-icon-gap,0px);--sow-side-title:0px}' .
-					$selector . '.sow-features-classic.sow-features-fixed{gap:var(--mobile-gap-y) var(--mobile-gap-x)}';
+				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x);--sow-feature-width:100%;--sow-side-direction:column;--sow-bottom-direction:column-reverse;--sow-side-inset:20px;--sow-unset-direction:row;--sow-side-text:center;--sow-side-gap:var(--sow-icon-gap,0px);--sow-side-title:0px}' .
+					$selector . '.sow-features-classic.sow-features-fixed{gap:var(--mobile-gap-y) var(--mobile-gap-x)}' .
+					$selector . '.sow-features-spaced.sow-features-responsive .sow-feature-mobile-text :is(.sow-features-feature-title,.sow-features-feature-text:first-child>:first-child,' .
+					'.sow-features-feature-text:first-child>:is(ol,ul):first-child>li:first-child,.sow-features-feature-content:empty+.sow-more-text){margin-top:0}';
 				break;
 			case 'author-box':
 				$rules = $selector . '.sow-author-box{--sow-author-flow:column;--sow-author-align:center;--sow-author-items:center;--sow-author-display:block;--sow-author-end:center;--sow-avatar-gap:15px}';

@@ -43,7 +43,23 @@ final class Collections {
 			$classes[]                       = 'sow-features-custom-width';
 			$style['--sow-feature-override'] = $data['_sow_feature_width'];
 		}
-		$html = '';
+		$html        = '';
+		$image_style = array();
+		if ( $data['icon_size_custom'] ) {
+			$edge        = Css::length( $data['icon_size'] ) ?: ( $classic ? '24px' : '' );
+			$image_style = array(
+				'width'  => $edge,
+				'height' => $edge,
+			);
+			if ( $classic ) {
+				// The classic background used two dimensions. Relative lengths
+				// resolved against the numeric icon size expressed in pixels.
+				$image_style['object-fit'] = 'fill';
+				if ( preg_match( '/^(\d*\.?\d+)(?:em|ex|ch|lh)$/iD', $edge, $unit ) ) {
+					$image_style['font-size'] = $unit[1] . 'px';
+				}
+			}
+		}
 		foreach ( $data['features'] as $feature ) {
 			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), $classic ? 'left' : 'top' );
 			$url      = Html::url( $feature['more_url'] );
@@ -55,10 +71,12 @@ final class Collections {
 				array(
 					'alt'   => $feature['icon_title'],
 					'class' => 'sow-icon-image',
-					'style' => $data['icon_size_custom'] ? Css::style( array( 'width' => Css::length( $data['icon_size'] ) ) ) : '',
+					'style' => Css::style( $image_style ),
 				)
 			);
-			if ( ! $icon && $feature['icon'] ) {
+			if ( $icon ) {
+				$icon = Html::tag( 'span', array( 'class' => 'sow-feature-picture' ), $icon );
+			} elseif ( $feature['icon'] ) {
 				$icon = Icons::render(
 					$feature['icon'],
 					array(
@@ -122,11 +140,24 @@ final class Collections {
 			} elseif ( $portable && $data['link_feature'] && ! $more ) {
 				$more = Html::link( $url, esc_html( $label ), $blank );
 			}
-			$bottom = $data['more_text_bottom_align'];
+			$bottom       = $data['more_text_bottom_align'];
+			$classes_item = array( 'sow-features-feature', 'sow-icon-container-position-' . $position );
+			if ( $feature['container_position'] === '' ) {
+				$classes_item[] = 'sow-position-inherit';
+			}
+			if ( $classic && ! $more ) {
+				$classes_item[] = 'sow-feature-no-more';
+			}
+			// On narrow screens a side icon precedes the text. A pinned
+			// bottom icon also stacks above it when the link is absent.
+			if ( $classic && ( in_array( $feature['container_position'], array( 'left', 'right' ), true ) || ( $bottom && 'bottom' === $position && ! $more ) ) ) {
+				$classes_item[] = 'sow-feature-mobile-text';
+			}
 			if ( $classic && $bottom && in_array( $position, array( 'top', 'bottom' ), true ) ) {
-				$body = $icon . Html::wrap( 'textwidget', $text ) . $more;
+				$column = Html::wrap( 'textwidget', $text ) . $more;
+				$body   = 'bottom' === $position ? $column . $icon : $icon . $column;
 			} elseif ( $classic ) {
-				$column = Html::wrap( 'textwidget', Html::wrap( 'sow-features-feature-content', $text ) . $more );
+				$column = Html::wrap( 'textwidget', ( $bottom ? $text : Html::wrap( 'sow-features-feature-content', $text ) ) . $more );
 				$body   = Html::wrap( 'sow-features-feature-right-left-container', $icon . $column );
 			} else {
 				$column = Html::wrap( 'textwidget', $text . ( $bottom ? '' : $more ) );
@@ -134,7 +165,7 @@ final class Collections {
 			}
 			$html .= Html::tag(
 				'li',
-				array( 'class' => 'sow-features-feature sow-icon-container-position-' . $position . ( $feature['container_position'] === '' ? ' sow-position-inherit' : '' ) ),
+				array( 'class' => $classes_item ),
 				$body . $overlay
 			);
 		}

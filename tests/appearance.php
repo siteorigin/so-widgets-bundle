@@ -893,6 +893,76 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$portrait = array(
+		'title'      => 'Trail access',
+		'icon_image' => $media,
+		'icon_title' => 'West entrance',
+		'more_text'  => 'Read the guide',
+		'more_url'   => '/walk/',
+	);
+	$aligned  = array(
+		'responsive'             => true,
+		'more_text_bottom_align' => true,
+	);
+	$add(
+		'features',
+		'one-stop',
+		array(
+			'features' => array(
+				array(
+					'container_position' => 'top',
+					'title'              => 'Trail access',
+					'icon_image'         => $media,
+				),
+			),
+		)
+	);
+	$add(
+		'features',
+		'one-side',
+		array( 'features' => array( array( 'container_position' => 'left' ) + $portrait ) ) + $aligned
+	);
+	$add(
+		'features',
+		'one-bottom',
+		array(
+			'icon_spacing' => '13px',
+			'features'     => array( array( 'container_position' => 'bottom' ) + $portrait ),
+		) + $aligned
+	);
+	$add(
+		'features',
+		'one-column',
+		array(
+			'responsive'       => true,
+			'container_size'   => '64px',
+			'icon_size_custom' => true,
+			'icon_size'        => '75%',
+			'icon_spacing'     => '15px',
+			'features'         => array(
+				array(
+					'container_position' => 'right',
+					'icon_image'         => $media,
+					'text'               => '<p>Visitors should follow the marked route between the two coastal towns and carry drinking water.</p>',
+				),
+			),
+		)
+	);
+	$add(
+		'features',
+		'one-unset',
+		array(
+			'responsive'   => true,
+			'icon_spacing' => '17px',
+			'features'     => array(
+				array(
+					'container_position' => '',
+					'title'              => 'Walk',
+					'icon_image'         => $media,
+				),
+			),
+		)
+	);
 	$stops = array();
 	foreach ( array( 'top', 'left', 'right' ) as $side ) {
 		$stops[] = array(
