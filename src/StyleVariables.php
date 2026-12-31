@@ -98,12 +98,14 @@ final class StyleVariables {
 				$values['image_width']           = Values::yes( $data['full_width'] ?? false ) ? '100%' : '';
 				$values['size_enforce']          = ( $data['size'] ?? '' ) === 'custom_size' && Values::yes( $data['size_enforce'] ?? false );
 				$values['responsive_breakpoint'] = $widget->get_global_settings( 'responsive_breakpoint' ) ?: '780px';
-				$mask                            = $data['image_shape'] ?? array();
-				if ( ! empty( $mask['enable'] ) ) {
-					$url                            = \SiteOrigin_Widget_Image_Shapes::single()->get_image_shape( $mask['shape'] ?? 'circle' );
-					$values['image_shape_size']     = $mask['size'] ?? '';
-					$values['image_shape_repeat']   = $mask['repeat'] ?? '';
-					$values['image_shape_position'] = $mask['alignment'] ?? '';
+				$mask                            = Values::data( $data['image_shape'] ?? null );
+				$selection                       = $mask['shape'] ?? '';
+				$selection                       = '' === $selection ? 'circle' : $selection;
+				if ( Values::yes( $mask['enable'] ?? false ) && \SiteOrigin_Widget_Image_Shapes::single()->is_valid_shape( $selection ) ) {
+					$url                            = \SiteOrigin_Widget_Image_Shapes::single()->get_image_shape( $selection );
+					$values['image_shape_size']     = ! empty( $mask['size'] ) ? $mask['size'] : 'contain';
+					$values['image_shape_repeat']   = ! empty( $mask['repeat'] ) ? $mask['repeat'] : 'no-repeat';
+					$values['image_shape_position'] = ! empty( $mask['alignment'] ) ? $mask['alignment'] : 'center';
 					$values['image_shape']          = $url && ! preg_match( '/[(){}<>\\\\\'";]/', $url ) ? 'url( "' . $url . '" )' : '';
 				}
 				break;

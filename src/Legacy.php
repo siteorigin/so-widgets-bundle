@@ -149,7 +149,7 @@ final class Legacy {
 				}
 				break;
 			case 'image':
-				if ( Values::yes( $data['image_shape']['enable'] ?? false ) && empty( $data['image_shape']['shape'] ) ) {
+				if ( Values::yes( $data['image_shape']['enable'] ?? false ) && '' === ( $data['image_shape']['shape'] ?? '' ) ) {
 					$data['image_shape']['shape'] = 'circle';
 				}
 				break;

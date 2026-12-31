@@ -22,6 +22,12 @@ document.addEventListener('sowb:map', (event) => {
 
 The method updates the map and its configured center marker. It accepts finite latitude and longitude values in degrees and returns false for invalid coordinates or a removed canvas. Browser fixtures exercise both legacy and advanced markers, independent of an external API key.
 
+## Numbers and image shapes
+
+A direct Number field returns a float for a valid entry, an empty string for an omitted entry and false for invalid input. Signed limits apply before the optional absolute value. A numeric zero constrains the range even when the opposite limit is blank.
+
+The Image Shape field uses the named choices from `siteorigin_widgets_image_shapes`. A blank selection defaults to a circle. When an extension providing a saved mask is absent, an unrelated update preserves the original name. The public image has no mask until the shape returns or the editor selects another one. The name alone cannot select a file.
+
 ## Order and date ranges
 
 The standalone `order` control submits comma-separated option keys under its original PHP name. Widget updates accept the same string or an ordered array. They trim whitespace and remove unrecognized names while retaining positions, repetitions and partial selections. The Headline widget honors this order when rendering. The editor also recognizes a JSON list or a numeric-keyed JSON object from an intermediate Widgets Bundle 2.0 form.

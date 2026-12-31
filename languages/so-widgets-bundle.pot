@@ -750,7 +750,7 @@ msgid "Read More"
 msgstr ""
 
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:602
+#: src/Fields.php:654
 #: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format

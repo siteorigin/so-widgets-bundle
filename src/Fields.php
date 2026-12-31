@@ -373,7 +373,35 @@ class SiteOrigin_Widget_Field_Icon extends SiteOrigin_Widget_Field_Base {
 	}
 }
 class SiteOrigin_Widget_Field_Image_Radio extends SiteOrigin_Widget_Field_Base {}
-class SiteOrigin_Widget_Field_Image_Shape extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Image_Shape extends SiteOrigin_Widget_Field_Base {
+	protected function get_default_options() {
+		return array(
+			'type'    => 'image_shape',
+			'default' => 'circle',
+		) + parent::get_default_options();
+	}
+
+	protected function render_field( $value, $instance ) {
+		$selection = Values::text( $value );
+		$shapes    = SiteOrigin_Widget_Image_Shapes::single()->get_shapes();
+		if ( '' === $selection ) {
+			$selection = 'circle';
+		} elseif ( ! isset( $shapes[ $selection ] ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $selection ) ) {
+			// Keep the currently stored option visible until it is explicitly replaced.
+			$shapes[ $selection ] = $selection;
+		}
+		$options = $this->field_options;
+		$classes = $this->input_css_classes;
+		try {
+			$this->field_options['options'] = $shapes;
+			$this->input_css_classes        = array_merge( (array) $classes, array( 'siteorigin-widget-input', 'siteorigin-widget-shape' ) );
+			parent::render_field( $selection, $instance );
+		} finally {
+			$this->field_options     = $options;
+			$this->input_css_classes = $classes;
+		}
+	}
+}
 class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Base {
 	protected function get_input_classes() {
 		return array_merge( parent::get_input_classes(), array( 'sowb-value' ) );
@@ -412,7 +440,31 @@ class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Bas
 		}
 	}
 }
-class SiteOrigin_Widget_Field_Number extends SiteOrigin_Widget_Field_Text_Input_Base {}
+class SiteOrigin_Widget_Field_Number extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected function get_default_options() {
+		return array(
+			'type'       => 'number',
+			'input_type' => 'number',
+		) + parent::get_default_options();
+	}
+
+	protected function get_input_classes() {
+		return array_merge( parent::get_input_classes(), array( 'siteorigin-widget-input', 'siteorigin-widget-input-number' ) );
+	}
+
+	protected function sanitize_field_input( $value, $instance ) {
+		$clean = Values::fieldNumber( $value, $this->field_options );
+		return is_numeric( $clean ) ? (float) $clean : $clean;
+	}
+
+	protected function render_after_field( $value, $instance ) {
+		$unit = Values::text( $this->field_options['unit'] ?? '' );
+		if ( '' !== $unit ) {
+			echo '<span class="siteorigin-widget-input-number-unit">' . esc_html( $unit ) . '</span>';
+		}
+		parent::render_after_field( $value, $instance );
+	}
+}
 class SiteOrigin_Widget_Field_Order extends SiteOrigin_Widget_Field_Base {
 	use SiteOrigin\Widgets\CompoundInput;
 

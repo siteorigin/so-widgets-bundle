@@ -53,6 +53,26 @@ final class Values {
 		return is_numeric( $value ) && is_finite( (float) $value ) ? min( $max, max( $min, $value + 0 ) ) : $default;
 	}
 
+	/** The number field historically applies absolute value after its signed limits. */
+	public static function fieldNumber( $input, array $field ) {
+		if ( null === $input || '' === $input ) {
+			return '';
+		}
+		if ( ! is_numeric( $input ) || ! is_finite( (float) $input ) ) {
+			return false;
+		}
+		$min = $field['min'] ?? null;
+		$max = $field['max'] ?? null;
+		if ( is_numeric( $min ) && is_finite( (float) $min ) && $input < $min ) {
+			$input = $min;
+		}
+		if ( ! empty( $input ) && is_numeric( $max ) && is_finite( (float) $max ) && $input > $max ) {
+			$input = $max;
+		}
+		$value = self::number( $input, -PHP_INT_MAX, PHP_INT_MAX, 0 );
+		return empty( $field['abs'] ) ? $value : abs( $value );
+	}
+
 	/** Preserve historical [width, height] values, including one intentionally blank axis. */
 	public static function imageSize( $value ) {
 		if ( ! is_array( $value ) ) {
@@ -408,6 +428,8 @@ final class Values {
 			case 'toggle':
 				return self::yes( $value );
 			case 'number':
+				$number = self::fieldNumber( $value, $field );
+				return false === $number ? '' : $number;
 			case 'slider':
 				if ( ! empty( $field['abs'] ) && is_numeric( $value ) ) {
 					$value = abs( $value + 0 );
@@ -428,6 +450,14 @@ final class Values {
 					return $text;
 				}
 				return preg_match( '/^post:\s*(\d+)$/', trim( $text ), $post ) ? 'post: ' . $post[1] : sow_esc_url_raw( $text );
+			case 'image_shape':
+			case 'image-shape':
+				// An inactive provider can return on a subsequent edit. A dormant
+				// name alone can never select a file or cause a mask to render.
+				if ( $old === $text && preg_match( '/^[a-zA-Z0-9_-]+$/D', $text ) ) {
+					return $text;
+				}
+				return \SiteOrigin_Widget_Image_Shapes::single()->is_valid_shape( $text ) ? $text : 'circle';
 			case 'image-size':
 			case 'image_size':
 				return self::imageSize( $value );
