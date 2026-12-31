@@ -378,9 +378,12 @@ final class Media {
 		}
 		$play['player_id'] = sanitize_html_class( Values::text( $play['player_id'] ) );
 		$title             = Html::title( $data['title'], $args );
-		$external          = ( $play['host_type'] ?? '' ) === 'external';
-		$sources           = (array) ( $play['sources'] ?? array() );
-		$format            = '';
+		$instance          = $args['instance'] ?? $data;
+		unset( $instance['_sow_video'] );
+		$before   = $portable ? '' : Html::action( 'siteorigin_widgets_sow-video_before_video', $instance );
+		$external = ( $play['host_type'] ?? '' ) === 'external';
+		$sources  = (array) ( $play['sources'] ?? array() );
+		$format   = '';
 		if ( $external ) {
 			$src     = self::source( $play['src'] ?? '' );
 			$sources = array();
@@ -451,8 +454,10 @@ final class Media {
 			}
 			$format = Html::tag( 'video', $attrs, $inside );
 		}
-		$class = 'sow-video-wrapper sow-video-' . sanitize_html_class( Values::text( $play['skin_class'] ?? 'default' ) );
-		return $title . Html::wrap( $class, $format, array(), array( 'data-fitvids' => ! empty( $play['fitvids'] ) ? '1' : '0' ) );
+		$class  = 'sow-video-wrapper sow-video-' . sanitize_html_class( Values::text( $play['skin_class'] ?? 'default' ) );
+		$player = Html::wrap( $class, $format, array(), array( 'data-fitvids' => ! empty( $play['fitvids'] ) ? '1' : '0' ) );
+		$after  = $portable ? '' : Html::action( 'siteorigin_widgets_sow-video_after_video', $instance );
+		return $title . $before . $player . $after;
 	}
 
 	public static function lottie( array $data, bool $portable ): string {

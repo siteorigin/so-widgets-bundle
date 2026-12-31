@@ -1,0 +1,184 @@
+<?php
+/** Published widget filters and actions that span several independent wrappers. */
+
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+( static function ( $check ) {
+	$button = Catalog::widget( 'button' );
+	$sample = array( 'text' => 'Trail map' );
+	foreach ( array( 'form_options', 'settings_form', 'sanitize_instance', 'instance' ) as $name ) {
+		$hook      = 'siteorigin_widgets_' . $name;
+		$local     = $hook . '_sow-button';
+		$seen      = array();
+		$customize = static function ( $data, ...$args ) use ( $button, $name, $local, &$seen ) {
+			if ( end( $args ) !== $button ) {
+				return $data;
+			}
+			$seen[]   = current_filter();
+			$specific = current_filter() === $local;
+			if ( 'form_options' === $name || 'settings_form' === $name ) {
+				if ( ! $specific ) {
+					$data['map_key'] = array(
+						'type'  => 'text',
+						'label' => 'Route',
+					);
+				} else {
+					$data['map_key']['label'] .= ' key';
+				}
+			} else {
+				$data['text'] .= $specific ? ' north' : ' heading';
+			}
+			return $data;
+		};
+		add_filter( $hook, $customize, 99, 3 );
+		add_filter( $local, $customize, 99, 3 );
+		try {
+			if ( 'instance' === $name ) {
+				$markup = $button->html( $sample );
+				$check( false !== strpos( $markup, 'Trail map heading north' ) && 'Trail map' === $sample['text'], 'Display filters change the rendered text only.' );
+			} elseif ( 'sanitize_instance' === $name ) {
+				$saved = $button->update( $sample, array() );
+				$check( 'Trail map heading north' === $saved['text'], 'The two save filters see the sanitized text and the same widget.' );
+			} else {
+				$form = $button->get_form( 'form_options' === $name ? 'widget' : 'settings' );
+				$check( 'Route key' === $form['map_key']['label'], 'The widget-specific schema can use a field from the general filter.' );
+			}
+			$check( array( $hook, $local ) === $seen, $name . ' runs before the named filter.' );
+		} finally {
+			remove_filter( $hook, $customize, 99 );
+			remove_filter( $local, $customize, 99 );
+		}
+	}
+
+	$video     = Catalog::widget( 'video' );
+	$entry     = array(
+		'title'     => 'Trail film',
+		'host_type' => 'external',
+		'video'     => array( 'external_video' => home_url( '/trail.mp4' ) ),
+		'playback'  => array( 'oembed' => false ),
+	);
+	$seen      = array();
+	$adornment = static function ( $instance ) use ( &$seen ) {
+		$seen[] = $instance;
+		echo '<span>' . esc_html( current_filter() ) . '</span>';
+	};
+	$start     = 'siteorigin_widgets_sow-video_before_video';
+	$end       = 'siteorigin_widgets_sow-video_after_video';
+	add_action( $start, $adornment );
+	add_action( $end, $adornment );
+	try {
+		foreach ( array( $entry, array( 'video' => array() ) + $entry ) as $current ) {
+			$seen    = array();
+			$html    = $video->html( $current );
+			$heading = strpos( $html, 'Trail film' );
+			$before  = strpos( $html, $start );
+			$wrapper = strpos( $html, 'sow-video-wrapper' );
+			$after   = strpos( $html, $end );
+			$check( false !== $heading && $heading < $before && $before < $wrapper && $wrapper < $after, 'Output slots enclose the player after the heading, including an empty player.' );
+			$check( 2 === count( $seen ) && $seen[0] === $seen[1] && 'external' === $seen[0]['host_type'] && ! isset( $seen[0]['_sow_video'] ), 'Both Video callbacks receive the public instance.' );
+			$seen = array();
+			$copy = siteorigin_widgets_render_fallback( get_class( $video ), $current );
+			$check( ! $seen && false === strpos( $copy, $start ), 'Saved copies never call the live player decorations.' );
+		}
+	} finally {
+		remove_action( $start, $adornment );
+		remove_action( $end, $adornment );
+	}
+
+	$bundle = SiteOrigin_Widgets_Bundle::single();
+	$custom = home_url( '/media/widget.png?language=2&theme=ink' );
+	$seen   = array();
+	$banner = static function ( $url, $item ) use ( $custom, &$seen ) {
+		$seen[ $item['ID'] ] = $item;
+		switch ( $item['ID'] ) {
+			case 'button':
+				return $custom;
+			case 'accordion':
+				return array();
+			default:
+				return '';
+		}
+	};
+	if ( ! function_exists( 'submit_button' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/admin.php';
+	}
+	$folders = static function ( $folders ) {
+		$folders[] = __DIR__ . '/widget-folders';
+		return $folders;
+	};
+	add_filter( 'siteorigin_widgets_widget_folders', $folders );
+	add_filter( 'siteorigin_widgets_widget_banner', $banner, 90, 2 );
+	ob_start();
+	try {
+		$bundle->admin_page();
+		$html  = ob_get_contents();
+		$count = count( $bundle->get_widgets_list() );
+	} finally {
+		remove_filter( 'siteorigin_widgets_widget_folders', $folders );
+		ob_end_clean();
+		remove_filter( 'siteorigin_widgets_widget_banner', $banner, 90 );
+	}
+	$check( isset( $seen['button']['Active'], $seen['button']['Name'], $seen['button']['File'] ) && count( $seen ) === $count, 'The chooser offers the banner filter each active and inactive widget descriptor.' );
+	$extension = $seen['cove-map'];
+	$check( $extension['HideActivate'] && 'https://example.org/cove' === $extension['WidgetURI'] && 'https://example.org/intro' === $extension['VideoURI'], 'The banner callback can inspect the external widget headers.' );
+	$check( false !== strpos( $html, 'Cove map' ) && false === strpos( $html, 'value="cove-map"' ), 'A widget that supplies its own activation policy has a name and no activation control.' );
+	$tags  = new WP_HTML_Tag_Processor( $html );
+	$query = array(
+		'tag_name'   => 'IMG',
+		'class_name' => 'so-widget-banner',
+	);
+	$check( $tags->next_tag( $query ) && $custom === $tags->get_attribute( 'src' ) && '' === $tags->get_attribute( 'alt' ), 'The chosen image URL round trips beside the widget name.' );
+	$check( ! $tags->next_tag( $query ) && false !== strpos( $html, 'dashicons-' ), 'Missing or malformed banners fall back to a normal widget icon.' );
+
+	// Observe an actual dashboard submission before it can change an option.
+	$request  = $_REQUEST;
+	$post     = $_POST;
+	$cancel   = new RuntimeException( 'Stop before saving' );
+	$defaults = static function ( $active ) {
+		$active['cove-map'] = true;
+		return $active;
+	};
+	$current  = array();
+	$option   = static function () use ( &$current ) {
+		return $current;
+	};
+	$observe  = static function ( $proposed ) use ( $check, $cancel, &$current ) {
+		$kept = array_intersect_key( $proposed, array_flip( array( 'cove-map', 'so-cove-map-widget', 'another-extension' ) ) );
+		$check( $kept === $current && false === $proposed['button'], 'Disabling visible widgets keeps extension-owned choices, including an absent default.' );
+		throw $cancel;
+	};
+	add_filter( 'pre_option_siteorigin_widgets_active', $option );
+	add_filter( 'siteorigin_widgets_widget_folders', $folders );
+	add_filter( 'siteorigin_widgets_default_active', $defaults );
+	add_filter( 'pre_update_option_siteorigin_widgets_active', $observe, 1 );
+	try {
+		$_POST    = array( '_wpnonce' => wp_create_nonce( 'sowb_save' ) );
+		$_REQUEST = $_POST;
+		foreach ( array(
+			array(),
+			array( 'cove-map' => true ),
+			array( 'cove-map' => false ),
+			array(
+				'so-cove-map-widget' => 1,
+				'another-extension'  => true,
+			),
+		) as $current ) {
+			try {
+				\SiteOrigin\Widgets\Admin::save();
+			} catch ( RuntimeException $error ) {
+				if ( $cancel !== $error ) {
+					throw $error;
+				}
+			}
+		}
+	} finally {
+		remove_filter( 'pre_option_siteorigin_widgets_active', $option );
+		remove_filter( 'siteorigin_widgets_widget_folders', $folders );
+		remove_filter( 'siteorigin_widgets_default_active', $defaults );
+		remove_filter( 'pre_update_option_siteorigin_widgets_active', $observe, 1 );
+		$_REQUEST = $request;
+		$_POST    = $post;
+	}
+} )( $check );

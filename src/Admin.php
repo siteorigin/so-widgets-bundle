@@ -31,6 +31,27 @@ final class Admin {
 		return current_user_can( 'manage_options' ) && ( ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ) );
 	}
 
+	/** An extension may supply a banner even while its widget is inactive. */
+	private static function badge( array $item ): string {
+		$file = $item['File'];
+		$url  = '';
+		if ( '.php' === substr( $file, -4 ) && is_file( dirname( $file ) . '/assets/banner.svg' ) ) {
+			// plugin_basename resolves symlinked plugins too. Do not expose
+			// a theme or arbitrary library's absolute path in the dashboard.
+			$relative = plugin_basename( $file );
+			if ( is_file( WP_PLUGIN_DIR . '/' . $relative ) || is_file( WPMU_PLUGIN_DIR . '/' . $relative ) ) {
+				$url = plugins_url( 'assets/banner.svg', $file );
+			}
+		}
+		$url = apply_filters( 'siteorigin_widgets_widget_banner', $url, $item );
+		$src = is_string( $url ) ? esc_url( $url, array( 'http', 'https' ) ) : '';
+		if ( '' !== $src ) {
+			return '<img class="so-widget-banner" width="36" height="36" loading="lazy" alt="" src="' . $src . '">';
+		}
+		$icon = Catalog::all()[ $item['ID'] ][3] ?? 'screenoptions';
+		return '<span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
+	}
+
 	public static function page() {
 		if ( ! current_user_can( self::permission() ) ) {
 			return;
@@ -62,9 +83,12 @@ final class Admin {
 			foreach ( $items as $item ) {
 				$slug   = $item['ID'];
 				$object = Catalog::widget( $slug ) ?: Catalog::widget( \SiteOrigin_Widgets_Widget_Manager::single()->get_class_from_path( $item['File'] ) );
-				$icon   = Catalog::all()[ $slug ][3] ?? 'screenoptions';
-				echo '<article><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
-				echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
+				echo '<article>' . self::badge( $item );
+				if ( empty( $item['HideActivate'] ) ) {
+					echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
+				} else {
+					echo '<strong>' . esc_html( $item['Name'] ) . '</strong>';
+				}
 				if ( $object && $object->has_form( 'settings' ) ) {
 					$url = add_query_arg(
 						array(
@@ -125,12 +149,17 @@ final class Admin {
 			$target['widget'] = $selected;
 			$widget->save_global_settings( $settings );
 		} else {
-			$bundle  = \SiteOrigin_Widgets_Bundle::single();
-			$active  = $bundle->get_active_widgets( false );
+			$bundle = \SiteOrigin_Widgets_Bundle::single();
+			// Keep the stored choices for unavailable or extension-managed widgets. A filtered default may change on the next request.
+			$active  = (array) get_option( 'siteorigin_widgets_active', array() );
 			$checked = array_map( 'sanitize_key', (array) wp_unslash( $_POST['active'] ?? array() ) );
 			foreach ( $bundle->get_widgets_list() as $widget ) {
+				if ( ! empty( $widget['HideActivate'] ) ) {
+					continue;
+				}
 				$slug            = $widget['ID'];
 				$active[ $slug ] = in_array( $slug, $checked, true );
+				unset( $active[ 'so-' . $slug . '-widget' ] );
 			}
 			update_option( 'siteorigin_widgets_active', $active );
 			wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );

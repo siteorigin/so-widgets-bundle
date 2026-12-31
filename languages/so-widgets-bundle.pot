@@ -16,7 +16,7 @@ msgstr ""
 #: so-widgets-bundle.php:3
 #: src/Abilities.php:33
 #: src/Admin.php:14
-#: src/Admin.php:43
+#: src/Admin.php:64
 msgid "SiteOrigin Widgets Bundle"
 msgstr ""
 
@@ -103,64 +103,64 @@ msgstr ""
 msgid "SiteOrigin Widgets"
 msgstr ""
 
-#: src/Admin.php:45
+#: src/Admin.php:66
 msgid "Changes saved."
 msgstr ""
 
-#: src/Admin.php:51
+#: src/Admin.php:72
 msgid "All widgets"
 msgstr ""
 
-#: src/Admin.php:56
+#: src/Admin.php:77
 msgid "Choose the widgets that appear in your inserter. Existing pages continue to display their widgets."
 msgstr ""
 
-#: src/Admin.php:57
+#: src/Admin.php:78
 msgid "Filter widgets"
 msgstr ""
 
-#: src/Admin.php:57
+#: src/Admin.php:78
 msgid "Find a widget"
 msgstr ""
 
-#: src/Admin.php:58
+#: src/Admin.php:79
 msgid "Enable all"
 msgstr ""
 
-#: src/Admin.php:59
+#: src/Admin.php:80
 msgid "Disable all"
 msgstr ""
 
-#: src/Admin.php:60
+#: src/Admin.php:81
 msgid "Save changes"
 msgstr ""
 
-#: src/Admin.php:76
+#: src/Admin.php:100
 #: src/SchemaText.php:1079
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:88
+#: src/Admin.php:112
 msgid "Load Google Fonts from external providers"
 msgstr ""
 
-#: src/Admin.php:90
+#: src/Admin.php:114
 msgid "Your network administrator has disabled external font requests. Locally hosted fonts remain available."
 msgstr ""
 
-#: src/Admin.php:91
+#: src/Admin.php:115
 msgid "Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections."
 msgstr ""
 
-#: src/Admin.php:102
+#: src/Admin.php:126
 msgid "Enable SiteOrigin Installer"
 msgstr ""
 
-#: src/Admin.php:111
+#: src/Admin.php:135
 msgid "You cannot manage these settings."
 msgstr ""
 
-#: src/Admin.php:123
+#: src/Admin.php:147
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -310,7 +310,7 @@ msgstr ""
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:373
+#: src/Bundle.php:377
 msgid "Manage widgets"
 msgstr ""
 
@@ -925,24 +925,24 @@ msgstr ""
 msgid "View map"
 msgstr ""
 
-#: src/Media.php:405
+#: src/Media.php:408
 #: src/Slides.php:407
 msgid "Watch video"
 msgstr ""
 
-#: src/Media.php:429
+#: src/Media.php:432
 msgid "Download video"
 msgstr ""
 
-#: src/Media.php:448
+#: src/Media.php:451
 msgid "Play or pause video"
 msgstr ""
 
-#: src/Media.php:463
+#: src/Media.php:468
 msgid "View animation"
 msgstr ""
 
-#: src/Media.php:477
+#: src/Media.php:482
 msgid "Play animation"
 msgstr ""
 

@@ -253,7 +253,7 @@ class SiteOrigin_Widgets_Bundle {
 			);
 		}
 		foreach ( $this->external_widgets() as $slug => $file ) {
-			$widgets[ $file ] = array(
+			$widgets[ $file ]                 = array(
 				'ID'     => $slug,
 				'File'   => $file,
 				'Active' => ! empty( $active[ $slug ] ),
@@ -265,10 +265,14 @@ class SiteOrigin_Widgets_Bundle {
 						'Author'        => 'Author',
 						'Description'   => 'Description',
 						'AuthorURI'     => 'Author URI',
+						'WidgetURI'     => 'Widget URI',
+						'VideoURI'      => 'Video URI',
+						'HideActivate'  => 'Hide Activate',
 						'Documentation' => 'Documentation',
 						'Keywords'      => 'Keywords',
 					)
 				);
+			$widgets[ $file ]['HideActivate'] = ! empty( $widgets[ $file ]['HideActivate'] );
 		}
 		return $widgets;
 	}

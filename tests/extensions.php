@@ -2034,4 +2034,5 @@ wp_deregister_style( $vendor_style );
 require __DIR__ . '/fixtures/click-actions.php';
 require __DIR__ . '/fixtures/classic-drafts.php';
 require __DIR__ . '/fixtures/block-extension/widget.php';
+require __DIR__ . '/fixtures/public-hooks.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
