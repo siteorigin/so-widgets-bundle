@@ -4,6 +4,8 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Contact {
+	const CLASSIC_PREFIX = 'sow-contact-form-field';
+
 	/** Terms and recipients can be identical for multiple visible copies. */
 	private static function position( string $signature, bool $advance ): string {
 		static $counts = array();
@@ -27,12 +29,13 @@ final class Contact {
 		$rows = Values::defaults( array( 'fields' => Catalog::schema( 'contact' )['fields'] ), array( 'fields' => $rows ) )['fields'];
 		$list = array();
 		$seen = array();
-		foreach ( $rows as $field ) {
+		foreach ( $rows as $index => $field ) {
 			// WordPress encodes non-Latin slugs. Those percent escapes also
 			// belong in the HTTP field name sent back by the browser.
-			$slug          = sanitize_title( $field['label'] );
+			$label         = $field['label'] ?: (string) $index;
+			$slug          = sanitize_title( $label );
 			$seen[ $slug ] = 1 + ( $seen[ $slug ] ?? 0 );
-			$name          = $namer ? $namer( $field['label'] ) : $slug . '-' . $seen[ $slug ];
+			$name          = $namer ? $namer( $label ) : $slug . '-' . $seen[ $slug ];
 			$list[ $name ] = $field;
 		}
 		return $list;
@@ -46,14 +49,47 @@ final class Contact {
 		return substr( wp_hash( get_the_ID() . '|' . wp_json_encode( array( $data['settings'], $fields ) ) ), 0, 20 );
 	}
 
-	public static function controls( array $data, array $fields, string $id, $result ): string {
+	/** HTTP names are local to a form. Theme selectors and label targets
+	 * must be unique across all forms, including those printed by templates.
+	 * A label like "Trip 1" can also collide with an option of "Trip". */
+	public static function controlId( string $prefix, string $name, array $field ): string {
+		static $reserved = array();
+		static $next     = array();
+		$stem            = $prefix . '-' . preg_replace( '/-[0-9]+$/D', '', $name );
+		$id              = $prefix . '-' . $name;
+		$group           = in_array( $field['type'], array( 'checkboxes', 'radio' ), true );
+		$search          = 'select' === $field['type'] && ! empty( $field['multiple_select'] );
+		$count           = ( $group || $search ) ? count( $field['options'] ?? array() ) : 0;
+		while ( true ) {
+			$keys = array( $id => true );
+			for ( $index = 0; $index < $count; ++$index ) {
+				$keys[ $id . ( $search ? '-choice-' : '-' ) . $index ] = true;
+			}
+			if ( ! array_intersect_key( $keys, $reserved ) ) {
+				$reserved += $keys;
+				return $id;
+			}
+			$next[ $stem ] = ( $next[ $stem ] ?? 1 ) + 1;
+			$id            = $stem . '-' . $next[ $stem ];
+		}
+	}
+
+	private static function choiceId( string $id, int $index ): string {
+		// Extensions can also instantiate a single control with its own ID.
+		$numbered = 0 === strpos( $id, self::CLASSIC_PREFIX . '-' );
+		return 0 === $index && ! $numbered ? $id : $id . '-' . $index;
+	}
+
+	public static function controls( array $data, array $fields, string $id, $result, array &$targets = array() ): string {
 		$override = apply_filters( 'siteorigin_widgets_contact_form_field_output', '', array_values( $fields ), ContactSubmission::feedback( $result ), $data );
 		if ( is_string( $override ) && $override !== '' ) {
 			return $override;
 		}
 		$body = '';
 		foreach ( $fields as $name => $field ) {
-			$body .= self::field( $data, $field, $name, $id . '-' . $name, (array) $result );
+			$control          = self::controlId( $id, $name, $field );
+			$targets[ $name ] = in_array( $field['type'], array( 'checkboxes', 'radio' ), true ) ? self::choiceId( $control, 0 ) : $control;
+			$body            .= self::field( $data, $field, $name, $control, (array) $result );
 		}
 		return $body;
 	}
@@ -113,13 +149,17 @@ final class Contact {
 			$body .= self::hidden( 'sowb_position', $slot );
 			$body .= self::hidden( 'sowb_check', wp_create_nonce( 'sowb_contact_' . $hash ) );
 		}
-		$errors = $result['errors'];
+		$prefix   = ! $preview && Context::legacy() ? self::CLASSIC_PREFIX : $id;
+		$targets  = array();
+		$controls = self::controls( $data, $fields, $prefix, $result, $targets );
+		$errors   = $result['errors'];
 		if ( $errors ) {
 			$summary = '';
 			foreach ( $errors as $name => $message ) {
 				$text = esc_html( Values::text( $message ) );
 				if ( isset( $fields[ $name ] ) ) {
-					$text = Html::link( '#' . $id . '-' . $name, esc_html( $fields[ $name ]['label'] ) . ' — ' . $text );
+					$target = $targets[ $name ] ?? $id . '-' . $name;
+					$text   = Html::link( '#' . $target, esc_html( $fields[ $name ]['label'] ) . ' — ' . $text );
 				}
 				$summary .= '<li>' . $text . '</li>';
 			}
@@ -137,7 +177,7 @@ final class Contact {
 			$notice = esc_html( $settings['required_field_indicator_message'] );
 			$body  .= '<p class="sow-required-message">' . ( Context::legacy() ? '<em>' . $notice . '</em>' : $notice ) . '</p>';
 		}
-		$body .= self::controls( $data, $fields, $id, $result );
+		$body .= $controls;
 		if ( ! $preview ) {
 			$body    .= self::spamControls( $data['spam'] );
 			$feedback = ContactSubmission::feedback( $result );
@@ -369,7 +409,7 @@ final class Contact {
 				$selected     = $has_value ? in_array( $identity, $values, true ) : ! empty( $entry['default'] );
 				$selected_any = $selected_any || $selected;
 				if ( $group ) {
-					$key   = $index === 0 ? $id : $id . '-' . $index;
+					$key   = self::choiceId( $id, $index );
 					$input = '<input' . Html::attrs(
 						$common + array(
 							'id'      => $key,

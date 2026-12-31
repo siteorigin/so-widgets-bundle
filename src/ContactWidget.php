@@ -109,7 +109,7 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	public function render_form_fields( $fields, $result, $instance ) {
 		$data = $this->form_data( $instance );
 		$rows = Contact::named( (array) $fields, array( $this, 'name_from_label' ) );
-		echo Contact::controls( $data, $rows, 'sow-contact-form-field', $result );
+		echo Contact::controls( $data, $rows, Contact::CLASSIC_PREFIX, $result );
 	}
 
 	public function encode_brackets( $html ) {
@@ -124,12 +124,12 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 		$data['settings']['required_field_indicator'] = (bool) $indicate_required_fields;
 		$data['design']['labels']['position']         = Values::text( $label_position );
 		$row  = $data['fields'][0];
-		$name = Values::text( $row['name'] ?? '' ) ?: $this->name_from_label( $row['label'] );
+		$name = Values::text( $row['name'] ?? '' ) ?: $this->name_from_label( $row['label'] ?: $i );
 		echo Contact::field(
 			$data,
 			$row,
 			$name,
-			'sow-contact-form-field-' . $name,
+			Contact::controlId( Contact::CLASSIC_PREFIX, $name, $row ),
 			array(
 				'errors'    => (array) $errors,
 				'submitted' => false,

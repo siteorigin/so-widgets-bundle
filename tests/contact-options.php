@@ -84,6 +84,84 @@ $before = $_POST;
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 add_filter( 'pre_wp_mail', $local, PHP_INT_MAX, 2 );
 try {
+	// A site's custom CSS often targets a particular field. Keep those IDs
+	// independent of the form signature, per-copy position and submitted names.
+	$classic = static function () {
+		return 'legacy';
+	};
+	add_filter( 'siteorigin_css_mode', $classic, PHP_INT_MAX );
+	try {
+		$repeat                                 = $editable;
+		$repeat['settings']['default_subject'] .= ' selector checks';
+		$repeat['fields'][]                     = $editable['fields'][2];
+		$repeat['fields'][]                     = array(
+			'label' => 'Agreement 1',
+			'type'  => 'text',
+		);
+		$repeat['fields'][1]['required']        = array( 'required' => true );
+		$repeat['fields'][1]['description']     = 'Choose your time.';
+		$repeat['fields'][]                     = array(
+			'label' => '',
+			'type'  => 'text',
+		);
+		$preview                                = SiteOrigin\Widgets\Context::preview(
+			static function () use ( $widget, $repeat ) {
+				return $widget->html( $repeat );
+			}
+		);
+		$prefix                                 = 'sow-contact-form-field-';
+		$expect( false === strpos( $preview, 'id="' . $prefix ), 'Preview controls do not consume published IDs.' );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_POST                     = array();
+		$first                     = $widget->html( $repeat );
+		$next                      = $widget->html( $repeat );
+		$expect( false !== strpos( $first, 'id="' . $prefix . 'agreement-1-0"' ) && false !== strpos( $first, 'id="' . $prefix . 'time-1-0"' ), 'The first checkbox and radio use the original zero-based suffix.' );
+		$expect( false !== strpos( $first, 'for="' . $prefix . 'full-name-1"' ) && false !== strpos( $first, 'for="' . $prefix . 'full-name-2"' ), 'Both names retain their Classic labels.' );
+		$expect( false !== strpos( $next, 'id="' . $prefix . 'full-name-3"' ) && false !== strpos( $next, 'id="' . $prefix . 'full-name-4"' ), 'Numbering continues on the second form.' );
+		$expect( false !== strpos( $next, 'name="full-name-1"' ) && false !== strpos( $next, 'name="full-name-2"' ), 'Repeated fields keep form-local submission names.' );
+		$expect( false !== strpos( $first, 'name="5-1"' ) && false !== strpos( $first, 'id="' . $prefix . '5-1"' ), 'A field without a label falls back to its original position.' );
+		$posted = array(
+			'sowb_browser' => '1',
+			'full-name-1'  => 'Coastal guide',
+		);
+		$reader = new WP_HTML_Tag_Processor( $next );
+		while ( $reader->next_tag( 'input' ) ) {
+			$key = $reader->get_attribute( 'name' );
+			if ( in_array( $key, array( 'sowb_contact', 'sowb_check', 'sowb_position' ), true ) ) {
+				$posted[ $key ] = $reader->get_attribute( 'value' );
+			}
+		}
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST                     = wp_slash( $posted );
+		$unsubmitted               = $widget->html( $repeat );
+		$invalid                   = $widget->html( $repeat );
+		$expect( false === strpos( $unsubmitted, 'Coastal guide' ) && false !== strpos( $invalid, 'Coastal guide' ) && ! $messages, 'A partial reply stays in the submitted Classic copy only.' );
+		$expect( false !== strpos( $invalid, 'href="#' . $prefix . 'time-4-0"' ) && false !== strpos( $invalid, 'href="#' . $prefix . 'full-name-8"' ), 'Errors link to the first choice and the missing duplicate text field.' );
+		$ids = array();
+		foreach ( array( $first, $next, $unsubmitted, $invalid ) as $form ) {
+			$local_ids = array();
+			$links     = array();
+			$reader    = new WP_HTML_Tag_Processor( $form );
+			while ( $reader->next_tag() ) {
+				$id = $reader->get_attribute( 'id' );
+				if ( $id ) {
+					$expect( ! isset( $ids[ $id ] ), 'No duplicate field or choice ID, including a label ending in 1.' );
+					$local_ids[ $id ] = true;
+					$ids[ $id ]       = true;
+				}
+				foreach ( array( 'for', 'aria-labelledby', 'aria-describedby' ) as $attribute ) {
+					$links[] = $reader->get_attribute( $attribute );
+				}
+			}
+			foreach ( array_unique( array_filter( explode( ' ', implode( ' ', $links ) ) ) ) as $link ) {
+				$expect( isset( $local_ids[ $link ] ), 'Each control and description belongs to its own form, including ' . $link );
+			}
+		}
+	} finally {
+		remove_filter( 'siteorigin_css_mode', $classic, PHP_INT_MAX );
+		$_POST                     = $before;
+		$_SERVER['REQUEST_METHOD'] = $method;
+	}
 	$markup = $widget->html( $editable );
 	$expect( ! wp_script_is( 'sowb-contact-select', 'enqueued' ) && ! wp_style_is( 'sowb-front-contact-select', 'enqueued' ), 'Ordinary fields skip the search script and its styles.' );
 	$variables                      = $sample;
