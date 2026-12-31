@@ -990,8 +990,16 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
+#: src/PatternChecklist.php:63
+msgid "Check synced patterns before publishing. Some imported references still use the original site’s numbers and may show a different design here."
+msgstr ""
+
+#: src/PatternChecklist.php:73
+msgid "More items need review. Check the other imported pages and patterns too."
+msgstr ""
+
 #: src/Posts.php:44
-#: src/Posts.php:284
+#: src/Posts.php:335
 msgid "View all posts"
 msgstr ""
 

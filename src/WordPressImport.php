@@ -106,7 +106,7 @@ final class WordPressImport {
 			if ( is_array( $raw ) ) {
 				$this->patterns->observe( $post, $old, $raw );
 			}
-			if ( false === strpos( $post->post_content, 'wp:sowb/' ) ) {
+			if ( ! $this->patterns->tracks( $id ) && false === strpos( $post->post_content, 'wp:sowb/' ) ) {
 				unset( $this->inserted[ $id ] );
 				return;
 			}
@@ -209,6 +209,7 @@ final class WordPressImport {
 					$this->apply();
 				}
 				$this->patterns->finish(
+					$this->scope,
 					function ( $post ) {
 						return $this->editable( $post );
 					},
@@ -258,8 +259,8 @@ final class WordPressImport {
 					return false;
 				}
 			);
-			$current = $used ? $this->editable( $post ) : null;
-			if ( ! $current ) {
+			$current = $used || ( $this->links && $this->patterns->tracks( $id ) ) ? $this->editable( $post ) : null;
+			if ( ! $current || ( ! $used && $current->post_content === $post->post_content ) ) {
 				unset( $this->documents[ $id ] );
 				continue;
 			}
@@ -339,7 +340,13 @@ final class WordPressImport {
 			list( $post, $selected, $original, $peers ) = $document;
 			$used                                       = array_intersect_key( $selected, $required );
 			$body                                       = $post->post_content;
-			if ( ! $used || ( $body !== $original && ! $this->sameSource( $id, $original, $body, $urls ) ) ) {
+			if ( $body !== $original ) {
+				if ( ! $this->sameSource( $id, $original, $body, $urls ) ) {
+					continue;
+				}
+				$this->patterns->backfilled( $post );
+			}
+			if ( ! $used ) {
 				continue;
 			}
 			// A retained destination or attachment can arrive after the page.

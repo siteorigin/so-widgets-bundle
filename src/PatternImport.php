@@ -16,6 +16,13 @@ final class PatternImport {
 	private $references = array();
 	private $changes    = array();
 	private $state      = array();
+	private $checklist;
+
+	public function __construct() {
+		if ( is_admin() && did_action( 'load-importer-wordpress' ) && ! wp_doing_ajax() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			$this->checklist = new PatternChecklist();
+		}
+	}
 
 	/** Called only after confirming the inserted post against its processed fields. */
 	public function observe( \WP_Post $post, int $old, array $raw ) {
@@ -41,10 +48,27 @@ final class PatternImport {
 		$this->references[ $id ] = array_values( $refs );
 	}
 
+	public function tracks( int $id ): bool {
+		return isset( $this->posts[ $id ] );
+	}
+
+	/** Accept a verified native image substitution, preserving any independent changes. */
+	public function backfilled( \WP_Post $post ) {
+		$id = $post->ID;
+		if ( $this->tracks( $id ) && array_values( self::slots( $post->post_content ) ) === $this->references[ $id ] &&
+			( ! $this->widgets[ $id ] || self::widget( $post->post_content ) ) ) {
+			$this->posts[ $id ] = $post;
+		}
+	}
+
 	/** Reused posts also receive metadata. A second candidate invalidates the match. */
 	public function confirm( int $id, array $item ) {
 		$source = Values::id( $item['post_id'] ?? null );
 		if ( $source ) {
+			if ( $this->checklist && $id && 'wp_block' === ( $item['post_type'] ?? '' ) && is_string( $item['post_content'] ?? null ) ) {
+				$body = $item['post_content'];
+				$this->checklist->source( $source, $id, self::widget( $body ), self::slots( $body ) );
+			}
 			$unique               = ! isset( $this->ids[ $source ] ) && $source === ( $this->sources[ $id ] ?? 0 ) &&
 				$this->posts[ $id ]->post_type === ( $item['post_type'] ?? null );
 			$this->ids[ $source ] = $unique ? $id : 0;
@@ -112,7 +136,7 @@ final class PatternImport {
 		return true;
 	}
 
-	public function finish( callable $read, callable $save ) {
+	public function finish( DocumentScope $scope, callable $read, callable $save ) {
 		foreach ( $this->references as $id => $refs ) {
 			if ( $refs ) {
 				$this->visit( $id, $read, $save, 0 );
@@ -121,6 +145,9 @@ final class PatternImport {
 		// An unresolved pattern must not prevent an independent widget correction.
 		foreach ( $this->changes as $id => $change ) {
 			$save( $this->posts[ $id ], $change[0], $change[1], null );
+		}
+		if ( $this->checklist ) {
+			$this->checklist->report( $this->references, $scope );
 		}
 	}
 
@@ -194,6 +221,9 @@ final class PatternImport {
 				return false;
 			}
 			$this->posts[ $id ] = $saved;
+			if ( $this->checklist ) {
+				$this->references[ $id ] = array_diff( $this->references[ $id ], array_keys( $map ) );
+			}
 		}
 		$this->state[ $id ] = 'wp_block' === $post->post_type && ( $map || $this->widgets[ $id ] );
 		return $this->state[ $id ];
