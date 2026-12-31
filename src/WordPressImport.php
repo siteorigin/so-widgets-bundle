@@ -104,12 +104,18 @@ final class WordPressImport {
 			$this->scope->check();
 			list( $post, $order ) = $document;
 			$used                 = array();
+			$restricted           = null;
 			ImportedMedia::blocks(
 				$post->post_content,
 				array(),
-				function ( $source ) use ( &$used, $order ) {
+				function ( $source, $displayed ) use ( &$used, &$restricted, $order, $id ) {
 					$target = $this->selections[ $source ] ?? 0;
-					if ( $target && ( $source !== $target || ( $this->new_files[ $target ] ?? 0 ) > $order ) ) {
+					if ( $source === $target && $displayed && ( $this->new_files[ $target ] ?? 0 ) > $order ) {
+						$restricted = $restricted ?? Audience::document( $id );
+						if ( ! $restricted ) {
+							$used[ $source ] = $target;
+						}
+					} elseif ( $target && $source !== $target ) {
 						$used[ $source ] = $target;
 					}
 					return false;

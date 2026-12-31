@@ -136,16 +136,22 @@ final class ImportedMedia {
 		if ( ( ! $ids && ! $isLate ) || false === strpos( $source, 'wp:sowb/' ) ) {
 			return $source;
 		}
-		$observe = $isLate ? static function ( $id ) use ( $isLate, &$refresh ) {
-			$refresh = $refresh || $isLate( $id );
-		} : null;
-		$out     = '';
-		$offset  = 0;
+		$out    = '';
+		$offset = 0;
 		foreach ( BlockContent::tokens( $source, true ) as $block ) {
 			$attrs = $block['attrs'];
 			if ( ! empty( $attrs['widgetNotFound'] ) || ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
 				continue;
 			}
+			// Hidden controls still need remapping. Their unchanged IDs cannot add
+			// anything to the public copy if an attachment arrives later.
+			$visible  = $isLate && ! $block['conditional'] && ! Audience::guarded( $attrs );
+			$observe  = $isLate ? static function ( $id, $displayed = true ) use ( $isLate, $visible, &$refresh ) {
+				$displayed = $visible && $displayed;
+				if ( $isLate( $id, $displayed ) && $displayed ) {
+					$refresh = true;
+				}
+			} : null;
 			$settings = self::instance( $block['class'], $attrs['widgetData'], $ids, $observe );
 			if ( $settings === $attrs['widgetData'] ) {
 				continue;

@@ -192,6 +192,16 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$refresh = false;
 	$check( $result === ImportedMedia::blocks( $result, array(), $late, $refresh ) && ! $refresh, 'Unrelated settings, code and unavailable providers cannot schedule a refresh.' );
 
+	$visibility = array();
+	$report     = static function ( $id, $displayed ) use ( &$visibility ) {
+		$visibility[] = array( $id, $displayed );
+		return true;
+	};
+	$hidden     = get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), $legacy ) .
+		get_comment_delimited_block_content( Blocks::LEGACY, array( 'siteoriginPremium' => array( 'disable_logged_in' => true ) ) + $attrs, '' );
+	$output     = ImportedMedia::blocks( $hidden, $map, $report, $refresh );
+	$check( ! $refresh && array( array( 81, false ), array( 81, false ) ) === $visibility && 2 === substr_count( $output, '"image":"82"' ), 'Hidden ancestors and direct controls still remap without requesting a public copy.' );
+
 	$nested = array(
 		'grids'      => array( array( 'cells' => 1 ) ),
 		'grid_cells' => array(
@@ -218,6 +228,20 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$seen = array();
 			$check( $layout === ImportedMedia::instance( Catalog::all()['layout-slider'][0], $layout, array(), $observe ) && array( 81 ) === $seen, 'Carry the observer through a nested Layout Builder and back to the Image widget.' );
 		}
+		$background            = $nested;
+		$background['widgets'] = array();
+		$background['grids'][0]['style']['background_image_attachment'] = 81;
+		$slider     = Catalog::all()['layout-slider'][0];
+		$control    = array(
+			'widgetClass' => $slider,
+			'widgetData'  => array( 'frames' => array( array( 'content' => array( 'panels_data' => $background ) ) ) ),
+		);
+		$block      = get_comment_delimited_block_content( Catalog::block( $slider ), $control, '' );
+		$visibility = array();
+		$refresh    = false;
+		$output     = ImportedMedia::blocks( $block, $map, $report, $refresh );
+		$check( ! $refresh && ! in_array( array( 81, true ), $visibility, true ) && false !== strpos( $output, '"background_image_attachment":82' ), 'A nested builder background is a real media selection but does not appear in the static copy.' );
+
 		$doc = json_decode( json_decode( $mapped['frames'][0]['content'] )->panels_data );
 		$check( 82 === $doc->widgets[0]->image && 81 === $doc->widgets[0]->panels_info->id && '{"0":{}}' === wp_json_encode( $doc->opaque ), 'Page Builder maps nested media without changing placement or keyed objects.' );
 	} else {

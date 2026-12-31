@@ -245,6 +245,7 @@ try {
 		$rows                         = ( 'mixed' === $case ? $file : '' ) .
 			$item( $late + 2, $case . '-before', $pair . ( 'mixed' === $case ? $body : '' ) ) .
 			$item( $late + 3, $case . '-unrelated', $unrelated ) .
+			$item( $late + 5, $case . '-hidden', get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), $pair ) ) .
 			$item( $late, $case ) .
 			$item( $late + 4, $case . '-after', $pair );
 		$updates                      = array();
@@ -263,10 +264,12 @@ try {
 		$before  = $batch[ $late + 2 ];
 		$ignore  = $batch[ $late + 3 ];
 		$after   = $batch[ $late + 4 ];
+		$hidden  = $batch[ $late + 5 ];
 		$address = wp_get_attachment_url( $late );
 		$assert( $address && 2 === substr_count( $read( $before ), $address ), 'Restore the two early copies when an image arrives later under its original ID.' );
 		$assert( 2 === substr_count( $read( $after ), $address ), 'Pages inserted after the attachment already have their images.' );
 		$assert( 1 === ( $updates[ $before ] ?? 0 ) && ! isset( $updates[ $after ] ) && ! isset( $updates[ $ignore ] ), 'One write to the early page only. A title with the same number is not a media selection.' );
+		$assert( ! isset( $updates[ $hidden ] ) && false === strpos( $read( $hidden ), $address ) && array( $late, $late ) === $ids( $read( $hidden ) ), 'Hidden images retain their IDs without a new copy or post update.' );
 		if ( 'mixed' === $case ) {
 			$assert( array( $late, $late, $local, $local ) === $ids( $read( $before ) ), 'Refresh late images and changed IDs in one post update.' );
 		}
