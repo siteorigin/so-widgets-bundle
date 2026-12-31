@@ -26,9 +26,15 @@ To compare the freshly built package byte for byte with a previously staged arch
 
 For a tagged release, set `SOURCE_DATE_EPOCH` to the release commit time before packaging. Keep the same value when checking the staged ZIP. For example, in a clean checkout at that commit, run `export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"` before `npm run package`. Use a distinct timestamp for each different release. ZIP records have two-second precision.
 
-Local builds without that variable derive a stable timestamp from the shipped paths and bytes. The file dates in these development archives are synthetic. The same source produces identical bytes across time zones.
+Local builds without that variable derive a stable timestamp from the shipped paths and bytes. The file dates in these development archives are synthetic. With the same build tools the same source produces identical bytes across time zones. Keep the Node version and its bundled zlib version fixed when reproducing archives. The builder uses zlib’s raw Deflate stream to keep the download small. The WordPress fixture checks the bytes of every installed file through core’s PclZip reader and PHP’s ZipArchive extension when available.
 
 Test an in-place upgrade and a rollback under an active PHP process if the installer preserves file dates. Reusing a single timestamp for different builds left the old PHP class in OPcache in our local test. Even when file dates changed, the first request after each replacement could still run the previous code until PHP checked the files again. Refresh OPcache in the serving PHP workers before reopening traffic. On a managed host, use the host’s deployment or cache controls. A separate PHP command running in a terminal may use a different cache. Verify both the upgrade and the rollback over HTTP.
+
+## Test a dashboard replacement
+
+On staging, start with Widgets Bundle 1.77.1 active and its SiteOrigin Installer notice visible. Disable Page Builder and Premium for this check. In the browser’s Network panel disable the HTTP cache. Upload the 2.0 ZIP through Plugins, choose to replace the installed plugin and keep recording until the confirmation screen finishes loading.
+
+The first response can still reference the outgoing Installer. Check that `base/inc/installer/css/menu-icon.css`, `css/notices.css` and `js/notices.js` under that same folder return the expected styles and script directly. A redirect to an HTML page is a failure even when the final status is 200. Dismiss the notice and open the Plugins page again. The new dashboard should remember that choice and make no further requests under `base/inc/installer/`.
 
 ## Exercise an isolated installation
 

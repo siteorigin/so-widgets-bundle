@@ -40,6 +40,20 @@ for (const folder of ['src', 'base', 'widgets', 'schema', 'assets']) {
 			contents(file.parentPath.replaceAll('\\', '/') + '/' + file.name);
 	}
 }
+// The outgoing dashboard requests three files while WordPress replaces the
+// directory in place. A fresh installation must supply no old Installer PHP.
+const bridge = 'base/inc/installer/';
+assert.deepEqual(
+	paths
+		.filter((path) => path.startsWith(name + '/' + bridge))
+		.map((path) => path.slice(name.length + bridge.length + 1))
+		.sort(),
+	['css/menu-icon.css', 'css/notices.css', 'js/notices.js'],
+);
+for (const file of ['Admin', 'Loader', 'Products']) {
+	assert(!contents('src/Installer/' + file + '.php').includes(bridge));
+}
+
 const sheets = readdirSync('editor')
 	.filter((file) => /^front-[a-z-]+\.css$/.test(file))
 	.sort();

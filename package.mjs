@@ -31,6 +31,12 @@ const files = [
 	'wpml-config.xml',
 	'languages/so-widgets-bundle.pot',
 ];
+// The WordPress upload response still contains the 1.x dashboard's asset URLs.
+const installerAssets = [
+	'base/inc/installer/css/menu-icon.css',
+	'base/inc/installer/css/notices.css',
+	'base/inc/installer/js/notices.js',
+];
 const allowed = {
 	base: /\.php$/,
 	widgets: /\.(?:php|json)$/,
@@ -44,8 +50,11 @@ for (const [folder, pattern] of Object.entries(allowed)) {
 		const path = relative('.', entry.parentPath + sep + entry.name)
 			.split(sep)
 			.join('/');
+		const supported = path.startsWith('base/inc/installer/')
+			? installerAssets.includes(path)
+			: pattern.test(path);
 		assert(
-			entry.isFile() && pattern.test(path) && !path.includes('/.'),
+			entry.isFile() && supported && !path.includes('/.'),
 			'Unexpected build file ' + path,
 		);
 		files.push(path);
@@ -56,6 +65,7 @@ for (const file of [
 	'src/Installer/Loader.php',
 	'src/Installer/Admin.php',
 	'src/Installer/Products.php',
+	...installerAssets,
 	'assets/editor.js',
 	'assets/classic-recovery.js',
 	'assets/click-actions.js',

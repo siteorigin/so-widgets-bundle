@@ -272,6 +272,8 @@ export async function matrix(context) {
 						join(directory, 'schema', 'button.json'),
 						join(dirname(test), 'schema', 'button.json'),
 					);
+					if (key === selected[0])
+						wp('eval-file', join(test, 'archive-readers.php'), artifacts.widgets);
 					for (const mode of ['alone', 'before', 'after'])
 						wp('eval-file', join(directory, 'tests/markdown.php'), mode);
 					for (const suite of [

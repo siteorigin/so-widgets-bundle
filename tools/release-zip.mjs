@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { zipSync } from 'fflate';
+import { deflateRawSync } from 'node:zlib';
+import { Zip, ZipPassThrough } from 'fflate';
+
+// Use fflate's custom compressor interface. Node's Deflate saves enough
+// space on this collection of PHP and font files for a 2 MiB dashboard upload.
+class ReleaseFile extends ZipPassThrough {
+	compression = 8;
+	flag = 2;
+
+	process(bytes, final) {
+		assert(final, 'Each source file must be supplied in full.');
+		this.ondata(null, deflateRawSync(bytes, { level: 9 }), true);
+	}
+}
 
 // A ZIP stores local calendar fields, rounded down to two seconds. Extractors
 // can preserve them, so a constant across releases can leave stale OPcache
@@ -38,7 +51,19 @@ export function releaseZip(files, epoch = process.env.SOURCE_DATE_EPOCH) {
 		// fflate uses local date getters. A DST transition in the build
 		// machine's zone must not affect either copy of the ZIP header.
 		process.env.TZ = 'UTC';
-		return zipSync(files, { level: 9, mtime });
+		const chunks = [];
+		const archive = new Zip((error, chunk) => {
+			if (error) throw error;
+			chunks.push(chunk);
+		});
+		for (const [path, bytes] of Object.entries(files)) {
+			const file = new ReleaseFile(path);
+			file.mtime = mtime;
+			archive.add(file);
+			file.push(bytes, true);
+		}
+		archive.end();
+		return Buffer.concat(chunks);
 	} finally {
 		if (zone === undefined) delete process.env.TZ;
 		else process.env.TZ = zone;

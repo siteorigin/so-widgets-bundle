@@ -227,6 +227,8 @@ function widgetPreview(address) {
 page.on('response', (response) => {
 	const address = new URL(response.url());
 	if (address.origin !== url.origin) return;
+	if (address.pathname.includes('/so-widgets-bundle/base/inc/installer/'))
+		failures.push('Current administration screens requested the outgoing Installer.');
 	if (response.status() === 503 && outages.delete(response.request())) return;
 	if (
 		contributorReads.length &&
