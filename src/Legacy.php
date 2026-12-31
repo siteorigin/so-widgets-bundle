@@ -11,31 +11,31 @@ final class Legacy {
 	/**
 	 * Premium 1.x uses class_exists() at startup, then calls the stored widget
 	 * through the WordPress factory. A disabled built-in still has a class for
-	 * existing documents. At the original callback's priority, let the older
-	 * settings form report an empty widget without changing the saved option.
+	 * existing documents. Let the automatic content filters skip unavailable
+	 * widgets without changing settings or moving callbacks.
 	 */
 	public static function publishing( \SiteOrigin_Widget $form, array $fields, array $values ): array {
 		$known   = array(
-			'so-addon-author-box-settings[c00][widget]'    => array( 'SiteOrigin_Widget_Author_Box_Widget', 'SiteOrigin_Premium_Plugin_Author_Box', 'add_author_box', 11 ),
-			'so-addon-related-posts-settings[c00][widget]' => array( 'SiteOrigin_Widget_Blog_Widget', 'SiteOrigin_Premium_Plugin_Related_Posts', 'add_related_posts', 13 ),
+			'so-addon-author-box-settings[c00][widget]'    => array( 'SiteOrigin_Widget_Author_Box_Widget', 'SiteOrigin_Premium_Plugin_Author_Box', 'add_author_box' ),
+			'so-addon-related-posts-settings[c00][widget]' => array( 'SiteOrigin_Widget_Blog_Widget', 'SiteOrigin_Premium_Plugin_Related_Posts', 'add_related_posts' ),
 		);
 		$setting = $known[ $form->get_field_name( 'widget' ) ] ?? null;
 		if ( ! $setting || empty( $values['widget'] ) ) {
 			return $values;
 		}
-		list( $class, $owner, $method, $priority ) = $setting;
-		$hook                                      = $GLOBALS['wp_filter']['the_content'];
-		$widget                                    = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
-		if ( $class !== ( $fields['widget']['class'] ?? '' ) || $hook->current_priority() !== $priority ||
-			is_callable( array( $widget, 'widget' ) ) ) {
+		list( $class, $owner, $method ) = $setting;
+		$widget                         = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
+		if ( $class !== ( $fields['widget']['class'] ?? '' ) || is_callable( array( $widget, 'widget' ) ) ) {
 			return $values;
 		}
-		foreach ( $hook->callbacks[ $priority ] ?? array() as $entry ) {
-			$call = $entry['function'] ?? null;
-			if ( is_array( $call ) && $method === ( $call[1] ?? null ) && is_object( $call[0] ?? null ) && $owner === get_class( $call[0] ) ) {
-				$values['widget'] = array();
-				break;
-			}
+
+		// A nested the_content can report the outer priority. Match the actual
+		// callers of add_defaults() without collecting any arguments. A sibling
+		// on the same hook must still receive the complete form.
+		$frames = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 4 );
+		if ( 'SiteOrigin_Premium_Options' === ( $frames[2]['class'] ?? null ) && 'get_settings' === ( $frames[2]['function'] ?? null ) &&
+			$owner === ( $frames[3]['class'] ?? null ) && $method === ( $frames[3]['function'] ?? null ) ) {
+			$values['widget'] = array();
 		}
 		return $values;
 	}

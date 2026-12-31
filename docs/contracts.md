@@ -30,7 +30,7 @@ Premium 1.x Contact Form location fields keep the same numbered answer names as 
 
 Premium 1.x can add an Author Box or a Blog widget to every post. Disabling one of these widgets leaves the article and the other add-on available. Re-enabling the widget restores the saved settings. An Author Box also skips unavailable Recent Posts and Social Media Buttons children independently.
 
-The original Premium callbacks retain their positions on `the_content`. When a required widget is unavailable, reading that add-on’s form with defaults during its registered priority returns an empty `widget` value. This applies at priority 11 for Author Box and 13 for Related Posts. The stored option, editor settings and reads outside that priority retain the configuration.
+The original Premium callbacks retain their positions on `the_content`. When a required widget is unavailable, only the automatic Author Box or Related Posts callback receives an empty `widget` value. Its stored option, editor settings and independent reads at the same priority retain the configuration.
 
 ## Numbers and image shapes
 

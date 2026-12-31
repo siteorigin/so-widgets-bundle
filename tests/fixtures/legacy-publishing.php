@@ -63,8 +63,13 @@ return static function ( $expect ) {
 	foreach ( $priorities as $priority ) {
 		add_filter(
 			'the_content',
-			static function ( $body ) use ( &$trace, $priority ) {
+			static function ( $body ) use ( &$trace, $priority, $expect ) {
 				$trace[] = $priority;
+				if ( 11 === $priority || 13 === $priority ) {
+					$addon = 11 === $priority ? 'plugin/author-box' : 'plugin/related-posts';
+					$other = SiteOrigin_Premium_Options::single()->get_settings( $addon );
+					$expect( ! empty( $other['widget'] ), 'An independent callback sees the complete ' . $addon . ' settings at its own priority.' );
+				}
 				return $body;
 			},
 			$priority
@@ -117,6 +122,21 @@ return static function ( $expect ) {
 			foreach ( $options as $addon => $source ) {
 				$values = SiteOrigin_Premium_Options::single()->get_settings( $addon );
 				$expect( ! empty( $values['widget'] ) && $source === get_option( 'so_premium_addon_settings[' . $addon . ']' ), 'Preserve editable ' . $addon . ' settings outside the content callback.' );
+			}
+			if ( 'none' === $state ) {
+				$nested = static function ( $body ) {
+					static $inside = false;
+					if ( ! $inside ) {
+						$inside = true;
+						$body  .= apply_filters( 'the_content', 'Coastal path' );
+						$inside = false;
+					}
+					return $body;
+				};
+				add_filter( 'the_content', $nested, 9 );
+				$article = apply_filters( 'the_content', 'Outer guide' );
+				remove_filter( 'the_content', $nested, 9 );
+				$expect( false !== strpos( $article, 'Outer guide' ) && false !== strpos( $article, 'Coastal path' ), 'Both documents survive recursive rendering at a different priority.' );
 			}
 			if ( 'none' === $state || 'both' === $state ) {
 				add_filter( 'get_post_metadata', $visibility, 10, 3 );
