@@ -51,6 +51,29 @@ foreach ( Catalog::all() as $slug => $descriptor ) {
 	$sample = $examples[ $widget->id_base ];
 	$expect( $widget->html( $sample ) !== '' && is_string( $widget->html( $sample, array(), true ) ), 'Front-end and portable output for ' . $slug );
 }
+// The 1.x module uses its own location checkbox instead of the newer map wrapper.
+$map_option = 'pre_option_so_widget_settings[SiteOrigin_Widget_GoogleMap_Widget]';
+$local_map  = static function () {
+	return array( 'api_key' => 'offline-test' );
+};
+add_filter( $map_option, $local_map );
+try {
+	$map    = Catalog::widget( 'google-map' );
+	$sample = array(
+		'map_center'           => '1, 2',
+		'center_user_location' => true,
+		'settings'             => array( 'map_type' => 'interactive' ),
+	);
+	$expect( 1 === substr_count( $map->html( $sample ), 'locationControl' ), 'A map with legacy centering offers a location action.' );
+	$expect( false === strpos( $map->html( $sample, array(), true ), 'locationControl' ), 'A saved map copy has no location controls.' );
+	$sample['settings']['map_type'] = 'static';
+	$expect( false === strpos( $map->html( $sample ), 'locationControl' ), 'Static maps never request a visitor position.' );
+	$sample['settings']['map_type'] = 'interactive';
+	$sample['center_user_location'] = false;
+	$expect( false === strpos( $map->html( $sample ), 'locationControl' ), 'Disabling the 1.x option removes the action.' );
+} finally {
+	remove_filter( $map_option, $local_map );
+}
 // Verify replacement through the installed 1.x template filter on a custom-only button.
 $custom_logo = static function ( $src, $attachment_id ) {
 	if ( $attachment_id === 910043 ) {

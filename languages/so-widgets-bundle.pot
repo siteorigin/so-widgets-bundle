@@ -933,8 +933,24 @@ msgstr ""
 msgid "Choose a Lottie JSON file with a frame rate, dimensions and layers."
 msgstr ""
 
-#: src/Map.php:139
+#: src/Map.php:150
 msgid "View map"
+msgstr ""
+
+#: src/Map.php:170
+msgid "Use my location"
+msgstr ""
+
+#: src/Map.php:171
+msgid "Locating…"
+msgstr ""
+
+#: src/Map.php:172
+msgid "Location unavailable. Check your browser’s location settings."
+msgstr ""
+
+#: src/Map.php:173
+msgid "Map centered on your location."
 msgstr ""
 
 #: src/Media.php:408

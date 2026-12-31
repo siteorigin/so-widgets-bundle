@@ -128,6 +128,17 @@ final class Map {
 		return Html::wrap( 'sow-map-consent', $background . wp_kses_post( Values::text( $vars['map_consent_notice'] ?? $config['map_consent_notice'] ) ) . $button );
 	}
 
+	/** Premium 1 used a jQuery Maps event. Current Premium supplies its own location control. */
+	private static function legacyLocation(): bool {
+		$class = 'SiteOrigin_Premium_Plugin_Map_Styles';
+		if ( ! class_exists( $class, false ) || ! is_callable( array( $class, 'single' ) ) ) {
+			return false;
+		}
+		$addon = $class::single();
+		return is_object( $addon ) && get_class( $addon ) === $class
+			&& false !== has_filter( 'siteorigin_widgets_template_variables_sow-google-map', array( $addon, 'add_template_variables' ) );
+	}
+
 	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
 		$settings = $data['settings'];
 		$config   = $widget->get_global_settings();
@@ -152,6 +163,15 @@ final class Map {
 				$options['staticSource'] = Media::source( $image_url );
 				$options['apiKey']       = '';
 			}
+		}
+		if ( ! $options['static'] && '' !== $options['apiKey'] && ! empty( $options['center_user_location'] )
+			&& Values::yes( $data['center_user_location'] ?? false ) && self::legacyLocation() ) {
+			$options['locationControl'] = array(
+				'label' => __( 'Use my location', 'so-widgets-bundle' ),
+				'busy'  => __( 'Locating…', 'so-widgets-bundle' ),
+				'error' => __( 'Location unavailable. Check your browser’s location settings.', 'so-widgets-bundle' ),
+				'done'  => __( 'Map centered on your location.', 'so-widgets-bundle' ),
+			);
 		}
 		$consent = '';
 		if ( ( '' !== $options['apiKey'] || ! empty( $options['staticSource'] ) ) && Values::yes( $vars['map_consent'] ?? $config['map_consent'] ?? false ) ) {

@@ -38,6 +38,7 @@ interface MapOptions {
 	mapStyles: unknown[];
 	styledMapName?: string;
 	directions?: RouteOptions;
+	locationControl?: { label: string; busy: string; done: string; error: string };
 }
 interface MapView {
 	mapTypes?: { set(id: string, style: unknown): void };
@@ -250,6 +251,49 @@ async function route(
 		map.fitBounds(area);
 	}
 }
+function locationControl(
+	host: HTMLElement,
+	labels: MapOptions['locationControl'],
+	recenter: (point: LatLng) => boolean,
+	signal: AbortSignal,
+) {
+	if (!labels || !navigator.geolocation || host.closest('.soprem-map, .soprem-map-preview'))
+		return;
+	const controls = host.ownerDocument.createElement('div');
+	controls.className = 'sow-map-location';
+	const button = host.ownerDocument.createElement('button');
+	button.type = 'button';
+	button.textContent = labels.label;
+	const status = host.ownerDocument.createElement('span');
+	status.setAttribute('role', 'status');
+	controls.append(button, ' ', status);
+	host.after(controls);
+	signal.addEventListener('abort', () => controls.remove(), { once: true });
+	const finish = (position?: GeolocationPosition) => {
+		if (signal.aborted || !host.isConnected) return;
+		const coords = position?.coords;
+		const moved = coords && recenter({ lat: coords.latitude, lng: coords.longitude });
+		status.textContent = moved ? labels.done : labels.error;
+		button.disabled = false;
+	};
+	button.addEventListener(
+		'click',
+		() => {
+			if (button.disabled) return;
+			button.disabled = true;
+			status.textContent = labels.busy;
+			try {
+				navigator.geolocation.getCurrentPosition(finish, () => finish(), {
+					timeout: 15000,
+				});
+			} catch {
+				finish();
+			}
+		},
+		{ signal },
+	);
+}
+
 async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSignal) {
 	const fallback = host.querySelector<HTMLElement>('.sow-map-fallback');
 	const consent = host.querySelector<HTMLElement>('.sow-map-consent');
@@ -355,6 +399,7 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		}
 		return true;
 	}
+	locationControl(host, options.locationControl, recenter, signal);
 	host.dispatchEvent(
 		new CustomEvent('sowb:map', {
 			bubbles: true,

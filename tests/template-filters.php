@@ -484,6 +484,7 @@ try {
 		$expect( false !== strpos( $html, '<em>provider</em>' ) && false !== strpos( $html, 'Confirm choice' ), 'Consent markup and action label can be customized.' );
 		$client = $options( $html );
 		$expect( 'Bay & "Coast"' === $client['address'] && 667 === $client['breakpoint'] && $client['center_user_location'], 'The browser receives decoded values and Premium geolocation support.' );
+		$expect( ! isset( $client['locationControl'] ), 'A map template flag by itself does not add a second location control.' );
 		$expect( '/pin.png' === $client['markerIcon'] && '/home.png' === $client['markerPositions'][0]['icon'], 'Global and per-marker fallback images remain distinct.' );
 		$expect( 'Town & Park' === $client['markerPositions'][0]['place'] && 216 === $client['markerPositions'][0]['infoMaxWidth'], 'Changes to place and width reach the browser.' );
 		$expect( 'BICYCLING' === $client['directions']['travelMode'] && 'Pier & Bay' === $client['directions']['waypoints'][0]['location'], 'The provider receives decoded waypoint data and uppercase travel mode.' );

@@ -26,6 +26,7 @@ import { modalCommand } from './modal-shortcuts.mjs';
 import { richTools } from './rich-tools.mjs';
 import { detachWidgets } from './patterns.mjs';
 import { videoArticle } from './video-article.mjs';
+import { checkMapLocation } from './map-location.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -3365,6 +3366,7 @@ async function run() {
 	await consent.click();
 	await front.locator('#sowb-map-fixture[data-sowb-test=ready]').waitFor();
 	assert.equal(await consent.isVisible(), false);
+	await checkMapLocation(front);
 	await front.locator('#sowb-map-fixture').evaluate((node) => {
 		class Pin {
 			constructor(settings) {
