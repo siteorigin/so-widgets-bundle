@@ -25,6 +25,83 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		remove_filter( 'attribute_escape', $observe );
 	}
 
+	$cta    = array(
+		'title'  => 'Register for the trail',
+		'button' => array( 'text' => 'Book a place' ),
+	);
+	$seen   = array();
+	$insert = static function ( $instance ) use ( &$seen ) {
+		$seen[] = $instance;
+		echo '<span>' . esc_html( current_action() ) . '</span>';
+	};
+	add_action( 'siteorigin_widgets_cta_before_wrapper', $insert );
+	add_action( 'siteorigin_widgets_cta_after_wrapper', $insert );
+	try {
+		$html      = Catalog::widget( 'cta' )->html( $cta );
+		$before    = strpos( $html, 'siteorigin_widgets_cta_before_wrapper' );
+		$body      = strpos( $html, 'sow-cta-wrapper' );
+		$button_at = strpos( $html, 'Book a place' );
+		$after     = strpos( $html, 'siteorigin_widgets_cta_after_wrapper' );
+		$check( false !== $before && $before < $body && $body < $button_at && $button_at < $after, 'The Call To Action includes extension output around the complete title and button wrapper.' );
+		$check( 2 === count( $seen ) && $seen[0] === $seen[1] && $cta['title'] === $seen[0]['title'] && $cta['button']['text'] === $seen[0]['button']['text'], 'Both wrapper actions receive one copy of the same prepared instance.' );
+	} finally {
+		remove_action( 'siteorigin_widgets_cta_before_wrapper', $insert );
+		remove_action( 'siteorigin_widgets_cta_after_wrapper', $insert );
+	}
+
+	$seen    = array();
+	$overlay = static function ( $attrs, $frame, $image ) use ( &$seen ) {
+		$seen[]              = array( $attrs, $frame, $image );
+		$attrs['class'][]    = 'coast-overlay';
+		$attrs['style'][]    = 'color:#333333';
+		$attrs['data-coast'] = 'low tide';
+		return $attrs;
+	};
+	add_filter( 'siteorigin_widgets_slider_overlay_attributes', $overlay, 91, 3 );
+	try {
+		$file  = home_url( '/coast.webp' );
+		$frame = array(
+			'content'    => 'Morning tide',
+			'background' => array(
+				'image_fallback' => $file,
+				'opacity'        => 42,
+			),
+		);
+		$html  = Catalog::widget( 'hero' )->html( array( 'frames' => array( $frame ) ) );
+		$check( 1 === count( $seen ) && in_array( 'sow-slider-image-overlay', $seen[0][0]['class'], true ) && is_array( $seen[0][0]['style'] ), 'A Hero overlay exposes the original class and CSS declaration lists once per picture.' );
+		$check( $frame['content'] === $seen[0][1]['content'] && $file === $seen[0][2]['image'] && 0.42 === $seen[0][2]['opacity'], 'The overlay callback receives the frame and resolved image, with percentage opacity converted to a fraction.' );
+		$check( false !== strpos( $html, 'coast-overlay' ) && false !== strpos( $html, 'color:#333333' ) && false !== strpos( $html, 'data-coast="low tide"' ), 'Overlay class, safe CSS and custom data reach the same live slide.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_slider_overlay_attributes', $overlay, 91 );
+	}
+
+	$seen    = array();
+	$replace = static function ( $body, $row, $instance ) use ( &$seen ) {
+		$seen[] = array( wp_strip_all_tags( $body ), $row['title'], $instance['title'] );
+		return '<strong>Updated ' . esc_html( $row['title'] ) . '</strong>';
+	};
+	add_filter( 'siteorigin_widgets_anything_carousel_render_item_content', $replace, 91, 3 );
+	try {
+		$carousel = array(
+			'title' => 'Water conditions',
+			'items' => array(
+				array(
+					'title'        => 'Bay',
+					'content_text' => 'Calm',
+				),
+				array(
+					'title'        => 'Pier',
+					'content_text' => 'Wave warning',
+				),
+			),
+		);
+		$html     = Catalog::widget( 'anything-carousel' )->html( $carousel );
+		$check( array( array( 'Calm', 'Bay', 'Water conditions' ), array( 'Wave warning', 'Pier', 'Water conditions' ) ) === $seen, 'The Anything Carousel passes the current text, row and full instance in source order.' );
+		$check( false !== strpos( $html, '<strong>Updated Bay</strong>' ) && false !== strpos( $html, '<strong>Updated Pier</strong>' ) && false === strpos( $html, 'Wave warning' ), 'Each carousel item uses its own filtered markup in place of the original body.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_anything_carousel_render_item_content', $replace, 91 );
+	}
+
 	$button = Catalog::widget( 'button' );
 	$sample = array( 'text' => 'Trail map' );
 	foreach ( array( 'form_options', 'settings_form', 'sanitize_instance', 'instance' ) as $name ) {
