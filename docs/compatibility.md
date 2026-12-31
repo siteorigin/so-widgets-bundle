@@ -183,6 +183,15 @@ A dedicated fixture saves a Media Library image in a widget and later puts a pas
 See [Legacy document settings](legacy-document.md) for editing existing Premium 1.x rules when Widgets Bundle 2 is active.
 
 Use a local upgrade clone with the previous Premium generation's full set of 43 modules active and the default Related Posts settings. Run `npm run test:legacy-premium` using `SOWB_TEST_USER` and `SOWB_TEST_PATH` or a local `SOWB_TEST_WP` wrapper. Repeat once with Page Builder 2.39 and once with version 3. The test checks the usual plugin list as well as the earlier WP-CLI evaluation path. Both load the active plugins. It reads all modules' settings, tests a Premium shape, verifies the nested Blog presets and renders examples for all 28 widgets. No license or external account is required by the test.
+
+### Importing a layout with inactive add-ons
+
+Activate the add-ons a layout uses before importing it. The importer can then validate their settings, including custom typography, date controls and automatic replies. Editing a title on an existing widget keeps the saved values of inactive fields. A fresh import skips undeclared fields.
+
+A narrow exception keeps explicitly disabled image overlays and tooltips off when the add-on returns with a site-wide default. This applies to overlays on Image, Image Grid and Simple Masonry, and to tooltips on those widgets, Button, Features, Icon and Price Table. The import preserves only the disabled choice, a recognized theme and the open or closed state of the settings. Once the add-on registers its fields, its validation applies.
+
+Some built-in fields move when you import an older layout. The Features heading level now lives in its typography group, the Post Carousel loop setting in its carousel controls, and the Hero desktop offset in `padding_extra_top`. A zero offset remains zero.
+
 ## Public PHP contracts
 
 The [1.x extension hook guide](hooks.md) lists 50 form, editor, rendering, cache and integration names with their callback arguments, tests and any migration steps.

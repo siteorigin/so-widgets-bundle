@@ -18,6 +18,33 @@ final class Legacy {
 		)[ $name ] ?? $name;
 	}
 
+	/**
+	 * Global effects may be enabled when the add-on returns. A fresh import
+	 * can opt out of a known effect without supplying any executable settings.
+	 */
+	public static function effectOptOuts( string $slug, array $data, array $fields ): array {
+		$blocked = array();
+		$allowed = array(
+			'overlay' => array( 'image', 'image-grid', 'simple-masonry' ),
+			'tooltip' => array( 'button', 'features', 'icon', 'image', 'image-grid', 'simple-masonry', 'price-table' ),
+		);
+		foreach ( $allowed as $effect => $widgets ) {
+			$group = $data[ $effect ] ?? null;
+			if ( ! is_array( $group ) || 'disabled' !== ( $group['is_enabled'] ?? null ) ||
+				array_key_exists( $effect, $fields ) || ! in_array( $slug, $widgets, true ) ) {
+				continue;
+			}
+			$blocked[ $effect ] = array( 'is_enabled' => 'disabled' );
+			if ( in_array( $group['theme'] ?? null, array( 'global', 'dark', 'light' ), true ) ) {
+				$blocked[ $effect ]['theme'] = $group['theme'];
+			}
+			if ( in_array( $group['so_field_container_state'] ?? null, array( 'open', 'closed' ), true ) ) {
+				$blocked[ $effect ]['so_field_container_state'] = $group['so_field_container_state'];
+			}
+		}
+		return $blocked;
+	}
+
 	private static function pair( array &$to, array $from, array $keys ) {
 		foreach ( $keys as $key ) {
 			if ( isset( $from[ $key ] ) && ! isset( $to[ $key ] ) ) {

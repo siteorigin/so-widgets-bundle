@@ -196,6 +196,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
 		$clean  = Values::clean( $fields, $data, $old, 0, $this );
+		if ( 'widget' === $form_type && ! $old && ( isset( $data['overlay'] ) || isset( $data['tooltip'] ) ) ) {
+			$clean += Legacy::effectOptOuts( Catalog::slug( get_class( $this ) ), $data, $fields );
+		}
 		if ( 'widget' === $form_type && ( 'blog' === $this->slug || 'recent-posts' === $this->slug ) ) {
 			$clean = Legacy::savedDate( $this->slug, $new_instance, $old, $clean, $fields );
 		}

@@ -908,15 +908,15 @@ msgstr ""
 msgid "WordPress could not finish. Check the Plugins or Themes screen for details."
 msgstr ""
 
-#: src/Legacy.php:252
+#: src/Legacy.php:279
 msgid "Your name"
 msgstr ""
 
-#: src/Legacy.php:257
+#: src/Legacy.php:284
 msgid "Email address"
 msgstr ""
 
-#: src/Legacy.php:262
+#: src/Legacy.php:289
 msgid "Message"
 msgstr ""
 
@@ -4251,7 +4251,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:595
+#: src/Widget.php:598
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
