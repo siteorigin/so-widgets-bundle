@@ -49,13 +49,6 @@ final class Posts {
 		}
 		self::$rendering[ $key ] = true;
 		try {
-			// Slides supplies its own literal heading while interactive. Keep
-			// the same title in the saved list and avoid calling a theme twice.
-			if ( 'post-carousel' === $slug ) {
-				$title = $portable ? Html::title( esc_html( $data['title'] ), $args ) : '';
-			} else {
-				$title = Html::title( $data['title'], $args );
-			}
 			$prepared = $data['_sow_carousel_query'] ?? $data['_sow_recent_query'] ?? $data['_sow_blog_query'] ?? null;
 			unset( $data['_sow_carousel_query'], $data['_sow_recent_query'], $data['_sow_blog_query'] );
 			if ( $prepared instanceof \WP_Query ) {
@@ -66,7 +59,19 @@ final class Posts {
 				$vars                  = Queries::args( $data['recent_query'] ?? $data['posts'] );
 				$vars['no_found_rows'] = true;
 			}
-			$query  = $prepared instanceof \WP_Query ? $prepared : ( $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars ) );
+			$query = $prepared instanceof \WP_Query ? $prepared : ( $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars ) );
+			// An extension may have replaced the original query. Only decide
+			// after it ran, and retain a path back from an outdated bookmark.
+			if ( ! $portable && Context::legacy() && ! $query->posts && (int) $query->get( 'paged' ) <= 1 && ! $query->found_posts ) {
+				return '';
+			}
+			// Slides supplies its own literal heading while interactive. Keep
+			// the same title in the saved list and avoid calling a theme twice.
+			if ( 'post-carousel' === $slug ) {
+				$title = $portable ? Html::title( esc_html( $data['title'] ), $args ) : '';
+			} else {
+				$title = Html::title( $data['title'], $args );
+			}
 			$before = $slug === 'blog' && ! $portable ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
 			if ( $slug === 'recent-posts' && ! $portable ) {
 				$title  = Html::action( 'siteorigin_widgets_recent_posts_title_before', $data ) . $title;

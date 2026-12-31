@@ -1674,6 +1674,7 @@ try {
 		}
 	}
 	require __DIR__ . '/fixtures/blog-behavior.php';
+	require __DIR__ . '/fixtures/listing-hooks.php';
 } finally {
 	remove_filter( 'siteorigin_widgets_blog_featured_image_fallback', $observe );
 	foreach ( $ids as $id ) {

@@ -950,7 +950,7 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:254
+#: src/Posts.php:259
 msgid "View all posts"
 msgstr ""
 

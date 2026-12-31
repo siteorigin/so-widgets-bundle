@@ -4,6 +4,22 @@ defined( 'ABSPATH' ) || exit;
 class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 	private $content_settings = array();
 
+	/** Older instances selected a crop through their layout alone. */
+	public function modify_instance( $instance ) {
+		if ( ! is_array( $instance ) ) {
+			return $instance;
+		}
+		$settings = \SiteOrigin\Widgets\Values::data( $instance['settings'] ?? array() );
+		if ( ! isset( $settings['featured_image_size'] ) ) {
+			$layout                                 = \SiteOrigin\Widgets\Values::text( $instance['template'] ?? '' );
+			$settings['featured_image_size']        = isset( \SiteOrigin\Widgets\Blog::CROPS[ $layout ] ) ? 'sow-blog-' . $layout : 'full';
+			$settings['featured_image_size_width']  = 0;
+			$settings['featured_image_size_height'] = 0;
+		}
+		$instance['settings'] = $settings;
+		return $instance;
+	}
+
 	public function get_stored_instance( $hash ) {
 		if ( is_string( $hash ) && preg_match( '/^[a-zA-Z0-9_-]{1,96}$/D', $hash ) ) {
 			$source = parent::get_stored_instance( $hash );
