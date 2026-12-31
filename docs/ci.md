@@ -105,6 +105,7 @@ SOWB_TEST_TYPOGRAPHY=1 npm run test:browser
 SOWB_TEST_CHOICES=1 npm run test:browser
 SOWB_TEST_CONTRIBUTOR=1 npm run test:browser
 SOWB_TEST_CANVAS=1 SOWB_TEST_BROWSER=webkit npm run test:browser
+SOWB_TEST_PRESS=1 SOWB_TEST_BROWSER=chromium npm run test:browser
 SOWB_TEST_DETACH=1 SOWB_TEST_BROWSER=chromium npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
@@ -125,7 +126,7 @@ The Site Editor check saves and reopens a template part with nine widgets and tw
 
 The contributor check creates a temporary contributor and a draft on a single-site installation. It saves changes to two image descriptions, reopens the draft and checks the original media IDs and Editor text. It also checks that providing `wp.media` independently does not enable single, multiple or rich text media pickers without upload permission. Cleanup removes that draft and account. WordPress 6.6 requests its settings and active theme’s global styles even in a plain editor without plugins. The test accepts 403 responses only on those specific GET requests by the contributor.
 
-The canvas check selects a linked widget by pointer and focuses its edit button. It exercises clipboard events in the frame, the configured block shortcuts and activation with Enter. It then selects a placeholder and an adjacent paragraph and checks that repeated keys on the placeholder preserve both blocks. These checks use a disposable draft and an in-memory clipboard.
+The canvas check selects a linked widget by pointer and focuses its edit button. It exercises clipboard events in the frame, the configured block shortcuts and activation with Enter. It then selects a placeholder and an adjacent paragraph and checks that repeated keys on the placeholder preserve both blocks. These checks use a disposable draft and an in-memory clipboard. The separate press test saves an empty widget among other blocks and reopens it at 390 and 680 pixels. It verifies that the first tap or mouse click opens the widget editor and leaves the document unchanged.
 
 The choices check covers keyboard selection, filtering a multiple select, changing a partial order and editing two kinds of date ranges. It also checks a direct Posts field restricted to pages and its behavior when permitted post types are unavailable. It checks form submission and preserves hidden choices and adjacent data. The shortcuts check covers undo and redo inside a widget. Run each focused scenario separately. Set `SOWB_TEST_BROWSER` to an installed Playwright browser such as `chromium` (the default), `firefox` or `webkit`.
 

@@ -8,7 +8,13 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { canvasClipboard, canvasKeys, canvasSelection, canvasVisibility } from './canvas.mjs';
+import {
+	canvasClipboard,
+	canvasKeys,
+	canvasPress,
+	canvasSelection,
+	canvasVisibility,
+} from './canvas.mjs';
 import { compareAppearance, compareResize } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
@@ -61,6 +67,7 @@ const browser = await { chromium, firefox, webkit }[engine].launch();
 const context = await browser.newContext({
 	baseURL: url.href,
 	viewport: { width: 1480, height: 1020 },
+	hasTouch: process.env.SOWB_TEST_PRESS === '1',
 	locale: 'en-US',
 });
 await context.route('**/*', (route) => {
@@ -2243,6 +2250,14 @@ async function run() {
 		await load(fixtures.posts.single, 1);
 		await detachWidgets(page, fixtures.posts.single, load, save);
 		assert.deepEqual(failures, []);
+		return;
+	}
+	if (process.env.SOWB_TEST_PRESS === '1') {
+		await canvasPress(page, fixtures.posts.single, load, save, close);
+		assert.deepEqual(failures, []);
+		console.log(
+			'The first narrow canvas tap and mouse click opened the widget in ' + engine + '.',
+		);
 		return;
 	}
 	if (process.env.SOWB_TEST_CANVAS === '1') {

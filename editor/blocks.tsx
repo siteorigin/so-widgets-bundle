@@ -354,11 +354,18 @@ function Editor({
 }: EditorProps & { fixed: string }) {
 	const controlFocus = useControlFocus();
 	const { useBlockProps, BlockControls } = wp.blockEditor;
+	const registry = wp.data.useRegistry?.() ?? wp.data;
 	const canvas = useRef<HTMLDivElement>(null);
 	const props = useBlockProps({ className: 'sowb-editable', ref: canvas });
 	useLayoutEffect(() => {
-		if (canvas.current) return canvasControls(canvas.current);
-	}, []);
+		if (!canvas.current) return;
+		return canvasControls(
+			canvas.current,
+			() =>
+				window.matchMedia('(max-width: 782px)').matches &&
+				!registry.select('core/block-editor')?.getBlockSelectionStart?.(),
+		);
+	}, [registry]);
 	const widgetClass = fixed || attributes.widgetClass || '';
 	const definition = window.sowbConfig.widgets[widgetClass];
 	const value =

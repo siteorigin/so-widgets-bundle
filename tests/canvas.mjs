@@ -275,3 +275,55 @@ export async function canvasSelection(page) {
 		await restore.dispose();
 	}
 }
+/** Reopen a saved, unselected placeholder with no visible block toolbar. */
+export async function canvasPress(page, post, load, save, close) {
+	await load(post, 1);
+	await page.evaluate(() => {
+		const [source] = wp.data.select('core/block-editor').getBlocks();
+		wp.data.dispatch('core/block-editor').insertBlocks(
+			[
+				wp.blocks.createBlock('core/paragraph', { content: 'Walk the coast' }),
+				wp.blocks.createBlock(source.name, {
+					widgetClass: source.attributes.widgetClass,
+					widgetData: { text: '', url: '' },
+				}),
+				wp.blocks.createBlock('core/paragraph', { content: 'Trail entrance' }),
+			],
+			0,
+			undefined,
+			false,
+		);
+	});
+	await save();
+	for (const width of [390, 680]) {
+		await page.setViewportSize({ width, height: 820 });
+		await load(post, 2);
+		await page.waitForFunction(() => {
+			const document =
+				window.document.querySelector('iframe[name="editor-canvas"]')?.contentDocument ??
+				window.document;
+			return (
+				document.querySelector('.sowb-editable .sowb-empty button') &&
+				document.querySelector('.sowb-editable .sowb-result a[href="/walk/"]')
+			);
+		});
+		const frame =
+			page.frames().find((item) => item.name() === 'editor-canvas') || page.mainFrame();
+		const button = frame.locator('.sowb-editable .sowb-empty button');
+		await button.evaluate((node) => {
+			node.ownerDocument.activeElement?.blur();
+			window.top.wp.data.dispatch('core/block-editor').clearSelectedBlock();
+		});
+		await page.waitForFunction(
+			() => !wp.data.select('core/block-editor').getBlockSelectionStart(),
+		);
+		if (width === 390) await button.tap();
+		else await button.click({ delay: 130 });
+		await page.locator('.sowb-workspace-modal').waitFor();
+		assert.equal(
+			await page.evaluate(() => wp.data.select('core/editor').isEditedPostDirty()),
+			false,
+		);
+		await close();
+	}
+}

@@ -167,3 +167,65 @@ test('a button uses the current block editing shortcuts, including customized se
 		else globalThis.wp = previous;
 	}
 });
+test('a narrow unselected canvas holds focus until the same enabled button is clicked', () => {
+	const { button, ownerDocument } = context();
+	const root = Object.assign(new Target(), { ownerDocument });
+	const icon = { closest: () => button };
+	const other = { closest: () => null };
+	let delayed = true;
+	let count = 0;
+	button.focus = (options) => {
+		assert.deepEqual(options, { preventScroll: true });
+		count++;
+	};
+	const release = canvasControls(root, () => delayed);
+	const press = (options = {}) => {
+		let prevented = false;
+		root.listeners.get('mousedown')({
+			target: icon,
+			button: 0,
+			preventDefault: () => {
+				prevented = true;
+			},
+			...options,
+		});
+		return prevented;
+	};
+	const activate = (target = icon) => root.listeners.get('click')({ target });
+	for (const options of [
+		{ button: 1 },
+		{ button: 2 },
+		{ shiftKey: true },
+		{ altKey: true },
+		{ metaKey: true },
+		{ ctrlKey: true },
+		{ defaultPrevented: true },
+		{ target: other },
+	]) {
+		assert.equal(press(options), false);
+		activate();
+	}
+	delayed = false;
+	assert.equal(press(), false);
+	delayed = true;
+	for (const property of ['disabled', 'isContentEditable']) {
+		button[property] = true;
+		assert.equal(press(), false);
+		button[property] = false;
+	}
+	assert.equal(press(), true);
+	activate(other);
+	activate();
+	assert.equal(press(), true);
+	button.isConnected = false;
+	activate();
+	assert.equal(count, 0);
+	button.isConnected = true;
+	assert.equal(press(), true);
+	assert.equal(count, 0);
+	activate();
+	activate();
+	assert.equal(count, 1);
+	release();
+	assert.equal(root.listeners.size, 0);
+});

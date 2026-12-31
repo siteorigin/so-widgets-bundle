@@ -32,13 +32,13 @@ export function isolateControl(control: HTMLElement) {
  * Writing flow can receive a native key before React, and a multi-selection
  * can bypass a component's onFocus. Listen on the actual block in its frame.
  */
-export function canvasControls(root: HTMLElement) {
+export function canvasControls(root: HTMLElement, delayFocus = () => false) {
+	const buttons = '.sowb-block-bar button,.sowb-empty button,.sowb-issue button';
 	let release: (() => void) | undefined;
 	const focused = (event: Event) => {
 		const control = root.ownerDocument.activeElement;
 		if (control?.tagName !== 'BUTTON' || event.target !== control) return;
-		if (!control.matches('.sowb-block-bar button,.sowb-empty button,.sowb-issue button'))
-			return;
+		if (!control.matches(buttons)) return;
 		if ((control as HTMLElement).isContentEditable) return;
 		return control as HTMLElement;
 	};
@@ -51,10 +51,42 @@ export function canvasControls(root: HTMLElement) {
 	const key = (event: KeyboardEvent) => {
 		if (focused(event)) buttonKey(event);
 	};
+	// On narrow screens the first selection adds a toolbar above the
+	// canvas. Moving the button before mouseup can lose the whole click.
+	// Keep the button still until a click confirms the user's intent.
+	let pressed: HTMLButtonElement | null = null;
+	const target = (event: MouseEvent) =>
+		(event.target as Element | null)?.closest<HTMLButtonElement>(buttons);
+	const down = (event: MouseEvent) => {
+		pressed = null;
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey
+		)
+			return;
+		const control = target(event);
+		if (!control || control.disabled || control.isContentEditable || !delayFocus()) return;
+		pressed = control;
+		event.preventDefault();
+	};
+	const click = (event: MouseEvent) => {
+		const control = pressed;
+		pressed = null;
+		if (control?.isConnected && control === target(event) && !event.defaultPrevented)
+			control.focus({ preventScroll: true });
+	};
+	root.addEventListener('mousedown', down);
+	root.addEventListener('click', click, true);
 	root.addEventListener('focusin', focus);
 	root.addEventListener('keydown', key);
 	return () => {
 		release?.();
+		root.removeEventListener('mousedown', down);
+		root.removeEventListener('click', click, true);
 		root.removeEventListener('focusin', focus);
 		root.removeEventListener('keydown', key);
 	};
