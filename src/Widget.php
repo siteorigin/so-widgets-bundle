@@ -422,6 +422,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			do_action( 'siteorigin_widgets_before_widget_' . $this->id_base, $data, $this );
 			$html = $args['before_widget'] . Html::tag( 'div', $attrs, $body ) . $args['after_widget'];
 			$html = apply_filters( 'siteorigin_widgets_rendered_html_' . $this->id_base, $html, $data, $this, $args );
+			Assets::rendered( $this->slug, $html );
 			do_action( 'siteorigin_widgets_after_widget_' . $this->id_base, $data, $this );
 			if ( is_string( $html ) && false !== strpos( $html, SummarySource::OPEN ) ) {
 				$html = SummarySource::prose( $html );
@@ -574,7 +575,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		} elseif ( ! $style && $this instanceof SiteOrigin_Widget_Base_Slider ) {
 			$style = 'slider';
 		}
-		Assets::frontend( $style );
+		Assets::widget( $style, $this );
 		$this->enqueue_registered_scripts( $instance );
 		$this->enqueue_registered_styles( $instance );
 		do_action( 'siteorigin_widgets_enqueue_frontend_scripts_' . $this->id_base, $instance, $this );

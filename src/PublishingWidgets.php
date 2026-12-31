@@ -159,7 +159,7 @@ class SiteOrigin_Widget_Blog_Widget extends SiteOrigin_Bundled_Widget {
 	}
 
 	public function register_template_assets() {
-		\SiteOrigin\Widgets\Assets::frontend( 'blog' );
+		\SiteOrigin\Widgets\Assets::widget( 'blog', $this );
 		do_action( 'siteorigin_widgets_blog_template_stylesheets' );
 	}
 

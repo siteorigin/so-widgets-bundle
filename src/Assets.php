@@ -9,6 +9,13 @@ final class Assets {
 	private static $icon_config = array();
 	private static $styles      = array();
 
+	/** Optional controls can come from a template, wrapper or output filter. */
+	private static $controls = array(
+		'headline' => array( 'data-fit-text-compressor' ),
+		'video'    => array( 'data-toggle-playback', 'data-show-cover' ),
+		'blog'     => array( 'sow-blog-layout-masonry', 'sow-portfolio-filter-terms', 'data-sow-blog-scroll', 'data-navigation' ),
+	);
+
 	/**
 	 * Shared sheets are requested once, even for repeated or nested widgets. The
 	 * editor widget uses the base rules only. Other widgets can request icons
@@ -200,6 +207,28 @@ final class Assets {
 		}
 		foreach ( $handles as $handle ) {
 			wp_enqueue_style( $handle );
+		}
+	}
+
+	/** Preserve explicit enqueues, even when no widget HTML is rendered here. */
+	public static function widget( string $slug, \SiteOrigin_Widget $widget ) {
+		if ( isset( self::$controls[ $slug ] ) && Context::active() === $widget ) {
+			self::styles( $slug );
+		} else {
+			self::frontend( $slug );
+		}
+	}
+
+	/** Premium navigation can insert filter controls on subsequent Blog pages. */
+	public static function rendered( string $slug, $html ) {
+		if ( ! isset( self::$controls[ $slug ] ) || ! is_string( $html ) || wp_script_is( 'sowb-front' ) || Context::amp() ) {
+			return;
+		}
+		foreach ( self::$controls[ $slug ] as $marker ) {
+			if ( false !== stripos( $html, $marker ) ) {
+				wp_enqueue_script( 'sowb-front' );
+				return;
+			}
 		}
 	}
 

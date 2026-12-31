@@ -21,15 +21,16 @@ $selected = static function () {
 		)
 	);
 };
-$styles   = wp_styles();
-$saved    = clone $styles;
-$button   = Catalog::widget( 'button' );
-$editor   = Catalog::widget( 'editor' );
-$plain    = array(
+require __DIR__ . '/fixtures/visitor-scripts.php';
+$styles = wp_styles();
+$saved  = clone $styles;
+$button = Catalog::widget( 'button' );
+$editor = Catalog::widget( 'editor' );
+$plain  = array(
 	'url'  => '/walk/',
 	'text' => 'Trail guide',
 );
-$icon     = $plain + array( 'button_icon' => array( 'icon_selected' => 'fontawesome-sow-fas-image' ) );
+$icon   = $plain + array( 'button_icon' => array( 'icon_selected' => 'fontawesome-sow-fas-image' ) );
 try {
 	$expect( $selected() === array(), 'An ordinary page has no bundle CSS.' );
 	$button->html( $icon, array(), true );

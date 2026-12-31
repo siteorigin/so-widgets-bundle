@@ -4273,7 +4273,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:642
+#: src/Widget.php:643
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
