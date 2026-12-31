@@ -1092,7 +1092,7 @@ msgid "You cannot edit widgets."
 msgstr ""
 
 #: src/Resource.php:80
-#: src/Rest.php:185
+#: src/Rest.php:193
 #: src/WidgetBlock.php:188
 msgid "This widget is unavailable."
 msgstr ""
@@ -5042,4 +5042,8 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "This widget is unavailable. Its saved content will be preserved."
+msgstr ""
+
+#: assets/editor.js:6
+msgid "Kept this pattern connected because detaching its widgets could change who can see them."
 msgstr ""

@@ -123,6 +123,7 @@ declare global {
 			widgets: Settings['widgets'];
 		};
 		SiteOriginPanels?: {
+			preservesDetachedLayouts?: boolean;
 			LayoutField?: ComponentType<{
 				builderType?: string;
 				value: unknown;

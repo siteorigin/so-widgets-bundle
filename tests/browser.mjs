@@ -18,6 +18,7 @@ import { searchableFields } from './choice-fields.mjs';
 import { summaryRest } from './summary-rest.mjs';
 import { modalCommand } from './modal-shortcuts.mjs';
 import { richTools } from './rich-tools.mjs';
+import { detachWidgets } from './patterns.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -2235,6 +2236,12 @@ async function run() {
 	if (process.env.SOWB_TEST_DISCLOSURE === '1') {
 		await page.goto(fixtures.posts.controls.url);
 		return disclosureChecks(page);
+	}
+	if (process.env.SOWB_TEST_DETACH === '1') {
+		await load(fixtures.posts.single, 1);
+		await detachWidgets(page, fixtures.posts.single, load, save);
+		assert.deepEqual(failures, []);
+		return;
 	}
 	if (process.env.SOWB_TEST_CANVAS === '1') {
 		await load(fixtures.posts.single, 1);

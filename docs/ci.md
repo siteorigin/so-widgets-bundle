@@ -99,6 +99,7 @@ SOWB_TEST_TYPOGRAPHY=1 npm run test:browser
 SOWB_TEST_CHOICES=1 npm run test:browser
 SOWB_TEST_CONTRIBUTOR=1 npm run test:browser
 SOWB_TEST_CANVAS=1 SOWB_TEST_BROWSER=webkit npm run test:browser
+SOWB_TEST_DETACH=1 SOWB_TEST_BROWSER=chromium npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
 SOWB_TEST_GALLERY=1 npm run test:browser

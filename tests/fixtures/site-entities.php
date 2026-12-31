@@ -114,6 +114,45 @@ return static function ( $expect ) {
 			$expect( 2 === substr_count( $after, $native ) && 1 === substr_count( $after, 'Conditional copy' ), 'Keep sibling and ancestor rules intact through the second save.' );
 			$call( $route . '/' . $result['id'], array( 'content' => $after ) );
 			$expect( get_post_field( 'post_content', $id, 'raw' ) === $after, 'A repeated save leaves the validated document byte-identical.' );
+
+			if ( 'wp_block' === $type ) {
+				$read = static function ( $context ) use ( $id ) {
+					$request = new WP_REST_Request( 'GET', '/wp/v2/blocks/' . $id );
+					$request->set_param( 'context', $context );
+					return rest_do_request( $request )->get_data();
+				};
+				$expect( true === ( $read( 'edit' )['siteoriginCanDetachWidgets'] ?? null ), 'An editable published pattern can be detached.' );
+				$view = $read( 'view' );
+				if ( isset( $view['content']['raw'] ) ) {
+					$expect( true === ( $view['siteoriginCanDetachWidgets'] ?? null ), 'An editor loading a pattern in view context gets the same decision.' );
+				}
+				$rule = array(
+					'target' => 'content',
+					'action' => 'disable_logged_out',
+				);
+				update_post_meta( $id, 'siteorigin_premium_meta', array( 'toggle_visibility' => $rule ) );
+				$expect( false === ( $read( 'edit' )['siteoriginCanDetachWidgets'] ?? null ), 'A pattern-level audience cannot be flattened into a detached widget.' );
+				delete_post_meta( $id, 'siteorigin_premium_meta' );
+				$editor_id = get_current_user_id();
+				$project   = static function ( $record, $raw ) {
+					$response = new WP_REST_Response( array( 'content' => array( 'raw' => $raw ) ) );
+					return SiteOrigin\Widgets\Rest::readTypes( $response, $record )->get_data();
+				};
+				$pattern   = get_post( $id );
+				$expect( ! isset( $project( $pattern, $native )['siteoriginCanDetachWidgets'] ), 'No extra field for an unrelated paragraph.' );
+				$expect( true === ( $project( $pattern, '<!-- wp:block {"ref":' . $id . '} /-->' )['siteoriginCanDetachWidgets'] ?? null ), 'A reference can include a controlled widget pattern.' );
+				$pattern->post_password = '0';
+				$expect( false === ( $project( $pattern, $after )['siteoriginCanDetachWidgets'] ?? null ), 'A nonempty password is a restriction including the string zero.' );
+				$pattern->post_password = '';
+				$pattern->post_status   = 'draft';
+				$expect( false === ( $project( $pattern, $after )['siteoriginCanDetachWidgets'] ?? null ), 'A draft pattern stays connected.' );
+				try {
+					wp_set_current_user( 0 );
+					$expect( ! isset( $project( get_post( $id ), $after )['siteoriginCanDetachWidgets'] ), 'Do not add the decision to unauthenticated reads.' );
+				} finally {
+					wp_set_current_user( $editor_id );
+				}
+			}
 		} finally {
 			if ( $id && $type === get_post_type( $id ) && $slug === get_post_field( 'post_name', $id, 'raw' ) ) {
 				wp_delete_post( $id, true );

@@ -8,6 +8,14 @@ final class Rest {
 		$data = $response instanceof \WP_REST_Response ? $response->get_data() : null;
 		if ( is_array( $data ) && is_array( $data['content'] ?? null ) && is_string( $data['content']['raw'] ?? null ) && is_string( $post->post_content ?? null ) ) {
 			$data['content']['raw'] = BlockContent::restore( $data['content']['raw'], $post->post_content );
+
+			// Gutenberg may load a pattern in either view or edit context.
+			// Only its editors receive this decision, never the underlying rules.
+			if ( 'wp_block' === ( $post->post_type ?? null ) && IndexPatterns::possible( $data['content']['raw'] ) &&
+				current_user_can( 'edit_post', $post->ID ) && WidgetDocuments::contains( $data['content']['raw'] ) ) {
+				$data['siteoriginCanDetachWidgets'] = 'publish' === $post->post_status &&
+					'' === $post->post_password && ! Audience::document( $post->ID );
+			}
 			$response->set_data( $data );
 		}
 		return $response;

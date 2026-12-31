@@ -105,6 +105,14 @@ Post Carousel and Anything Carousel expose an absolute `settings.item_template` 
 A Post Carousel extension can replace the first list through `siteorigin_post_carousel_item_template` and later pages through `siteorigin_post_carousel_ajax_item_template`. The second filter receives `tpl/item.php` and the stored instance. Return the default unchanged or select an absolute local PHP path from a registered theme or plugin. You can wrap the built-in list by including `SOW_BUNDLE_DIR . 'widgets/post-carousel/tpl/item.php'` or `SOW_BUNDLE_DIR . 'widgets/anything-carousel/tpl/item.php'` inside your template.
 
 The file choice belongs to the PHP provider. Later pages resolve it again independently of saved page content and browser requests. Public deactivation copies use plain markup without invoking the theme.
+## Detaching a synced pattern
+
+WordPress can replace a pattern or template part with its inner blocks, dropping settings on the original reference. When a single widget can carry the same visibility rules, Widgets Bundle moves those rules onto it. If rules conflict or cover several blocks, the editor keeps the pattern connected and explains why. Edit the source pattern or make a separate copy with the intended audience before replacing the reference.
+
+For a saved pattern containing widgets, the WordPress REST response can include `siteoriginCanDetachWidgets` alongside the raw content for someone allowed to edit it. The value is true only for a published pattern with no password and no document-level audience. Without this confirmation the editor keeps the pattern connected. The editor reads the already loaded record. It makes no new request during Detach.
+
+The check follows the controlled blocks in a mounted reference. Ordinary insertions, pasted JSON, changes to neighboring blocks and sources without Widgets Bundle blocks keep their native behavior. When Page Builder sets `window.SiteOriginPanels.preservesDetachedLayouts` to true, it handles references containing a Layout, including references shared by both plugins.
+
 ## Extension data and notices
 
 The form bridge supports the following calls in the normal editor and the WordPress canvas.
