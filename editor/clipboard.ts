@@ -1,3 +1,5 @@
+import { buttonKey } from './shortcuts.ts';
+
 /**
  * Gutenberg's document clipboard can treat a focused button as a selection
  * of the entire block. Some engines dispatch to the frame's body instead
@@ -25,4 +27,35 @@ export function isolateControl(control: HTMLElement) {
 		control.addEventListener('blur', release);
 	}
 	return release;
+}
+/**
+ * Writing flow can receive a native key before React, and a multi-selection
+ * can bypass a component's onFocus. Listen on the actual block in its frame.
+ */
+export function canvasControls(root: HTMLElement) {
+	let release: (() => void) | undefined;
+	const focused = (event: Event) => {
+		const control = root.ownerDocument.activeElement;
+		if (control?.tagName !== 'BUTTON' || event.target !== control) return;
+		if (!control.matches('.sowb-block-bar button,.sowb-empty button,.sowb-issue button'))
+			return;
+		if ((control as HTMLElement).isContentEditable) return;
+		return control as HTMLElement;
+	};
+	const focus = (event: FocusEvent) => {
+		const control = focused(event);
+		if (!control) return;
+		release?.();
+		release = isolateControl(control);
+	};
+	const key = (event: KeyboardEvent) => {
+		if (focused(event)) buttonKey(event);
+	};
+	root.addEventListener('focusin', focus);
+	root.addEventListener('keydown', key);
+	return () => {
+		release?.();
+		root.removeEventListener('focusin', focus);
+		root.removeEventListener('keydown', key);
+	};
 }

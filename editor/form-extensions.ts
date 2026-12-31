@@ -1,4 +1,5 @@
 import { isHTML } from './dom.ts';
+import { matchesShortcut } from './shortcuts.ts';
 import type { Instance } from './model.ts';
 
 export type Form = HTMLElement | { 0?: HTMLElement };
@@ -206,18 +207,7 @@ export function dialogCommand(event: {
 	preventDefault: () => void;
 	stopPropagation: () => void;
 }) {
-	const key = event.nativeEvent;
-	if (key.isComposing || key.keyCode === 229) return;
-	const shortcuts = wp.data?.select?.('core/keyboard-shortcuts');
-	const commands = shortcuts?.getAllShortcutKeyCombinations?.('core/commands');
-	if (!Array.isArray(commands)) return;
-	const matches = commands.some((command) => {
-		if (!command?.character) return false;
-		const modifier = command.modifier ?? 'undefined';
-		const tests = wp.keycodes?.isKeyboardEvent;
-		return tests && Object.hasOwn(tests, modifier) && tests[modifier]?.(key, command.character);
-	});
-	if (!matches) return;
+	if (!matchesShortcut(event.nativeEvent, ['core/commands'])) return;
 	if (!event.defaultPrevented) event.preventDefault();
 	event.stopPropagation();
 }

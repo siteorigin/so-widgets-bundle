@@ -87,16 +87,20 @@ export async function canvasClipboard(page) {
 				button.focus({ preventScroll: true });
 				if (canvas.activeElement !== button)
 					throw new Error('The edit button needs keyboard focus.');
-				const data = new view.DataTransfer();
-				if (type === 'paste') data.setData('text/plain', 'Sample from a second window');
-				const before = data.getData('text/plain');
+				// Firefox creates a fresh data object on construction. Set
+				// and inspect the clipboard the listener will actually see.
 				const event = new view.ClipboardEvent(type, {
 					bubbles: true,
 					cancelable: true,
-					clipboardData: data,
+					clipboardData: new view.DataTransfer(),
 				});
-				if (event.clipboardData !== data)
-					Object.defineProperty(event, 'clipboardData', { value: data });
+				if (!event.clipboardData)
+					Object.defineProperty(event, 'clipboardData', {
+						value: new view.DataTransfer(),
+					});
+				const data = event.clipboardData;
+				if (type === 'paste') data.setData('text/plain', 'Sample from a second window');
+				const before = data.getData('text/plain');
 				let global = false;
 				const received = () => {
 					global = true;
@@ -134,4 +138,140 @@ export async function canvasClipboard(page) {
 		);
 	}
 	assert.equal(results.length, 6);
+}
+/** Buttons keep their activation keys even while WordPress has a block selection. */
+async function focusedControl(page, selector, presses) {
+	const state = await page.evaluateHandle(() => {
+		const editor = wp.data.select('core/block-editor');
+		const serialized = wp.blocks.serialize(editor.getBlocks());
+		const ids = editor.getBlockOrder();
+		return () =>
+			serialized === wp.blocks.serialize(editor.getBlocks()) &&
+			ids.join() === editor.getBlockOrder().join();
+	});
+	try {
+		for (const key of presses) {
+			await page.evaluate((selector) => {
+				const canvas =
+					document.querySelector('iframe[name="editor-canvas"]')?.contentDocument ??
+					document;
+				const control = canvas.querySelector('.sowb-editable ' + selector);
+				if (!control) throw new Error('Missing widget control');
+				control.focus({ preventScroll: true });
+				if (canvas.activeElement !== control)
+					throw new Error('Widget control cannot receive focus');
+			}, selector);
+			await page.keyboard.press(key);
+			const same = await state.evaluate(async (unchanged) => {
+				await new Promise((done) =>
+					requestAnimationFrame(() => requestAnimationFrame(done)),
+				);
+				return unchanged();
+			});
+			assert(same, key + ' on the editing control must keep the enclosing blocks.');
+		}
+	} finally {
+		await state.dispose();
+	}
+}
+
+export async function canvasKeys(page) {
+	await focusedControl(page, '.sowb-block-bar button', [
+		'Control+Alt+z',
+		'ControlOrMeta+Shift+d',
+		'ControlOrMeta+Alt+t',
+		'ControlOrMeta+Alt+y',
+		'Backspace',
+		'Delete',
+		'Enter',
+	]);
+	const modal = page.locator('.sowb-workspace-modal');
+	await modal.waitFor({ state: 'visible' });
+	await page.keyboard.press('Escape');
+	await modal.waitFor({ state: 'detached' });
+}
+/** A placeholder control stays mounted while two blocks are selected. */
+export async function canvasSelection(page) {
+	const restore = await page.evaluateHandle(() => {
+		const editor = wp.data.select('core/block-editor');
+		const dispatch = wp.data.dispatch('core/block-editor');
+		const previous = editor.getBlocks();
+		const selected = editor.getSelectedBlockClientId();
+		const first = previous[0];
+		const placeholder = wp.blocks.createBlock(first.name, {
+			...first.attributes,
+			widgetData: { text: '', url: '' },
+		});
+		const adjacent = wp.blocks.createBlock('core/paragraph', { content: 'Second trail' });
+		dispatch.resetBlocks([placeholder, adjacent]);
+		return () => {
+			dispatch.resetBlocks(previous);
+			if (selected) dispatch.selectBlock(selected);
+		};
+	});
+	try {
+		await page.waitForFunction(() => {
+			const d =
+				document.querySelector('iframe[name="editor-canvas"]')?.contentDocument ?? document;
+			return !!d.querySelector('.sowb-editable .sowb-empty button');
+		});
+		// Gutenberg moves focus to the frame body on a later task. Dispatch
+		// in the control's own realm while it still owns keyboard focus.
+		for (const [key, code] of [
+			['Backspace', 8],
+			['Delete', 46],
+			['Enter', 13],
+			[' ', 32],
+			['x', 88],
+		]) {
+			const result = await page.evaluate(
+				([key, code]) => {
+					const d =
+						document.querySelector('iframe[name="editor-canvas"]')?.contentDocument ??
+						document;
+					const button = d.querySelector('.sowb-editable .sowb-empty button');
+					const editor = wp.data.select('core/block-editor');
+					const [first, last] = editor.getBlockOrder();
+					const initial = wp.blocks.serialize(editor.getBlocks());
+					button.focus({ preventScroll: true });
+					wp.data.dispatch('core/block-editor').multiSelect(first, last);
+					const active = d.activeElement === button && editor.hasMultiSelection();
+					if (!active) return { active };
+					const event = new d.defaultView.KeyboardEvent('keydown', {
+						key,
+						keyCode: code,
+						bubbles: true,
+						cancelable: true,
+					});
+					let forwarded = false;
+					const bubbled = () => {
+						forwarded = true;
+					};
+					d.addEventListener('keydown', bubbled);
+					try {
+						button.dispatchEvent(event);
+					} finally {
+						d.removeEventListener('keydown', bubbled);
+					}
+					return {
+						active,
+						forwarded,
+						canceled: event.defaultPrevented,
+						same:
+							initial === wp.blocks.serialize(editor.getBlocks()) &&
+							editor.hasMultiSelection(),
+					};
+				},
+				[key, code],
+			);
+			assert.deepEqual(
+				result,
+				{ active: true, forwarded: false, canceled: key === 'Backspace', same: true },
+				key + ' on a focused placeholder while two blocks are selected.',
+			);
+		}
+	} finally {
+		await restore.evaluate((reset) => reset());
+		await restore.dispose();
+	}
 }

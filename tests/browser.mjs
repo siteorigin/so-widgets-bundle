@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { canvasClipboard, canvasVisibility } from './canvas.mjs';
+import { canvasClipboard, canvasKeys, canvasSelection, canvasVisibility } from './canvas.mjs';
 import { compareAppearance, compareResize } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
@@ -303,6 +303,7 @@ async function linkedPreview() {
 		assert.deepEqual(navigations, [], 'Selecting a linked preview never navigates.');
 		await canvasVisibility(page);
 		await canvasClipboard(page);
+		await canvasKeys(page);
 	} finally {
 		page.off('request', watch);
 	}
@@ -1760,6 +1761,7 @@ async function deferredVisualEdit() {
 async function editorShortcuts() {
 	await load(fixtures.posts.single, 1);
 	await linkedPreview();
+	await canvasSelection(page);
 	await extensionVariables();
 	await extensionLinkField();
 	await expand('button');
@@ -2094,6 +2096,16 @@ async function run() {
 		await page.goto(fixtures.posts.controls.url);
 		return disclosureChecks(page);
 	}
+	if (process.env.SOWB_TEST_CANVAS === '1') {
+		await load(fixtures.posts.single, 1);
+		await linkedPreview();
+		await canvasSelection(page);
+		assert.deepEqual(failures, []);
+		console.log(
+			'Verified linked preview, clipboard, keyboard and multi-selection in ' + engine + '.',
+		);
+		return;
+	}
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	if (process.env.SOWB_TEST_STOCK === '1') {
 		await load(fixtures.posts.single, 1);
@@ -2104,6 +2116,7 @@ async function run() {
 		return clickActions(page);
 	}
 	await previewRequests();
+	await canvasSelection(page);
 	await measurementEdit();
 	await reorderedAccounts();
 	await deferredVisualEdit();
