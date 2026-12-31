@@ -97,6 +97,7 @@ Use a disposable English WordPress installation with all 28 widgets enabled. For
 SOWB_TEST_RESIZE=1 SOWB_TEST_BROWSER=webkit npm run test:browser
 SOWB_TEST_TYPOGRAPHY=1 npm run test:browser
 SOWB_TEST_CHOICES=1 npm run test:browser
+SOWB_TEST_CONTRIBUTOR=1 npm run test:browser
 SOWB_TEST_CANVAS=1 SOWB_TEST_BROWSER=webkit npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
@@ -107,8 +108,10 @@ The resize check visits the public page with both CSS modes. It crosses the cust
 
 The typography check tests a 635px breakpoint immediately above the cutoff and at the cutoff. It reads actual column counts for Features and Testimonials, checks Author Box and Headline text alignment and saves an edit from the block preview. Cleanup restores the widget settings.
 
+The contributor check creates a temporary contributor and a draft on a single-site installation. It saves changes to two image descriptions, reopens the draft and checks the original media IDs and Editor text. It also checks that providing `wp.media` independently does not enable single, multiple or rich text media pickers without upload permission. Cleanup removes that draft and account. WordPress 6.6 requests its settings and active theme’s global styles even in a plain editor without plugins. The test accepts 403 responses only on those specific GET requests by the contributor.
+
 The canvas check selects a linked widget by pointer and focuses its edit button. It exercises clipboard events in the frame, the configured block shortcuts and activation with Enter. It then selects a placeholder and an adjacent paragraph and checks that repeated keys on the placeholder preserve both blocks. These checks use a disposable draft and an in-memory clipboard.
 
-The choices check covers keyboard selection, filtering a multiple select, changing a partial order and editing two kinds of date ranges. It checks form submission and preserves hidden choices and adjacent data. The shortcuts check covers undo and redo inside a widget. Run each focused scenario separately. Set `SOWB_TEST_BROWSER` to an installed Playwright browser such as `chromium` (the default), `firefox` or `webkit`.
+The choices check covers keyboard selection, filtering a multiple select, changing a partial order and editing two kinds of date ranges. It also checks a direct Posts field restricted to pages and its behavior when permitted post types are unavailable. It checks form submission and preserves hidden choices and adjacent data. The shortcuts check covers undo and redo inside a widget. Run each focused scenario separately. Set `SOWB_TEST_BROWSER` to an installed Playwright browser such as `chromium` (the default), `firefox` or `webkit`.
 
 Set `SOWB_TEST_COPIES=1` for a focused browser check of the saved-copy review, preparation and restore workflows. It uses the normal disposable fixtures. The default timeout for the main editor page is 15 seconds. On an unusually busy host, `SOWB_TEST_NAVIGATION_TIMEOUT=45000` changes only navigation waits to 45 seconds. An explicit override or a failed restore logs response status, elapsed time and whether the document still matches the original. Element and interaction timeouts remain unchanged. Record any override next to the results.

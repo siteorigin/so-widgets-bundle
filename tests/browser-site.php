@@ -29,7 +29,13 @@ if ( 'inactive-audience' === $action ) {
 	return;
 }
 
-$prefix   = 'sowb-browser-' . $session . '-';
+$prefix = 'sowb-browser-' . $session . '-';
+if ( 'contributor' === $action || 'cleanup' === $action ) {
+	require __DIR__ . '/fixtures/contributor.php';
+	if ( 'contributor' === $action ) {
+		return;
+	}
+}
 $modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review', 'bakery-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
 $paths    = array( 'Cliff paths', 'Marsh walks', 'Forest paths' );

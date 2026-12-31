@@ -207,6 +207,7 @@ const failures = [];
 // A real 503 at the same endpoint or on a retry must still fail the suite.
 const outages = new Set();
 const previews = new Set();
+let contributorReads = [];
 page.on('pageerror', (error) => failures.push(error.message.slice(0, 140)));
 page.on('console', (message) => {
 	if (
@@ -225,6 +226,15 @@ page.on('response', (response) => {
 	const address = new URL(response.url());
 	if (address.origin !== url.origin) return;
 	if (response.status() === 503 && outages.delete(response.request())) return;
+	if (
+		contributorReads.length &&
+		response.status() === 403 &&
+		response.request().method() === 'GET'
+	) {
+		const route =
+			address.searchParams.get('rest_route') || address.pathname.replace(/^\/wp-json\//, '/');
+		if (contributorReads.includes(route)) return;
+	}
 	if (response.status() >= 400) failures.push(response.status() + ' ' + address.pathname);
 	if (widgetPreview(address)) {
 		const payload = response.request().postDataJSON();
@@ -246,12 +256,70 @@ async function openGroup(parent, label) {
 		await group.locator(':scope > summary').click();
 	return group;
 }
-async function login() {
+async function login(account = user, pass = password) {
 	await page.goto('/wp-login.php');
-	await page.locator('#user_login').fill(user);
-	await page.locator('#user_pass').fill(password);
+	await page.locator('#user_login').fill(account);
+	await page.locator('#user_pass').fill(pass);
 	await page.locator('#wp-submit').click();
 	await page.waitForURL('**/wp-admin/**');
+}
+async function contributor() {
+	const draft = JSON.parse(wp('eval-file', file, 'contributor', session));
+	contributorReads = draft.denied_reads;
+	await login(draft.user, draft.password);
+	await load(draft, 3);
+	// A companion may supply wp.media and an optional multi-file field.
+	// Their presence alone must not authorize access to the media library.
+	assert.equal(
+		await page.evaluate((widgetClass) => {
+			wp.media ||= () => {
+				throw Error('Unexpected request for a media frame.');
+			};
+			window.sowbConfig.widgets[widgetClass].fields.images_from_library = {
+				type: 'multiple_media',
+				label: 'Choose more pictures',
+				repeater: { field: 'images', setting: 'image' },
+			};
+			return window.sowbConfig.media;
+		}, fixtures.classes['image-grid']),
+		false,
+	);
+	async function picture(parent, label) {
+		const image = field(parent, 'image').locator('.sowb-media input');
+		await image.waitFor();
+		assert.equal(await image.getAttribute('placeholder'), 'Media #' + fixtures.media);
+		assert.equal(
+			await parent
+				.getByRole('button', {
+					name: /^(Media Library|Image Search|Choose more pictures)$/,
+				})
+				.count(),
+			0,
+		);
+		await field(parent, 'alt').locator('input').fill(label);
+	}
+	await expand('image');
+	await picture(side, 'Trail entrance');
+	await close();
+	await expand('image-grid');
+	await side.locator('.sowb-item-title').first().click();
+	await picture(side, 'Boardwalk');
+	await close();
+	await expand('editor');
+	await side.locator('.sowb-visual').first().waitFor();
+	assert.equal(await side.getByRole('button', { name: /^Add media$/i }).count(), 0);
+	assert.equal(await side.locator('.sowb-media-tools, .insert-media').count(), 0);
+	await close();
+	await save();
+	await load(draft, 3);
+	const image = await value('image');
+	const [row] = (await value('image-grid')).images;
+	assert.deepEqual([image.alt, row.alt], ['Trail entrance', 'Boardwalk']);
+	assert.deepEqual([Number(image.image), Number(row.image)], [fixtures.media, fixtures.media]);
+	assert.equal((await value('editor')).text, 'Continue past the marker.');
+	console.log(
+		'A contributor could update alt text, retain both images and reopen a saved draft without media pickers.',
+	);
 }
 async function linkedPreview() {
 	const link = '.sowb-editable .sowb-result a[href="/walk/"]';
@@ -2093,6 +2161,7 @@ async function run() {
 	}
 	await summaryRest(url, (action) => wp('eval-file', file, action, session));
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
+	if (process.env.SOWB_TEST_CONTRIBUTOR === '1') return contributor();
 	await login();
 	if (process.env.SOWB_TEST_TYPOGRAPHY === '1') {
 		wp('eval-file', file, 'settings', session);
