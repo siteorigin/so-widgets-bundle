@@ -34,6 +34,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		SiteOrigin\Widgets\Builders::register();
 		if ( function_exists( 'siteorigin_unwind_get_image' ) && function_exists( 'siteorigin_unwind_strip_image' ) ) {
 			add_filter( 'content_pagination', array( SiteOrigin\Widgets\Unwind::class, 'pages' ), 20, 2 );
+			add_filter( 'the_content', array( SiteOrigin\Widgets\Unwind::class, 'restore' ), -1 );
 		}
 		add_filter( 'siteorigin_widgets_template_variables_lsow-tabs', array( $this, 'empty_tab_collections' ) );
 		add_filter( 'siteorigin_widgets_slider_attr', array( $this, 'amp_slider' ) );

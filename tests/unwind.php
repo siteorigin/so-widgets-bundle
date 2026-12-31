@@ -145,6 +145,17 @@ try {
 	$slots                = Unwind::pages( $pages, $source );
 	$expect( 3 === count( $slots ) && false === strpos( $slots[0], '<img ' ) && $native . $slots[0] . $caption === $slots[1] && $missing === $slots[2], 'Each addressed page keeps its place and exact sibling markup.' );
 
+	$expect( $pages === array_map( array( Unwind::class, 'restore' ), $slots ), 'The template leaves the original fallback intact for the content filters.' );
+	$owner = $GLOBALS['post'];
+	try {
+		$other           = clone $owner;
+		$other->ID       = $owner->ID + 1;
+		$GLOBALS['post'] = $other;
+		$expect( $slots[0] === Unwind::restore( $slots[0] ), 'A different post cannot restore a picture from another loop.' );
+	} finally {
+		$GLOBALS['post'] = $owner;
+	}
+
 	$theme = static function () {
 		return 'siteorigin-corp';
 	};
@@ -160,6 +171,7 @@ try {
 	try {
 		$type->render_callback = null;
 		$expect( array( $stored ) === Unwind::pages( array( $stored ), $source ), 'An inactive renderer retains its saved picture.' );
+		$expect( 1 === substr_count( apply_filters( 'the_content', $slots[0] ), $image ), 'A renderer withdrawn after the raw template read leaves the saved picture available.' );
 	} finally {
 		$type->render_callback = $callback;
 	}
