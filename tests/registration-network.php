@@ -165,8 +165,22 @@ $sizes         = static function ( $sizes ) use ( $main ) {
 	$sizes['crops-network'] = array( get_current_blog_id() === $main ? 535 : 645, 200 );
 	return $sizes;
 };
+$glyphs        = static function ( $icons ) use ( $main ) {
+	$icons['local-pier'] = get_current_blog_id() === $main ? '&#x2605;' : '&#x25b2;';
+	return $icons;
+};
+$check_icon    = static function () use ( $expect, $main ) {
+	$primary = get_current_blog_id() === $main;
+	$expect( false !== strpos( siteorigin_widget_get_icon( 'genericons-local-pier' ), $primary ? '★' : '▲' ), 'Use glyphs configured for the current site on the front end.' );
+	$table = SiteOrigin\Widgets\Icons::editor()['iconLibraries'];
+	$expect( ( $table['genericons']['local-pier'] ?? '' ) === ( $primary ? '&#x2605;' : '&#x25b2;' ), 'Use the same site-specific icon table in the picker.' );
+};
+add_filter( 'siteorigin_widgets_icons_genericons', $glyphs, 21 );
 add_filter( 'siteorigin_widgets_blog_image_sizes', $sizes );
 try {
+	$check_icon();
+	$visit( $second, $check_icon );
+	$check_icon();
 	$configure( true );
 	$check( $main, $main_enabled );
 	$outer = Catalog::widget( $editor );
@@ -257,6 +271,7 @@ try {
 		restore_current_blog();
 	}
 	remove_filter( 'siteorigin_widgets_blog_image_sizes', $sizes );
+	remove_filter( 'siteorigin_widgets_icons_genericons', $glyphs, 21 );
 	foreach ( $original as $key => $value ) {
 		if ( null === $value ) {
 			delete_option( $key );

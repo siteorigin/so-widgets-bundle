@@ -234,3 +234,48 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$_POST    = $post;
 	}
 } )( $check );
+
+// 2d830446 and 5f5b6957. A theme can consume a family through the
+// named provider after the registry has lazily initialized its data.
+( static function ( $check ) {
+	$fonts = SiteOrigin_Widget_Field_Icon::get_icon_families();
+	$data  = SiteOrigin\Widgets\Icons::editor();
+	foreach ( SiteOrigin\Widgets\Icons::names() as $family => $label ) {
+		$tag = 'siteorigin_widgets_icons_' . $family;
+		$check( 10 === has_filter( $tag, $tag . '_filter' ), 'A named priority-10 provider loads ' . $label . '.' );
+		$check( ! isset( $data['iconLibraries'][ $family ] ), 'A bundled table stays out of the initial editor response for ' . $label . '.' );
+		$first = null;
+		$probe = static function ( $values ) use ( &$first ) {
+			$first = $values;
+			return $values;
+		};
+		add_filter( $tag, $probe, 5 );
+		try {
+			$seed = array( 'local-coast' => '&#x2713;' );
+			$list = apply_filters( $tag, $seed );
+			$check( $first === $seed && ( $list['local-coast'] ?? '' ) === '&#x2713;', 'A priority-5 theme supplies the initial ' . $label . ' list.' );
+			unset( $list['local-coast'] );
+			$check( $fonts[ $family ]['icons'] === $list && ! empty( $list ), 'Direct consumers receive the picker table for ' . $label . '.' );
+		} finally {
+			remove_filter( $tag, $probe, 5 );
+		}
+	}
+	foreach ( array( 'fontawesome', 'materialicons' ) as $family ) {
+		$tag = 'siteorigin_widgets_icon_styles_' . $family;
+		$check( 10 === has_filter( $tag, $tag . '_filter' ) && $fonts[ $family ]['styles'] === apply_filters( $tag, array() ), 'Styled families retain their own direct provider for ' . $family . '.' );
+	}
+	$check( 'local' === apply_filters( 'siteorigin_widgets_icons_genericons', array( 'standard' => 'local' ) )['standard'], 'Keep earlier Genericons definitions on a name collision.' );
+	$check( 'local' !== apply_filters( 'siteorigin_widgets_icons_elegantline', array( 'mobile' => 'local' ) )['mobile'], 'Other families supply their canonical definitions at priority 10.' );
+	$extend = static function ( $fonts ) {
+		$fonts['genericons']['icons']['local-coast'] = '&#x2713;';
+		return $fonts;
+	};
+	add_filter( 'siteorigin_widgets_icon_families', $extend, 21 );
+	try {
+		$custom = SiteOrigin\Widgets\Icons::editor()['iconLibraries'];
+		$check( false !== strpos( siteorigin_widget_get_icon( 'genericons-local-coast' ), '✓' ), 'The live widget honors the same extended family as the picker.' );
+		$check( '&#x2713;' === $custom['genericons']['local-coast'] && ! empty( $custom['genericons']['standard'] ), 'An amended table is available in the editor alongside its original icons.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_icon_families', $extend, 21 );
+	}
+} )( $check );

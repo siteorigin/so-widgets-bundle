@@ -1771,7 +1771,16 @@ async function editorShortcuts() {
 	await openGroup(side, /^Icon$/);
 	await side.getByRole('button', { name: /^(Choose|Replace) icon$/ }).click();
 	const modal = page.locator('.sowb-icon-modal');
-	await historyInsideDialog(modal.getByRole('searchbox', { name: 'Search icons' }));
+	const search = modal.getByRole('searchbox', { name: 'Search icons' });
+	await historyInsideDialog(search);
+	const family = modal.getByRole('combobox', { name: 'Icon family' });
+	await family.selectOption('materialicons');
+	await search.fill('anchor');
+	await modal.getByRole('combobox', { name: 'Icon style' }).selectOption('sowm-outlined');
+	await modal.getByRole('button', { name: 'Anchor · Outlined', exact: true }).waitFor();
+	await family.selectOption('fontawesome');
+	await modal.getByRole('button', { name: 'Anchor · Solid', exact: true }).waitFor();
+	await search.focus();
 	await page.keyboard.press('Escape');
 	await modal.waitFor({ state: 'hidden' });
 	await close();

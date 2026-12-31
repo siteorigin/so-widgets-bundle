@@ -4,51 +4,95 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Icons {
+	private static $catalog  = array();
 	private static $families = array();
+	private static $loading  = array();
 
 	public static function names(): array {
 		return array(
 			'fontawesome'   => 'Font Awesome',
+			'elegantline'   => 'Elegant Line',
 			'materialicons' => 'Material Icons',
 			'genericons'    => 'Genericons',
-			'elegantline'   => 'Elegant Line',
-			'typicons'      => 'Typicons',
 			'icomoon'       => 'IcoMoon',
+			'typicons'      => 'Typicons',
 			'ionicons'      => 'Ionicons',
 		);
+	}
+
+	/** Raw glyphs are common to the installation. Filters may vary by blog. */
+	private static function load( string $name ) {
+		if ( isset( self::$catalog[ $name ] ) || ! isset( self::names()[ $name ] ) ) {
+			return;
+		}
+		$font  = SOW_BUNDLE_DIR . 'assets/fonts/' . $name . '.json';
+		$table = json_decode( file_get_contents( $font ), true );
+		foreach ( $table as $key => $item ) {
+			if ( is_array( $item ) ) {
+				$table[ $key ] = array(
+					'unicode' => $item[0],
+					'styles'  => $item[1],
+				);
+			}
+		}
+		$variants               = array(
+			'fontawesome'   => array(
+				'sow-far' => 'Regular',
+				'sow-fas' => 'Solid',
+				'sow-fab' => 'Brands',
+			),
+			'materialicons' => array(
+				'sowm-regular'  => 'Regular',
+				'sowm-round'    => 'Round',
+				'sowm-sharp'    => 'Sharp',
+				'sowm-twotone'  => 'TwoTone',
+				'sowm-outlined' => 'Outlined',
+			),
+		);
+		self::$catalog[ $name ] = array(
+			'icons'  => $table,
+			'styles' => $variants[ $name ] ?? array(),
+		);
+		require_once __DIR__ . '/icon-providers.php';
+		add_filter( 'siteorigin_widgets_icons_' . $name, 'siteorigin_widgets_icons_' . $name . '_filter' );
+		if ( isset( $variants[ $name ] ) ) {
+			add_filter( 'siteorigin_widgets_icon_styles_' . $name, 'siteorigin_widgets_icon_styles_' . $name . '_filter' );
+		}
+	}
+
+	/** Earlier Genericons customizations historically win on a name collision. */
+	public static function provide( string $name, string $type, $values ): array {
+		self::load( $name );
+		$base = self::$catalog[ $name ][ $type ] ?? array();
+		if ( ! is_array( $values ) || ! $values ) {
+			return $base;
+		}
+		return 'genericons' === $name ? $values + $base : array_merge( $values, $base );
 	}
 
 	private static function definition( string $name ): array {
 		if ( ! isset( self::names()[ $name ] ) ) {
 			return array();
 		}
-		if ( ! isset( self::$families[ $name ] ) ) {
-			$font   = SOW_BUNDLE_DIR . 'assets/fonts/' . $name . '.json';
-			$table  = json_decode( file_get_contents( $font ), true );
-			$styles = array();
-			foreach ( $table as $key => $item ) {
-				if ( is_array( $item ) ) {
-					$table[ $key ] = array(
-						'unicode' => $item[0],
-						'styles'  => $item[1],
-					);
-					foreach ( $item[1] as $style ) {
-						$styles[ $style ] = array(
-							'sow-fab' => 'Brands',
-							'sow-fas' => 'Solid',
-							'sow-far' => 'Regular',
-						)[ $style ] ?? ucfirst( str_replace( 'sowm-', '', $style ) );
-					}
-				}
+		$blog = get_current_blog_id();
+		if ( ! isset( self::$families[ $blog ][ $name ] ) ) {
+			self::load( $name );
+			if ( isset( self::$loading[ $blog ][ $name ] ) ) {
+				return self::$catalog[ $name ] + array( 'name' => self::names()[ $name ] );
 			}
-			self::$families[ $name ] = array(
-				'name'      => self::names()[ $name ],
-				'icons'     => apply_filters( 'siteorigin_widgets_icons_' . $name, $table ),
-				'styles'    => apply_filters( 'siteorigin_widgets_icon_styles_' . $name, $styles ),
-				'style_uri' => siteorigin_widgets_url( 'assets/front-fonts.css' ),
-			);
+			self::$loading[ $blog ][ $name ] = true;
+			try {
+				self::$families[ $blog ][ $name ] = array(
+					'name'      => self::names()[ $name ],
+					'icons'     => apply_filters( 'siteorigin_widgets_icons_' . $name, array() ),
+					'styles'    => apply_filters( 'siteorigin_widgets_icon_styles_' . $name, array() ),
+					'style_uri' => siteorigin_widgets_url( 'assets/front-fonts.css' ),
+				);
+			} finally {
+				unset( self::$loading[ $blog ][ $name ] );
+			}
 		}
-		return self::$families[ $name ];
+		return self::$families[ $blog ][ $name ];
 	}
 
 	public static function register( $families ) {
@@ -71,7 +115,7 @@ final class Icons {
 			foreach ( (array) ( $font['styles'] ?? array() ) as $code => $label ) {
 				$styles[ $id ][ $code ] = wp_strip_all_tags( Values::text( $label ) );
 			}
-			if ( isset( self::names()[ $id ] ) && $font === self::definition( $id ) && ! has_filter( 'siteorigin_widgets_icons_' . $id ) ) {
+			if ( isset( self::names()[ $id ] ) && $font === self::definition( $id ) && $font['icons'] === self::$catalog[ $id ]['icons'] ) {
 				continue;
 			}
 			if ( ! empty( $font['style_uri'] ) ) {
@@ -133,17 +177,25 @@ final class Icons {
 		return compact( 'family', 'style', 'icon' );
 	}
 
+	/** Read only the selected file on sites without registry customizations. */
+	private static function family( string $name ): array {
+		$hook      = 'siteorigin_widgets_icon_families';
+		$callbacks = $GLOBALS['wp_filter'][ $hook ]->callbacks ?? array();
+		if ( doing_filter( $hook ) || ( 1 === count( $callbacks ) && isset( $callbacks[10]['siteorigin_widgets_icon_families_filter'] ) && 1 === count( $callbacks[10] ) ) ) {
+			return self::definition( $name );
+		}
+		$families = apply_filters( $hook, array() );
+		return is_array( $families[ $name ] ?? null ) ? $families[ $name ] : array();
+	}
+
 	public static function render( string $id, array $rules = array(), string $title = '' ): string {
 		if ( ! strpos( $id, '-' ) ) {
 			return '';
 		}
 		list( $name, $glyph ) = explode( '-', $id, 2 );
-		$font                 = self::definition( $name );
+		$font                 = self::family( $name );
 		if ( ! $font ) {
-			$font = apply_filters( 'siteorigin_widgets_icon_families', array() )[ $name ] ?? array();
-			if ( ! $font ) {
-				return '';
-			}
+			return '';
 		}
 		$parts = self::parts( $id, array( $name => $font['styles'] ?? array() ) );
 		$style = $parts['style'] ?: '';
@@ -169,8 +221,9 @@ final class Icons {
 		}
 		if ( isset( self::names()[ $name ] ) ) {
 			Assets::styles( 'icon' );
-		} elseif ( ! empty( $font['style_uri'] ) ) {
-			wp_enqueue_style( 'siteorigin-widget-icon-font-' . sanitize_key( $name ), $font['style_uri'] );
+		}
+		if ( ! empty( $font['style_uri'] ) && ( ! isset( self::names()[ $name ] ) || $font['style_uri'] !== self::definition( $name )['style_uri'] ) ) {
+			wp_enqueue_style( 'siteorigin-widget-icon-font-' . sanitize_key( $name ), esc_url_raw( Values::text( $font['style_uri'] ) ) );
 		}
 		$css = array();
 		foreach ( $rules as $rule => $val ) {

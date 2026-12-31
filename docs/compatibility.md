@@ -135,6 +135,11 @@ The plugin uses `so-widgets-bundle` in PHP and JavaScript. English source string
 ## Icon identity
 
 The alias map is public compatibility data from released widget lookups. A catalog of candidate names came from [Font Awesome Free 6.7.2](https://www.npmjs.com/package/@fortawesome/fontawesome-free/v/6.7.2) metadata. Five intermediate spellings need a final lookup in the installed font. See the [Font Awesome license](https://fontawesome.com/license/free) and `assets/fonts/licenses.txt`. Rendering leaves the saved identifier intact.
+
+Use `SiteOrigin_Widget_Field_Icon::get_icon_families()` to initialize and read the registry. Once a family loads, the `siteorigin_widgets_icons_{family}` provider merges a collection at priority 10. Genericons keeps a theme’s earlier glyph on a name collision. The other providers use the bundled symbol for that name. To override a built-in symbol, filter the collection above priority 10. The Font Awesome and Material Icons collections also expose `siteorigin_widgets_icon_styles_{family}`. Material Icons includes the outlined variant shipped with version 2.
+
+Each site gets its own filtered tables in a multisite request. Only changed or custom icon tables are sent with the editor configuration. The picker retrieves an unchanged table locally when opened. A theme using `siteorigin_widgets_icon_families` to replace a built-in collection should keep its callback registered while the widget renders.
+
 ## Image generation
 
 The Media Library test requires a local installation with GD or Imagick, WP-CLI, a user with upload permissions and a recent WordPress installation with its about-page texture or Twenty Twenty-Five installed. It reads an existing WordPress image and deletes only its own test upload. Run the current site's profile with `wp eval-file tests/media.php --user=builder`. The optional fixture below changes the active widget list for one CLI request, without updating saved settings.
@@ -174,6 +179,8 @@ Each suite requests the actual page sitemap as a visitor. The cases cover legacy
 A dedicated fixture saves a Media Library image in a widget and later puts a password on the photograph’s parent page. There is no resave of the widget page. All four image parsers must drop an earlier record for the widget-only photo. They retain a single entry when the page also uses the URL in an independently authored core Image block. The tests also verify that the first public caption and unrelated provider rows survive reconciliation.
 
 ### Older Premium with the new Widgets Bundle
+
+See [Legacy document settings](legacy-document.md) for editing existing Premium 1.x rules when Widgets Bundle 2 is active.
 
 Use a local upgrade clone with the previous Premium generation's full set of 43 modules active and the default Related Posts settings. Run `npm run test:legacy-premium` using `SOWB_TEST_USER` and `SOWB_TEST_PATH` or a local `SOWB_TEST_WP` wrapper. Repeat once with Page Builder 2.39 and once with version 3. The test checks the usual plugin list as well as the earlier WP-CLI evaluation path. Both load the active plugins. It reads all modules' settings, tests a Premium shape, verifies the nested Blog presets and renders examples for all 28 widgets. No license or external account is required by the test.
 ## Public PHP contracts

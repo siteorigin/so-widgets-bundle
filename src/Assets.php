@@ -4,10 +4,10 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Assets {
-	private static $localized = false;
-	private static $templates = false;
-	private static $icon_config;
-	private static $styles = array();
+	private static $localized   = false;
+	private static $templates   = false;
+	private static $icon_config = array();
+	private static $styles      = array();
 
 	/**
 	 * Shared sheets are requested once, even for repeated or nested widgets. The
@@ -173,8 +173,8 @@ final class Assets {
 		if ( ! did_action( 'wp_enqueue_editor' ) && user_can_richedit() ) {
 			wp_enqueue_editor();
 		}
-		if ( self::$icon_config === null ) {
-			self::$icon_config = Icons::editor();
+		if ( ! isset( self::$icon_config[ get_current_blog_id() ] ) ) {
+			self::$icon_config[ get_current_blog_id() ] = Icons::editor();
 		}
 		wp_enqueue_style( 'sowb-editor' );
 		wp_enqueue_script( 'sowb-editor' );
@@ -278,7 +278,7 @@ final class Assets {
 
 			'editor'     => did_action( 'enqueue_block_editor_assets' ) > 0,
 			'widgetArea' => in_array( $GLOBALS['pagenow'] ?? '', array( 'widgets.php', 'customize.php' ), true ) && wp_use_widgets_block_editor(),
-		) + ( self::$icon_config ?? Icons::editor() );
+		) + ( self::$icon_config[ get_current_blog_id() ] ?? Icons::editor() );
 		if ( 'widgets.php' === ( $GLOBALS['pagenow'] ?? '' ) ) {
 			$config['classicDrafts'] = $drafts;
 		}
