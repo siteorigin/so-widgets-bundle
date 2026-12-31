@@ -265,6 +265,32 @@ final class BlockContent {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
+	/**
+	 * A filtered editor can move old blocks with no form ID. Compare the
+	 * entire instance again with only a known selector's separators restored
+	 * before relying on the old position. This never supplies new values.
+	 */
+	private static function movedSelector( array $same, string $class, array $value ) {
+		if ( ! $same ) {
+			return null;
+		}
+		if ( 'SiteOrigin_Widget_Author_Box_Widget' === $class && isset( $value['settings']['recent_posts_widget']['recent_query'] ) ) {
+			$query = &$value['settings']['recent_posts_widget']['recent_query'];
+		} elseif ( 'SiteOrigin_Premium_Post_Carousel_Cards' === $class && isset( $value['posts'] ) ) {
+			$query = &$value['posts'];
+		} else {
+			return null;
+		}
+		if ( is_array( $query ) && isset( $query['additional'] ) ) {
+			$query = &$query['additional'];
+		}
+		if ( ! is_string( $query ) || false === strpos( $query, '&amp;' ) ) {
+			return null;
+		}
+		$query = Queries::retained( $query, str_replace( '&amp;', '&', $query ) );
+		return $same[ self::key( $value ) ] ?? null;
+	}
+
 	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false, $unwind = null ): string {
 		$refs     = self::references( $previous );
 		$seen     = array();
@@ -282,7 +308,9 @@ final class BlockContent {
 			$seen[ $class ] = $index + 1;
 			$form           = Values::text( $input['_sow_form_id'] ?? '' );
 			$old            = $refs[ $class ]['same'][ self::key( $input ) ] ??
-				$refs[ $class ]['identified'][ $form ] ?? $refs[ $class ]['ordered'][ $index ] ?? null;
+				$refs[ $class ]['identified'][ $form ] ??
+				self::movedSelector( $refs[ $class ]['same'] ?? array(), $class, $input ) ??
+				$refs[ $class ]['ordered'][ $index ] ?? null;
 			if ( ! $widget ) {
 				$posts = Queries::retained( $input['posts'] ?? null, $old['posts'] ?? null );
 				if ( $posts !== ( $input['posts'] ?? null ) ) {

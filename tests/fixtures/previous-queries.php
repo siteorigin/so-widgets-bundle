@@ -66,15 +66,16 @@ return static function ( $check, $admin, $author, $selected ) {
 			}
 		}
 		foreach ( array( Blocks::LEGACY, Catalog::block( $cards ) ) as $block ) {
+			$card_query = Blocks::LEGACY === $block ? $query : 'post_type=post&post__in=' . reset( $selected );
 			$document  .= get_comment_delimited_block_content(
 				$block,
 				array(
 					'widgetClass' => $cards,
-					'widgetData'  => array( 'posts' => $query ),
+					'widgetData'  => array( 'posts' => $card_query ),
 				),
 				'<p>Original cards</p>'
 			);
-			$expected[] = array( 'posts', $query );
+			$expected[] = array( 'posts', $card_query );
 		}
 
 		$id = wp_insert_post(
@@ -141,6 +142,22 @@ return static function ( $check, $admin, $author, $selected ) {
 				}
 			}
 		}
+		// The two Author Box pairs have identical generic and named copies
+		// but distinct selectors. WordPress escapes all of them during a move.
+		$moved   = array_reverse( $after );
+		$outside = get_comment_delimited_block_content( 'example/list', array( 'posts' => $query ), '' );
+		$request->set_body_params( array( 'content' => serialize_blocks( $moved ) . $outside ) );
+		$check( 200 === rest_do_request( $request )->get_status(), 'A filtered author can reverse the old blocks without form identifiers.' );
+		clean_post_cache( $id );
+		$result = parse_blocks( get_post_field( 'post_content', $id, 'raw' ) );
+		foreach ( array_reverse( $expected ) as $index => $entry ) {
+			$data   = $result[ $index ]['attrs']['widgetData'];
+			$actual = 'posts' === $entry[0] ? $data['posts'] : ( $data['settings']['recent_posts_widget']['recent_query'] ?? null );
+			$check( $entry[1] === $actual && $result[ $index ]['blockName'] === $moved[ $index ]['blockName'], 'Each moved selector follows its original block and role.' );
+		}
+		$outside = parse_blocks( wp_kses_post( $outside ) );
+		$check( end( $result ) === $outside[0], 'The neighboring non-widget block keeps the standard WordPress filtering.' );
+
 		$enabled  = true;
 		$restored = $widget->update( $input, $input );
 		$check( $query === $restored['settings']['recent_posts_widget']['recent_query'], 'After reactivation the ordinary embedded widget validator still reads the saved selector.' );
