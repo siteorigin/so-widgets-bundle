@@ -18,6 +18,11 @@ final class CarouselStyle {
 			);
 			$data['_sow_inherit_title'] = empty( $data['design']['item_title']['tag'] );
 		}
+		// Layout blocks could store a blank title selector for every item.
+		// The base template still used h3, but no matching style was emitted.
+		if ( 'post-carousel' === $slug && '' === ( $data['design']['item_title']['tag'] ?? null ) ) {
+			$data['_sow_inherit_title'] = true;
+		}
 		if ( 'anything-carousel' === $slug ) {
 			$view  = Values::data( $data['design'] ?? array() );
 			$title = Values::data( $view['item_title'] ?? array() );

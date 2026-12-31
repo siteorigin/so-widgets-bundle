@@ -1,5 +1,6 @@
 <?php
 /** Run on an isolated WordPress site, optionally after network conversion. */
+use SiteOrigin\Widgets\CarouselStyle;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\CssMode;
@@ -145,6 +146,11 @@ try {
 	$expect( strpos( $direct_cards, 'sow-carousel-previous' ) !== false && strpos( $block_cards, 'sow-carousel-previous' ) === false, 'Incomplete native and direct rows distinguish saved navigation defaults.' );
 	$expect( strpos( $direct_cards, 'data-sow-navigation="480,1025,1366"' ) !== false && strpos( $direct_cards, '&quot;breakpoint&quot;:780' ) !== false, 'Classic keeps control visibility separate from the saved movement threshold.' );
 	$expect( wp_style_is( 'sowb-front-classic-anything' ) && ! wp_style_is( 'sowb-front-classic-carousel' ), 'Anything Carousel loads only its own Classic stylesheet.' );
+	$blank_title = array( 'design' => array( 'item_title' => array( 'tag' => '' ) ) );
+	$legacy_post = CarouselStyle::classic( 'post-carousel', $blank_title, false );
+	$expect( ! empty( $legacy_post['_sow_inherit_title'] ) && '' === $legacy_post['design']['item_title']['tag'], 'A blank Post Carousel title in Page Builder inherits theme typography without changing the stored selection.' );
+	$expect( empty( CarouselStyle::classic( 'post-carousel', array(), false )['_sow_inherit_title'] ), 'A missing Post Carousel title setting keeps the original widget defaults.' );
+	$expect( ! empty( CarouselStyle::classic( 'post-carousel', array(), true )['_sow_inherit_title'] ), 'A sparse native carousel retains theme typography.' );
 	$custom = static function ( $vars ) {
 		$vars['breakpoint_mobile'] = '355px';
 		return $vars;
