@@ -446,6 +446,8 @@ Corp, North and Vantage promote a standalone video and can remove the same URL f
 
 Unwind 1.9.20 searches the unrendered post for the first video. It can remove an ordinary button destination, image source or movie file if the address occurs before a native embed. While the widget renderer is active, Widgets Bundle keeps those addresses with their widgets. The theme can promote a native clip or a leading Page Builder video. The stored post does not change during display. New saves and [explicit preparation](copies.md#check-video-posts-before-turning-off-widgets-bundle) under these themes also preserve addresses when you turn off the bundle. Check manually changed copies before switching off.
 
+When Vantage 1.20.33 finds no standalone video, its Video template can omit the entire article. With Widgets Bundle active, the main post view recovers the current page of a widget article and respects its visibility. A deliberately empty content replacement stays empty. If you turn off both the bundle and Page Builder, Vantage can still omit the article even with intact saved copies. Review the post on staging and use the Standard format if you need to display it without those plugins.
+
 Run `wp eval-file tests/video-format.php --user=administrator` on a disposable local installation with Unwind, Button, Image and Video Player. It uses local player responses, publishes and deletes temporary posts, and checks them as a visitor and a temporary Author. It also checks a separate Layout video when Page Builder is active.
 
 ## Classic widget recovery

@@ -247,6 +247,26 @@ final class Unwind {
 		) ?? $body;
 	}
 
+	/**
+	 * Vantage's content-video template passes null to the_content when
+	 * it finds no standalone clip. Recover just this loop's page, before
+	 * WordPress renders the blocks. Respect explicit strings, even empty ones.
+	 */
+	public static function vantage( $value ) {
+		if ( null !== $value || is_admin() || is_feed() || doing_filter( 'get_the_excerpt' ) ||
+			( defined( 'REST_REQUEST' ) && REST_REQUEST ) || 'vantage' !== get_template() || ! self::videoTemplate() ||
+			! in_the_loop() || ! is_main_query() || ! is_singular( 'post' ) ) {
+			return $value;
+		}
+		$article = $GLOBALS['post'] ?? null;
+		if ( ! $article instanceof \WP_Post || ! $article->ID || (int) $article->ID !== get_queried_object_id() ||
+			'post' !== $article->post_type || 'video' !== get_post_format( $article ) ||
+			! WidgetDocuments::contains( $article->post_content ) || ! WidgetDocuments::available( $article ) ) {
+			return $value;
+		}
+		return get_the_content();
+	}
+
 	/** Restore the original fallback before any later decision to use it. */
 	public static function restore( $content ) {
 		if ( is_string( $content ) && false !== strpos( $content, self::PICTURE ) ) {

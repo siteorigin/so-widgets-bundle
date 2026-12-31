@@ -390,6 +390,40 @@ try {
 		}
 	}
 
+	if ( 'vantage' === get_template() ) {
+		$main   = $GLOBALS['wp_the_query'];
+		$format = 'video';
+		try {
+			foreach ( array( 'named', 'generic' ) as $name ) {
+				$load( $blocks[ $name ] . "\n\n" . $caption );
+				$expect( null === Unwind::vantage( null ), 'Do not supply data to a separate query.' );
+				$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+				$expect( null === vantage_filter_video( get_the_content() ), 'Vantage has no independent video to display.' );
+				$expect( '' === Unwind::vantage( '' ) && 'Custom' === Unwind::vantage( 'Custom' ), 'An explicit replacement stays intact.' );
+				ob_start();
+				get_template_part( 'content', 'video' );
+				$template = ob_get_clean();
+				$expect( 1 === substr_count( $template, $image ) && 1 === substr_count( $template, 'Coastal route' ), 'The Vantage Video template preserves the widget and paragraph.' );
+				$current                        = $GLOBALS['post'];
+				$GLOBALS['post']                = clone $current;
+				$GLOBALS['post']->post_password = '0';
+				$expect( null === Unwind::vantage( null ), 'A password still withholds the document.' );
+				$GLOBALS['post']                  = $current;
+				$GLOBALS['wp_query']->in_the_loop = false;
+				$expect( null === Unwind::vantage( null ), 'An unrelated null value outside the main loop stays null.' );
+			}
+			$load( $caption );
+			$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+			$expect( null === Unwind::vantage( null ), 'Leave ordinary posts with no widget to their owner.' );
+			$format = '';
+			$load( $blocks['generic'] . $caption );
+			$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+			$expect( null === Unwind::vantage( null ), 'Video recovery does not affect other post formats.' );
+		} finally {
+			$GLOBALS['wp_the_query'] = $main;
+		}
+	}
+
 	if ( class_exists( 'SiteOrigin_Panels' ) && function_exists( 'siteorigin_unwind_render_video_format_content' ) ) {
 		$format = 'video';
 		$video  = home_url( '/' . $session . '.mp4' );

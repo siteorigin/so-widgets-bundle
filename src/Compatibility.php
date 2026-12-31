@@ -36,6 +36,9 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 			add_filter( 'rest_pre_insert_post', array( SiteOrigin\Widgets\Unwind::class, 'format' ), 20, 2 );
 			add_filter( 'content_pagination', array( SiteOrigin\Widgets\Unwind::class, 'pages' ), 20, 2 );
 			add_filter( 'the_content', array( SiteOrigin\Widgets\Unwind::class, 'restore' ), -1 );
+			if ( 'vantage' === get_template() ) {
+				add_filter( 'the_content', array( SiteOrigin\Widgets\Unwind::class, 'vantage' ), PHP_INT_MIN );
+			}
 		}
 		if ( SiteOrigin\Widgets\ThemeGallery::supported() ) {
 			add_filter( 'content_pagination', array( SiteOrigin\Widgets\ThemeGallery::class, 'pages' ), 20, 2 );
