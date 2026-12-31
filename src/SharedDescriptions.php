@@ -101,7 +101,7 @@ final class SharedDescriptions {
 	}
 
 	private static function privateExcerpt( $post ): bool {
-		return $post instanceof \WP_Post && SummarySource::conditional( $post->post_excerpt );
+		return $post instanceof \WP_Post && self::conditionalSummary( $post->post_excerpt );
 	}
 
 	private static function affected( $page, string $hook, string $method ) {

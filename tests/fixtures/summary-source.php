@@ -69,16 +69,29 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	}
 
 	try {
-		$manual    = 'River ' . $gate . ' Island';
-		$native    = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Bridge ' . $gate . ' Canal</p>' );
-		$plain     = $widget( 'button', 'Trailhead' );
-		$inside    = $native . $widget( 'editor', 'Tide ' . $gate . ' Pool' ) . $widget( 'button', 'North ' . $gate . ' South' );
-		$group     = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . $inside . '</div>' );
-		$sample    = $article( $group, $manual );
-		$automatic = $article( $group );
-		$only      = $article( $plain, $gate );
-		$before    = $article( 'Harbor ' . $start . $label . '<!--more EastGate-->FerryTicket' . $stop . ' Town' . $plain );
-		$paged     = $article( 'Harbor ' . $start . $label . '<!--nextpage-->FerryTicket' . $stop . ' Town' . $plain );
+		$manual        = 'River ' . $gate . ' Island';
+		$native        = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Bridge ' . $gate . ' Canal</p>' );
+		$plain         = $widget( 'button', 'Trailhead' );
+		$inside        = $native . $widget( 'editor', 'Tide ' . $gate . ' Pool' ) . $widget( 'button', 'North ' . $gate . ' South' );
+		$group         = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . $inside . '</div>' );
+		$sample        = $article( $group, $manual );
+		$automatic     = $article( $group );
+		$only          = $article( $plain, $gate );
+		$manual_blocks = array();
+		foreach ( array(
+			array( 'metadata' => array( 'blockVisibility' => false ) ),
+			array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) ),
+		) as $rule ) {
+			$masked      = get_comment_delimited_block_content( 'core/group', $rule, '<div><p>' . $label . '</p></div>' );
+			$raw_summary = 'Cliff ' . $masked . ' Bay';
+			$item        = $article( $plain, $raw_summary );
+			$check( $raw_summary === $read( $item, true )['excerpt']['raw'], 'Preserve imported markup in an editable summary.' );
+			$check( SharedDescriptions::restricted( false, $item, $item->post_content ), 'Imported blocks can give the manual summary an independent visibility rule.' );
+			$manual_blocks[] = $item;
+		}
+		$blank_block = $article( $plain, $masked );
+		$before      = $article( 'Harbor ' . $start . $label . '<!--more EastGate-->FerryTicket' . $stop . ' Town' . $plain );
+		$paged       = $article( 'Harbor ' . $start . $label . '<!--nextpage-->FerryTicket' . $stop . ' Town' . $plain );
 		$check( SharedDescriptions::restricted( false, $only, $only->post_content ), 'An explicit gated summary needs a public sharing check even on a plain widget post.' );
 		$editable = $read( $sample, true );
 		$check( $sample->post_content === $editable['content']['raw'] && $manual === $editable['excerpt']['raw'], 'Authorized readers keep both original fields.' );
@@ -109,6 +122,15 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$public( $data['content']['rendered'], 'Tide', 'Pool', 'REST Editor body' );
 			$public( $data['excerpt']['rendered'], $begin, $end, 'REST excerpt' );
 		}
+		foreach ( $manual_blocks as $item ) {
+			$mount( $item );
+			$public( get_the_excerpt( $item ), 'Cliff', 'Bay', 'the imported excerpt' );
+			$public( $read( $item )['excerpt']['rendered'], 'Cliff', 'Bay', 'the imported REST excerpt' );
+			$public( Posts::excerpt( $item, 55, '…' ), 'Cliff', 'Bay', 'the trimmed article summary' );
+			$public( Posts::excerpt( $item, 55, '…', false ), 'Cliff', 'Bay', 'the full article summary' );
+		}
+		$mount( $blank_block );
+		$check( '' === get_the_excerpt( $blank_block ) && '' === Posts::excerpt( $blank_block, 55, '…' ), 'An intentionally blank block summary stays blank.' );
 		$mount( $only );
 		$check( '' === get_the_excerpt( $only ) && '' === Posts::excerpt( $only, 55, '…' ), 'An empty filtered manual excerpt cannot turn into an automatic one.' );
 		$check( '' === trim( wp_strip_all_tags( $read( $only )['excerpt']['rendered'] ) ), 'A fully gated REST summary is empty.' );

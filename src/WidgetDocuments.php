@@ -163,9 +163,10 @@ final class WidgetDocuments {
 		if ( self::withheld( $post ) ) {
 			return '<!-- sowb-withheld -->';
 		}
-		if ( is_string( $excerpt ) && false !== strpos( $excerpt, SummarySource::OPEN ) && $post instanceof \WP_Post &&
+		if ( is_string( $excerpt ) && $post instanceof \WP_Post &&
+			( false !== strpos( $excerpt, SummarySource::OPEN ) || false !== strpos( $excerpt, 'wp:' ) ) &&
 			self::contains( $post->post_content ) ) {
-			$excerpt = SummarySource::article( $excerpt );
+			$excerpt = Excerpt::article( $excerpt );
 			// A deliberately empty summary must not fall back to the body.
 			if ( '' === trim( $excerpt ) && false !== has_filter( 'get_the_excerpt', 'wp_trim_excerpt' ) ) {
 				return '<!-- sowb-withheld -->';

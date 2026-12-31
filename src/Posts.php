@@ -144,12 +144,12 @@ final class Posts {
 	public static function excerpt( $post, int $length, string $end, bool $trim_manual = true ): string {
 		$manual = Values::text( $post->post_excerpt ?? '' );
 		if ( '' !== $manual && ! $trim_manual ) {
-			return wp_kses_post( SummarySource::article( $manual ) );
+			return wp_kses_post( Excerpt::article( $manual ) );
 		}
 		if ( $length <= 0 ) {
 			return '';
 		}
-		$source = '' !== $manual ? SummarySource::article( $manual ) : strip_shortcodes( Excerpt::article( $post->post_content ) );
+		$source = '' !== $manual ? Excerpt::article( $manual ) : strip_shortcodes( Excerpt::article( $post->post_content ) );
 		return esc_html( wp_trim_words( wp_strip_all_tags( $source ), $length, $end ) );
 	}
 
