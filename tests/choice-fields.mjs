@@ -54,9 +54,26 @@ export async function searchableFields(page) {
 				options,
 				input_css_classes: ['vendor-hook'],
 			},
+			stops: {
+				type: 'repeater',
+				label: 'Stops',
+				item_name: 'stop',
+				fields: {
+					title: { type: 'text', label: 'Place' },
+					origin: {
+						type: 'password',
+						label: 'Local key',
+						description: 'Leave this blank to keep any saved password.',
+					},
+				},
+			},
 			regular: { type: 'select', label: 'Other', options, input_css_classes: 'other-option' },
 		};
 		let saved = {
+			stops: [
+				{ title: 'Port', _sow_password_row: 'first' },
+				{ title: 'Market', _sow_password_row: 'second' },
+			],
 			sources: '99999991,99999992',
 			topic: 'category:unavailable',
 			destination: 'alpha',
@@ -112,6 +129,10 @@ export async function searchableFields(page) {
 		await multi.locator('option:checked[value="rio"]').waitFor({ state: 'attached' });
 		assert.equal(await filter.inputValue(), '');
 		assert.deepEqual(await mounted.evaluate((draft) => draft.state(true)), {
+			stops: [
+				{ title: 'Port', _sow_password_row: 'first' },
+				{ title: 'Market', _sow_password_row: 'second' },
+			],
 			sources: '99999991,99999992',
 			topic: 'category:unavailable',
 			destination: 'sao',
@@ -168,6 +189,36 @@ export async function searchableFields(page) {
 		assert.equal(value.sources, '9,44');
 		assert.equal(value.topic, chosen);
 		assert.deepEqual(value.extension, { code: 0 });
+		const stops = panel.getByRole('group', { name: 'Stops', exact: true }).last();
+		const rows = stops.locator('.sowb-item');
+		const snapshot = () => mounted.evaluate((draft) => draft.state(true).stops);
+		await rows.first().locator('.sowb-item-title').click();
+		const inputKey = rows.first().getByLabel('Local key');
+		assert.equal(await inputKey.getAttribute('autocomplete'), 'new-password');
+		assert.equal(
+			await inputKey.evaluate((node) =>
+				document.getElementById(node.getAttribute('aria-describedby')).textContent.trim(),
+			),
+			'Leave this blank to keep any saved password.',
+		);
+		await inputKey.fill('sowb-browser-local-change');
+		await stops.getByRole('button', { name: 'Duplicate Port' }).click();
+		assert.equal(await rows.nth(1).getByLabel('Local key').inputValue(), '');
+		assert.deepEqual((await snapshot())[1], { title: 'Port' });
+		await stops.getByRole('button', { name: 'Move Market up' }).click();
+		const moved = [
+			{ title: 'Port', _sow_password_row: 'first', origin: 'sowb-browser-local-change' },
+			{ title: 'Market', _sow_password_row: 'second' },
+			{ title: 'Port' },
+		];
+		assert.deepEqual(await snapshot(), moved);
+		await stops.getByRole('button', { name: 'Remove Market' }).click();
+		assert.deepEqual(await snapshot(), [moved[0], moved[2]]);
+		await stops.getByRole('button', { name: 'Undo removal' }).click();
+		assert.deepEqual(await snapshot(), moved);
+		await stops.getByRole('button', { name: 'Add stop' }).click();
+		assert.deepEqual((await snapshot())[3], {});
+		console.log('Moved, duplicated, removed, restored and added password-bearing rows.');
 		console.log(
 			'Selected and removed comma-separated posts, replaced a single term and left unsupported search providers inactive.',
 		);

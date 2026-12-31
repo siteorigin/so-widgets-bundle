@@ -16,7 +16,7 @@ msgstr ""
 #: so-widgets-bundle.php:3
 #: src/Abilities.php:34
 #: src/Admin.php:14
-#: src/Admin.php:64
+#: src/Admin.php:66
 msgid "SiteOrigin Widgets Bundle"
 msgstr ""
 
@@ -103,64 +103,64 @@ msgstr ""
 msgid "SiteOrigin Widgets"
 msgstr ""
 
-#: src/Admin.php:66
+#: src/Admin.php:68
 msgid "Changes saved."
 msgstr ""
 
-#: src/Admin.php:72
+#: src/Admin.php:74
 msgid "All widgets"
 msgstr ""
 
-#: src/Admin.php:77
+#: src/Admin.php:79
 msgid "Choose the widgets that appear in your inserter. Existing pages continue to display their widgets."
 msgstr ""
 
-#: src/Admin.php:78
+#: src/Admin.php:80
 msgid "Filter widgets"
 msgstr ""
 
-#: src/Admin.php:78
+#: src/Admin.php:80
 msgid "Find a widget"
 msgstr ""
 
-#: src/Admin.php:79
+#: src/Admin.php:81
 msgid "Enable all"
 msgstr ""
 
-#: src/Admin.php:80
+#: src/Admin.php:82
 msgid "Disable all"
 msgstr ""
 
-#: src/Admin.php:81
+#: src/Admin.php:83
 msgid "Save changes"
 msgstr ""
 
-#: src/Admin.php:100
+#: src/Admin.php:102
 #: src/SchemaText.php:1079
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:112
+#: src/Admin.php:114
 msgid "Load Google Fonts from external providers"
 msgstr ""
 
-#: src/Admin.php:114
+#: src/Admin.php:116
 msgid "Your network administrator has disabled external font requests. Locally hosted fonts remain available."
 msgstr ""
 
-#: src/Admin.php:115
+#: src/Admin.php:117
 msgid "Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections."
 msgstr ""
 
-#: src/Admin.php:126
+#: src/Admin.php:128
 msgid "Enable SiteOrigin Installer"
 msgstr ""
 
-#: src/Admin.php:135
+#: src/Admin.php:137
 msgid "You cannot manage these settings."
 msgstr ""
 
-#: src/Admin.php:147
+#: src/Admin.php:149
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -957,7 +957,7 @@ msgstr ""
 msgid "Play animation"
 msgstr ""
 
-#: src/MetaBox.php:28
+#: src/MetaBox.php:30
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
@@ -4154,6 +4154,10 @@ msgstr ""
 msgid "yyyy-mm-dd"
 msgstr ""
 
+#: src/SettingsPasswords.php:23
+msgid "Leave this blank to keep any saved password."
+msgstr ""
+
 #: src/ShortcodeReview.php:25
 msgid "Use an administrator account and a valid review range."
 msgstr ""
@@ -4252,7 +4256,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:605
+#: src/Widget.php:642
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

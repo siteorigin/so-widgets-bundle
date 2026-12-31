@@ -208,6 +208,29 @@ export function object(value: unknown): Instance {
 export function rows(value: unknown): Instance[] {
 	return (Array.isArray(value) ? value : Object.values(record(value))).map(record);
 }
+/** A copy is a new item, with no claim to any saved settings row. */
+export function duplicateRow(value: Instance, fields: Schema, depth = 0): Instance {
+	const next = { ...value };
+	delete next._sow_password_row;
+	for (const [name, field] of Object.entries(fields)) {
+		const item = value[name];
+		if (field.type === 'password') {
+			delete next[name];
+		} else if (depth < 24 && field.fields && item && typeof item === 'object') {
+			const child = (row: unknown) =>
+				row === record(row) ? duplicateRow(row as Instance, field.fields!, depth + 1) : row;
+			if (field.type === 'repeater') {
+				next[name] = Array.isArray(item)
+					? item.map(child)
+					: Object.fromEntries(
+							Object.entries(item).map(([key, row]) => [key, child(row)]),
+						);
+			} else if (['section', 'widget', 'toggle', 'tabs'].includes(field.type))
+				next[name] = child(item);
+		}
+	}
+	return next;
+}
 /** Older order fields can contain CSV, a sparse list or serialized JSON.
  * Keep repeated slots, because a stored headline can show one twice. */
 export function ordered(value: unknown, options: string[]): string[] {

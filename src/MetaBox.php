@@ -1,6 +1,8 @@
 <?php
 
 use SiteOrigin\Widgets\Assets;
+use SiteOrigin\Widgets\PasswordFields;
+use SiteOrigin\Widgets\SettingsPasswords;
 use SiteOrigin\Widgets\Values;
 
 defined( 'ABSPATH' ) || exit;
@@ -75,8 +77,9 @@ class SiteOrigin_Widget_Meta_Box_Manager extends SiteOrigin_Widget {
 			return;
 		}
 		$values = Values::data( get_post_meta( $post->ID, self::POST_META_KEY, true ) );
-		$schema = Assets::publicFields( $fields );
+		$schema = SettingsPasswords::describe( Assets::publicFields( $fields ) );
 		$values = array_intersect_key( $values, $fields );
+		$values = SettingsPasswords::display( PasswordFields::paths( $schema ), $values, $values, self::POST_META_KEY . '/' . $post->ID );
 		wp_nonce_field( 'widget_post_meta_save', '_widget_post_meta_nonce' );
 		echo '<div class="sowb-mount" data-sow-schema="' . esc_attr( wp_json_encode( $schema, JSON_HEX_AMP ) ) . '">';
 		echo '<input type="hidden" id="widget_post_meta" name="widget_post_meta" class="sowb-value" value="' . esc_attr( wp_json_encode( $values, JSON_HEX_AMP ) ) . '">';
@@ -95,7 +98,9 @@ class SiteOrigin_Widget_Meta_Box_Manager extends SiteOrigin_Widget {
 			return;
 		}
 		$stored = Values::data( get_post_meta( $post_id, self::POST_META_KEY, true ) );
-		$clean  = Values::clean( $fields, $values, $stored, 0, $this );
+		$paths  = PasswordFields::paths( $fields, $this );
+		$clean  = Values::clean( $fields, $values, $stored, 0, $this, $paths );
+		$clean  = SettingsPasswords::keep( $paths, $stored, $values, $clean, self::POST_META_KEY . '/' . $post_id );
 		update_post_meta( $post_id, self::POST_META_KEY, wp_slash( $clean + array_diff_key( $stored, $fields ) ) );
 	}
 

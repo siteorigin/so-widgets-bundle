@@ -141,7 +141,11 @@ The `siteorigin_widgets_template_variables_sow-slider` filter receives a `frames
 
 Use `'type' => 'password'` for a private control. Widgets Bundle removes its default from the public editor definition, including copies in enclosing defaults, repeated rows and presets. For active widgets, WordPress Abilities also omit these fields from their descriptions and returned values. A structured patch cannot change them.
 
-This is a presentation rule. A password written into a post or widget instance can remain in source, revisions, exports and backups. Keep service credentials in a server-side setting or key store where possible. If an extension is absent, its declarations are unavailable and a field with an arbitrary name cannot be recognized by type.
+Settings in the Widgets Bundle dashboard and its post metaboxes have a separate saved record. The editor leaves existing passwords blank. Leaving the control blank or omitting it keeps the current value. Entering a replacement sends it through the registered validator. Removing a repeater item removes its password. Duplicating an item starts with empty password controls, even when you just typed a replacement.
+
+For these forms only, each saved row containing a password control has a temporary `_sow_password_row` reference. Keep it with that row when reordering items in a custom editor or sanitizer. It is never saved. Reusing an identifier or submitting an out-of-date row leaves the previous collection intact.
+
+A password written into a post or widget instance can remain in source, revisions, exports and backups. Keep service credentials in a server-side setting or key store where possible. If an extension is absent, its declarations are unavailable and a field with an arbitrary name cannot be recognized by type.
 
 ## Contact verification
 

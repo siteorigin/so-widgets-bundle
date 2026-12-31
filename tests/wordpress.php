@@ -523,6 +523,8 @@ try {
 	$partial( $expect, $create, $actions );
 	$passwords = require __DIR__ . '/fixtures/password-fields.php';
 	$passwords( $expect, $create, $actions );
+	$settings = require __DIR__ . '/fixtures/password-settings.php';
+	$settings( $expect, $create );
 	$titles = require __DIR__ . '/fixtures/sidebar-titles.php';
 	$titles( $expect );
 	$expect( $actions->widget_get( array( 'post_id' => $draft ) )['widget_count'] === 28, 'Reader returns the expected count.' );

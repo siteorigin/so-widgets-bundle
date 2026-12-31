@@ -16,6 +16,7 @@ import {
 	mediaList,
 	applyPreset,
 	newDefaults,
+	duplicateRow,
 	move,
 	object,
 	ordered,
@@ -285,7 +286,9 @@ function Repeater(ctx: Single & Guidance) {
 									title,
 								)}
 								icon="admin-page"
-								onClick={() => add(item, index + 1)}
+								onClick={() =>
+									add(duplicateRow(item, field.fields || {}), index + 1)
+								}
 							/>
 							<Tool
 								title={wp.i18n.sprintf(

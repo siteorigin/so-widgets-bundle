@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	applyPreset,
 	newDefaults,
+	duplicateRow,
 	checked,
 	toggleEnabled,
 	toggleValue,
@@ -33,6 +34,31 @@ import {
 } from '../editor/slider.ts';
 import { providerCommand } from '../editor/slide-media.ts';
 import { queryTypes } from '../editor/post-types.ts';
+
+test('duplicating a grouped settings item never transfers the identity or a typed password', () => {
+	const account = { origin: { type: 'password' }, title: { type: 'text' } };
+	const fields = {
+		...account,
+		group: { type: 'section', fields: account },
+		sites: { type: 'repeater', fields: account },
+	};
+	const entry = { title: 'Bay', origin: 'sowb-synthetic', _sow_password_row: 'local-test-row' };
+	const data = {
+		...entry,
+		group: entry,
+		sites: { 7: entry },
+		extension_data: { source: 'opaque' },
+	};
+	const after = duplicateRow(data, fields);
+	assert.deepEqual(after, {
+		title: 'Bay',
+		group: { title: 'Bay' },
+		sites: { 7: { title: 'Bay' } },
+		extension_data: { source: 'opaque' },
+	});
+	assert.equal(data.group.origin, 'sowb-synthetic');
+	assert.equal(data.sites[7]._sow_password_row, 'local-test-row');
+});
 
 test('order controls read the active slots without deduplication or adding disabled headings', () => {
 	const options = ['headline', 'divider', 'sub_headline'];

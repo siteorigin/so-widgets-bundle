@@ -9,7 +9,9 @@ use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Legacy;
 use SiteOrigin\Widgets\LegacyDocument;
 use SiteOrigin\Widgets\MediaBatch;
+use SiteOrigin\Widgets\PasswordFields;
 use SiteOrigin\Widgets\PortableMedia;
+use SiteOrigin\Widgets\SettingsPasswords;
 use SiteOrigin\Widgets\Posts;
 use SiteOrigin\Widgets\Render;
 use SiteOrigin\Widgets\SummarySource;
@@ -34,6 +36,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	protected $generated_css    = array();
 	protected $instance_storage;
 	protected $current_instance;
+	private $settings_passwords = array();
 
 	public function __construct( $id, $name, $widget_options = array(), $control_options = array(), $form_options = array(), $base_folder = false ) {
 		$this->widget_class = $this->widget_class ?: get_class( $this );
@@ -152,10 +155,34 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		return $key === null ? $settings : ( $settings[ $key ] ?? null );
 	}
 
+	/** Exclude service passwords even when a subclass shares another class's settings. */
+	public function sowb_editor_settings( array $paths, array $values ): array {
+		if ( ! $paths ) {
+			return $values;
+		}
+		$key = 'so_widget_settings[' . $this->widget_class . ']';
+		return SettingsPasswords::display( $paths, $values, Values::data( get_option( $key ) ), $key );
+	}
+
 	public function save_global_settings( $values ) {
-		$items = $this->update( $values, $this->get_global_settings(), 'settings' );
+		$option = 'so_widget_settings[' . $this->widget_class . ']';
+		$paths  = PasswordFields::paths( $this->get_form( 'settings' ), $this );
+		$prior  = $this->settings_passwords;
+		try {
+			$this->settings_passwords = $paths;
+			$items                    = $this->update( $values, $this->get_global_settings(), 'settings' );
+		} finally {
+			$this->settings_passwords = $prior;
+		}
+		if ( $paths && is_array( $values ) ) {
+			// Use actual stored values. An extension's default may be managed
+			// on the server and should never become a saved replacement.
+			$source = Values::data( get_option( $option ) );
+			$posted = Values::data( $values['_sow_data'] ?? $values );
+			$items  = SettingsPasswords::keep( $paths, $source, $posted, $items, $option );
+		}
 		unset( $items['_sow_form_id'], $items['_sow_form_timestamp'] );
-		update_option( 'so_widget_settings[' . $this->widget_class . ']', $items );
+		update_option( $option, $items );
 		return $items;
 	}
 
@@ -196,7 +223,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		unset( $new_instance['_sow_plain_title'], $old['_sow_plain_title'] );
 		$fields = $this->get_form( $form_type );
 		$data   = $form_type === 'widget' ? $this->prepare( $new_instance, $fields ) : $new_instance;
-		$clean  = Values::clean( $fields, $data, $old, 0, $this );
+		$clean  = Values::clean( $fields, $data, $old, 0, $this, 'settings' === $form_type ? $this->settings_passwords : array() );
 		if ( 'widget' === $form_type && ! $old && ( isset( $data['overlay'] ) || isset( $data['tooltip'] ) ) ) {
 			$clean += Legacy::effectOptOuts( Catalog::slug( get_class( $this ) ), $data, $fields );
 		}
@@ -223,8 +250,17 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$this->enqueue_scripts( $form_type );
 		$fields = $this->get_form( $form_type );
 		$input  = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
-		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
-		$name   = $this->get_field_name( '_sow_data' );
+		if ( 'settings' === $form_type ) {
+			$controls = SettingsPasswords::describe( Assets::publicFields( $fields, $this ) );
+			$paths    = PasswordFields::paths( $controls );
+			$input    = $this->sowb_editor_settings( $paths, Values::data( $input ) );
+		}
+		$input = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
+		if ( ! empty( $paths ) ) {
+			// The presentation filter can supply new defaults or move entire rows.
+			$input = PasswordFields::omit( Values::data( $input ), $paths );
+		}
+		$name = $this->get_field_name( '_sow_data' );
 		if ( 'siteorigin-premium' === $this->id_base && 'widget' === $form_type && LegacyDocument::owns( $this ) ) {
 			if ( LegacyDocument::importer( $this, $fields ) ) {
 				return '';
@@ -238,7 +274,8 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		// different set of fields on every request. A switched site can
 		// supply different defaults from those loaded by the outer editor.
 		if ( $form_type !== 'widget' || ( is_multisite() && ms_is_switched() ) || ! isset( Catalog::enrolled()[ $this->widget_class ] ) ) {
-			$schema = ' data-sow-schema="' . esc_attr( wp_json_encode( Assets::publicFields( $fields, $this ), JSON_HEX_AMP ) ) . '"';
+			$controls = $controls ?? Assets::publicFields( $fields, $this );
+			$schema   = ' data-sow-schema="' . esc_attr( wp_json_encode( $controls, JSON_HEX_AMP ) ) . '"';
 		}
 		$baseline = SiteOrigin\Widgets\ClassicDrafts::baseline( $this, $input, $form_type );
 		if ( $baseline ) {

@@ -231,7 +231,7 @@ final class Values {
 	}
 
 	/** A field not in the active schema cannot write new data. */
-	public static function clean( array $fields, array $data, array $stored = array(), int $depth = 0, $widget = null ): array {
+	public static function clean( array $fields, array $data, array $stored = array(), int $depth = 0, $widget = null, array $passwords = array() ): array {
 		if ( $depth >= self::MAX_DEPTH ) {
 			return array();
 		}
@@ -270,13 +270,19 @@ final class Values {
 					} else {
 						list( $rows, $previous ) = RepeaterRows::align( self::data( $value ), self::data( $old ), $children, $accounts );
 					}
+					$tracking = $passwords[ $name ]['fields'] ?? array();
 					foreach ( $rows as $key => $row ) {
-						$list[ $keyed ? $key : count( $list ) ] = self::clean( $children, $row, self::data( $previous[ $key ] ?? array() ), $depth + 1, $widget );
+						$item = self::clean( $children, $row, self::data( $previous[ $key ] ?? array() ), $depth + 1, $widget, $tracking );
+						if ( $tracking ) {
+							// Follow the submitted row even when a sanitizer changes its order.
+							$item[ SettingsPasswords::ROW ] = count( $list );
+						}
+						$list[ $keyed ? $key : count( $list ) ] = $item;
 					}
 					$out[ $name ] = $list;
 				} elseif ( in_array( $kind, array( 'section', 'widget', 'tabs' ), true ) || $kind === 'toggle' && ! empty( $field['fields'] ) ) {
 					$source       = $kind === 'toggle' ? self::toggle( $value, $field ) : self::data( $value );
-					$out[ $name ] = self::clean( self::children( $field, $widget ), $source, self::data( $old ), $depth + 1, $widget );
+					$out[ $name ] = self::clean( self::children( $field, $widget ), $source, self::data( $old ), $depth + 1, $widget, $passwords[ $name ]['fields'] ?? array() );
 				} elseif ( 'measurement' === $kind && isset( $data[ $name . '_unit' ] ) ) {
 					$out[ $name ] = Measurement::clean( $value, $field, $data[ $name . '_unit' ] );
 				} elseif ( empty( $field['repeater'] ) || ! in_array( $kind, self::MULTIPLE_MEDIA, true ) ) {
