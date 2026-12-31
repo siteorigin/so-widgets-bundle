@@ -173,18 +173,52 @@ export function publishedPattern(value: unknown): boolean {
 	return !dates.some((group) => filled(group.toggle_date_from) || filled(group.toggle_date_to));
 }
 
+/**
+ * Showing a template moves the editable page below Post Content. Ignore
+ * other posts and controlled entities, even if they reuse the same pattern.
+ */
+function postContentId(
+	nodes: Node[],
+	controlled: (id: string) => boolean,
+	depth = 0,
+): string | undefined {
+	if (depth > 32) return;
+	for (const node of nodes) {
+		if (node.name === 'core/post-content') return node.clientId;
+		if (
+			!node.innerBlocks?.length ||
+			[
+				'core/block',
+				'core/query',
+				'core/post-template',
+				'core/template-part',
+				'core/widget-area',
+			].includes(node.name) ||
+			controlled(node.clientId)
+		)
+			continue;
+		const match = postContentId(node.innerBlocks, controlled, depth + 1);
+		if (match) return match;
+	}
+}
+
 function editorSource(): PatternSource | undefined {
 	if (typeof wp === 'undefined' || !wp.data?.select || !wp.blocks?.serialize) return;
 	const editor = wp.data.select('core/block-editor');
 	if (!editor?.getBlocks) return;
+	const post = wp.data.select('core/editor');
+	let root: string | undefined;
+	if (post?.getRenderingMode?.() === 'template-locked') {
+		root = postContentId(editor.getBlocks(), (id) => editor.areInnerBlocksControlled?.(id));
+		if (!root) return;
+	}
+	const blocks = (id?: string) => editor.getBlocks(id ?? root);
 	const entities = wp.data.select('core');
 	const definitions = window.sowbConfig.widgets;
 	const names = new Set(Object.values(definitions).map((widget) => widget.blockName));
 	return {
-		document:
-			wp.data.select('core/editor')?.getEditedPostContent?.() ??
-			wp.blocks.serialize(editor.getBlocks()),
-		blocks: (id) => editor.getBlocks(id),
+		document: post?.getEditedPostContent?.() ?? wp.blocks.serialize(blocks()),
+		blocks,
 		supports: (node) =>
 			node.name === 'sowb/widget-block'
 				? Object.hasOwn(definitions, scalar(node.attributes.widgetClass))

@@ -175,6 +175,71 @@ function shared() {
 	};
 	return { marker, modified, roots, children, source, reference };
 }
+test('the locked template resolves patterns through the page’s own Post Content area', () => {
+	const saved = { window: globalThis.window, wp: globalThis.wp };
+	const { roots, children, source, reference } = shared();
+	const slot = (clientId) => ({ name: 'core/post-content', clientId });
+	const part = (name) => ({ name, clientId: name, innerBlocks: [slot(name + '-copy')] });
+	const layout = [
+		reference('header'),
+		...[
+			'core/query',
+			'core/post-template',
+			'core/template-part',
+			'core/widget-area',
+			'custom/reusable',
+		].map(part),
+		{ name: 'core/group', clientId: 'body', innerBlocks: [slot('page')] },
+	];
+	const snapshot = JSON.stringify([layout, roots, children]);
+	let locked = false;
+	const reads = [];
+	const stores = {
+		'core/editor': {
+			getRenderingMode: () => (locked ? 'template-locked' : 'post-only'),
+			getEditedPostContent: () => source.document,
+		},
+		'core/block-editor': {
+			areInnerBlocksControlled: (id) => id === 'custom/reusable',
+			getBlocks: (id) => {
+				if (!id) return locked ? layout : roots;
+				reads.push(id);
+				return id === 'page' ? roots : children;
+			},
+		},
+		core: { getEntityRecord: () => ({ status: 'publish' }) },
+	};
+	globalThis.window = { sowbConfig: { widgets: { Example: { blockName: 'sowb/example' } } } };
+	globalThis.wp = {
+		data: { select: (name) => stores[name] },
+		blocks: { serialize: source.serialize },
+	};
+	try {
+		for (locked of [false, true, false]) {
+			reads.length = 0;
+			assert.equal(
+				expandPatterns(source.document),
+				'AOcean overlook:See trailsBCRiver district:See trailsD',
+			);
+			assert.equal(reads.includes('page'), locked);
+			assert(reads.every((id) => ['page', 'first', 'hidden', 'last'].includes(id)));
+			assert.equal(JSON.stringify([layout, roots, children]), snapshot);
+		}
+		locked = true;
+		layout.pop();
+		assert.equal(
+			expandPatterns(source.document),
+			source.document,
+			'Leave other entities untouched while the page mounts.',
+		);
+	} finally {
+		for (const [key, value] of Object.entries(saved)) {
+			if (value === undefined) delete globalThis[key];
+			else globalThis[key] = value;
+		}
+	}
+});
+
 test('synced pattern projection checks actual core hidden state on every occurrence', () => {
 	const { source, roots, children } = shared();
 	roots[1].attributes = { metadata: { blockVisibility: false } };
