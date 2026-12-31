@@ -212,6 +212,14 @@ A narrow exception keeps explicitly disabled image overlays and tooltips off whe
 
 Some built-in fields move when you import an older layout. The Features heading level now lives in its typography group, the Post Carousel loop setting in its carousel controls, and the Hero desktop offset in `padding_extra_top`. A zero offset remains zero.
 
+### Moving media with WordPress Importer
+
+Use Tools → Export and Tools → Import with attachment records included and the required widgets active. Allow WordPress Importer to download the media. The Bundle uses the importer's own attachment matches, including files the destination already has. An imported Image or Hero can then point to the new photo even if another local photo already uses the old number. If the file arrives after the page under its original ID, the Bundle still refreshes the saved copy. The extra save can create a normal WordPress revision.
+
+This applies to newly imported named and generic Bundle blocks. It covers declared Media Library fields, multiple selections, repeated rows and embedded widgets. Page Builder 3 handles the combined import, including Layout Builder fields. Unknown controls, numbers in titles, links, code samples and file names cannot establish an attachment match. The WordPress importer still manages its own URL substitutions.
+
+Reused pages keep their local widget choices. If the page changes during import or the editor loses access, check the result before publishing. An omitted, failed or ambiguous attachment has no reliable replacement. Its existing number can refer to a different local file. After an import that skipped attachments, or ran without a widget provider, review those selections in the editor. Confirm the live page and [the saved copy](copies.md) on staging.
+
 ## Public PHP contracts
 
 The [1.x extension hook guide](hooks.md) lists 50 form, editor, rendering, cache and integration names with their callback arguments, tests and any migration steps.

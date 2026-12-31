@@ -1,0 +1,263 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** One WordPress Importer run. Page Builder owns the batch when both plugins are active. */
+final class WordPressImport {
+	private static $stack = array();
+	private $scope;
+	private $inserted   = array();
+	private $documents  = array();
+	private $new_files  = array();
+	private $selections = array();
+	private $links      = array();
+
+	public static function start() {
+		$run           = new self();
+		$run->scope    = new DocumentScope();
+		self::$stack[] = $run;
+		add_action( 'wp_insert_post', array( $run, 'created' ), PHP_INT_MIN, 3 );
+		add_action( 'wp_import_insert_post', array( $run, 'imported' ), PHP_INT_MIN, 3 );
+		add_action( 'add_attachment', array( $run, 'added' ) );
+		add_filter( 'wp_import_post_meta', array( $run, 'media' ), PHP_INT_MIN, 3 );
+		add_action( 'import_end', array( $run, 'finish' ) );
+	}
+
+	private function active(): bool {
+		return $this === end( self::$stack ) && $this->scope->current();
+	}
+
+	/** The import filter can supply an existing ID. Only a fresh insertion qualifies. */
+	public function created( $id, $post, $update ) {
+		if ( ! $update && $post instanceof \WP_Post && $this->active() && false !== strpos( $post->post_content, 'wp:sowb/' ) &&
+			! in_array( $post->post_type, array( 'attachment', 'revision', 'customize_changeset' ), true ) ) {
+			$this->inserted[ $id ] = array( clone $post, count( $this->new_files ) );
+		}
+	}
+
+	public function imported( $id, $original, $data ) {
+		$id = Values::id( $id );
+		if ( ! $this->active() || ! isset( $this->inserted[ $id ] ) || ! Values::id( $original ) ||
+			Values::id( $original ) !== Values::id( $data['import_id'] ?? null ) ) {
+			return;
+		}
+		$post = $this->inserted[ $id ][0];
+		if ( empty( $data['ID'] ) && $post->post_type === ( $data['post_type'] ?? '' ) &&
+			(int) $post->post_author === Values::id( $data['post_author'] ?? null ) ) {
+			$this->documents[ $id ] = $this->inserted[ $id ];
+		}
+		unset( $this->inserted[ $id ] );
+	}
+
+	public function added( $id ) {
+		if ( $this->active() ) {
+			$this->new_files[ $id ] = count( $this->new_files ) + 1;
+		}
+	}
+
+	/** This filter also runs for a previously imported attachment the importer reused. */
+	public function media( $meta, $id, $data ) {
+		$id = Values::id( $id );
+		if ( $id && $this->active() && 'attachment' === ( $data['post_type'] ?? '' ) ) {
+			$old = Values::id( $data['post_id'] ?? null );
+			if ( $old ) {
+				$previous                 = $this->selections[ $old ] ?? $id;
+				$this->selections[ $old ] = $previous === $id ? $id : 0;
+				if ( isset( $this->new_files[ $id ] ) ) {
+					$guid                = $data['guid'] ?? '';
+					$this->links[ $old ] = array( ! empty( $data['attachment_url'] ) ? $data['attachment_url'] : $guid, $guid );
+				}
+			}
+		}
+		return $meta;
+	}
+
+	public function finish() {
+		if ( $this !== end( self::$stack ) ) {
+			return;
+		}
+		remove_action( 'wp_insert_post', array( $this, 'created' ), PHP_INT_MIN );
+		remove_action( 'wp_import_insert_post', array( $this, 'imported' ), PHP_INT_MIN );
+		remove_action( 'add_attachment', array( $this, 'added' ) );
+		remove_filter( 'wp_import_post_meta', array( $this, 'media' ), PHP_INT_MIN );
+		remove_action( 'import_end', array( $this, 'finish' ) );
+		$current = $this->scope->current();
+		try {
+			if ( $current && $this->documents && $this->selections && current_user_can( 'import' ) ) {
+				$this->apply();
+			}
+		} catch ( DocumentDrift $drift ) {
+			// Keep later jobs on the same request separate from this interrupted import.
+		} finally {
+			array_pop( self::$stack );
+			if ( $current ) {
+				$this->scope->restore();
+			}
+		}
+	}
+
+	/** Ignore unrelated attachments, including all of them on text-only documents. */
+	private function candidates(): array {
+		$required = array();
+		foreach ( $this->documents as $id => $document ) {
+			$this->scope->check();
+			list( $post, $order ) = $document;
+			$used                 = array();
+			ImportedMedia::blocks(
+				$post->post_content,
+				array(),
+				function ( $source ) use ( &$used, $order ) {
+					$target = $this->selections[ $source ] ?? 0;
+					if ( $target && ( $source !== $target || ( $this->new_files[ $target ] ?? 0 ) > $order ) ) {
+						$used[ $source ] = $target;
+					}
+					return false;
+				}
+			);
+			$current = $used ? $this->editable( $post ) : null;
+			if ( ! $current ) {
+				unset( $this->documents[ $id ] );
+				continue;
+			}
+			$this->documents[ $id ] = array( $current, $used, $post->post_content );
+			$required              += $used;
+			if ( $current->post_content !== $post->post_content ) {
+				// The importer's SQL updates can also affect adjacent native images.
+				foreach ( $this->links as $old => $urls ) {
+					if ( ! isset( $required[ $old ] ) && $this->selections[ $old ] ) {
+						foreach ( $urls as $url ) {
+							if ( is_string( $url ) && $url && false !== strpos( $post->post_content, self::stem( $url ) ) ) {
+								$required[ $old ] = $this->selections[ $old ];
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+		return $required;
+	}
+
+	private static function attachment( $id ) {
+		$file = get_post( $id );
+		return $file && 'attachment' === $file->post_type && ! in_array( $file->post_status, array( 'trash', 'auto-draft' ), true ) &&
+			current_user_can( 'read_post', $id ) ? $file : null;
+	}
+
+	/** WordPress Importer replaces URLs directly in SQL after creating all posts. */
+	private function apply() {
+		$required = $this->candidates();
+		$this->scope->check();
+		if ( count( $required ) > 1 && ! wp_suspend_cache_addition() ) {
+			foreach ( array_chunk( array_unique( $required ), 128 ) as $batch ) {
+				_prime_post_caches( $batch, false, false );
+				$this->scope->check();
+			}
+		}
+		$ids  = array();
+		$urls = array();
+		foreach ( $required as $old => $id ) {
+			$file = self::attachment( $id );
+			$this->scope->check();
+			if ( ! $file ) {
+				unset( $required[ $old ] );
+				continue;
+			}
+			if ( $old !== $id ) {
+				$ids[ $old ] = $id;
+			}
+			foreach ( $this->links[ $old ] ?? array() as $key => $url ) {
+				if ( ! is_string( $url ) || ! preg_match( '~^https?://~i', $url ) || ! $file->guid ) {
+					continue;
+				}
+				$urls[ $url ] = $file->guid;
+				if ( 0 === $key && 0 === strpos( $file->post_mime_type, 'image/' ) &&
+					preg_match( '~^https?://[^/]+/.+\.[a-z0-9]+$~iD', $url ) ) {
+					$urls[ self::stem( $url ) ] = self::stem( $file->guid );
+				}
+			}
+		}
+		if ( ! $required ) {
+			return;
+		}
+		uksort(
+			$urls,
+			static function ( $a, $b ) {
+				return strlen( $b ) <=> strlen( $a );
+			}
+		);
+		$from = array_keys( $urls );
+		$to   = array_values( $urls );
+		foreach ( $this->documents as $document ) {
+			$this->scope->check();
+			list( $post, $selected, $original ) = $document;
+			$used                               = array_intersect_key( $selected, $required );
+			$body                               = $post->post_content;
+			// Accept only the original source or the exact importer substitutions.
+			if ( ! $used || ( $body !== $original && $body !== str_replace( $from, $to, $original ) ) ) {
+				continue;
+			}
+			// The ID was retained but the attachment arrived after the page.
+			$late = (bool) array_diff_key( $used, $ids );
+			$next = ImportedMedia::blocks( $body, array_intersect_key( $used, $ids ) );
+			if ( $late || $next !== $body ) {
+				$this->save( $post, $next, $used );
+			}
+		}
+	}
+
+	private static function stem( string $url ): string {
+		return dirname( $url ) . '/' . pathinfo( $url, PATHINFO_FILENAME );
+	}
+
+	private function editable( \WP_Post $post ) {
+		if ( ! $this->scope->current() || ! current_user_can( 'import' ) || ! current_user_can( 'edit_post', $post->ID ) ||
+			( function_exists( 'wp_check_post_lock' ) && wp_check_post_lock( $post->ID ) ) || ! $this->scope->current() ) {
+			return null;
+		}
+		wp_cache_delete( $post->ID, 'posts' );
+		$current = get_post( $post->ID );
+		if ( ! $current || in_array( $current->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+			return null;
+		}
+		foreach ( array( 'post_author', 'post_type', 'post_status', 'post_password', 'post_modified_gmt', 'post_title', 'post_excerpt' ) as $key ) {
+			if ( $current->$key !== $post->$key ) {
+				return null;
+			}
+		}
+		return $current;
+	}
+
+	private function save( \WP_Post $post, string $next, array $used ) {
+		$this->scope->check();
+		$this->scope->store(
+			'pre_post_update',
+			static function ( $id ) use ( $post ) {
+				return $post->ID === (int) $id;
+			},
+			static function () use ( $post, $next ) {
+				return wp_update_post(
+					wp_slash(
+						array(
+							'ID'            => $post->ID,
+							'post_content'  => $next,
+							'page_template' => '',
+						)
+					),
+					true
+				);
+			},
+			false,
+			function () use ( $post, $used ) {
+				foreach ( $used as $id ) {
+					if ( ! self::attachment( $id ) || ! $this->scope->current() ) {
+						return false;
+					}
+				}
+				$current = $this->editable( $post );
+				return $current && $current->post_content === $post->post_content;
+			}
+		);
+	}
+}

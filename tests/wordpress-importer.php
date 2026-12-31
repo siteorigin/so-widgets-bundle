@@ -1,0 +1,290 @@
+<?php
+/**
+ * Real WXR read, with WordPress supplying the image from an offline stream.
+ * Run only in a disposable, local single site with the importing admin selected.
+ * wp --user=builder --exec='define("WP_LOAD_IMPORTERS", true);' eval-file tests/wordpress-importer.php
+ */
+use SiteOrigin\Widgets\BlockContent;
+use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\Catalog;
+
+defined( 'WP_CLI' ) && WP_CLI || exit;
+
+if ( 'local' !== wp_get_environment_type() || is_multisite() || ! defined( 'WP_HTTP_BLOCK_EXTERNAL' ) || ! WP_HTTP_BLOCK_EXTERNAL ||
+	'127.0.0.1' !== wp_parse_url( home_url(), PHP_URL_HOST ) || ! current_user_can( 'manage_options' ) || ! current_user_can( 'import' ) ) {
+	throw new RuntimeException( 'Use a disposable, offline loopback site as an administrator.' );
+}
+if ( ! class_exists( 'WP_Import', false ) ) {
+	throw new RuntimeException( 'Activate WordPress Importer and run this check with --exec=\'define("WP_LOAD_IMPORTERS", true);\'.' );
+}
+
+$prefix   = 'sowb-wxr-' . strtolower( wp_generate_password( 14, false ) ) . '-';
+$media    = home_url( '/' . $prefix . 'coast.png' );
+$seen     = array();
+$requests = 0;
+$count    = 0;
+$assert   = static function ( $ok, $message ) use ( &$count ) {
+	if ( ! $ok ) {
+		throw new RuntimeException( $message );
+	}
+	++$count;
+};
+$stream   = static function ( $response, $args, $url ) use ( &$media, &$requests ) {
+	$file = $args['filename'] ?? '';
+	if ( $media !== $url || empty( $args['stream'] ) || 'GET' !== $args['method'] || ! is_file( $file ) ||
+		is_link( $file ) || 0 !== filesize( $file ) || realpath( dirname( $file ) ) !== realpath( get_temp_dir() ) ) {
+		return new WP_Error( 'offline' );
+	}
+	++$requests;
+	$bytes = file_get_contents( ABSPATH . WPINC . '/images/w-logo-blue.png' );
+	if ( ! $bytes || file_put_contents( $file, $bytes ) !== strlen( $bytes ) ) {
+		return new WP_Error( 'fixture' );
+	}
+	return array(
+		'response' => array(
+			'code'    => 200,
+			'message' => 'OK',
+		),
+		'headers'  => array(
+			'content-length' => (string) strlen( $bytes ),
+			'content-type'   => 'image/png',
+		),
+		'body'     => '',
+		'filename' => $file,
+	);
+};
+$item     = static function ( $id, $name, $content = null ) use ( $prefix, &$media ) {
+	$title = $prefix . $name;
+	$page  = is_string( $content );
+	$kind  = $page ? 'page' : 'attachment';
+	$url   = $page ? home_url( '/' . $title . '/' ) : $media;
+	return '<item><title>' . $title . '</title><link>' . $url . '</link><guid>' . $url . '</guid>' .
+		'<dc:creator>river</dc:creator><content:encoded><![CDATA[' . $content . ']]></content:encoded><excerpt:encoded/>' .
+		'<wp:post_id>' . $id . '</wp:post_id><wp:post_name>' . $title . '</wp:post_name><wp:post_type>' . $kind . '</wp:post_type>' .
+		'<wp:post_date>2025-05-01 09:30:00</wp:post_date><wp:post_date_gmt>2025-05-01 09:30:00</wp:post_date_gmt>' .
+		'<wp:post_modified>2025-05-01 09:30:00</wp:post_modified><wp:post_modified_gmt>2025-05-01 09:30:00</wp:post_modified_gmt>' .
+		'<wp:comment_status>closed</wp:comment_status><wp:ping_status>closed</wp:ping_status>' .
+		'<wp:post_parent>0</wp:post_parent><wp:post_password/><wp:menu_order>0</wp:menu_order><wp:is_sticky>0</wp:is_sticky>' .
+		( $page ? '<wp:status>publish</wp:status>' : '<wp:status>inherit</wp:status><wp:attachment_url>' . $url . '</wp:attachment_url>' ) . '</item>';
+};
+$import   = static function ( $items ) use ( $assert, $prefix ) {
+	$xml  = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" ' .
+		'xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" ' .
+		'xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Coast</title>' .
+		'<wp:wxr_version>1.2</wp:wxr_version><wp:base_site_url>' . home_url() . '</wp:base_site_url>' .
+		'<wp:base_blog_url>' . home_url() . '</wp:base_blog_url>' . $items . '</channel></rss>';
+	$file = wp_tempnam( $prefix . 'transfer.xml' );
+	$assert( $file && file_put_contents( $file, $xml ) === strlen( $xml ), 'Create the temporary WXR.' );
+	$reader                    = new WP_Import();
+	$reader->fetch_attachments = true;
+	$reader->id                = wp_insert_attachment( array( 'post_title' => $prefix . 'input' ) );
+	$assert( is_int( $reader->id ) && $reader->id, 'Give the importer its own temporary attachment.' );
+	ob_start();
+	try {
+		$reader->import( $file );
+		return $reader->processed_posts;
+	} finally {
+		ob_end_clean();
+		wp_delete_file( $file );
+		remove_filter( 'import_post_meta_key', array( $reader, 'is_valid_meta_key' ) );
+		remove_filter( 'http_request_timeout', array( $reader, 'bump_request_timeout' ) );
+	}
+};
+$capture  = static function ( $id ) use ( $prefix, &$seen ) {
+	if ( 0 === strpos( get_post_field( 'post_title', $id, 'raw' ), $prefix ) ) {
+		$seen[ $id ] = $id;
+	}
+};
+$edit     = static function ( $id ) use ( $prefix ) {
+	if ( is_int( $id ) && $prefix . 'stale' === get_post_field( 'post_title', $id, 'raw' ) ) {
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $id,
+					'post_content' => 'Later edit ' . get_post_field( 'post_content', $id, 'raw' ),
+				)
+			)
+		);
+	}
+};
+$read     = static function ( $id ) {
+	wp_cache_delete( $id, 'posts' );
+	return get_post_field( 'post_content', $id, 'raw' );
+};
+$ids      = static function ( $source ) {
+	$values = array();
+	foreach ( BlockContent::tokens( $source ) as $token ) {
+		$values[] = $token['attrs']['widgetData']['image'];
+	}
+	return $values;
+};
+
+add_filter( 'pre_http_request', $stream, PHP_INT_MAX, 3 );
+add_filter( 'pre_wp_mail', '__return_false' );
+add_action( 'wp_insert_post', $capture );
+add_action( 'add_attachment', $capture );
+add_action( 'wp_import_insert_post', $edit, 20 );
+try {
+	$foreign = wp_insert_attachment(
+		array(
+			'post_title'     => $prefix . 'unrelated',
+			'post_mime_type' => 'image/png',
+			'post_status'    => 'inherit',
+			'guid'           => home_url( '/' . $prefix . 'local.png' ),
+		)
+	);
+	$assert( $foreign && isset( $seen[ $foreign ] ), 'Occupy the original attachment ID.' );
+	$class = Catalog::all()['image'][0];
+	$attrs = array(
+		'widgetClass' => $class,
+		'widgetData'  => array(
+			'image'          => $foreign,
+			'image_fallback' => $media,
+			'title'          => 'Lookout ' . $foreign,
+			'url'            => '/trail/?walk=' . $foreign,
+			'size'           => 'full',
+		),
+	);
+	$plain = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Harbour ' . $foreign . ' / 旅</p>' );
+	$body  = get_comment_delimited_block_content( Blocks::LEGACY, $attrs, '' ) . $plain .
+		get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '' );
+	$file  = $item( $foreign, 'coast' );
+	$from  = $foreign + 2;
+
+	// Articles before the image, including an edit between insertion and backfill.
+	$first   = $item( $from, 'first', $body );
+	$batch   = $import( $first . $item( $from + 1, 'stale', $body ) . $file );
+	$local   = $batch[ $foreign ] ?? 0;
+	$article = $batch[ $from ] ?? 0;
+	$assert( $local && $local !== $foreign && 'attachment' === get_post_type( $local ), 'The real importer maps the occupied ID.' );
+	$assert( $article && isset( $seen[ $article ] ) && isset( $seen[ $local ] ), 'Record the two genuine insertions.' );
+	$content = $read( $article );
+	$assert( array( $local, $local ) === $ids( $content ), 'Named and generic blocks resolve the imported file.' );
+	$assert( false !== strpos( $content, $plain ) && false !== strpos( $content, '/trail/?walk=' . $foreign ), 'Adjacent text, numbers and destinations survive.' );
+	$assert( false !== strpos( $content, wp_get_attachment_url( $local ) ) && false === strpos( $content, $prefix . 'local.png' ), 'The public copy points to the imported file.' );
+	$stale = $read( $batch[ $from + 1 ] );
+	$assert( 0 === strpos( $stale, 'Later edit ' ) && array( $foreign, $foreign ) === $ids( $stale ), 'The import cannot overwrite an intervening edit.' );
+
+	// The same WXR attachment now resolves by title and date without downloading.
+	$assert(
+		$article === wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $article,
+					'post_content' => $body,
+				)
+			)
+		),
+		'Make a separate local choice on the first page.'
+	);
+	$retained = $read( $article );
+	$again    = $import( $file . $first . $item( $from + 2, 'second', $body ) );
+	$assert( $again[ $foreign ] === $local && $again[ $from ] === $article && 1 === $requests, 'The importer reused the earlier records.' );
+	$assert( $retained === $read( $article ), 'A reused page keeps its local settings.' );
+	$assert( array( $local, $local ) === $ids( $read( $again[ $from + 2 ] ) ), 'A new page can reference the reused attachment.' );
+
+	$missing = $import( $item( $from + 3, 'unmapped', $body ) );
+	$assert( array( $foreign, $foreign ) === $ids( $read( $missing[ $from + 3 ] ) ), 'No earlier map carries over into an import without the attachment.' );
+
+	// Retest decisions at import_end when the importer has finished inserting pages.
+	foreach ( array( 'read_post', 'edit_post', 'import' ) as $index => $capability ) {
+		$attempts = 0;
+		$deny     = static function ( $caps, $cap, $user, $args ) use ( $capability, $local, &$attempts ) {
+			if ( $capability === $cap && doing_action( 'import_end' ) && ( 'read_post' !== $cap || $local === ( $args[0] ?? null ) ) ) {
+				++$attempts;
+				return array( 'do_not_allow' );
+			}
+			return $caps;
+		};
+		add_filter( 'map_meta_cap', $deny, PHP_INT_MAX, 4 );
+		try {
+			$old    = $from + 4 + $index;
+			$denied = $import( $file . $item( $old, 'lost-' . $capability, $body ) );
+			$assert( $attempts && array( $foreign, $foreign ) === $ids( $read( $denied[ $old ] ) ), 'Respect a withdrawn ' . $capability . ' permission.' );
+		} finally {
+			remove_filter( 'map_meta_cap', $deny, PHP_INT_MAX );
+		}
+	}
+
+	$user     = get_current_user_id();
+	$sign_out = static function () {
+		wp_set_current_user( 0 );
+	};
+	add_action( 'import_end', $sign_out, 1 );
+	try {
+		$changed = $import( $file . $item( $from + 7, 'changed-user', $body ) );
+		$assert( ! get_current_user_id(), 'The importer never restores an earlier account.' );
+	} finally {
+		remove_action( 'import_end', $sign_out, 1 );
+		wp_set_current_user( $user );
+	}
+	$assert( array( $foreign, $foreign ) === $ids( $read( $changed[ $from + 7 ] ) ), 'Do not change a post after the importing account changed.' );
+
+	$resumed = $import( $file . $item( $from + 8, 'resumed', $body ) );
+	$assert( array( $local, $local ) === $ids( $read( $resumed[ $from + 8 ] ) ) && 1 === $requests, 'A new import can resume without earlier hooks or extra downloads.' );
+
+	// Free an ID that the importer can retain. Only pages preceding the attachment
+	// should need a second save. Exercise an otherwise empty map and a mixed map.
+	foreach ( array( 'only', 'mixed' ) as $case ) {
+		$late = wp_insert_attachment( array( 'post_title' => $prefix . $case . '-reserve' ) );
+		$assert( $late && isset( $seen[ $late ] ) && wp_delete_attachment( $late, true ) && ! get_post( $late ), 'Reserve a genuinely vacant source ID.' );
+		$media                        = home_url( '/' . $prefix . $case . '.png' );
+		$choice                       = array(
+			'widgetClass' => $class,
+			'widgetData'  => array(
+				'image' => $late,
+				'size'  => 'full',
+			),
+		);
+		$pair                         = get_comment_delimited_block_content( Blocks::LEGACY, $choice, '' ) . $plain .
+			get_comment_delimited_block_content( Catalog::block( $class ), $choice, '' );
+		$other                        = $choice;
+		$other['widgetData']['image'] = $local;
+		$other['widgetData']['title'] = (string) $late;
+		$unrelated                    = get_comment_delimited_block_content( Blocks::LEGACY, $other, '' );
+		$rows                         = ( 'mixed' === $case ? $file : '' ) .
+			$item( $late + 2, $case . '-before', $pair . ( 'mixed' === $case ? $body : '' ) ) .
+			$item( $late + 3, $case . '-unrelated', $unrelated ) .
+			$item( $late, $case ) .
+			$item( $late + 4, $case . '-after', $pair );
+		$updates                      = array();
+		$record                       = static function ( $id ) use ( &$updates ) {
+			if ( doing_action( 'import_end' ) ) {
+				$updates[ $id ] = ( $updates[ $id ] ?? 0 ) + 1;
+			}
+		};
+		add_action( 'pre_post_update', $record );
+		try {
+			$batch = $import( $rows );
+		} finally {
+			remove_action( 'pre_post_update', $record );
+		}
+		$assert( $late === ( $batch[ $late ] ?? 0 ) && 'attachment' === get_post_type( $late ), 'The real importer retained the attachment ID.' );
+		$before  = $batch[ $late + 2 ];
+		$ignore  = $batch[ $late + 3 ];
+		$after   = $batch[ $late + 4 ];
+		$address = wp_get_attachment_url( $late );
+		$assert( $address && 2 === substr_count( $read( $before ), $address ), 'Restore the two early copies when an image arrives later under its original ID.' );
+		$assert( 2 === substr_count( $read( $after ), $address ), 'Pages inserted after the attachment already have their images.' );
+		$assert( 1 === ( $updates[ $before ] ?? 0 ) && ! isset( $updates[ $after ] ) && ! isset( $updates[ $ignore ] ), 'One write to the early page only. A title with the same number is not a media selection.' );
+		if ( 'mixed' === $case ) {
+			$assert( array( $late, $late, $local, $local ) === $ids( $read( $before ) ), 'Refresh late images and changed IDs in one post update.' );
+		}
+	}
+} finally {
+	remove_action( 'wp_import_insert_post', $edit, 20 );
+	remove_action( 'wp_insert_post', $capture );
+	remove_action( 'add_attachment', $capture );
+	remove_filter( 'pre_wp_mail', '__return_false' );
+	remove_filter( 'pre_http_request', $stream, PHP_INT_MAX );
+	foreach ( array_reverse( $seen ) as $record ) {
+		if ( 0 === strpos( get_post_field( 'post_title', $record, 'raw' ), $prefix ) ) {
+			if ( 'attachment' === get_post_type( $record ) ) {
+				wp_delete_attachment( $record, true );
+			} else {
+				wp_delete_post( $record, true );
+			}
+		}
+	}
+}
+WP_CLI::success( $count . ' WordPress Importer checks passed.' );

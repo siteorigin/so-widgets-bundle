@@ -32,6 +32,9 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
+		if ( ! is_callable( array( SiteOrigin\Panels\ImportedMedia::class, 'register' ) ) ) {
+			add_action( 'import_start', array( SiteOrigin\Widgets\WordPressImport::class, 'start' ) );
+		}
 		if ( SiteOrigin\Widgets\Unwind::supported() ) {
 			add_filter( 'rest_pre_insert_post', array( SiteOrigin\Widgets\Unwind::class, 'format' ), 20, 2 );
 			add_filter( 'content_pagination', array( SiteOrigin\Widgets\Unwind::class, 'pages' ), 20, 2 );

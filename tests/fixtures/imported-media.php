@@ -149,6 +149,11 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$check( $input === ImportedMedia::instance( $custom, $input, $map ), 'Class availability alone is not registration.' );
 	$GLOBALS['wp_widget_factory']->widgets[ $custom ] = $extension;
 	try {
+		$seen    = array();
+		$observe = static function ( $source ) use ( &$seen ) {
+			$seen[] = $source;
+		};
+		$check( $input === ImportedMedia::instance( $custom, $input, array(), $observe ) && array( 81, 82, 81, 81, 82, 502, 81 ) === $seen, 'The observer sees only real media fields, in source order, even without remapping.' );
 		$expected          = $input;
 		$expected['list']  = array(
 			7  => 82,
@@ -179,6 +184,14 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$check( substr_count( $source, '"shapes":{}' ) === substr_count( $result, '"shapes":{}' ), 'Keep empty object types through the import.' );
 	$check( $source === ImportedMedia::blocks( $source, array( 500 => 82 ) ), 'A document with no matching selection is byte-identical.' );
 
+	$refresh = false;
+	$late    = static function ( $id ) {
+		return 81 === $id;
+	};
+	$check( $source === ImportedMedia::blocks( $source, array(), $late, $refresh ) && $refresh, 'A later file triggers a refresh without rewriting the original selection.' );
+	$refresh = false;
+	$check( $result === ImportedMedia::blocks( $result, array(), $late, $refresh ) && ! $refresh, 'Unrelated settings, code and unavailable providers cannot schedule a refresh.' );
+
 	$nested = array(
 		'grids'      => array( array( 'cells' => 1 ) ),
 		'grid_cells' => array(
@@ -201,6 +214,10 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$layout = array( 'frames' => array( array( 'content' => wp_json_encode( array( 'panels_data' => wp_json_encode( $nested ) ) ) ) ) );
 	$mapped = ImportedMedia::instance( Catalog::all()['layout-slider'][0], $layout, $map );
 	if ( is_callable( array( SiteOrigin\Panels\ImportedMedia::class, 'layout' ) ) ) {
+		if ( ( new ReflectionMethod( SiteOrigin\Panels\ImportedMedia::class, 'layout' ) )->getNumberOfParameters() > 2 ) {
+			$seen = array();
+			$check( $layout === ImportedMedia::instance( Catalog::all()['layout-slider'][0], $layout, array(), $observe ) && array( 81 ) === $seen, 'Carry the observer through a nested Layout Builder and back to the Image widget.' );
+		}
 		$doc = json_decode( json_decode( $mapped['frames'][0]['content'] )->panels_data );
 		$check( 82 === $doc->widgets[0]->image && 81 === $doc->widgets[0]->panels_info->id && '{"0":{}}' === wp_json_encode( $doc->opaque ), 'Page Builder maps nested media without changing placement or keyed objects.' );
 	} else {

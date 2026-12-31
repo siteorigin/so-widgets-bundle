@@ -290,6 +290,7 @@ try {
 		$expect( ! is_wp_error( $result ) && $result['applied'] && $before === $state() && $remote === $visit( $other, $state ), 'Reversing both saves preserves all sources.' );
 	}
 	require __DIR__ . '/fixtures/ability-network.php';
+	require __DIR__ . '/fixtures/import-network.php';
 } finally {
 	while ( ms_is_switched() ) {
 		restore_current_blog();

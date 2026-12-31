@@ -75,11 +75,23 @@ For an existing disposable loopback test installation, run a PHP suite in a fres
 
 `node tools/css-names.mjs` checks the bundled CSS color names against the local Chromium canvas. Run `node tools/css-names.mjs --write` to rebuild the data with the pinned browser. Both commands run offline.
 
+## Optional WordPress Importer check
+
+Use a disposable single site with `WP_ENVIRONMENT_TYPE` set to `local`, `WP_HTTP_BLOCK_EXTERNAL` enabled and a `127.0.0.1` home URL. Activate WordPress Importer 0.9.7 and the Bundle. Run once with the Bundle alone and again with Page Builder 3 to exercise the combined importer.
+
+```sh
+wp --user=builder --exec='defined("WP_LOAD_IMPORTERS") || define("WP_LOAD_IMPORTERS", true);' eval-file /path/to/tests/wordpress-importer.php
+```
+
+The fixture uses a local WordPress image in place of a network download. The actual importer reads a sequence of WXR files. Checks cover occupied and retained IDs, late attachments, reused pages and files, manual edits, skipped media, account changes and withdrawn permissions. The runner cleans up its posts and media. The importer itself flushes WordPress caches.
+
 ## Optional cache integrations
 
 Use `npm run test:caches -- --fixtures=/path/to/downloads --plugins=/path/to/cache-plugins` after building the ZIP. The [cache integration guide](compatibility.md#testing-cache-plugins) lists the six optional archives and explains how to run one provider. Each profile uses a separate installation and submits the Classic style change in its own request. W3 Total Cache coalesces multiple site-wide purges in one request.
 
 ## Multisite review checks
+
+The network checks include simulated importer events with identical IDs on two sites, nested imports, conflicting mappings and changes in attachment permissions during a save.
 
 The standalone profile converts its temporary site to multisite and runs `tests/document-network.php`. For a separate run use `wp eval-file tests/document-network.php --user=builder` as a super administrator on an isolated loopback network. The suite creates a temporary administrator, a subsite and identical draft IDs on both sites. It checks snapshot ownership, widget reads and updates, nested saves, permission and lock changes, revision hooks, late site and account switches, raw storage and cold WordPress caches, then removes the fixtures. During the check, the primary site's block widget option is replaced temporarily. Use a disposable database.
 

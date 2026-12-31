@@ -7,13 +7,14 @@ defined( 'ABSPATH' ) || exit;
 final class ImportedMedia {
 	private static $depth = 0;
 
-	public static function instance( string $class, array $settings, array $ids ): array {
-		if ( ! $ids || ! $settings || self::$depth >= Values::MAX_DEPTH ) {
+	/** Report each declared selection before remapping, including unchanged IDs. */
+	public static function instance( string $class, array $settings, array $ids, $observe = null ): array {
+		if ( ( ! $ids && ! $observe ) || ! $settings || self::$depth >= Values::MAX_DEPTH ) {
 			return $settings;
 		}
 		++self::$depth;
 		try {
-			return self::fields( self::schema( $class ), $settings, $ids, 0 );
+			return self::fields( self::schema( $class ), $settings, $ids, 0, $observe );
 		} finally {
 			--self::$depth;
 		}
@@ -37,7 +38,7 @@ final class ImportedMedia {
 		return $fields;
 	}
 
-	private static function fields( array $fields, array $data, array $ids, int $depth ): array {
+	private static function fields( array $fields, array $data, array $ids, int $depth, $observe ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return $data;
 		}
@@ -48,11 +49,11 @@ final class ImportedMedia {
 			$type  = $field['type'] ?? '';
 			$value = $data[ $name ];
 			if ( 'media' === $type ) {
-				$data[ $name ] = self::id( $value, $ids );
+				$data[ $name ] = self::id( $value, $ids, $observe );
 			} elseif ( in_array( $type, Values::MULTIPLE_MEDIA, true ) && empty( $field['repeater'] ) ) {
-				$data[ $name ] = self::multiple( $value, $ids );
+				$data[ $name ] = self::multiple( $value, $ids, $observe );
 			} elseif ( 'builder' === $type && is_callable( array( \SiteOrigin\Panels\ImportedMedia::class, 'layout' ) ) ) {
-				$data[ $name ] = self::layout( $value, $ids );
+				$data[ $name ] = self::layout( $value, $ids, $observe );
 			} elseif ( $value && is_array( $value ) ) {
 				$children = (array) ( $field['fields'] ?? array() );
 				if ( 'widget' === $type && is_string( $field['class'] ?? null ) ) {
@@ -61,47 +62,50 @@ final class ImportedMedia {
 				if ( 'repeater' === $type && $children ) {
 					foreach ( $value as $key => $row ) {
 						if ( is_array( $row ) ) {
-							$data[ $name ][ $key ] = self::fields( $children, $row, $ids, $depth + 1 );
+							$data[ $name ][ $key ] = self::fields( $children, $row, $ids, $depth + 1, $observe );
 						}
 					}
 				} elseif ( $children && in_array( $type, array( 'section', 'toggle', 'widget' ), true ) ) {
-					$data[ $name ] = self::fields( $children, $value, $ids, $depth + 1 );
+					$data[ $name ] = self::fields( $children, $value, $ids, $depth + 1, $observe );
 				}
 			}
 		}
 		return $data;
 	}
 
-	private static function id( $value, array $ids ) {
+	private static function id( $value, array $ids, $observe ) {
 		$from = Values::id( $value );
-		$to   = $from ? Values::id( $ids[ $from ] ?? 0 ) : 0;
+		if ( $from && $observe ) {
+			$observe( $from );
+		}
+		$to = $from ? Values::id( $ids[ $from ] ?? 0 ) : 0;
 		if ( ! $to || $to === $from ) {
 			return $value;
 		}
 		return is_string( $value ) ? (string) $to : $to;
 	}
 
-	private static function multiple( $value, array $ids ) {
+	private static function multiple( $value, array $ids, $observe ) {
 		if ( is_array( $value ) ) {
 			foreach ( $value as $key => $item ) {
-				$value[ $key ] = self::id( $item, $ids );
+				$value[ $key ] = self::id( $item, $ids, $observe );
 			}
 			return $value;
 		}
 		if ( is_string( $value ) && preg_match( '/^\s*(?:\d+(?:\s*,\s*\d+)*|\[\s*(?:"\d+"|\d+)(?:\s*,\s*(?:"\d+"|\d+))*\s*\])\s*$/D', $value ) ) {
 			return preg_replace_callback(
 				'/\d+/',
-				static function ( $match ) use ( $ids ) {
-					return self::id( $match[0], $ids );
+				static function ( $match ) use ( $ids, $observe ) {
+					return self::id( $match[0], $ids, $observe );
 				},
 				$value
 			);
 		}
-		return self::id( $value, $ids );
+		return self::id( $value, $ids, $observe );
 	}
 
 	/** Some older forms encoded the builder or its panels_data member twice. */
-	private static function layout( $value, array $ids, int $level = 0 ) {
+	private static function layout( $value, array $ids, $observe, int $level = 0 ) {
 		if ( $level > 5 ) {
 			return $value;
 		}
@@ -110,7 +114,7 @@ final class ImportedMedia {
 			if ( ! is_array( $decoded ) && ! is_string( $decoded ) ) {
 				return $value;
 			}
-			$changed = self::layout( $decoded, $ids, $level + 1 );
+			$changed = self::layout( $decoded, $ids, $observe, $level + 1 );
 			if ( $decoded === $changed ) {
 				return $value;
 			}
@@ -120,26 +124,29 @@ final class ImportedMedia {
 			return wp_json_encode( $changed ) ?: $value;
 		}
 		if ( is_array( $value ) && isset( $value['panels_data'] ) ) {
-			$value['panels_data'] = self::layout( $value['panels_data'], $ids, $level + 1 );
+			$value['panels_data'] = self::layout( $value['panels_data'], $ids, $observe, $level + 1 );
 		} elseif ( is_array( $value ) && isset( $value['widgets'] ) ) {
-			$value = \SiteOrigin\Panels\ImportedMedia::layout( $value, $ids );
+			$value = \SiteOrigin\Panels\ImportedMedia::layout( $value, $ids, $observe );
 		}
 		return $value;
 	}
 
 	/** Keep all neighboring bytes intact. The normal post save creates the new public copy. */
-	public static function blocks( string $source, array $ids ): string {
-		if ( ! $ids || false === strpos( $source, 'wp:sowb/' ) ) {
+	public static function blocks( string $source, array $ids, $isLate = null, &$refresh = false ): string {
+		if ( ( ! $ids && ! $isLate ) || false === strpos( $source, 'wp:sowb/' ) ) {
 			return $source;
 		}
-		$out    = '';
-		$offset = 0;
+		$observe = $isLate ? static function ( $id ) use ( $isLate, &$refresh ) {
+			$refresh = $refresh || $isLate( $id );
+		} : null;
+		$out     = '';
+		$offset  = 0;
 		foreach ( BlockContent::tokens( $source, true ) as $block ) {
 			$attrs = $block['attrs'];
 			if ( ! empty( $attrs['widgetNotFound'] ) || ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
 				continue;
 			}
-			$settings = self::instance( $block['class'], $attrs['widgetData'], $ids );
+			$settings = self::instance( $block['class'], $attrs['widgetData'], $ids, $observe );
 			if ( $settings === $attrs['widgetData'] ) {
 				continue;
 			}
