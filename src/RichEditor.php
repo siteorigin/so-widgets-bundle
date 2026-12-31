@@ -51,6 +51,118 @@ final class RichEditor {
 		return $urls;
 	}
 
+	/**
+	 * Preserve registered controls beside the native media picker. The core
+	 * control already has an accessible React equivalent. Do not initialize
+	 * the media library for schema-only reads outside the editing screens.
+	 */
+	public static function media( string $id, array $field ): array {
+		$enabled = current_user_can( 'upload_files' ) && Values::yes( $field['media_buttons'] ?? true );
+		$options = array( 'media_buttons' => $enabled );
+		if ( ! $enabled || ! is_admin() || '' === $id || doing_action( 'media_buttons' ) ) {
+			return $options;
+		}
+		$custom = false;
+		foreach ( $GLOBALS['wp_filter']['media_buttons']->callbacks ?? array() as $group ) {
+			foreach ( $group as $listener ) {
+				if ( 'media_buttons' !== $listener['function'] ) {
+					$custom = true;
+					break 2;
+				}
+			}
+		}
+		if ( ! $custom ) {
+			return $options;
+		}
+		if ( ! function_exists( 'media_buttons' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		$common         = array_fill_keys(
+			array(
+				'id',
+				'class',
+				'title',
+				'data-*',
+				'role',
+				'tabindex',
+				'aria-label',
+				'aria-hidden',
+				'aria-haspopup',
+				'aria-controls',
+				'aria-pressed',
+				'aria-expanded',
+				'aria-describedby',
+				'aria-labelledby',
+			),
+			true
+		);
+		$tags           = array_fill_keys( array( 'i', 'b', 'em', 'strong', 'span' ), $common );
+		$tags['a']      = array( 'href' => true ) + $common;
+		$tags['button'] = array( 'disabled' => true ) + $common;
+		$markup         = wp_kses( Html::action( 'media_buttons', $id ), $tags, array( 'http', 'https' ) );
+		if ( '' !== trim( $markup ) ) {
+			$options['media_tools'] = array(
+				'target' => $id,
+				'html'   => $markup,
+			);
+		}
+		return $options;
+	}
+
+	/** WordPress skips the theme stylesheet filter for late-mounted editors. */
+	private static function styles(): string {
+		if ( empty( $GLOBALS['editor_styles'] ) && ! has_filter( 'editor_stylesheets' ) && ! has_filter( 'mce_css' ) ) {
+			return '';
+		}
+
+		$files  = array(
+			'css/dashicons' . ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min' ) . '.css',
+			'js/tinymce/skins/wordpress/wp-content.css',
+		);
+		$styles = array();
+		foreach ( $files as $file ) {
+			$styles[] = add_query_arg( 'ver', get_bloginfo( 'version' ), includes_url( $file ) );
+		}
+		foreach ( (array) get_editor_stylesheets() as $url ) {
+			if ( is_string( $url ) ) {
+				$styles[] = str_replace( ',', '%2C', $url );
+			}
+		}
+		return Values::text( apply_filters( 'mce_css', implode( ',', $styles ) ) );
+	}
+
+	/** Match the configured site and static asset origins, including ports. */
+	private static function localStyles( $value ): string {
+		$list    = array();
+		$origins = array();
+		foreach ( array( site_url(), home_url(), content_url(), includes_url(), plugins_url() ) as $url ) {
+			$origin = wp_parse_url( $url );
+			if ( ! empty( $origin['host'] ) ) {
+				$origins[] = strtolower( $origin['host'] ) . ':' . ( $origin['port'] ?? '' );
+			}
+		}
+		foreach ( explode( ',', Values::text( $value ) ) as $url ) {
+			$url = esc_url_raw( trim( $url ), array( 'https', 'http' ) );
+			if ( '' === $url ) {
+				continue;
+			}
+			$parts = wp_parse_url( $url );
+			if ( ! is_array( $parts ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+				continue;
+			}
+			if ( ! empty( $parts['host'] ) ) {
+				$address = strtolower( $parts['host'] ) . ':' . ( $parts['port'] ?? '' );
+				if ( ! in_array( $address, $origins, true ) ) {
+					continue;
+				}
+			} elseif ( '/' !== $url[0] || '//' === substr( $url, 0, 2 ) ) {
+				continue;
+			}
+			$list[ $url ] = $url;
+		}
+		return implode( ',', $list );
+	}
+
 	public static function settings( string $id, array $field ): array {
 		if ( ! user_can_richedit() ) {
 			return array();
@@ -92,7 +204,7 @@ final class RichEditor {
 			}
 		}
 		$initial['external_plugins'] = apply_filters( 'mce_external_plugins', $resources, $id );
-		$initial['content_css']      = '';
+		$initial['content_css']      = self::styles();
 		$filtered                    = apply_filters( 'tiny_mce_before_init', $initial, $id );
 		$result                      = array(
 			'wpautop' => ! isset( $field['wpautop'] ) || Values::yes( $field['wpautop'] ),
@@ -110,6 +222,12 @@ final class RichEditor {
 				$decoded = json_decode( $value, true, 32 );
 				if ( is_array( $decoded ) ) {
 					$value = $decoded;
+				}
+			}
+			if ( 'content_css' === $key ) {
+				$value = self::localStyles( $value );
+				if ( '' === $value ) {
+					continue;
 				}
 			}
 			if ( $key === 'external_plugins' ) {

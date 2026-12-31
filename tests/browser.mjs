@@ -16,6 +16,7 @@ import { stockSearch } from './stock-search.mjs';
 import { searchableFields } from './choice-fields.mjs';
 import { summaryRest } from './summary-rest.mjs';
 import { modalCommand } from './modal-shortcuts.mjs';
+import { richTools } from './rich-tools.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -2106,6 +2107,10 @@ async function run() {
 		);
 		return;
 	}
+	if (process.env.SOWB_TEST_RICH_TOOLS === '1') {
+		await load(fixtures.posts.single, 1);
+		return richTools(page, wp);
+	}
 	if (process.env.SOWB_TEST_SHORTCUTS === '1') return editorShortcuts();
 	if (process.env.SOWB_TEST_STOCK === '1') {
 		await load(fixtures.posts.single, 1);
@@ -2128,6 +2133,7 @@ async function run() {
 	await extensionVariables();
 	await extensionLinkField();
 	await extensionDateField();
+	await richTools(page, wp);
 	await searchableFields(page);
 	await extensionQueryFields();
 	await clickActions(page);

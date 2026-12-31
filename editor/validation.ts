@@ -126,7 +126,7 @@ function jquery(host: HTMLElement) {
 }
 
 register('tinymce', (form) => {
-	const holder = element(form)?.querySelector<HTMLElement>('.sowb-visual');
+	const holder = element(form)?.querySelector<HTMLElement>('.sowb-visual, .sowb-rich textarea');
 	const Event = holder?.ownerDocument.defaultView?.Event;
 	if (holder && Event) holder.dispatchEvent(new Event('sowb:flush'));
 });

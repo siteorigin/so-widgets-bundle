@@ -52,6 +52,39 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		}
 	}
 
+	$trail  = array();
+	$styles = static function () {
+		return array( content_url( '/theme/ink,night.css' ), 'https://styles.invalid/night.css' );
+	};
+	$extend = static function ( $list ) use ( &$trail ) {
+		$trail[] = current_filter();
+		return $list . ', /local-map.css, /local-map.css';
+	};
+	$before = static function ( $settings, $id ) use ( &$trail ) {
+		if ( 'widget-sow-editor-4-overview' === $id ) {
+			$trail[]                  = current_filter();
+			$settings['content_css'] .= ',/details.css,https://theme.invalid/extra.css';
+		}
+		return $settings;
+	};
+	add_filter( 'user_can_richedit', '__return_true' );
+	add_filter( 'editor_stylesheets', $styles, 99 );
+	add_filter( 'mce_css', $extend, 99 );
+	add_filter( 'tiny_mce_before_init', $before, 99, 2 );
+	try {
+		$options = \SiteOrigin\Widgets\RichEditor::settings( 'widget-sow-editor-4-overview', array() );
+		$urls    = explode( ',', $options['content_css'] );
+		$check( array( 'mce_css', 'tiny_mce_before_init' ) === $trail, 'Editors include the theme CSS filter before applying the final TinyMCE options.' );
+		$check( false !== strpos( $urls[0], 'dashicons' ) && false !== strpos( $urls[1], 'wp-content.css' ), 'The WordPress icons and body styles remain available in a mounted editor.' );
+		$check( in_array( content_url( '/theme/ink%2Cnight.css' ), $urls, true ) && in_array( '/local-map.css', $urls, true ) && '/details.css' === end( $urls ), 'Local theme URLs, embedded commas and late relative styles retain their order.' );
+		$check( false === strpos( $options['content_css'], '.invalid/' ) && count( $urls ) === count( array_unique( $urls ) ), 'Additional styles are unique and stay on configured asset hosts.' );
+	} finally {
+		remove_filter( 'tiny_mce_before_init', $before, 99 );
+		remove_filter( 'mce_css', $extend, 99 );
+		remove_filter( 'editor_stylesheets', $styles, 99 );
+		remove_filter( 'user_can_richedit', '__return_true' );
+	}
+
 	$video     = Catalog::widget( 'video' );
 	$entry     = array(
 		'title'     => 'Trail film',

@@ -51,8 +51,11 @@ function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }
 function LegacyRich({ host, input }: { host: HTMLElement; input: HTMLTextAreaElement }) {
 	const selected = host.querySelector<HTMLInputElement>(':scope > .sowb-visual-mode');
 	const [html, setHtml] = useState(selected?.value === 'html');
-	const [value, setValue] = useState(input.value);
 	const [options] = useState(() => object(host.dataset.editorSettings));
+	const [value, setValue] = useState(
+		typeof options.display === 'string' ? options.display : input.value,
+	);
+	const tools = object(options.media_tools);
 	wp.element.useLayoutEffect(() => {
 		input.hidden = true;
 		return () => {
@@ -72,6 +75,10 @@ function LegacyRich({ host, input }: { host: HTMLElement; input: HTMLTextAreaEle
 				rows: input.rows,
 				visual: options.tinymce ? object(options.tinymce) : undefined,
 				media_buttons: options.media_buttons !== false,
+				media_tools:
+					typeof tools.html === 'string' && typeof tools.target === 'string'
+						? { html: tools.html, target: tools.target }
+						: undefined,
 				quicktags_buttons: options.quicktags
 					? String(object(options.quicktags).buttons || '').split(',')
 					: undefined,

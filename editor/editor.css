@@ -793,6 +793,9 @@
 	padding: 3px 8px;
 	margin-bottom: 4px;
 }
+.sowb-fields .sowb-rich-header .sowb-media-tools:empty {
+	display: none;
+}
 .sowb-fields .sowb-rich-header .sowb-edit-modes {
 	margin-inline-start: auto;
 }

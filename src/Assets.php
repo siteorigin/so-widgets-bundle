@@ -414,7 +414,7 @@ final class Assets {
 			if ( $field['type'] === 'tinymce' ) {
 				$id                               = 'widget-' . ( $widget->id_base ?? 'sow' ) . '-1-' . sanitize_key( $key );
 				$out[ $key ]['visual']            = RichEditor::settings( $id, $field );
-				$out[ $key ]['media_buttons']     = current_user_can( 'upload_files' ) && Values::yes( $field['media_buttons'] ?? true );
+				$out[ $key ]                     += RichEditor::media( $id, $field );
 				$out[ $key ]['quicktags_buttons'] = RichEditor::quicktags( $id, $field );
 			}
 			if ( $field['type'] === 'widget' ) {

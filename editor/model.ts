@@ -50,6 +50,7 @@ export type Definition = {
 	rows?: number;
 	visual?: Instance;
 	media_buttons?: boolean;
+	media_tools?: { target: string; html: string };
 	quicktags_buttons?: string[];
 	palettes?: string[] | false;
 	alpha?: boolean;

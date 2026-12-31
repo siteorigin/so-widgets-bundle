@@ -31,6 +31,7 @@ type VisualEditor = {
 };
 declare global {
 	interface Window {
+		wpActiveEditor?: string;
 		tinymce?: { get: (id: string) => VisualEditor | undefined; init: unknown };
 	}
 }
@@ -87,6 +88,19 @@ function Source({
 		});
 	};
 	useLayoutEffect(() => {
+		// Core Quicktags inserts through the textarea and then fires a
+		// non-bubbling change event, outside React's delegated handler.
+		const target = area.current;
+		// Browsers normalize CRLF in textareas before any input. Compare
+		// against this DOM baseline so another editor's save leaves it alone.
+		let shown = target?.value;
+		const sync = (event: Event) => {
+			if (!target || event.bubbles || target.value === shown) return;
+			shown = target.value;
+			change(shown);
+		};
+		target?.addEventListener('change', sync);
+		target?.addEventListener('sowb:flush', sync);
 		insert.current = (content) => {
 			const node = area.current;
 			if (!node) return;
@@ -95,9 +109,11 @@ function Source({
 			node.focus();
 		};
 		return () => {
+			target?.removeEventListener('change', sync);
+			target?.removeEventListener('sowb:flush', sync);
 			insert.current = () => {};
 		};
-	}, [insert, change]);
+	}, [insert, change, value]);
 	const controls: Record<string, string[]> = {
 		strong: [wp.i18n.__('Bold', 'so-widgets-bundle'), 'editor-bold', '<strong>', '</strong>'],
 		em: [wp.i18n.__('Italic', 'so-widgets-bundle'), 'editor-italic', '<em>', '</em>'],
@@ -187,6 +203,7 @@ function describe(frame: HTMLIFrameElement, label: string, descriptionId?: strin
 }
 
 function Visual({
+	visualId: key,
 	descriptionId,
 	options,
 	insert,
@@ -195,7 +212,12 @@ function Visual({
 	label,
 	id,
 	failed,
-}: PickerProps & { options: Instance; failed: () => void; insert: { current: Insert } }) {
+}: PickerProps & {
+	visualId: string;
+	options: Instance;
+	failed: () => void;
+	insert: { current: Insert };
+}) {
 	const container = useRef<HTMLDivElement>(null);
 	const latest = useRef({ change, value: scalar(value), label, failed, descriptionId });
 	const editor = useRef<VisualEditor | undefined>(undefined);
@@ -225,7 +247,6 @@ function Visual({
 		host.inert = true;
 		host.setAttribute('aria-busy', 'true');
 		const api = wp.oldEditor?.initialize ? wp.oldEditor : wp.editor;
-		const key = 'sowbvisual' + ++sequence;
 		const input = document.createElement('textarea');
 		input.id = key;
 		input.value = latest.current.value;
@@ -364,6 +385,73 @@ function Visual({
 	);
 }
 
+/**
+ * Additional WordPress media controls are rendered once per field schema.
+ * Resolve their editor references when the specific repeater or modal mounts.
+ * Only this field can claim an active editor while one of its tools is used.
+ */
+function MediaTools({ id, tools }: { id: string; tools: NonNullable<Definition['media_tools']> }) {
+	const container = useRef<HTMLSpanElement>(null);
+	useLayoutEffect(() => {
+		const host = container.current;
+		if (!host || !tools.target || !tools.html) return;
+		const template = host.ownerDocument.createElement('template');
+		template.innerHTML = tools.html;
+		// Keep the local picker and the extra controls. Core's standard
+		// picker would otherwise appear twice in the same toolbar.
+		template.content
+			.querySelectorAll('button.insert-media.add_media')
+			.forEach((node) => node.remove());
+		for (const node of template.content.querySelectorAll('*')) {
+			if (!/^(BUTTON|A|SPAN|I|STRONG|EM|B)$/.test(node.tagName)) {
+				node.remove();
+				continue;
+			}
+			for (const attribute of node.getAttributeNames()) {
+				const value = node.getAttribute(attribute) || '';
+				if (
+					!/^(?:id|class|title|tabindex|role|disabled|href|data-[\w-]+|aria-[\w-]+)$/.test(
+						attribute,
+					)
+				) {
+					node.removeAttribute(attribute);
+					continue;
+				}
+				const updated = value.replaceAll(tools.target, () => id);
+				if (attribute === 'href' && !/^(?:#|\/|https?:\/\/)/i.test(updated)) {
+					node.removeAttribute(attribute);
+					continue;
+				}
+				if (updated !== value) node.setAttribute(attribute, updated);
+			}
+			if (node.tagName === 'BUTTON') node.setAttribute('type', 'button');
+		}
+		if (!template.content.querySelector('button,a')) return;
+		host.replaceChildren(template.content);
+		let previous: string | undefined;
+		let previousNode: HTMLElement | null = null;
+		const select = () => {
+			if (window.wpActiveEditor === id) return;
+			previous = window.wpActiveEditor;
+			previousNode = previous ? host.ownerDocument.getElementById(previous) : null;
+			window.wpActiveEditor = id;
+		};
+		host.addEventListener('pointerdown', select, true);
+		host.addEventListener('click', select, true);
+		return () => {
+			host.removeEventListener('pointerdown', select, true);
+			host.removeEventListener('click', select, true);
+			if (window.wpActiveEditor === id) {
+				// A neighboring editor can close before this one during a form unmount.
+				window.wpActiveEditor =
+					previousNode && !previousNode.isConnected ? undefined : previous;
+			}
+			host.replaceChildren();
+		};
+	}, [id, tools.target, tools.html]);
+	return <span ref={container} className="sowb-media-tools wp-media-buttons" />;
+}
+
 export function RichField(props: RichProps) {
 	const { field, mode, source, label, value } = props;
 	const insert = useRef<Insert>(() => {});
@@ -383,6 +471,7 @@ export function RichField(props: RichProps) {
 		);
 	const available = !failed && !preserve && !!options && !Array.isArray(options);
 	const html = source || !available;
+	const visualId = wp.element.useMemo(() => 'sowbvisual' + ++sequence, [html]);
 	return (
 		<div className="sowb-rich-editor" role="group" aria-label={label}>
 			<div className="sowb-rich-header">
@@ -391,6 +480,9 @@ export function RichField(props: RichProps) {
 						<span aria-hidden="true" className="dashicons dashicons-admin-media" />
 						{wp.i18n.__('Add media', 'so-widgets-bundle')}
 					</button>
+				)}
+				{media && field.media_tools && (
+					<MediaTools id={html ? props.id : visualId} tools={field.media_tools} />
 				)}
 				{available && (
 					<div
@@ -431,6 +523,7 @@ export function RichField(props: RichProps) {
 			) : (
 				<Visual
 					{...props}
+					visualId={visualId}
 					insert={insert}
 					options={options}
 					failed={() => setFailed(true)}
