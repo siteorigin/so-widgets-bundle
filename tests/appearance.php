@@ -639,6 +639,12 @@ return ( static function ( int $media, array $articles ) {
 	);
 	$add( 'post-carousel', 'route', array( 'title' => 'Around the coast' ) + $strip );
 	$add( 'post-carousel', 'untitled-route', $strip );
+	// Earlier Layouts could carry an explicit empty checkbox and heading selector.
+	$strip['posts']                       = 'posts_per_page=2&orderby=post__in&post__in=' . implode( ',', $articles );
+	$strip['carousel_settings']['arrows'] = '';
+	$strip['design']['item_title']['tag'] = '';
+	$add( 'post-carousel', 'route-paged', $strip );
+	$add( 'post-carousel', 'route-scroll', array( 'title' => 'Other routes' ) + $strip );
 	$index = array(
 		'template' => 'standard',
 		'posts'    => 'posts_per_page=1&orderby=post__in&post__in=' . implode( ',', $articles ),

@@ -1498,6 +1498,65 @@ async function comparePostCarousel(preview, classic) {
 		await step.waitFor({ state: visible ? 'visible' : 'hidden' });
 		assert.equal(await reserved(), classic && visible ? 40 : 0);
 	}
+
+	await preview.setViewportSize({ width: 390, height: 820 });
+	const paged = (kind) =>
+		preview.locator('#appearance-route-' + kind + ' .sow-carousel-container');
+	const stories = paged('paged');
+	const links = stories.locator('.sow-carousel-item-title a');
+	const more = stories.locator('.sow-carousel-more');
+	await stories.scrollIntoViewIfNeeded();
+	await stories.waitFor();
+	assert.equal(await stories.locator('.sow-carousel-next:visible').count(), 0);
+	assert.equal(await links.count(), 2);
+	assert.equal(await more.isVisible(), !classic);
+
+	// Keep focus on the real destination, including the next server batch.
+	const selected = (n) =>
+		stories.locator('.sow-carousel-item:nth-child(' + n + ') .sow-carousel-item-title a:focus');
+	await stories.locator('.sow-carousel-thumbnail a').first().focus();
+	await preview.keyboard.press('ArrowRight');
+	await selected(2).waitFor();
+	await more.waitFor();
+	await preview.keyboard.press('ArrowLeft');
+	await selected(1).waitFor();
+	assert.equal(await more.isVisible(), !classic);
+	await preview.keyboard.press('ArrowRight');
+	await preview.keyboard.press('ArrowRight');
+	await selected(3).waitFor();
+	assert.deepEqual(await links.allTextContents(), [
+		'Trail North',
+		'Trail East',
+		'Trail West',
+		'Trail South',
+	]);
+	assert.equal(await more.isVisible(), false);
+	assert.equal(
+		await links.first().evaluate((link) => link.closest('.sow-carousel-item').inert),
+		true,
+	);
+
+	// A horizontal swipe can reach an otherwise hidden batch without pressing
+	// a button. Modern retains its explicit load action.
+	const scrolled = paged('scroll');
+	const track = scrolled.locator('.sow-carousel-items');
+	await track.scrollIntoViewIfNeeded();
+	const fetchPage = scrolled.locator('.sow-carousel-more');
+	assert.equal(await fetchPage.isVisible(), !classic);
+	if (classic) {
+		await track.evaluate((el) => {
+			el.scrollLeft = el.scrollWidth;
+		});
+	} else {
+		await fetchPage.focus();
+		await preview.keyboard.press('Enter');
+		await scrolled
+			.locator('.sow-carousel-item:nth-child(3) .sow-carousel-item-title a:focus')
+			.waitFor();
+	}
+	await scrolled.locator('.sow-carousel-item:nth-child(4)').waitFor({ state: 'attached' });
+	assert.equal(await fetchPage.isVisible(), false);
+	assert.equal(await scrolled.locator('.sow-carousel-item').count(), 4);
 }
 
 async function compareCarousel(preview, classic) {

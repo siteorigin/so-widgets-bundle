@@ -133,7 +133,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	if (!items.length) return;
 	const classicPost =
 		host.dataset.sowClassic === 'post' &&
-		host.parentElement?.classList.contains('sow-post-carousel-theme-base');
+		Boolean(host.parentElement?.classList.contains('sow-post-carousel-theme-base'));
 	const region = (classicPost && host.parentElement) || host;
 	const controls = region.querySelector<HTMLElement>(
 		classicPost
@@ -144,6 +144,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	const source = carouselSource(host.dataset.sowMore, location.href);
 	let hasMore = Boolean(source && more),
 		page = 1,
+		prefetched = 0,
 		loading = false;
 	const previous = controls?.querySelector<HTMLButtonElement>('[data-action=prev]');
 	const next = controls?.querySelector<HTMLButtonElement>('[data-action=next]');
@@ -185,6 +186,13 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	let slot = 0;
 	let trailing = 0;
 	const distance = () => fixed?.stride ?? (slot || track.clientWidth / options.visible || 1);
+
+	const setDisabled = (button: HTMLButtonElement, disabled: boolean) => {
+		// A disabled button immediately drops browser focus onto the page.
+		if (fixedCrop && disabled && button.ownerDocument.activeElement === button)
+			track.focus({ preventScroll: true });
+		button.disabled = disabled;
+	};
 
 	function update(duration = 0) {
 		if (!track) return;
@@ -236,17 +244,24 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			if (height > 0) track.style.height = height + 'px';
 			if (classicItems && options.visible > 1) track.style.alignItems = 'stretch';
 		}
-		if (previous) previous.disabled = !options.last || (!loop && index === 0);
+		if (previous) setDisabled(previous, !options.last || (!loop && index === 0));
 		if (next)
-			next.disabled =
-				loading || (!hasMore && (!options.last || (!loop && index === options.last)));
+			setDisabled(
+				next,
+				loading || (!hasMore && (!options.last || (!loop && index === options.last))),
+			);
 		if (settings.sowClassic) {
 			if (previous) previous.classList.toggle('sow-carousel-disabled', previous.disabled);
 			if (next) next.classList.toggle('sow-carousel-disabled', next.disabled);
 		}
 		if (more) {
-			more.hidden = !hasMore || (options.last > 0 && options.arrows && Boolean(next));
-			more.disabled = loading;
+			// A Classic strip without arrows originally occupied just the
+			// thumbnail row. Offer a visible fallback at the end of that row.
+			const canAdvance =
+				(options.arrows && Boolean(next)) || (classicPost && index < options.last);
+			more.hidden =
+				!hasMore || (loading && prefetched > page) || (options.last > 0 && canAdvance);
+			setDisabled(more, loading);
 		}
 		const selected = pageStart(index, options.step, options.last);
 		dots.forEach((dot, n) => dot.setAttribute('aria-current', String(selected === n)));
@@ -325,9 +340,35 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 		update(duration);
 		schedule();
 	}
-	async function loadMore() {
+	// The original strip moved focus one article at a time. Keep native
+	// links and Enter behavior while revealing the full card on each move.
+	const articleTitle = ':scope > .sow-carousel-item-title > a[href]';
+	const articleImage = ':scope > .sow-carousel-thumbnail > a[href]';
+	function focusArticle(target: number, from: HTMLElement) {
+		const card = items[target];
+		if (!card || from.ownerDocument.activeElement !== from) return;
+		const thumbnail = from.parentElement?.classList.contains('sow-carousel-thumbnail');
+		const link =
+			card.querySelector<HTMLElement>(thumbnail ? articleImage : articleTitle) ??
+			card.querySelector<HTMLElement>(thumbnail ? articleTitle : articleImage);
+		if (!link) return;
+		const start = Math.max(Math.min(index, target), target - options.visible + 1);
+		if (start !== index) go(start, true);
+		if (from.ownerDocument.activeElement === from) {
+			link.focus({ preventScroll: true });
+			// The previous card may have been kept interactive while focused.
+			update();
+		}
+	}
+	async function loadMore(focus?: HTMLElement, preload = false) {
 		if (!hasMore || !source || !more || !track || loading || signal.aborted) return;
 		const previousIndex = index;
+		const firstNew = items.length;
+		if (preload) prefetched = page + 1;
+		if (fixedCrop && !preload && more.ownerDocument.activeElement === more) {
+			track.focus({ preventScroll: true });
+			focus = track;
+		}
 		loading = true;
 		host.setAttribute('aria-busy', 'true');
 		update();
@@ -354,17 +395,20 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			items.push(...added);
 			track.append(...added);
 			resize();
-			if (index === previousIndex && added.length)
-				go(position(previousIndex, 1, options.step, options.last, false));
+			if (!preload && index === previousIndex && added.length) {
+				if (focus) focusArticle(firstNew, focus);
+				else go(position(previousIndex, 1, options.step, options.last, false));
+			}
 		} catch {
-			if (!signal.aborted) hasMore = false;
+			// A failed preload can still be retried from the last card.
+			if (!signal.aborted && !preload) hasMore = false;
 		} finally {
 			loading = false;
 			host.removeAttribute('aria-busy');
 			if (!signal.aborted) {
 				update();
 				schedule();
-				if (more.hidden && document.activeElement === more)
+				if (more.hidden && more.ownerDocument.activeElement === more)
 					track.focus({ preventScroll: true });
 			}
 		}
@@ -525,7 +569,35 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 				event.target.click();
 				return;
 			}
-			if (event.target !== track || event.ctrlKey || event.altKey || event.metaKey) return;
+			if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+			if (event.target !== track) {
+				const from = event.target;
+				if (
+					!fixedCrop ||
+					event.shiftKey ||
+					event.isComposing ||
+					(event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+					!isHTML(from) ||
+					from.isContentEditable ||
+					!from.matches('a[href]')
+				)
+					return;
+				const card = from.closest<HTMLElement>('.sow-carousel-item');
+				if (
+					!card ||
+					card.parentElement !== track ||
+					(card.querySelector(articleTitle) !== from &&
+						card.querySelector(articleImage) !== from)
+				)
+					return;
+				const current = items.indexOf(card);
+				if (current < 0) return;
+				event.preventDefault();
+				const step = event.key === 'ArrowRight' ? direction : -direction;
+				if (step > 0 && current === items.length - 1 && hasMore) void loadMore(from);
+				else focusArticle(position(current, step, 1, items.length - 1, loop), from);
+				return;
+			}
 			switch (event.key) {
 				case 'ArrowLeft':
 					navigate(-direction);
@@ -564,8 +636,18 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 						go(current, true);
 						return;
 					}
+					// Native swipes and horizontal scrolling have no Next click.
+					// Request just one page as the visitor reaches the last cards.
+					const preload =
+						classicPost &&
+						hasMore &&
+						!loading &&
+						prefetched <= page &&
+						current > index &&
+						current >= options.last - 1;
 					index = current;
-					update();
+					if (preload) void loadMore(undefined, true);
+					else update();
 					schedule();
 				}
 			});
