@@ -22,7 +22,7 @@
 		border-color 0.2s;
 	width: var(--sow-width, auto);
 	line-height: 1;
-	padding: var(--sow-padding, 1em) calc(2 * var(--sow-padding, 1em));
+	padding: var(--sow-padding, 1em) calc(var(--sow-button-pad-factor, 2) * var(--sow-padding, 1em));
 	border: 1px solid transparent;
 	border-radius: 0.25em;
 }
@@ -75,9 +75,6 @@
 	display: inline-block;
 	vertical-align: baseline;
 	text-shadow: 0 1px rgb(0 0 0 / 5%);
-}
-.sow-button-classic.sow-button-compact .sowb-button {
-	padding-inline: var(--sow-padding, 1em);
 }
 .sow-button-classic .sowb-button > span {
 	display: inline;
