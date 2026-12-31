@@ -37,6 +37,17 @@ declare global {
 }
 let sequence = 0;
 
+/** WordPress records the first TinyMCE field as the global media target,
+ * even before its iframe is ready. Leave any later selection alone. */
+function rememberTarget(owner: Document, id: string) {
+	const previous = window.wpActiveEditor === id ? undefined : window.wpActiveEditor;
+	const node = previous ? owner.getElementById(previous) : null;
+	return () => {
+		if (window.wpActiveEditor === id)
+			window.wpActiveEditor = node && !node.isConnected ? undefined : previous;
+	};
+}
+
 function attachment(item: MediaItem) {
 	const url = wpUrl(item.url);
 	if (!url) return '';
@@ -75,6 +86,10 @@ function Source({
 	insert,
 }: PickerProps & { insert: { current: Insert } }) {
 	const area = useRef<HTMLTextAreaElement>(null);
+	useLayoutEffect(() => {
+		const field = area.current;
+		if (field) return rememberTarget(field.ownerDocument, id);
+	}, [id]);
 	const decorate = (prefix: string, suffix: string) => {
 		const input = area.current;
 		if (!input) return;
@@ -247,6 +262,7 @@ function Visual({
 		host.inert = true;
 		host.setAttribute('aria-busy', 'true');
 		const api = wp.oldEditor?.initialize ? wp.oldEditor : wp.editor;
+		let restore: (() => void) | undefined;
 		const input = document.createElement('textarea');
 		input.id = key;
 		input.value = latest.current.value;
@@ -344,6 +360,7 @@ function Visual({
 			timer = setTimeout(() => {
 				if (live && !ready) latest.current.failed();
 			}, 8000);
+			restore = rememberTarget(host.ownerDocument, key);
 			try {
 				api.initialize(key, {
 					tinymce: { ...options, setup },
@@ -369,6 +386,7 @@ function Visual({
 			if (editor.current && !editor.current.removed && ready)
 				editor.current.off(events, send);
 			if (started && window.tinymce?.get(key)) api?.remove?.(key);
+			restore?.();
 			editor.current = undefined;
 			host.inert = false;
 			host.removeAttribute('aria-busy');
@@ -428,12 +446,10 @@ function MediaTools({ id, tools }: { id: string; tools: NonNullable<Definition['
 		}
 		if (!template.content.querySelector('button,a')) return;
 		host.replaceChildren(template.content);
-		let previous: string | undefined;
-		let previousNode: HTMLElement | null = null;
+		let restore: (() => void) | undefined;
 		const select = () => {
 			if (window.wpActiveEditor === id) return;
-			previous = window.wpActiveEditor;
-			previousNode = previous ? host.ownerDocument.getElementById(previous) : null;
+			restore = rememberTarget(host.ownerDocument, id);
 			window.wpActiveEditor = id;
 		};
 		host.addEventListener('pointerdown', select, true);
@@ -441,11 +457,7 @@ function MediaTools({ id, tools }: { id: string; tools: NonNullable<Definition['
 		return () => {
 			host.removeEventListener('pointerdown', select, true);
 			host.removeEventListener('click', select, true);
-			if (window.wpActiveEditor === id) {
-				// A neighboring editor can close before this one during a form unmount.
-				window.wpActiveEditor =
-					previousNode && !previousNode.isConnected ? undefined : previous;
-			}
+			restore?.();
 			host.replaceChildren();
 		};
 	}, [id, tools.target, tools.html]);
@@ -469,8 +481,8 @@ export function RichField(props: RichProps) {
 		/<(?:!--\s*\/?wp:|script\b|style\b|iframe\b|form\b|object\b|embed\b|svg\b)/i.test(
 			scalar(value),
 		);
-	const available = !failed && !preserve && !!options && !Array.isArray(options);
-	const html = source || !available;
+	const available = !preserve && !!options && !Array.isArray(options);
+	const html = source || failed || !available;
 	const visualId = wp.element.useMemo(() => 'sowbvisual' + ++sequence, [html]);
 	return (
 		<div className="sowb-rich-editor" role="group" aria-label={label}>
@@ -493,7 +505,14 @@ export function RichField(props: RichProps) {
 							label,
 						)}
 					>
-						<button type="button" aria-pressed={!html} onClick={() => mode(false)}>
+						<button
+							type="button"
+							aria-pressed={!html}
+							onClick={() => {
+								setFailed(false);
+								if (source) mode(false);
+							}}
+						>
 							{wp.i18n.__('Visual', 'so-widgets-bundle')}
 						</button>
 						<button type="button" aria-pressed={html} onClick={() => mode(true)}>
@@ -502,10 +521,10 @@ export function RichField(props: RichProps) {
 					</div>
 				)}
 			</div>
-			{failed && (
+			{failed && available && (
 				<p role="status" className="sowb-helper">
 					{wp.i18n.__(
-						'The visual editor could not start. You can still edit the HTML.',
+						'The visual editor could not start. Edit the HTML or choose Visual to try again.',
 						'so-widgets-bundle',
 					)}
 				</p>

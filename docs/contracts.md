@@ -80,6 +80,9 @@ wp.hooks.addFilter('siteorigin.widgets.fieldVisible', 'my-site/map-option', (vis
 - `validateFields(form, false)` returns the extension and required-field result without asking whether to save. The normal dialog path honors a `sow_validate_widget_data` veto. Empty required controls permit a separate confirmation where supported by the host.
 
 The WordPress canvas and parent editor share the readers. The visual text reader ignores incomplete initialization and never replaces a saved value with the empty contents of a failed TinyMCE instance. Selection markers are removed from visual edits only. An untouched HTML tab preserves its source.
+
+If a visual editor fails to start, the field switches to HTML. Choose **Visual** to try again with any changes made in HTML. Widgets Bundle makes no automatic retries. Closing a field or switching modes releases its WordPress media target and keeps an editor selected elsewhere active.
+
 ## Select field aliases
 
 For a single select, add a `value_aliases` map of older stored values to current option keys. For instance, `array( 'backward' => '-1', 'forward' => '1' )` lets a legacy Lottie animation display the matching direction. The PHP and React editors ignore the alias if the old key still exists or the new key is unavailable. A new import writes the canonical key. A value supplied unchanged to `update( $new, $old )` retains its original spelling.

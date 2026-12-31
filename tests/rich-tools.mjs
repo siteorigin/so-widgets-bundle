@@ -1,9 +1,100 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
+/** A deferred stylesheet must not tie insertion to a discarded iframe. */
+async function recoverVisual(page, field) {
+	const delayed = '**/sowb-delayed-style.css*';
+	const gate = Promise.withResolvers();
+	const respond = async (route) => {
+		await gate.promise;
+		await route.fulfill({ contentType: 'text/css', body: 'body { line-height: 1.5 }' });
+	};
+	await page.route(delayed, respond);
+	const requested = page.waitForRequest(delayed);
+	const form = await page.evaluateHandle((field) => {
+		const host = document.createElement('section');
+		host.id = 'sowb-recovery';
+		host.style.cssText =
+			'position:fixed;inset:2rem;overflow:auto;background:white;z-index:1000000';
+		const target = document.createElement('textarea');
+		target.id = 'sowb-previous-target';
+		const group = document.createElement('div');
+		host.append(target, group);
+		document.body.append(host);
+		const previous = window.wpActiveEditor;
+		window.wpActiveEditor = undefined;
+		const root = wp.element.createRoot(group);
+		field.visual.content_css = location.origin + '/sowb-delayed-style.css';
+		delete field.media_tools;
+		const render = (value) =>
+			root.render(
+				wp.element.createElement(window.SiteOriginWidgets.Fields, {
+					widgetClass: 'SiteOrigin_Widget_Editor_Widget',
+					schema: { text: field },
+					value,
+					onChange: render,
+				}),
+			);
+		render({ text: '<p>Harbour</p>' });
+		return () => {
+			root.unmount();
+			host.remove();
+			window.wpActiveEditor = previous;
+			jQuery(document).off('wp-before-tinymce-init.sowbRetry');
+		};
+	}, field);
+	try {
+		const app = page.locator('#sowb-recovery');
+		const tab = (name) => app.getByRole('button', { name, exact: true });
+		const source = app.locator('.sowb-rich textarea');
+		const id = () => app.locator('.sowb-visual textarea').getAttribute('id');
+		const active = () => page.evaluate(() => window.wpActiveEditor);
+		await requested;
+		const initial = await id();
+		assert.equal(await active(), initial);
+		await tab('HTML').click();
+		gate.resolve();
+		assert.equal(await source.inputValue(), '<p>Harbour</p>');
+		assert.notEqual(await active(), initial);
+		await page.evaluate(() => {
+			jQuery(document).on('wp-before-tinymce-init.sowbRetry', (event, options) => {
+				if (!document.querySelector('#sowb-recovery ' + options.selector)) return;
+				jQuery(document).off('wp-before-tinymce-init.sowbRetry');
+				throw new Error('Synthetic editor startup failure');
+			});
+		});
+		await tab('Visual').click();
+		await app
+			.getByRole('status')
+			.filter({ hasText: /could not start/ })
+			.waitFor();
+		const changed = '<p>Walk <strong>east</strong>.</p>';
+		await source.fill(changed);
+		await page.evaluate(() => {
+			window.wpActiveEditor = 'sowb-previous-target';
+		});
+		await tab('Visual').click();
+		await app.frameLocator('.sowb-visual:not([inert]) iframe').getByText('east').waitFor();
+		const fresh = await id();
+		assert.notEqual(fresh, initial);
+		await page.evaluate((fresh) => {
+			window.wpActiveEditor = fresh;
+		}, fresh);
+		await tab('HTML').click();
+		assert.equal(await source.inputValue(), changed);
+		assert.equal(await active(), 'sowb-previous-target');
+	} finally {
+		gate.resolve();
+		await form.evaluate((dispose) => dispose());
+		await form.dispose();
+		await page.unroute(delayed, respond);
+	}
+}
+
 export async function richTools(page, wp) {
 	const php = fileURLToPath(new URL('fixtures/rich-tools.php', import.meta.url));
 	const options = JSON.parse(wp('eval-file', php, '--context=admin').trim().split('\n').at(-1));
+	await recoverVisual(page, options.field);
 	const css = '**/sowb-sample-text.css*';
 	const style = (route) =>
 		route.fulfill({ contentType: 'text/css', body: 'body{--sowb-field-color: ocean}' });
@@ -112,7 +203,7 @@ export async function richTools(page, wp) {
 		await page.waitForFunction((state) => state.edits.at(-1)?.first?.includes('Jetty'), form);
 		assert.equal(await form.evaluate(({ targets }) => targets.at(-1)), true);
 		console.log(
-			'Verified local TinyMCE styles, extension media targeting, untouched legacy source and independent Quicktags edits.',
+			'Verified TinyMCE retry with HTML edits, local styles, media targeting and independent Quicktags edits.',
 		);
 	} finally {
 		await form.evaluate((state) => state.dispose());

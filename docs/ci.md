@@ -109,6 +109,7 @@ SOWB_TEST_DETACH=1 SOWB_TEST_BROWSER=chromium npm run test:browser
 SOWB_TEST_SHORTCUTS=1 SOWB_TEST_BROWSER=firefox npm run test:browser
 SOWB_TEST_COPIES=1 npm run test:browser
 SOWB_TEST_GALLERY=1 npm run test:browser
+SOWB_TEST_RICH_TOOLS=1 npm run test:browser
 npm run test:site-editor
 ```
 
@@ -117,6 +118,8 @@ The resize check visits the public page with both CSS modes. It crosses the cust
 The gallery check opens an Editor block that mixes private and public photos, a linked caption, and a table and list with optional HTML tags. On a disposable test site, add `SOWB_TEST_TOGGLE=1` to disable the bundle briefly, read the guest page and reactivate it. The test checks that no private image is present, the public image and caption remain, and the source reopens without validation errors.
 
 The typography check tests a 635px breakpoint immediately above the cutoff and at the cutoff. It reads actual column counts for Features and Testimonials, checks Author Box and Headline text alignment and saves an edit from the block preview. Cleanup restores the widget settings.
+
+The rich text check delays a local stylesheet and switches to HTML during startup. It then simulates a one-time error in a WordPress editor hook, edits the HTML and retries Visual. The check also verifies media insertion targets and Quicktags.
 
 The Site Editor check saves and reopens a template part with nine widgets and two paragraphs. It opens that part in a disposable template and tries Detach first with an unsaved draft status and then with the original published status. Only the latter should detach. The check removes both the template and the part.
 

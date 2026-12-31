@@ -961,8 +961,8 @@ msgstr ""
 msgid "SiteOrigin Widget Settings"
 msgstr ""
 
-#: src/Posts.php:43
-#: src/Posts.php:261
+#: src/Posts.php:44
+#: src/Posts.php:284
 msgid "View all posts"
 msgstr ""
 
@@ -4857,7 +4857,7 @@ msgid "HTML"
 msgstr ""
 
 #: assets/editor.js:6
-msgid "The visual editor could not start. You can still edit the HTML."
+msgid "The visual editor could not start. Edit the HTML or choose Visual to try again."
 msgstr ""
 
 #: assets/editor.js:6
