@@ -149,10 +149,24 @@ class SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data {
 			$type = $field['type'] ?? '';
 			if ( ! $type || ! empty( $field['hidden'] ) || self::confidential( $name ) ||
 				in_array( $name, array( 'on_click', 'onclick', 'panels_info' ), true ) ||
-				in_array( $type, array( 'builder', 'code', 'hidden', 'html', 'multiple_media' ), true ) ) {
+				in_array( $type, array( 'builder', 'code', 'hidden', 'html' ), true ) ) {
 				throw new InvalidArgumentException( 'This setting cannot be updated here.' );
 			}
-			if ( $type === 'repeater' ) {
+			if ( in_array( $type, Values::MULTIPLE_MEDIA, true ) ) {
+				// Keep partial-update positions until the submitted IDs have been
+				// merged with the stored list. Repeater buttons have no data.
+				if ( ! empty( $field['repeater'] ) || ! is_array( $input ) ) {
+					throw new InvalidArgumentException( 'A list of attachment IDs was expected.' );
+				}
+				$out[ $name ] = array();
+				foreach ( $input as $offset => $item ) {
+					$id = Values::id( $item );
+					if ( ! is_int( $offset ) || $offset < 0 || ! $id ) {
+						throw new InvalidArgumentException( 'Invalid attachment selection.' );
+					}
+					$out[ $name ][ $offset ] = $id;
+				}
+			} elseif ( $type === 'repeater' ) {
 				if ( ! is_array( $input ) ) {
 					throw new InvalidArgumentException( 'A collection was expected.' );
 				}

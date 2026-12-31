@@ -13,6 +13,7 @@ import { compareAppearance, compareResize } from './appearance.mjs';
 import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
 import { stockSearch } from './stock-search.mjs';
+import { mediaSelection } from './media-selection.mjs';
 import { searchableFields } from './choice-fields.mjs';
 import { summaryRest } from './summary-rest.mjs';
 import { modalCommand } from './modal-shortcuts.mjs';
@@ -2169,7 +2170,8 @@ async function run() {
 	}
 	if (process.env.SOWB_TEST_CHOICES === '1') {
 		await load(fixtures.posts.single, 1);
-		return searchableFields(page);
+		await searchableFields(page);
+		return mediaSelection(page, fixtures.media);
 	}
 	if (process.env.SOWB_TEST_COPIES === '1') {
 		undoCopies(await reviewCopies());
@@ -2217,6 +2219,7 @@ async function run() {
 	await extensionDateField();
 	await richTools(page, wp);
 	await searchableFields(page);
+	await mediaSelection(page, fixtures.media);
 	await extensionQueryFields();
 	await clickActions(page);
 	await stockSearch(page, outages);

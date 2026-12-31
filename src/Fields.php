@@ -426,18 +426,38 @@ class SiteOrigin_Widget_Field_Link extends SiteOrigin_Widget_Field_Text_Input_Ba
 }
 class SiteOrigin_Widget_Field_Multi_Measurement extends SiteOrigin_Widget_Field_Text_Input_Base {}
 class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Base {
+	use SiteOrigin\Widgets\CompoundInput;
+
+	protected $type                             = 'multiple_media';
 	public static $default_thumbnail_dimensions = array( 64, 64 );
 
 	protected function get_default_options() {
-		return array( 'thumbnail_dimensions' => self::$default_thumbnail_dimensions );
+		return array(
+			'type'    => $this->type,
+			'library' => 'image',
+		) + self::presentation( array() ) + parent::get_default_options();
+	}
+
+	/** Share only presentation options with the browser, independently of any PHP callbacks. */
+	public static function presentation( array $field ) {
+		$size   = $field['thumbnail_dimensions'] ?? null;
+		$width  = is_array( $size ) ? Values::id( $size[0] ?? null ) : 0;
+		$height = is_array( $size ) ? Values::id( $size[1] ?? null ) : 0;
+		$result = array(
+			'thumbnail_dimensions' => $width && $height ? array( $width, $height ) : self::$default_thumbnail_dimensions,
+			'title'                => ! isset( $field['title'] ) || Values::yes( $field['title'] ),
+		);
+		if ( empty( $field['repeater'] ) || ! empty( $field['choose'] ) ) {
+			$result['choose'] = wp_strip_all_tags( Values::text( $field['choose'] ?? __( 'Add Media', 'so-widgets-bundle' ) ) );
+		}
+		if ( empty( $field['repeater'] ) || ! empty( $field['update'] ) ) {
+			$result['update'] = wp_strip_all_tags( Values::text( $field['update'] ?? __( 'Set Media', 'so-widgets-bundle' ) ) );
+		}
+		return $result;
 	}
 
 	protected function initialize() {
-		$size = $this->field_options['thumbnail_dimensions'];
-		if ( ! is_array( $size ) || count( $size ) !== 2 || empty( $size[0] ) || empty( $size[1] ) ||
-			! is_numeric( $size[0] ) || ! is_numeric( $size[1] ) ) {
-			$this->field_options['thumbnail_dimensions'] = self::$default_thumbnail_dimensions;
-		}
+		$this->field_options = self::presentation( $this->field_options ) + $this->field_options;
 	}
 }
 class SiteOrigin_Widget_Field_Number extends SiteOrigin_Widget_Field_Text_Input_Base {

@@ -417,6 +417,9 @@ final class Assets {
 			if ( in_array( $field['type'], array( 'date-range', 'date_range' ), true ) && DateRange::mode( $field ) ) {
 				$out[ $key ]['date_type'] = DateRange::mode( $field );
 			}
+			if ( in_array( $field['type'], Values::MULTIPLE_MEDIA, true ) ) {
+				$out[ $key ] = \SiteOrigin_Widget_Field_Multiple_Media::presentation( $field ) + $out[ $key ];
+			}
 			if ( 'autocomplete' === $field['type'] ) {
 				$out[ $key ] = self::autocomplete( $field ) + $out[ $key ];
 			}

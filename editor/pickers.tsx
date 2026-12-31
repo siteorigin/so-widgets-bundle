@@ -33,7 +33,7 @@ export function filePicker(
 ) {
 	const frame = wp.media({
 		title: multi
-			? wp.i18n.__('Add files', 'so-widgets-bundle')
+			? field.choose || wp.i18n.__('Add files', 'so-widgets-bundle')
 			: wp.i18n.__('Select a file', 'so-widgets-bundle'),
 		multiple: multi ? 'add' : false,
 		library:
@@ -47,7 +47,7 @@ export function filePicker(
 					},
 		button: {
 			text: multi
-				? wp.i18n.__('Add files', 'so-widgets-bundle')
+				? field.update || wp.i18n.__('Add files', 'so-widgets-bundle')
 				: wp.i18n.__('Use this file', 'so-widgets-bundle'),
 		},
 	});
@@ -75,7 +75,7 @@ export function MultipleMedia({
 			aria-describedby={descriptionId}
 			onClick={() => filePicker(true, field, add)}
 		>
-			{field.label || wp.i18n.__('Add images', 'so-widgets-bundle')}
+			{field.choose || field.label || wp.i18n.__('Add images', 'so-widgets-bundle')}
 		</button>
 	);
 }
@@ -87,6 +87,56 @@ function localMedia(value: string): boolean {
 	} catch {
 		return false;
 	}
+}
+
+type LibraryRecord = {
+	id: number;
+	title?: { rendered?: string };
+	mime_type?: string;
+	source_url?: string;
+	media_details?: { sizes?: { thumbnail?: { source_url?: string } } };
+};
+
+/** Look up only the selected files. Repeated items and sorting reuse the same request. */
+export function useMediaHints(ids: number[]) {
+	const selected = [...new Set(ids)].sort((a, b) => a - b).join(',');
+	const [hints, setHints] = useState<Record<number, { caption: string; src: string }>>({});
+	useEffect(() => {
+		if (!selected) return;
+		const controller = new AbortController();
+		const signal = controller.signal;
+		const batches = selected.split(',');
+		const lookup = async () => {
+			for (let at = 0; at < batches.length && !signal.aborted; at += 80) {
+				const group = batches.slice(at, at + 80);
+				const path =
+					'/wp/v2/media?include=' +
+					group.join(',') +
+					'&per_page=' +
+					group.length +
+					'&_fields=id,title,mime_type,source_url,media_details.sizes.thumbnail';
+				const media = await wp.apiFetch<LibraryRecord[]>({ path, signal });
+				if (signal.aborted) return;
+				const found: typeof hints = {};
+				for (const item of media) {
+					if (!group.includes(mediaId(item.id))) continue;
+					const thumb =
+						item.media_details?.sizes?.thumbnail?.source_url ||
+						(item.mime_type?.startsWith('image/') && item.source_url) ||
+						'';
+					const caption = scalar(item.title?.rendered)
+						.replace(/<[^>]*>/g, '')
+						.trim();
+					found[item.id] = { caption, src: localMedia(thumb) ? thumb : '' };
+				}
+				setHints((current) => ({ ...current, ...found }));
+			}
+		};
+		// An unavailable file keeps its ID and can be moved or removed.
+		void lookup().catch(() => {});
+		return () => controller.abort();
+	}, [selected]);
+	return hints;
 }
 
 export function MediaPicker({

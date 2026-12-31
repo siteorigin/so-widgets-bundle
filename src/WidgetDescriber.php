@@ -78,8 +78,6 @@ class SiteOrigin_Widgets_Widget_Describer {
 			case 'builder':
 			case 'presets':
 			case 'html':
-			case 'multiple_media':
-			case 'multiple-media':
 			case 'multiplemedia':
 			case 'message':
 			case 'label':
@@ -126,8 +124,21 @@ class SiteOrigin_Widgets_Widget_Describer {
 				}
 				break;
 			case 'media':
-				$schema['type'] = 'integer';
+				$schema['type']        = 'integer';
+				$schema['description'] = __( 'Attachment ID.', 'so-widgets-bundle' );
 				break;
+			case 'multiple-media':
+			case 'multiple_media':
+				// An add-to-repeater button updates the target rows, not its own value.
+				if ( ! empty( $field['repeater'] ) ) {
+					return null;
+				}
+				$schema = array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'integer' ),
+				);
+				break;
+			case 'image-radio':
 			case 'select':
 			case 'radio':
 			case 'checkboxes':
@@ -169,7 +180,9 @@ class SiteOrigin_Widgets_Widget_Describer {
 		}
 		if ( isset( $field['default'] ) && $schema['type'] !== 'object' && $type !== 'hidden' ) {
 			$value = $field['default'];
-			if ( $schema['type'] === 'boolean' ) {
+			if ( in_array( $type, Values::MULTIPLE_MEDIA, true ) ) {
+				$schema['default'] = Values::mediaList( $value );
+			} elseif ( $schema['type'] === 'boolean' ) {
 				$schema['default'] = Values::yes( $value );
 			} elseif ( $schema['type'] === 'string' && is_scalar( $value ) ) {
 				$schema['default'] = (string) $value;

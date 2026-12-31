@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dialogCommand, localHistory } from '../editor/form-extensions.ts';
-import { mediaId } from '../editor/model.ts';
+import { mediaId, mediaList } from '../editor/model.ts';
 import {
 	conflictingMailbox,
 	patchForm,
@@ -9,6 +9,17 @@ import {
 	richSource,
 } from '../editor/form-data.ts';
 import { bindValidation, connectCanvas, trackForm } from '../editor/validation.ts';
+
+test('multiple-media controls preserve selection order and repeats without coercing malformed IDs', () => {
+	for (const list of ['19, 014, 19', [19, 14, 19], '["19",14,"19"]'])
+		assert.deepEqual(mediaList(list), [19, 14, 19]);
+	assert.deepEqual(
+		mediaList([false, '+12', '9px', '0', '13', Number.MAX_SAFE_INTEGER + 1, { id: 19 }, [7]]),
+		[13],
+	);
+	assert.deepEqual(mediaList('[malformed'), []);
+	assert.deepEqual(mediaList(''), []);
+});
 
 test('TinyMCE strips transient selections without reformatting authored markup', () => {
 	const before = '<p class="intro">  Trail &amp; bay ';

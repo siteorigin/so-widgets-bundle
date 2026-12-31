@@ -13,6 +13,7 @@ import {
 	itemName,
 	keys,
 	mediaItem,
+	mediaList,
 	applyPreset,
 	newDefaults,
 	move,
@@ -24,7 +25,14 @@ import {
 	set,
 } from './model.ts';
 import type { MediaItem } from './pickers.tsx';
-import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from './pickers.tsx';
+import {
+	DateRange,
+	IconPicker,
+	LinkPicker,
+	MediaPicker,
+	MultipleMedia,
+	useMediaHints,
+} from './pickers.tsx';
 import { Builder } from './builder.tsx';
 import { RichField } from './rich.tsx';
 import { FontField } from './font.tsx';
@@ -59,6 +67,100 @@ function Tool({ title, icon, disabled, onClick }: Action) {
 		>
 			<span className={'dashicons dashicons-' + icon} aria-hidden="true" />
 		</button>
+	);
+}
+
+function MediaSelection({
+	field,
+	value,
+	change,
+	descriptionId,
+}: {
+	field: Definition;
+	value: unknown;
+	change: (next: unknown) => void;
+	descriptionId?: string;
+}) {
+	const ids = mediaList(value);
+	const labels = useMediaHints(ids);
+	const [width, height] = field.thumbnail_dimensions || [64, 64];
+	const occurrences = new Map<number, number>();
+	return (
+		<>
+			{ids.length > 0 && (
+				<div className="sowb-order multiple-media-field-items">
+					{ids.map((id, index) => {
+						const hint = labels[id];
+						const fallback = wp.i18n.sprintf(
+							wp.i18n.__('Media #%d', 'so-widgets-bundle'),
+							id,
+						);
+						const title = field.title === false ? fallback : hint?.caption || fallback;
+						const occurrence = occurrences.get(id) || 0;
+						occurrences.set(id, occurrence + 1);
+						return (
+							<div
+								className="sowb-line multiple-media-field-item"
+								key={id + '-' + occurrence}
+								data-id={id}
+							>
+								<span className="sowb-controls">
+									{hint?.src && (
+										<img
+											src={hint.src}
+											width={width}
+											height={height}
+											loading="lazy"
+											alt=""
+										/>
+									)}
+									<span
+										className={
+											field.title === false && hint?.src
+												? 'screen-reader-text'
+												: ''
+										}
+									>
+										{title}
+									</span>
+								</span>
+								<Tool
+									title={wp.i18n.sprintf(
+										wp.i18n.__('Move %s up', 'so-widgets-bundle'),
+										title,
+									)}
+									icon="arrow-up-alt2"
+									disabled={!index}
+									onClick={() => change(move(ids, index, index - 1))}
+								/>
+								<Tool
+									title={wp.i18n.sprintf(
+										wp.i18n.__('Move %s down', 'so-widgets-bundle'),
+										title,
+									)}
+									icon="arrow-down-alt2"
+									disabled={index === ids.length - 1}
+									onClick={() => change(move(ids, index, index + 1))}
+								/>
+								<Tool
+									title={wp.i18n.sprintf(
+										wp.i18n.__('Remove %s', 'so-widgets-bundle'),
+										title,
+									)}
+									icon="trash"
+									onClick={() => change(ids.filter((_, row) => row !== index))}
+								/>
+							</div>
+						);
+					})}
+				</div>
+			)}
+			<MultipleMedia
+				field={field}
+				descriptionId={descriptionId}
+				add={(items) => change([...ids, ...mediaList(items.map((file) => file.id))])}
+			/>
+		</>
 	);
 }
 
@@ -773,7 +875,7 @@ function Control(ctx: Single) {
 			case 'multiple_media':
 			case 'multiple-media': {
 				const config = field.repeater;
-				if (!config) return null;
+				if (!config) return <MediaSelection {...props} />;
 				const target = child(config.field);
 				const add = (files: MediaItem[]) =>
 					commit(
@@ -958,7 +1060,10 @@ function Control(ctx: Single) {
 	}
 	if (type === 'repeater')
 		return <Repeater {...ctx} descriptionId={descriptionId} helper={helper} />;
-	if (type === 'posts' || type === 'multiple-media' || type === 'multiple_media')
+	if (
+		type === 'posts' ||
+		(field.repeater && (type === 'multiple-media' || type === 'multiple_media'))
+	)
 		return (
 			<>
 				{control()}
@@ -973,6 +1078,8 @@ function Control(ctx: Single) {
 		'radio',
 		'checkboxes',
 		'order',
+		'multiple_media',
+		'multiple-media',
 		'date_range',
 		'date-range',
 		'icon',

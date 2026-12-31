@@ -15,6 +15,8 @@ trait CompoundInput {
 		$schema = Assets::publicFields( array( 'selection' => $field ), $this->for_widget );
 		if ( 'order' === $this->type ) {
 			$input = implode( ',', Values::order( $value, $field ) );
+		} elseif ( in_array( $this->type, Values::MULTIPLE_MEDIA, true ) ) {
+			$input = implode( ',', Values::mediaList( $value ) );
 		} elseif ( 'posts' === $this->type ) {
 			$input = PostSelector::formValue( $value );
 		} else {

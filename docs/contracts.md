@@ -28,6 +28,12 @@ A direct Number field returns a float for a valid entry, an empty string for an 
 
 The Image Shape field uses the named choices from `siteorigin_widgets_image_shapes`. A blank selection defaults to a circle. When an extension providing a saved mask is absent, an unrelated update preserves the original name. The public image has no mask until the shape returns or the editor selects another one. The name alone cannot select a file.
 
+## Multiple media
+
+Use `type => 'multiple_media'` or `'multiple-media'` for a list of Media Library attachment IDs. The standalone PHP input submits one comma-separated value under its original name. Widget forms accept that value or a stored array. Positive IDs keep their order and repetitions. Missing files retain their positions and can be moved or removed by ID. A structured draft patch addresses numeric positions like other partial updates. An explicitly empty list clears the selection.
+
+Set `choose` and `update` for the two picker labels. `thumbnail_dimensions` accepts a width and height in pixels. Set `title` to false to hide titles under available thumbnails. An optional `repeater` with `field` and `setting` appends items to the specified rows instead. A repeater button has no separate value. The Media Library requires the current user to have upload permission.
+
 ## Order and date ranges
 
 The standalone `order` control submits comma-separated option keys under its original PHP name. Widget updates accept the same string or an ordered array. They trim whitespace and remove unrecognized names while retaining positions, repetitions and partial selections. The Headline widget honors this order when rendering. The editor also recognizes a JSON list or a numeric-keyed JSON object from an intermediate Widgets Bundle 2.0 form.

@@ -83,7 +83,7 @@ msgid "Your request could not be verified. Reload the page to continue."
 msgstr ""
 
 #: src/Actions.php:172
-#: src/BlockData.php:225
+#: src/BlockData.php:239
 msgid "The widget is unavailable."
 msgstr ""
 
@@ -221,7 +221,7 @@ msgstr ""
 msgid "The selected block could not be isolated."
 msgstr ""
 
-#: src/BlockData.php:241
+#: src/BlockData.php:255
 msgid "Provide valid editable widget fields."
 msgstr ""
 
@@ -749,8 +749,16 @@ msgstr ""
 msgid "Read More"
 msgstr ""
 
+#: src/Fields.php:451
+msgid "Add Media"
+msgstr ""
+
+#: src/Fields.php:454
+msgid "Set Media"
+msgstr ""
+
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:654
+#: src/Fields.php:674
 #: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
@@ -4255,8 +4263,12 @@ msgstr ""
 msgid "Alternative file URL when the media ID is unavailable."
 msgstr ""
 
-#: src/WidgetDescriber.php:97
+#: src/WidgetDescriber.php:95
 msgid "Embedded widget settings."
+msgstr ""
+
+#: src/WidgetDescriber.php:128
+msgid "Attachment ID."
 msgstr ""
 
 #: src/WPBakery.php:55
@@ -4673,6 +4685,7 @@ msgid "Remove"
 msgstr ""
 
 #: assets/editor.js:2
+#: assets/editor.js:6
 #, js-format
 msgid "Media #%d"
 msgstr ""

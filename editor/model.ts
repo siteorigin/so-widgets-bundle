@@ -58,6 +58,10 @@ export type Definition = {
 	palettes?: string[] | false;
 	alpha?: boolean;
 	library?: string | string[];
+	choose?: string;
+	update?: string;
+	title?: boolean;
+	thumbnail_dimensions?: [number, number];
 	image_search?: string | false;
 	class?: string;
 	builder_type?: string;
@@ -156,6 +160,22 @@ export function mediaId(value: unknown): string {
 	if (!/^\d+$/.test(text)) return '';
 	const id = Number(text);
 	return Number.isSafeInteger(id) && id > 0 ? String(id) : '';
+}
+
+/** A PHP field submits CSV while widget data holds the same selections as numbers. */
+export function mediaList(value: unknown): number[] {
+	if (typeof value === 'string') {
+		const list = value.trim();
+		if (list.startsWith('[')) {
+			try {
+				value = JSON.parse(list);
+			} catch {
+				return [];
+			}
+		} else value = list.split(',');
+	}
+	const entries = Array.isArray(value) ? value : [value];
+	return entries.map((entry) => Number(mediaId(scalar(entry).trim()))).filter(Boolean);
 }
 
 export function record(value: unknown): Instance {

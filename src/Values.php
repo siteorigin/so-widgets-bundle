@@ -8,7 +8,8 @@ defined( 'ABSPATH' ) || exit;
  * and widget previews. Expansion is a read operation and never saves defaults.
  */
 final class Values {
-	const MAX_DEPTH = 24;
+	const MAX_DEPTH      = 24;
+	const MULTIPLE_MEDIA = array( 'multiple_media', 'multiple-media' );
 
 	public static function text( $value ): string {
 		return is_scalar( $value ) ? (string) $value : '';
@@ -32,6 +33,22 @@ final class Values {
 			return 0;
 		}
 		return (int) $digits;
+	}
+
+	/** Direct controls post CSV. Widget data contains an ordered list, including repeats. */
+	public static function mediaList( $value ): array {
+		if ( is_string( $value ) ) {
+			$raw   = trim( $value );
+			$value = '[' === substr( $raw, 0, 1 ) ? self::data( $raw ) : explode( ',', $raw );
+		}
+		$ids = array();
+		foreach ( is_array( $value ) ? $value : array( $value ) as $item ) {
+			$id = self::id( is_string( $item ) ? trim( $item ) : $item );
+			if ( $id ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
 	}
 
 	public static function data( $value ): array {
@@ -191,6 +208,8 @@ final class Values {
 				$raw = self::yes( $raw );
 			} elseif ( 'autocomplete' === $kind ) {
 				$raw = self::selection( $raw );
+			} elseif ( in_array( $kind, self::MULTIPLE_MEDIA, true ) && empty( $field['repeater'] ) ) {
+				$raw = self::mediaList( $raw );
 			} elseif ( 'order' === $kind ) {
 				$raw = self::order( $raw, $field );
 			} elseif ( in_array( $kind, array( 'date-range', 'date_range' ), true ) && DateRange::mode( $field ) ) {
@@ -260,7 +279,7 @@ final class Values {
 					$out[ $name ] = self::clean( self::children( $field, $widget ), $source, self::data( $old ), $depth + 1, $widget );
 				} elseif ( 'measurement' === $kind && isset( $data[ $name . '_unit' ] ) ) {
 					$out[ $name ] = Measurement::clean( $value, $field, $data[ $name . '_unit' ] );
-				} elseif ( $kind !== 'multiple_media' && $kind !== 'multiple-media' ) {
+				} elseif ( empty( $field['repeater'] ) || ! in_array( $kind, self::MULTIPLE_MEDIA, true ) ) {
 					$out[ $name ] = self::field( $value, $field, $old );
 				}
 				if ( ! empty( $field['sanitize'] ) && array_key_exists( $name, $out ) ) {
@@ -410,6 +429,9 @@ final class Values {
 		if ( 'autocomplete' === $type ) {
 			// Term slugs may contain percent-encoded non-Latin characters.
 			return wp_strip_all_tags( wp_kses_no_null( wp_check_invalid_utf8( self::selection( $value ) ) ), true );
+		}
+		if ( in_array( $type, self::MULTIPLE_MEDIA, true ) ) {
+			return '' === $value || null === $value ? '' : self::mediaList( $value );
 		}
 		if ( 'order' === $type ) {
 			return '' === $value || null === $value ? '' : self::order( $value, $field );

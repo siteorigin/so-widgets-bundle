@@ -298,6 +298,11 @@
 	max-height: 150px;
 	border-radius: 4px;
 }
+.sowb-fields .multiple-media-field-item img {
+	max-width: 100%;
+	max-height: 150px;
+	object-fit: contain;
+}
 .sowb-fields .sowb-compact ul {
 	padding: 0;
 	margin: 4px 0;
