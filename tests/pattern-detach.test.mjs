@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detachedWidgets } from '../editor/pattern-detach.ts';
+import { canDetach, detachedWidgets } from '../editor/pattern-detach.ts';
 
 const button = () => ({
 	clientId: 'child',
@@ -39,6 +39,58 @@ function detach({
 	if (nested) prior.set('nested', { children: nested });
 	return detachedWidgets(mount, store, () => publicPattern, panels, prior);
 }
+
+test('Template part drafts and passwords veto Detach without requesting other entities', () => {
+	const source = { name: 'core/template-part', attributes: { theme: 'coast', slug: 'banner' } };
+	const key = ['postType', 'wp_template_part', 'coast//banner'];
+	const core = {
+		hasFinishedResolution: () => false,
+		getEntityRecord: assert.fail,
+		getEditedEntityRecord: assert.fail,
+		getCurrentTheme: assert.fail,
+	};
+	assert(canDetach(source, core), 'A theme file has no publication record.');
+	for (const denied of [
+		{ status: 'draft' },
+		{ status: 'private' },
+		{ password: '0' },
+		{ content: { protected: true } },
+	]) {
+		const check = (...args) => {
+			assert.deepEqual(args, key);
+			return denied;
+		};
+		assert.equal(canDetach(source, { ...core, getEntityRecordEdits: check }), false);
+		assert.equal(
+			canDetach(source, {
+				...core,
+				hasEntityRecord: () => true,
+				getEditedEntityRecord: check,
+				getEntityRecordEdits: () => ({ status: 'publish' }),
+			}),
+			false,
+		);
+	}
+	const shorthand = { ...source, attributes: { slug: 'banner' } };
+	assert(canDetach(shorthand, core));
+	assert.equal(
+		canDetach(shorthand, {
+			...core,
+			hasFinishedResolution: (selector) => selector === 'getCurrentTheme',
+			getCurrentTheme: () => ({ stylesheet: 'coast' }),
+			getEntityRecordEdits: (...args) => {
+				assert.deepEqual(args, key);
+				return { status: 'draft' };
+			},
+		}),
+		false,
+	);
+	assert.equal(
+		canDetach(child(), core),
+		false,
+		'A synced pattern needs positive publication evidence.',
+	);
+});
 
 test('A lone detached widget inherits only its audience, leaving all source data unchanged', () => {
 	const existing = button();

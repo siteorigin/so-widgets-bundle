@@ -1,5 +1,30 @@
 import assert from 'node:assert/strict';
 
+/** Detach the selected synced pattern or template part using the core toolbar. */
+export async function detachSelected(page, client) {
+	const toolbar = page.locator('.block-editor-block-toolbar:visible').first();
+	await toolbar
+		.getByRole('button', { name: /^(More options|Options)$/ })
+		.first()
+		.click();
+	await page
+		.getByRole('menuitem', { name: /^Detach/ })
+		.first()
+		.click();
+	if (
+		await page.evaluate(
+			(client) => !!wp.data.select('core/block-editor').getBlockName(client),
+			client,
+		)
+	) {
+		await page.getByRole('button', { name: 'Detach', exact: true }).last().click();
+	}
+	await page.waitForFunction(
+		(client) => !wp.data.select('core/block-editor').getBlockName(client),
+		client,
+	);
+}
+
 /** Operate on a disposable page and published patterns owned by this test only. */
 export async function detachWidgets(page, post, load, save) {
 	const created = [];
@@ -76,27 +101,7 @@ export async function detachWidgets(page, post, load, save) {
 			.locator('[data-block="' + client + '"]')
 			.first()
 			.click();
-		const toolbar = page.locator('.block-editor-block-toolbar:visible').first();
-		await toolbar
-			.getByRole('button', { name: /^(More options|Options)$/ })
-			.first()
-			.click();
-		await page
-			.getByRole('menuitem', { name: /^Detach/ })
-			.first()
-			.click();
-		if (
-			await page.evaluate(
-				(client) => !!wp.data.select('core/block-editor').getBlockName(client),
-				client,
-			)
-		) {
-			await page.getByRole('button', { name: 'Detach', exact: true }).last().click();
-		}
-		await page.waitForFunction(
-			(client) => !wp.data.select('core/block-editor').getBlockName(client),
-			client,
-		);
+		await detachSelected(page, client);
 	};
 	const check = async (reference) => {
 		const state = await page.evaluate(() => {

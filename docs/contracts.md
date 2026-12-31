@@ -111,6 +111,8 @@ WordPress can replace a pattern or template part with its inner blocks, dropping
 
 For a saved pattern containing widgets, the WordPress REST response can include `siteoriginCanDetachWidgets` alongside the raw content for someone allowed to edit it. The value is true only for a published pattern with no password and no document-level audience. Without this confirmation the editor keeps the pattern connected. Pending changes to Draft, Private or password protection also keep the pattern connected and exclude it from the editor’s SEO analysis, even while WordPress still shows the published record. The editor reads the already loaded record. It makes no new request during Detach.
 
+A template part supplied by a theme file can be detached without a stored publication status. If the Site Editor has loaded a restricted part or the user has marked it as a draft, Widgets Bundle keeps the reference connected. Returning an otherwise public part to Published enables Detach again without saving the temporary status.
+
 The check follows the controlled blocks in a mounted reference. Ordinary insertions, pasted JSON, changes to neighboring blocks and sources without Widgets Bundle blocks keep their native behavior. When Page Builder sets `window.SiteOriginPanels.preservesDetachedLayouts` to true, it handles references containing a Layout, including references shared by both plugins.
 
 ## Extension data and notices

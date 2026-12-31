@@ -118,6 +118,8 @@ The gallery check opens an Editor block that mixes private and public photos, a 
 
 The typography check tests a 635px breakpoint immediately above the cutoff and at the cutoff. It reads actual column counts for Features and Testimonials, checks Author Box and Headline text alignment and saves an edit from the block preview. Cleanup restores the widget settings.
 
+The Site Editor check saves and reopens a template part with nine widgets and two paragraphs. It opens that part in a disposable template and tries Detach first with an unsaved draft status and then with the original published status. Only the latter should detach. The check removes both the template and the part.
+
 The contributor check creates a temporary contributor and a draft on a single-site installation. It saves changes to two image descriptions, reopens the draft and checks the original media IDs and Editor text. It also checks that providing `wp.media` independently does not enable single, multiple or rich text media pickers without upload permission. Cleanup removes that draft and account. WordPress 6.6 requests its settings and active theme’s global styles even in a plain editor without plugins. The test accepts 403 responses only on those specific GET requests by the contributor.
 
 The canvas check selects a linked widget by pointer and focuses its edit button. It exercises clipboard events in the frame, the configured block shortcuts and activation with Enter. It then selects a placeholder and an adjacent paragraph and checks that repeated keys on the placeholder preserve both blocks. These checks use a disposable draft and an in-memory clipboard.

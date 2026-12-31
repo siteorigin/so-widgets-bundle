@@ -1,4 +1,4 @@
-import { conditional, publicPatternRecords } from './index-patterns.ts';
+import { conditional, publicPatternRecords, publishedPattern } from './index-patterns.ts';
 import { record, type Instance } from './model.ts';
 
 type Block = {
@@ -135,18 +135,35 @@ export function detachedWidgets(
 
 // Read only the already resolved record. Starting another request after the
 // editor discarded the reference would race a subsequent edit or Undo.
-function canDetach(reference: Block) {
-	if (reference.name !== 'core/block') return true;
-	const core = wp.data.select('core');
-	const key = ['postType', 'wp_block', reference.attributes.ref];
+export function canDetach(reference: Block, core = wp.data.select('core')) {
+	const part = reference.name === 'core/template-part';
+	let key = ['postType', 'wp_block', reference.attributes.ref];
+	if (part) {
+		const { slug } = reference.attributes;
+		let theme = reference.attributes.theme;
+		if (theme === undefined && core?.hasFinishedResolution?.('getCurrentTheme', []))
+			theme = core.getCurrentTheme?.()?.stylesheet;
+		if (!theme || typeof theme !== 'string' || !slug || typeof slug !== 'string') return true;
+		key = ['postType', 'wp_template_part', theme + '//' + slug];
+	}
 	const records: unknown[] = [];
-	if (core?.hasEntityRecord?.(...key)) records.push(core.getEditedEntityRecord(...key));
+	const loaded =
+		core?.hasEntityRecord?.(...key) ??
+		core?.hasFinishedResolution?.('getEditedEntityRecord', key);
+	if (loaded) records.push(core.getEditedEntityRecord(...key));
 	for (const args of [[...key, { context: 'view' }], key]) {
 		if (core?.hasFinishedResolution?.('getEntityRecord', args)) {
 			records.push(core.getEntityRecord(...args));
 		}
 	}
-	return publicPatternRecords(records, core?.getEntityRecordEdits?.(...key));
+	const edits = core?.getEntityRecordEdits?.(...key);
+	// A theme file has no publication status. A pending draft or a
+	// restricted database copy still takes precedence over that file.
+	if (part)
+		return [...records, edits].every((item) =>
+			publishedPattern({ status: 'publish', ...record(item) }),
+		);
+	return publicPatternRecords(records, edits);
 }
 
 export function preserveDetachedWidgets() {
