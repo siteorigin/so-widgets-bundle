@@ -148,13 +148,13 @@ final class SavedCopies extends DocumentChange {
 		return 'eligible';
 	}
 
-	private static function prepare( string $leaf, string $name, int $page, int $author ): string {
+	private static function prepare( string $leaf, string $name, int $page, int $author, ?Unwind $unwind ): string {
 		// The current editor already defines the allowed static subset. Feed
 		// only this leaf to its unchanged-settings path. Rebuilding its parent
 		// would unnecessarily touch every sibling block and its whitespace.
 		$next = Context::preview(
-			static function () use ( $leaf, $author, $page ) {
-				return Blocks::rewrite( $leaf, $leaf, $author, false, 0 === $page );
+			static function () use ( $leaf, $author, $page, $unwind ) {
+				return Blocks::rewrite( $leaf, $leaf, $author, false, 0 === $page, $unwind );
 			},
 			$page
 		);
@@ -179,6 +179,7 @@ final class SavedCopies extends DocumentChange {
 	private static function summarize( array $items, array $stats, string $content, int $post_id, int $author, bool $apply ): array {
 		$position = 0;
 		$out      = '';
+		$unwind   = $apply && $post_id && $items ? Unwind::copies( $post_id ) : null;
 		foreach ( $items as $item ) {
 			$reason = self::classify( $item );
 			++$stats[ $reason ];
@@ -191,13 +192,17 @@ final class SavedCopies extends DocumentChange {
 			if ( ! $apply || 'eligible' !== $reason ) {
 				continue;
 			}
+			$before = substr( $content, $position, $item['start'] - $position );
+			if ( $unwind ) {
+				$unwind->advance( $before );
+			}
 			$leaf = substr( $content, $item['start'], $item['length'] );
-			$next = self::prepare( $leaf, $item['name'], $post_id, $author );
+			$next = self::prepare( $leaf, $item['name'], $post_id, $author, $unwind );
 			if ( '' === $next || $next === $leaf ) {
 				++$stats['empty'];
 				continue;
 			}
-			$out     .= substr( $content, $position, $item['start'] - $position ) . $next;
+			$out     .= $before . $next;
 			$position = $item['start'] + $item['length'];
 		}
 

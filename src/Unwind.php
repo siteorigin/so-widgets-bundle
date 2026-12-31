@@ -10,6 +10,71 @@ final class Unwind {
 	/** One placeholder per distinct tag in each post, even when the theme reads it twice. */
 	private static $pictures = array();
 
+	/** The Image template extracts only the first raw picture on each page. */
+	private $first = true;
+
+	/** A new REST post receives its format terms after wp_insert_post_data. */
+	public static function format( $prepared, $request ) {
+		if ( $prepared instanceof \stdClass && ! isset( $prepared->_siteorigin_unwind_format ) &&
+			$request instanceof \WP_REST_Request && is_string( $request['format'] ) && 'siteorigin-unwind' === get_template() ) {
+			// Carry only this write's format. A nested post save has its own input.
+			$prepared->_siteorigin_unwind_format = sanitize_key( $request['format'] );
+		}
+		return $prepared;
+	}
+
+	/** Separate state per saved document, including nested saves and copy preparation. */
+	public static function copies( int $id, array $input = array() ): ?self {
+		if ( ! function_exists( 'siteorigin_unwind_strip_image' ) || ! function_exists( 'siteorigin_unwind_get_image' ) || 'siteorigin-unwind' !== get_template() ) {
+			return null;
+		}
+		if ( 'post' !== ( $input['post_type'] ?? ( $id ? get_post_type( $id ) : '' ) ) ) {
+			return null;
+		}
+		$format = $input['_siteorigin_unwind_format'] ?? $input['post_format'] ?? ( $id ? get_post_format( $id ) : '' );
+		return 'image' === $format ? new self() : null;
+	}
+
+	/** Account for any images and page breaks in surrounding blocks. */
+	public function advance( string $html ): void {
+		$boundary = strrpos( $html, '<!--nextpage-->' );
+		if ( false !== $boundary ) {
+			$this->first = true;
+			$html        = substr( $html, $boundary + strlen( '<!--nextpage-->' ) );
+		}
+		if ( $this->first && false !== stripos( $html, '<img' ) ) {
+			$this->first = false;
+		}
+	}
+
+	/** Keep the destination usable if the theme takes the image out of its link. */
+	public function widget( string $html, string $class ): string {
+		$label = $this->first && 'SiteOrigin_Widget_Image_Widget' === $class && false !== stripos( $html, '<img' );
+		$this->advance( $html );
+		if ( ! $label ) {
+			return $html;
+		}
+		$tokens = wp_html_split( $html );
+		foreach ( $tokens as $index => $tag ) {
+			if ( 0 !== stripos( $tag, '<img' ) ) {
+				continue;
+			}
+			// wp_html_split retains empty text tokens between adjacent tags.
+			$opening = $tokens[ $index - 2 ] ?? '';
+			if ( 0 !== stripos( $opening, '<a ' ) || '' !== trim( $tokens[ $index - 1 ] ) ||
+				'' !== trim( $tokens[ $index + 1 ] ?? '' ) || 0 !== strcasecmp( $tokens[ $index + 2 ] ?? '', '</a>' ) ) {
+				break;
+			}
+			$attrs = wp_kses_hair( substr( $opening, 3, -1 ), wp_allowed_protocols() );
+			if ( '' !== trim( $attrs['href']['value'] ?? '' ) ) {
+				$tokens[ $index ] .= '<span>' . esc_html__( 'Open link', 'so-widgets-bundle' ) . '</span>';
+				return implode( '', $tokens );
+			}
+			break;
+		}
+		return $html;
+	}
+
 	/**
 	 * The template removes one tag from get_the_content() before do_blocks
 	 * replaces a saved copy with the live widget. Let Unwind choose the

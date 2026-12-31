@@ -264,10 +264,11 @@ final class Blocks {
 			if ( \SiteOrigin_Widgets_Block_Abilities::prepared_for( $id, $previous, $content ) ) {
 				$previous = $content;
 			}
+			$unwind               = 'post' === ( $post['post_type'] ?? '' ) ? Unwind::copies( $id, $input ) : null;
 			$post['post_content'] = Languages::render(
 				$id,
-				static function () use ( $content, $previous, $author, $id ) {
-					return wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ) ) );
+				static function () use ( $content, $previous, $author, $id, $unwind ) {
+					return wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ), false, $unwind ) );
 				}
 			);
 		} finally {
@@ -293,14 +294,14 @@ final class Blocks {
 		return $instances;
 	}
 
-	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false, bool $area = false ): string {
+	public static function rewrite( string $content, string $previous = '', int $author = 0, bool $restricted = false, bool $area = false, ?Unwind $unwind = null ): string {
 		if ( strpos( $content, 'wp:sowb/' ) === false ) {
 			return $content;
 		}
 		return MediaBatch::copy(
 			$restricted ? array() : MediaBatch::document( $content ),
-			static function () use ( $content, $previous, $author, $restricted, $area ) {
-				return BlockContent::save( $content, $previous, $author, $restricted, $area );
+			static function () use ( $content, $previous, $author, $restricted, $area, $unwind ) {
+				return BlockContent::save( $content, $previous, $author, $restricted, $area, $unwind );
 			}
 		);
 	}

@@ -1,11 +1,12 @@
 <?php
 /** Real theme post format behavior on a disposable local WordPress installation. */
 use SiteOrigin\Widgets\Blocks;
+use SiteOrigin\Widgets\SavedCopies;
 use SiteOrigin\Widgets\Unwind;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
-if ( ! current_user_can( 'edit_posts' ) || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
+if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_posts' ) || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 	'siteorigin-unwind' !== get_template() || ! function_exists( 'siteorigin_unwind_get_image' ) ) {
 	WP_CLI::error( 'Activate Unwind on a disposable loopback site.' );
 }
@@ -125,13 +126,73 @@ try {
 			$expect( 'only' === $placement ? ! $top : false !== strpos( $top, $sibling ), $label . 'only promotes a native picture.' );
 			$expect( substr_count( $rest, $image ) === $count && false === strpos( $rest, $sibling ), $label . 'renders each live widget image once.' );
 			$expect( substr_count( $rest, '/walk/' ) === $count && 1 === substr_count( $rest, 'Coastal route' ), $label . 'keeps links and native siblings.' );
+			if ( in_array( $name, array( 'named', 'generic' ), true ) ) {
+				$expect( (int) ( 'first' !== $placement ) === substr_count( $stored, '<span>Open link</span>' ), $label . 'labels only an anchor whose image can move.' );
+				$expect( false === strpos( $rest, 'Open link' ), $label . 'does not show a copy label while active.' );
+			}
 			$expect( get_post_field( 'post_content', $id, 'raw' ) === $stored, $label . 'does not change the saved block.' );
 		}
 	}
 
+	foreach ( array( 'named', 'generic' ) as $name ) {
+		$type     = WP_Block_Type_Registry::get_instance()->get_registered( parse_blocks( $blocks[ $name ] )[0]['blockName'] );
+		$callback = $type->render_callback;
+		foreach ( array(
+			'above'  => true,
+			'below'  => false,
+			'hidden' => true,
+		) as $position => $linked ) {
+			$settings                = $attrs;
+			$settings['widgetData'] += array(
+				'title'          => 'Walk the coast',
+				'title_position' => $position,
+				'link_title'     => $linked,
+			);
+			$stored                  = $load( get_comment_delimited_block_content( $type->name, $settings, '' ) );
+			$block                   = parse_blocks( $stored )[0];
+			$expect( hash( 'sha256', $block['innerHTML'] ) === $block['attrs']['sowFallbackHash'], 'The copy fingerprint covers its visible label.' );
+			try {
+				$type->render_callback = null;
+				$body                  = apply_filters( 'the_content', siteorigin_unwind_strip_image( $stored ) );
+				$expect( false !== strpos( $body, '<a href="/walk/"><span>Open link</span></a>' ), 'The displaced picture leaves a usable link.' );
+				$expect( (int) ( 'hidden' !== $position ) === substr_count( $body, 'Walk the coast' ), 'Only a visible title appears, once.' );
+				$expect( ( 'above' === $position ? 2 : 1 ) === substr_count( $body, 'href="/walk/"' ), 'The separate title link retains its original setting.' );
+			} finally {
+				$type->render_callback = $callback;
+			}
+		}
+	}
+	foreach ( array(
+		'<a href="/walk/"><img src="/track.jpg">Map</a>',
+		'<a title="href=/walk/"><img src="/track.jpg"></a>',
+		'<a href=""><img src="/track.jpg"></a>',
+		'<img src="/track.jpg"><a href="/camp/"><img src="/tent.jpg"></a>',
+	) as $markup ) {
+		$expect( $markup === Unwind::copies( $id )->widget( $markup, $class ), 'Preserve nonempty links, absent destinations and later pictures.' );
+	}
+	$pair = $blocks['generic'] . "\n\n" . $caption . "\n\n" . $blocks['named'];
+	$expect( 1 === substr_count( $load( $pair ), '<span>Open link</span>' ), 'Two image widgets on one page share one promoted picture.' );
+	$split = $blocks['named'] . "\n<!--nextpage-->\n" . $blocks['generic'];
+	$expect( 2 === substr_count( $load( $split ), '<span>Open link</span>' ), 'Each page can promote a separate picture.' );
+
+	// An administrator can also fill self-closing 1.x leaves explicitly.
+	$save = array( Blocks::class, 'save' );
+	remove_filter( 'wp_insert_post_data', $save, 18 );
+	try {
+		$expect( $load( $pair ) === $pair, 'The historical post has only the original block settings.' );
+	} finally {
+		add_filter( 'wp_insert_post_data', $save, 18, 3 );
+	}
+	$plan = SavedCopies::result( $id );
+	$expect( ! is_wp_error( $plan ) && 2 === $plan['changed'] && ! $plan['applied'], 'Read-only review finds both missing Image copies.' );
+	$copy = SavedCopies::result( $id, false, true, $plan['check'] );
+	$expect( ! is_wp_error( $copy ) && $copy['applied'] && 1 === substr_count( get_post_field( 'post_content', $id, 'raw' ), '<span>Open link</span>' ), 'Selected preparation follows the same first-image rule.' );
+	$undo = SavedCopies::result( $id, true, true );
+	$expect( ! is_wp_error( $undo ) && $undo['applied'] && $pair === get_post_field( 'post_content', $id, 'raw' ), 'Restore recovers every original byte.' );
+
 	$format = '';
 	$stored = $load( $blocks['named'] );
-	$expect( $stored === get_the_content(), 'An ordinary post keeps the original saved picture.' );
+	$expect( false === strpos( $stored, 'Open link' ) && $stored === get_the_content(), 'An ordinary post keeps the original saved picture.' );
 
 	$format                 = 'image';
 	$unknown                = $attrs;
@@ -161,6 +222,7 @@ try {
 	};
 	add_filter( 'template', $theme );
 	try {
+		$expect( $stored === $load( $blocks['named'] ), 'Other themes keep ordinary link markup even for Image posts.' );
 		$expect( $pages === Unwind::pages( $pages, $source ), 'Switching to a different theme leaves the saved image intact.' );
 	} finally {
 		remove_filter( 'template', $theme );
@@ -174,6 +236,71 @@ try {
 		$expect( 1 === substr_count( apply_filters( 'the_content', $slots[0] ), $image ), 'A renderer withdrawn after the raw template read leaves the saved picture available.' );
 	} finally {
 		$type->render_callback = $callback;
+	}
+
+	// A REST insert has no ID or post_format term at wp_insert_post_data.
+	// An ordinary nested insert from the same REST request must stay ordinary.
+	$term    = get_term_by( 'slug', 'post-format-image', 'post_format' );
+	$created = 0;
+	$nested  = 0;
+	$writes  = array();
+	$record  = static function ( $post_id, $post ) use ( &$writes ) {
+		if ( 'post' === $post->post_type ) {
+			$writes[] = $post_id;
+		}
+	};
+	$request = new WP_REST_Request( 'POST', '/wp/v2/posts' );
+	$request->set_param( 'title', 'Image post ' . $session );
+	$request->set_param( 'format', 'image' );
+	$request->set_param( 'content', $blocks['named'] );
+	$another = static function ( $prepared, $current ) use ( &$nested, $request, $session, $blocks ) {
+		if ( $current === $request && ! $nested ) {
+			$nested = wp_insert_post(
+				wp_slash(
+					array(
+						'post_title'   => 'Ordinary post ' . $session,
+						'post_content' => $blocks['named'],
+						'post_status'  => 'draft',
+					)
+				)
+			);
+		}
+		return $prepared;
+	};
+	add_filter( 'rest_pre_insert_post', $another, PHP_INT_MAX, 2 );
+	add_action( 'wp_after_insert_post', $record, 10, 2 );
+	try {
+		$response = rest_do_request( $request );
+		$created  = $response->get_data()['id'] ?? 0;
+		$expect( $created && 'image' === get_post_format( $created ) && 201 === $response->get_status(), 'The new REST post has Image format.' );
+		$expect( $nested && false === strpos( get_post_field( 'post_content', $nested, 'raw' ), 'Open link' ), 'The nested standard post does not inherit the outer format.' );
+		$expect( 1 === substr_count( get_post_field( 'post_content', $created, 'raw' ), '<span>Open link</span>' ), 'New image posts save an accessible static link in the initial write.' );
+		$expect( array( $nested, $created ) === $writes, 'Each new post has one write.' );
+		foreach ( array( null, 'standard', 'image' ) as $change ) {
+			$update = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $created );
+			$update->set_param( 'content', $blocks['generic'] );
+			if ( null !== $change ) {
+				$update->set_param( 'format', $change );
+			}
+			$writes = array();
+			$result = rest_do_request( $update );
+			$expect( 200 === $result->get_status() && array( $created ) === $writes, 'One update saves the requested generic block.' );
+			$expect( (int) ( 'standard' !== $change ) === substr_count( get_post_field( 'post_content', $created, 'raw' ), '<span>Open link</span>' ), 'The request overrides the stored format only when supplied.' );
+		}
+	} finally {
+		remove_filter( 'rest_pre_insert_post', $another, PHP_INT_MAX );
+		remove_action( 'wp_after_insert_post', $record );
+		foreach ( array( $nested, $created ) as $cleanup ) {
+			if ( $cleanup ) {
+				wp_delete_post( $cleanup, true );
+			}
+		}
+		if ( ! $term ) {
+			$new_term = get_term_by( 'slug', 'post-format-image', 'post_format' );
+			if ( $new_term && ! $new_term->count ) {
+				wp_delete_term( $new_term->term_id, 'post_format' );
+			}
+		}
 	}
 
 	if ( class_exists( 'SiteOrigin_Panels' ) && function_exists( 'siteorigin_unwind_render_video_format_content' ) ) {

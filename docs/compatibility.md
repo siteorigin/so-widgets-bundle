@@ -424,7 +424,9 @@ Tested with Corp 1.20.12 and Unwind 1.9.20. On a disposable local installation w
 
 Unwind moves the first image it finds in an Image post above the body. The Widgets Bundle leaves its saved image in the database for deactivation. While the widget is active, Unwind sees the same native image it could select before the upgrade. The widget displays its own linked picture once in the body. A missing widget provider keeps its saved picture. Ordinary posts and other themes keep their original markup.
 
-Run `wp eval-file tests/unwind.php --user=administrator` with Unwind active on a disposable local site. The test saves and deletes a temporary draft. It covers both generations of widget block and native siblings. With Page Builder it also checks the Video format and, where supported, combined Layout and widget images.
+When you save an Image post under Unwind, a linked first picture in a SiteOrigin Image block can leave an empty link after deactivation. The saved copy includes **Open link** inside that anchor. Visitors see the label only when the widget stops rendering. Title placement and the separate title link keep their settings. Changing a theme or assigning a post format after saving does not rewrite older copies. Save the post again to update them, or use [**Tools → SiteOrigin Widgets saved copies**](copies.md) to prepare missing copies in older blocks.
+
+Run `wp eval-file tests/unwind.php --user=administrator` with Unwind active on a disposable local site. The test creates and deletes temporary drafts. It covers both generations of widget block, new REST posts, copy preparation and restoration, and native siblings. With Page Builder it also checks the Video format and, where supported, combined Layout and widget images.
 
 ## Classic widget recovery
 

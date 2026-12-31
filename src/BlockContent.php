@@ -249,7 +249,7 @@ final class BlockContent {
 		return hash( 'sha256', wp_json_encode( $value ) );
 	}
 
-	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false ): string {
+	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false, ?Unwind $unwind = null ): string {
 		$refs     = self::references( $previous );
 		$seen     = array();
 		$out      = '';
@@ -282,6 +282,11 @@ final class BlockContent {
 			$restricted = $restricted_document || $token['conditional'] || Audience::guarded( $attrs );
 			$display    = $area && ! $restricted ? Blocks::areaTitle( $widget, $instance ) : array();
 			$portable   = $restricted ? '' : $widget->html( $instance, $wrapper + $display + array( 'sow_author' => $author ), true );
+			$before     = substr( $content, $position, $token['start'] - $position );
+			if ( $unwind ) {
+				$unwind->advance( $before );
+				$portable = $unwind->widget( $portable, $class );
+			}
 			unset( $attrs['anchor'], $attrs['className'], $attrs['align'], $attrs['fallback'], $attrs['html'] );
 			$attrs['widgetClass'] = $class;
 			$attrs['widgetData']  = (object) $instance;
@@ -295,7 +300,7 @@ final class BlockContent {
 			if ( $portable !== '' ) {
 				$attrs['sowFallbackHash'] = hash( 'sha256', $portable );
 			}
-			$out     .= substr( $content, $position, $token['start'] - $position );
+			$out     .= $before;
 			$out     .= self::serialize( $content, $token, $attrs + $wrapper, $portable );
 			$position = $token['start'] + $token['length'];
 		}

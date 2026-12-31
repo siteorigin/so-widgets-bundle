@@ -555,6 +555,7 @@ msgid "Missing subject"
 msgstr ""
 
 #: src/Content.php:285
+#: src/Unwind.php:70
 msgid "Open link"
 msgstr ""
 
