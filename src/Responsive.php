@@ -27,6 +27,11 @@ final class Responsive {
 		if ( Context::portable() || self::size( $size, '' ) === '' || preg_match( '/[<>\\\\]|url\s*\(/i', $rules ) ) {
 			return;
 		}
+		self::emit( $size, $rules );
+	}
+
+	/** Built-in selectors can contain child combinators. Call only with a validated size. */
+	private static function emit( string $size, string $rules ) {
 		$block = '(max-width:' . $size . '){' . $rules . '}';
 		if ( is_array( self::$preview ) ) {
 			self::$preview[ '@media' . $block . '@container sowb-preview ' . $block ] = true;
@@ -81,7 +86,7 @@ final class Responsive {
 			default:
 				return '';
 		}
-		self::media( $size, $rules );
+		self::emit( $size, $rules );
 		return ' sow-size-custom ' . $name;
 	}
 

@@ -379,6 +379,20 @@ $assert_values(
 		'feature_spacing_mobile' => '25px',
 	)
 );
+list( $classes, $media ) = SiteOrigin\Widgets\Responsive::preview(
+	static function () {
+		// Built-in mobile spacing needs child selectors. Caller declarations still
+		// use the narrower vocabulary accepted by the general media helper.
+		SiteOrigin\Widgets\Responsive::media( '510px', '.external>a{margin:0}' );
+		SiteOrigin\Widgets\Responsive::media( '511px', '.external{background:url(test.svg)}' );
+		return SiteOrigin\Widgets\Responsive::classes( 'features', array( '_sow_breakpoint' => '635px' ) );
+	}
+);
+$expect( false !== strpos( $classes, 'sow-features-breakpoint-635px' ), 'Custom Features columns use the saved breakpoint class.' );
+$expect( false !== strpos( $media, '@media(max-width:635px)' ) && false !== strpos( $media, '@container sowb-preview (max-width:635px)' ), 'The stylesheet and the narrow preview both receive the custom Features breakpoint.' );
+$expect( 2 === substr_count( $media, '.sow-features-responsive{--sow-count:1;' ) && 2 === substr_count( $media, ':first-child>li:first-child' ), 'Custom Features CSS retains both column count and first-item spacing.' );
+$expect( false === strpos( $media, '.external' ), 'The public media filter still excludes external child selectors and URLs.' );
+
 $override(
 	'features',
 	array(

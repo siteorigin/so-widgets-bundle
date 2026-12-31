@@ -2094,6 +2094,10 @@ async function run() {
 	await summaryRest(url, (action) => wp('eval-file', file, action, session));
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
+	if (process.env.SOWB_TEST_TYPOGRAPHY === '1') {
+		wp('eval-file', file, 'settings', session);
+		return typography();
+	}
 	if (process.env.SOWB_TEST_CHOICES === '1') {
 		await load(fixtures.posts.single, 1);
 		return searchableFields(page);
