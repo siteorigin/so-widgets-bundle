@@ -43,6 +43,11 @@ final class Queries {
 		if ( ! is_string( $query ) || strpos( ltrim( $query ), '{' ) === 0 ) {
 			return Values::data( $query );
 		}
+		// KSES can escape separators inside Gutenberg attributes. Decode only
+		// the delimiter of a parameter, leaving its encoded value to WordPress.
+		if ( false !== strpos( $query, '&amp;' ) ) {
+			$query = preg_replace( '/&amp;(?=[A-Za-z0-9_-]+(?:(?:\[|%5[Bb])[A-Za-z0-9_-]*(?:\]|%5[Dd])){0,12}=)/', '&', $query );
+		}
 		return wp_parse_args( ltrim( $query, "?\t\n\r " ) );
 	}
 

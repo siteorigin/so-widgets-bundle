@@ -1,6 +1,15 @@
 import type { Definition, Instance } from './model.ts';
 import { queryTypes } from './post-types.ts';
-import { changeQuery, move, object, patchQuery, queryItems, queryValues, scalar } from './model.ts';
+import {
+	changeQuery,
+	move,
+	object,
+	patchQuery,
+	queryItems,
+	queryText,
+	queryValues,
+	scalar,
+} from './model.ts';
 
 import { lookup, lookupOptions } from './autocomplete.ts';
 import type { Suggestion } from './autocomplete.ts';
@@ -699,7 +708,8 @@ export function PostQuery({
 		mode = 'text',
 	) => {
 		if (config[key]?.remove) return null;
-		const current = scalar(settings[key] ?? config[key]?.default ?? fallback);
+		const raw = scalar(settings[key] ?? config[key]?.default ?? fallback);
+		const current = key === 'additional' ? queryText(raw) : raw;
 		const choices = config[key]?.options ?? options;
 		const name = scope + '-' + key + '-label';
 		const help = config[key]?.description ? scope + '-' + key + '-help' : undefined;

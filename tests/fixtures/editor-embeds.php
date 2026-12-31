@@ -61,6 +61,9 @@ return static function ( $check ) {
 		return $GLOBALS['post']->post_content;
 	};
 	try {
+		// Reuse this real administrator/Author pair for both filtered block workflows.
+		$queries = require __DIR__ . '/filtered-queries.php';
+		$queries( $check, $user, $author );
 		$updated = SiteOrigin_Widgets_Bundle_Untrusted_Widget_Data::patch( $attrs, array( 'text' => $values['text'] . ' updated' ) );
 		$check( ! is_wp_error( $updated ) && false === strpos( $updated['widgetData']['text'], '<iframe' ), 'A programmatic field patch stays KSES-filtered even as administrator.' );
 		$check( false === strpos( $widget->html( $values ), '<iframe' ), 'Raw widget data outside Gutenberg cannot assert an authorized source.' );

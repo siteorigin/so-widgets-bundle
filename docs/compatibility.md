@@ -263,6 +263,8 @@ An extension can request a zero-based index by dispatching `sowb:goto` with `det
 
 ### Custom post queries
 
+WordPress may store a post selector’s parameter separators as `&amp;` when an Author saves a block. Blog, Post Carousel and Recent Posts recognize those separators before parameter names in the selector and its additional parameters. An existing saved query works on the next render. Editing a setting preserves the encoding of untouched parameters. For a literal ampersand inside a value, use `%26`.
+
 The PHP `posts` field takes per-control settings under `fields`. The React form receives `query_fields` and accepts the same metadata when used directly. A named control may override `label`, `description`, `placeholder`, `default`, `remove` and `options`. Supply select options as a map of stored keys to display labels, such as `array( 'OR' => 'ANY', 'AND' => 'ALL' )` for `tax_query_relation`. Hiding a control or the automatic count keeps its stored values in the query.
 
 ### Contact design and linked options

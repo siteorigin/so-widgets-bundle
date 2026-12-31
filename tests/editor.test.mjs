@@ -20,6 +20,7 @@ import {
 	rows,
 	set,
 	queryValues,
+	queryText,
 	patchQuery,
 	queryItems,
 	changeQuery,
@@ -436,6 +437,55 @@ test('post queries decode bracket groups, JSON subvalues and repeated ID fields'
 	assert.equal(queryValues(updated).post__in, undefined);
 	assert.equal(queryValues(updated).date_type, 'relative');
 	assert.deepEqual(queryValues(updated).meta_query, queryValues(query).meta_query);
+});
+test('filtered post selectors keep their keys, raw encoding and intentional blanks', () => {
+	const raw =
+		'?post_type=post&amp;post__in[]=83&amp;post__in%5b%5d=52&amp;order=ASC&amp;posts_per_page=2&amp;meta_query[0][value]=A%26amp%3BB&amp;meta_query%5B0%5D%5Bkey%5D=place&amp;extra=%2f%23';
+	const fields = queryValues(raw);
+	assert.deepEqual(fields, {
+		post_type: 'post',
+		post__in: ['83', '52'],
+		order: 'ASC',
+		posts_per_page: '2',
+		meta_query: [{ value: 'A&amp;B', key: 'place' }],
+		extra: '/#',
+	});
+	assert.equal(queryText(raw), raw.replaceAll('&amp;', '&'));
+	const patched = patchQuery(raw, {
+		post__in: ['52', '83'],
+		order: 'DESC',
+		offset: 0,
+		meta_value: '',
+	});
+	assert(patched.startsWith(raw.replace(/&amp;post__in.*?&amp;order=ASC/, '')));
+	assert.deepEqual(queryValues(patched), {
+		...fields,
+		post__in: ['52', '83'],
+		order: 'DESC',
+		offset: '0',
+		meta_value: '',
+	});
+	assert.equal(
+		changeQuery('?s=walks&amp;custom=%26amp%3B&author=3', 's', undefined),
+		'?custom=%26amp%3B&author=3',
+	);
+	assert.equal(
+		queryText('s=%26amp%3Border%3DDESC&amp;escaped+title&amp;not=a'),
+		's=%26amp%3Border%3DDESC&amp;escaped+title&not=a',
+	);
+	assert.equal(
+		queryText('x=a&#038;order=DESC&amp;note with spaces=x'),
+		'x=a&#038;order=DESC&amp;note with spaces=x',
+	);
+	const nested = {
+		additional: 'order=ASC&amp;meta_value=warm%26cold',
+		custom: { term: 'A&amp;B' },
+	};
+	assert.deepEqual(changeQuery(nested, 'offset', 1), { ...nested, offset: 1 });
+	assert.equal(queryValues(nested.additional).meta_value, 'warm&cold');
+	const wrapped = 'additional=post__in%3D12%252C24%26amp%3Border%3DASC&amp;offset=2';
+	assert.equal(queryText(queryValues(wrapped).additional), 'post__in=12%2C24&order=ASC');
+	assert.equal(changeQuery(wrapped, 'offset', '3'), wrapped.slice(0, -1) + '3');
 });
 test('query edits do not re-encode additional parameters, zero and intentional blanks', () => {
 	const original =

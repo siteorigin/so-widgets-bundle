@@ -1316,6 +1316,19 @@ try {
 		$GLOBALS['post']                  = $prior_post;
 		$GLOBALS['wp_query']->is_singular = $singular;
 	}
+	$filters  = 'post_type=post&post__in%5B%5D=' . $ids[3] . '&post__in[]=' . $ids[1] . '&order=ASC&orderby=post__in&posts_per_page=2' .
+		'&meta_query%5B0%5D%5Bkey%5D=walk&meta_query[0][value]=R%26amp%3BD&meta_query[0][compare]=%3D' .
+		'&date_query[after][year]=2020&tax_query[0][taxonomy]=category&tax_query[0][terms][]=' . $ids[2];
+	$expected = Queries::args( $filters, false );
+	$expect( $expected['meta_query'][0]['value'] === 'R&amp;D' && $expected['post__in'] === array( $ids[3], $ids[1] ), 'The query fixture includes an encoded value and repeated post IDs.' );
+	foreach ( array(
+		wp_kses_post( $filters ),
+		array( 'additional' => wp_kses_post( $filters ) ),
+		'additional=' . rawurlencode( wp_kses_post( $filters ) ),
+	) as $filtered ) {
+		$expect( Queries::args( $filtered, false ) === $expected, 'Filtered parameter separators preserve nested clauses, repeated selections and encoded values.' );
+	}
+	$expect( 'DESC' === Queries::args( 'meta_value=encoded%26amp%3Border%3DASC', false )['order'], 'Escaped query text inside a value cannot override an argument.' );
 	$meta = Queries::args( 'author=1,2&meta_key=views&meta_value=0', false );
 	$expect( $meta['meta_value'] === '0' && $meta['author'] === '1,2', 'Zero comparisons and multiple author selections survive parsing.' );
 	$range = Queries::args(

@@ -375,6 +375,22 @@ export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = 
 	return value;
 }
 
+// Match Queries::decode. Keep the caller's separator when a neighboring
+// setting is edited. A delimiter inside a percent-encoded value is data.
+function queryParts(text: string) {
+	return text.split(
+		/(&amp;(?=[A-Za-z0-9_-]+(?:(?:\[|%5[Bb])[A-Za-z0-9_-]*(?:\]|%5[Dd])){0,12}=)|&)/,
+	);
+}
+
+export function queryText(text: string) {
+	return text.includes('&amp;')
+		? queryParts(text)
+				.filter((_, index) => index % 2 === 0)
+				.join('&')
+		: text;
+}
+
 /**
  * Read the nested PHP bracket notation used by classic query forms.
  * Dense, numeric groups become arrays. Mixed relation/rule groups remain
@@ -383,7 +399,7 @@ export function newDefaults(fields: Schema, initial: Instance = {}, path: Row = 
 function parameters(source: string): Instance {
 	const root: Instance = {};
 	const next = new WeakMap<Instance, number>();
-	for (const [name, value] of new URLSearchParams(source.trimStart())) {
+	for (const [name, value] of new URLSearchParams(queryText(source.trimStart()))) {
 		const match = /^([^[\]]+)((?:\[[^[\]]*\]){0,12})$/.exec(name);
 		if (!match) continue;
 		const path = [
@@ -445,16 +461,19 @@ export function patchQuery(value: unknown, changes: Instance): unknown {
 	for (const key of keys) {
 		if (changes[key] !== '' || key === 'meta_value') add(key, changes[key], 0);
 	}
-	const preserved = text
-		.replace(/^\?/, '')
-		.split('&')
-		.filter((pair) => {
-			if (!pair) return false;
-			const raw = new URLSearchParams(pair).keys().next().value || '';
-			return !keys.includes(raw.split('[', 1)[0]);
-		});
-	if (args.toString()) preserved.push(args.toString());
-	return (text.startsWith('?') ? '?' : '') + preserved.join('&');
+	const parts = queryParts(text.replace(/^\?/, ''));
+	let preserved = '';
+	let separator = '&';
+	for (let index = 0; index < parts.length; index += 2) {
+		const pair = parts[index];
+		if (!pair) continue;
+		if (index) separator = parts[index - 1];
+		const raw = new URLSearchParams(pair).keys().next().value || '';
+		if (!keys.includes(raw.split('[', 1)[0])) preserved += (preserved ? separator : '') + pair;
+	}
+	const added = args.toString();
+	if (added) preserved += (preserved ? separator : '') + added.split('&').join(separator);
+	return (text.startsWith('?') ? '?' : '') + preserved;
 }
 export function changeQuery(value: unknown, key: string, input: unknown): unknown {
 	return patchQuery(value, { [key]: input });
