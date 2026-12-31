@@ -39,7 +39,7 @@ final class Queries {
 	}
 
 	/** Classic forms use URL parameters. Blocks can hold a JSON string or an object. */
-	private static function decode( $query ): array {
+	public static function decode( $query ): array {
 		if ( ! is_string( $query ) || strpos( ltrim( $query ), '{' ) === 0 ) {
 			return Values::data( $query );
 		}

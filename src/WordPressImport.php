@@ -194,11 +194,12 @@ final class WordPressImport {
 			$this->scope->check();
 			list( $post, $order ) = $document;
 			$used                 = array();
+			$peers                = array();
 			$restricted           = null;
 			ImportedMedia::blocks(
 				$post->post_content,
 				$probes,
-				function ( $source, $displayed ) use ( &$used, &$restricted, $order, $id ) {
+				function ( $source, $displayed ) use ( &$used, &$peers, &$restricted, $order, $id ) {
 					$link   = is_string( $source );
 					$target = $link ? $this->targets->target( $source ) : ( $this->selections[ $source ] ?? 0 );
 					$same   = $link ? $source === 'post: ' . $target : $source === $target;
@@ -209,6 +210,9 @@ final class WordPressImport {
 						}
 					} elseif ( $target && ! $same ) {
 						$used[ $source ] = $target;
+					} elseif ( $link && $same ) {
+						// Validate unchanged members without scheduling a copy for them.
+						$peers[ $source ] = $target;
 					}
 					return false;
 				}
@@ -218,8 +222,8 @@ final class WordPressImport {
 				unset( $this->documents[ $id ] );
 				continue;
 			}
-			$this->documents[ $id ] = array( $current, $used, $post->post_content );
-			$required              += $used;
+			$this->documents[ $id ] = array( $current, $used, $post->post_content, $peers );
+			$required              += $used + $peers;
 			if ( $current->post_content !== $post->post_content ) {
 				// The importer's SQL updates can also affect adjacent native images.
 				foreach ( $this->links as $old => $urls ) {
@@ -291,15 +295,16 @@ final class WordPressImport {
 		}
 		foreach ( $this->documents as $id => $document ) {
 			$this->scope->check();
-			list( $post, $selected, $original ) = $document;
-			$used                               = array_intersect_key( $selected, $required );
-			$body                               = $post->post_content;
+			list( $post, $selected, $original, $peers ) = $document;
+			$used                                       = array_intersect_key( $selected, $required );
+			$body                                       = $post->post_content;
 			if ( ! $used || ( $body !== $original && ! $this->sameSource( $id, $original, $body, $urls ) ) ) {
 				continue;
 			}
 			// A retained destination or attachment can arrive after the page.
-			$late = (bool) array_diff_key( $used, $ids );
-			$next = ImportedMedia::blocks( $body, array_intersect_key( $used, $ids ) );
+			$late  = (bool) array_diff_key( $used, $ids );
+			$used += array_intersect_key( $peers, $required );
+			$next  = ImportedMedia::blocks( $body, $used );
 			if ( $late || $next !== $body ) {
 				$this->save( $post, $next, $used );
 			}

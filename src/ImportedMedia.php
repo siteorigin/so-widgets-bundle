@@ -41,7 +41,7 @@ final class ImportedMedia {
 		return $fields;
 	}
 
-	/** Only the original Link controls belong to this import, including embedded Buttons. */
+	/** Only the original Link and Post selectors belong to this import. */
 	private static function builtins( string $class ): array {
 		$slug = Catalog::slug( $class );
 		return $slug && Catalog::all()[ $slug ][0] === $class ? Catalog::schema( $slug ) : array();
@@ -67,6 +67,8 @@ final class ImportedMedia {
 				if ( $target ) {
 					$data[ $name ] = 'post: ' . $target;
 				}
+			} elseif ( 'posts' === $type && $original ) {
+				$data[ $name ] = ImportedQuery::rewrite( $value, $ids, $observe );
 			} elseif ( 'media' === $type ) {
 				$data[ $name ] = self::id( $value, $ids, $observe );
 			} elseif ( in_array( $type, Values::MULTIPLE_MEDIA, true ) && empty( $field['repeater'] ) ) {
