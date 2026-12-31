@@ -42,9 +42,36 @@ final class Unwind {
 			$this->first = true;
 			$html        = substr( $html, $boundary + strlen( '<!--nextpage-->' ) );
 		}
-		if ( $this->first && false !== stripos( $html, '<img' ) ) {
+		if ( $this->first && self::lead( $html ) ) {
 			$this->first = false;
 		}
+	}
+
+	/** A live Page Builder can hide a Layout's saved pictures while Widgets Bundle is off. */
+	private static function lead( string $html ): bool {
+		$image = stripos( $html, '<img' );
+		if ( false === $image || false === strpos( $html, 'wp:siteorigin-panels/layout-block' ) ) {
+			return false !== $image;
+		}
+		$depth = 0;
+		foreach ( BlockContent::delimiters( $html ) as $token ) {
+			list( $kind, $name, , $start, $length ) = $token;
+			if ( 'siteorigin-panels/layout-block' !== $name ) {
+				continue;
+			}
+			if ( 'block-opener' === $kind ) {
+				if ( ! $depth && $start > $image ) {
+					return true;
+				}
+				++$depth;
+			} elseif ( 'block-closer' === $kind && $depth && 0 === --$depth ) {
+				$image = stripos( $html, '<img', $start + $length );
+				if ( false === $image ) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/** Keep the destination usable if the theme takes the image out of its link. */

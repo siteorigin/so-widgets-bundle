@@ -134,6 +134,47 @@ try {
 		}
 	}
 
+	// Page Builder can stay active while only Widgets Bundle is deactivated.
+	// Its Layout copy then disappears from the raw pictures Unwind can choose.
+	$layout_copy = get_comment_delimited_block_content(
+		'siteorigin-panels/layout-block',
+		array(
+			'panelsData' => $layout(
+				$class,
+				array(
+					'url'            => '/cliff/',
+					'image_fallback' => $sibling,
+				)
+			),
+		),
+		'<a href="/cliff/"><img src="' . esc_url( $sibling ) . '"></a>'
+	);
+	foreach ( array( 'named', 'generic' ) as $name ) {
+		$type     = WP_Block_Type_Registry::get_instance()->get_registered( parse_blocks( $blocks[ $name ] )[0]['blockName'] );
+		$callback = $type->render_callback;
+		try {
+			$type->render_callback = null;
+			foreach ( array(
+				$layout_copy . $blocks[ $name ],
+				$blocks[ $name ] . $layout_copy,
+				$native . $layout_copy . $blocks[ $name ],
+				$layout_copy . $native . $blocks[ $name ],
+			) as $order => $inside ) {
+				$group  = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . $inside . '</div>' );
+				$stored = $load( $group );
+				$leaves = parse_blocks( $stored )[0]['innerBlocks'];
+				$body   = $leaves[ 1 === $order ? 0 : count( $leaves ) - 1 ]['innerHTML'];
+				$expect( ( $order < 2 ) === ( false !== strpos( $body, '<span>Open link</span>' ) ), 'Only a native lead displaces a widget in mixed group ' . $name . ' ' . $order . '.' );
+				if ( isset( $blocks['layout'] ) ) {
+					$rendered = apply_filters( 'the_content', siteorigin_unwind_strip_image( get_the_content() ) );
+					$expect( false !== strpos( $rendered, 'href="/walk/"' ) && ( $order < 2 ) === ( false !== strpos( $rendered, '<span>Open link</span>' ) ), 'The widget destination stays usable after only Widgets Bundle is deactivated.' );
+				}
+			}
+		} finally {
+			$type->render_callback = $callback;
+		}
+	}
+
 	foreach ( array( 'named', 'generic' ) as $name ) {
 		$type     = WP_Block_Type_Registry::get_instance()->get_registered( parse_blocks( $blocks[ $name ] )[0]['blockName'] );
 		$callback = $type->render_callback;
