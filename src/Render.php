@@ -88,6 +88,6 @@ final class Render {
 			}
 		}
 		$html = preg_replace( '/<!--.*?-->/s', '', $processor->get_updated_html() );
-		return Html::literalBrackets( $html );
+		return Html::literalBrackets( PortableStructure::expand( $html ) );
 	}
 }

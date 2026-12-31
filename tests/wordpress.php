@@ -65,6 +65,39 @@ try {
 	$GLOBALS['post'] = get_post( $id );
 	$catalog         = Catalog::all();
 	$expect( count( $catalog ) === 28 && count( $examples ) === 28, 'The public widget registry and fixtures agree.' );
+	$editor_class = $catalog['editor'][0];
+	$editor_name  = Catalog::block( $editor_class );
+	$short_html   = '<table class="times"><tr><td>Noon</td></tr></table><ul><li>East<li>West</ul>';
+	$settings     = array(
+		'text'  => $short_html,
+		'autop' => false,
+	);
+	$editor_block = get_comment_delimited_block_content(
+		$editor_name,
+		array(
+			'widgetClass' => $editor_class,
+			'widgetData'  => $settings,
+		),
+		''
+	);
+	$stored       = Blocks::rewrite( $editor_block, '', $user );
+	$read         = parse_blocks( $stored )[0];
+	$expect( $read['attrs']['widgetData']['text'] === $short_html, 'Preserve authored Editor HTML with optional end tags.' );
+	$expect( false !== strpos( $read['innerHTML'], '<tbody><tr><td>Noon</td></tr></tbody>' ), 'Save an explicit table section for Gutenberg validation.' );
+	$expect( false !== strpos( $read['innerHTML'], '<li>East</li><li>West</li>' ), 'Close both list items in the static copy.' );
+	$expect( $stored === Blocks::rewrite( $stored, $stored, $user ), 'Saving the block again does not add another table section.' );
+	foreach ( array(
+		'<p>Early<p>Late'                             => '<p>Early</p><p>Late</p>',
+		'<ol><li>North<ul><li>A</ul><li>South</ol>'   => '<ol><li>North<ul><li>A</li></ul></li><li>South</li></ol>',
+		'<dl><dt>Where<dd>The harbour</dl>'           => '<dl><dt>Where</dt><dd>The harbour</dd></dl>',
+		'<table><tr><td>A<td>B<tr><td>C<td>D</table>' => '<table><tbody><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></tbody></table>',
+		'<table><thead><tr><th>Hour</thead><tr><td>Late</table>' => '<table><thead><tr><th>Hour</th></tr></thead><tbody><tr><td>Late</td></tr></tbody></table>',
+		'<ul><li>[time]<li>&lt;br&gt;</ul>'           => '<ul><li>&#x5B;time&#x5D;</li><li>&lt;br&gt;</li></ul>',
+	) as $source => $result ) {
+		$projected = SiteOrigin\Widgets\Render::portable( $source );
+		$expect( $projected === $result, 'Readable markup keeps explicit boundaries for ' . $source );
+		$expect( $projected === SiteOrigin\Widgets\Render::portable( $projected ), 'A second pass is stable for ' . $source );
+	}
 	$combined = '';
 	foreach ( $catalog as $slug => $definition ) {
 		list( $class, $base ) = $definition;
