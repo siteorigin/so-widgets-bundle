@@ -555,7 +555,7 @@ msgid "Missing subject"
 msgstr ""
 
 #: src/Content.php:285
-#: src/Unwind.php:108
+#: src/Unwind.php:126
 msgid "Open link"
 msgstr ""
 
@@ -1137,7 +1137,7 @@ msgid "Prepare for version 1"
 msgstr ""
 
 #: src/RollbackTools.php:174
-#: src/SavedCopiesTools.php:134
+#: src/SavedCopiesTools.php:137
 msgid "Document"
 msgstr ""
 
@@ -1150,7 +1150,7 @@ msgid "Skipped"
 msgstr ""
 
 #: src/RollbackTools.php:174
-#: src/SavedCopiesTools.php:139
+#: src/SavedCopiesTools.php:142
 msgid "Action"
 msgstr ""
 
@@ -1180,17 +1180,17 @@ msgid "Next documents"
 msgstr ""
 
 #: src/RollbackTools.php:216
-#: src/SavedCopiesTools.php:161
+#: src/SavedCopiesTools.php:164
 msgid "This tool requires administrator access."
 msgstr ""
 
 #: src/RollbackTools.php:224
-#: src/SavedCopiesTools.php:167
+#: src/SavedCopiesTools.php:170
 msgid "Invalid selection."
 msgstr ""
 
 #: src/SavedCopiesTools.php:9
-#: src/SavedCopiesTools.php:107
+#: src/SavedCopiesTools.php:110
 msgid "SiteOrigin Widgets saved copies"
 msgstr ""
 
@@ -1202,102 +1202,106 @@ msgstr ""
 msgid "Prepare saved copies"
 msgstr ""
 
+#: src/SavedCopiesTools.php:46
+msgid "Unwind can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies."
+msgstr ""
+
 #. translators: %s is the number of gallery settings updates.
-#: src/SavedCopiesTools.php:49
+#: src/SavedCopiesTools.php:52
 #, php-format
 msgid "For %s widget only the gallery settings change."
 msgid_plural "For %s widgets only the gallery settings change."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SavedCopiesTools.php:51
+#: src/SavedCopiesTools.php:54
 msgid "This keeps shortcodes inside the widget and preserves its visibility."
 msgstr ""
 
-#: src/SavedCopiesTools.php:58
+#: src/SavedCopiesTools.php:61
 msgid "Restricted media in saved copies"
 msgstr ""
 
-#: src/SavedCopiesTools.php:59
+#: src/SavedCopiesTools.php:62
 msgid "Review this content and save it again in the editor before disabling Widgets Bundle. Preparing missing copies leaves existing media in place."
 msgstr ""
 
-#: src/SavedCopiesTools.php:77
+#: src/SavedCopiesTools.php:80
 msgid "No change needed"
 msgstr ""
 
 #. translators: %s is the number of widget blocks.
-#: src/SavedCopiesTools.php:114
+#: src/SavedCopiesTools.php:117
 #, php-format
 msgid "Updated %s widget block."
 msgid_plural "Updated %s widget blocks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SavedCopiesTools.php:116
+#: src/SavedCopiesTools.php:119
 msgid "No static content was available. The document was left unchanged."
 msgstr ""
 
-#: src/SavedCopiesTools.php:121
+#: src/SavedCopiesTools.php:124
 msgid "Older widget blocks can disappear when Widgets Bundle is off. A saved copy keeps readable content on the page. Forms, slideshows and live queries still need the plugin for full functionality."
 msgstr ""
 
-#: src/SavedCopiesTools.php:122
-msgid "This review reads block information without running widgets. Choose one document to prepare its missing copies and save a private snapshot. Existing copies, protected content, third-party blocks and Page Builder layouts are preserved. Some widgets have no static content to save."
-msgstr ""
-
-#: src/SavedCopiesTools.php:123
-msgid "Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration."
-msgstr ""
-
 #: src/SavedCopiesTools.php:125
-#: src/SavedCopiesTools.php:131
-msgid "Review missing copies"
-msgstr ""
-
-#: src/SavedCopiesTools.php:125
-msgid "Review snapshots"
+msgid "This review reads block information without running widgets. Choose a document to save a private snapshot, prepare missing copies and apply any listed encoding changes. Only public widgets receive new copies. Third-party blocks and Page Builder layouts stay unchanged. Some widgets have no static content to save."
 msgstr ""
 
 #: src/SavedCopiesTools.php:126
+msgid "Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration."
+msgstr ""
+
+#: src/SavedCopiesTools.php:128
+#: src/SavedCopiesTools.php:134
+msgid "Review missing copies"
+msgstr ""
+
+#: src/SavedCopiesTools.php:128
+msgid "Review snapshots"
+msgstr ""
+
+#: src/SavedCopiesTools.php:129
 #: src/ShortcodeReview.php:93
 msgid "Review WPBakery shortcodes"
 msgstr ""
 
-#: src/SavedCopiesTools.php:128
+#: src/SavedCopiesTools.php:131
 msgid "Start from the first document"
 msgstr ""
 
-#: src/SavedCopiesTools.php:131
+#: src/SavedCopiesTools.php:134
 msgid "Restore original documents"
 msgstr ""
 
-#: src/SavedCopiesTools.php:135
+#: src/SavedCopiesTools.php:138
 msgid "Blocks to restore"
 msgstr ""
 
-#: src/SavedCopiesTools.php:135
+#: src/SavedCopiesTools.php:138
 msgid "Eligible"
 msgstr ""
 
-#: src/SavedCopiesTools.php:136
+#: src/SavedCopiesTools.php:139
 msgid "Already present"
 msgstr ""
 
-#: src/SavedCopiesTools.php:137
+#: src/SavedCopiesTools.php:140
 msgid "Protected"
 msgstr ""
 
-#: src/SavedCopiesTools.php:138
+#: src/SavedCopiesTools.php:141
 msgid "Unsupported"
 msgstr ""
 
-#: src/SavedCopiesTools.php:147
+#: src/SavedCopiesTools.php:150
 #: src/ShortcodeReview.php:117
 msgid "No matching documents in this batch."
 msgstr ""
 
-#: src/SavedCopiesTools.php:153
+#: src/SavedCopiesTools.php:156
 #: src/ShortcodeReview.php:120
 msgid "Review next documents"
 msgstr ""

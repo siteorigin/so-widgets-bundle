@@ -78,11 +78,14 @@ final class SavedCopies extends DocumentChange {
 		if ( ! $post ) {
 			return parent::fingerprint( $current, $post );
 		}
-		// Author Box and Premium visibility can change without a text edit.
-		return parent::fingerprint(
-			array( $current, $post->post_author, $post->post_status, self::restricted( $post->ID ) ),
-			$post
-		);
+		// Author Box, visibility, and the active post-format template can
+		// all change the planned copy without an edit to the block source.
+		$inputs   = array( $current, $post->post_author, $post->post_status, self::restricted( $post->ID ) );
+		$template = Unwind::copies( (int) $post->ID );
+		if ( $template ) {
+			$inputs[] = $template->video() ? 'video' : 'image';
+		}
+		return parent::fingerprint( $inputs, $post );
 	}
 
 	/**
@@ -166,7 +169,7 @@ final class SavedCopies extends DocumentChange {
 	}
 
 	public static function inspect( string $content, int $post_id = 0, int $author = 0, bool $apply = false ): array {
-		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty', 'restricted_media', 'gallery_settings' ), 0 );
+		$stats = array_fill_keys( array( 'eligible', 'present', 'protected', 'unsupported', 'empty', 'restricted_media', 'gallery_settings', 'video_urls' ), 0 );
 		$items = false === strpos( $content, 'wp:sowb/' ) ? array() : self::leaves( $content, self::restricted( $post_id ) );
 		if ( false === $items ) {
 			$stats['unsupported'] = 1;
@@ -184,7 +187,8 @@ final class SavedCopies extends DocumentChange {
 		$position  = 0;
 		$out       = '';
 		$galleries = false !== strpos( $content, '[gallery' ) || false !== strpos( $content, '[/gallery' );
-		$unwind    = $apply && $post_id && $items ? Unwind::copies( $post_id ) : null;
+		$unwind    = $post_id && $items ? Unwind::copies( $post_id ) : null;
+		$video     = $unwind && $unwind->video();
 		foreach ( $items as $item ) {
 			$reason = self::classify( $item );
 			++$stats[ $reason ];
@@ -194,21 +198,21 @@ final class SavedCopies extends DocumentChange {
 					++$stats['restricted_media'];
 				}
 			}
-			// Never generate or replace a body for a protected or existing block.
-			// A raw shortcode inside its comment still needs equivalent JSON
-			// escaping to keep themes from lifting it out of that widget.
-			$settings = $galleries && in_array( $reason, array( 'protected', 'present' ), true ) &&
+			// Existing copies get only equivalent theme-specific escapes. Never
+			// run a renderer on them or add a body to a protected widget.
+			$settings = ( $galleries || $video ) && in_array( $reason, array( 'protected', 'present' ), true ) &&
 				self::supported( $item['attrs'] ) && self::known( $item );
 			if ( ! $settings && ( ! $apply || 'eligible' !== $reason ) ) {
 				continue;
 			}
 			$leaf = substr( $content, $item['start'], $item['length'] );
 			if ( $settings ) {
-				$next = ThemeGallery::settings( $leaf );
+				$gallery = $galleries ? ThemeGallery::settings( $leaf ) : $leaf;
+				$next    = $video ? $unwind->videoCopy( $gallery, $item ) : $gallery;
 				if ( $next === $leaf ) {
 					continue;
 				}
-				++$stats['gallery_settings'];
+				++$stats[ $next === $gallery ? 'gallery_settings' : 'video_urls' ];
 				if ( ! $apply ) {
 					continue;
 				}
@@ -232,7 +236,7 @@ final class SavedCopies extends DocumentChange {
 
 		return array(
 			'content' => $position ? $out . substr( $content, $position ) : $content,
-			'changed' => $stats['eligible'] - $stats['empty'] + $stats['gallery_settings'],
+			'changed' => $stats['eligible'] - $stats['empty'] + $stats['gallery_settings'] + $stats['video_urls'],
 			'skipped' => $stats['unsupported'] + $stats['protected'] + $stats['empty'],
 			'stats'   => $stats,
 		);

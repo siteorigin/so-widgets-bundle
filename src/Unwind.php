@@ -12,6 +12,12 @@ final class Unwind {
 
 	/** The Image template extracts only the first raw picture on each page. */
 	private $first = true;
+	private $video = false;
+
+	private static function videoTemplate(): bool {
+		return 'siteorigin-unwind' === get_template() && function_exists( 'siteorigin_unwind_get_video' ) &&
+			function_exists( 'siteorigin_unwind_filter_video' );
+	}
 
 	/** Match a parent theme and its actual Image format helpers, including child themes. */
 	public static function supported(): bool {
@@ -43,11 +49,19 @@ final class Unwind {
 			return null;
 		}
 		$format = $input['_siteorigin_unwind_format'] ?? $input['post_format'] ?? ( $id ? get_post_format( $id ) : '' );
+		if ( 'video' === $format && self::videoTemplate() ) {
+			$state        = new self();
+			$state->video = true;
+			return $state;
+		}
 		return 'image' === $format ? new self() : null;
 	}
 
 	/** Account for any images and page breaks in surrounding blocks. */
 	public function advance( string $html ) {
+		if ( $this->video ) {
+			return;
+		}
 		$boundary = strrpos( $html, '<!--nextpage-->' );
 		if ( false !== $boundary ) {
 			$this->first = true;
@@ -87,6 +101,10 @@ final class Unwind {
 
 	/** Keep the destination usable if the theme takes the image out of its link. */
 	public function widget( string $html, string $class ): string {
+		if ( $this->video ) {
+			// Encode before recording the exact public copy fingerprint.
+			return self::addresses( $html, 0 );
+		}
 		$label = $this->first && 'SiteOrigin_Widget_Image_Widget' === $class && false !== stripos( $html, '<img' );
 		$this->advance( $html );
 		if ( ! $label ) {
@@ -126,8 +144,7 @@ final class Unwind {
 			return $pages;
 		}
 		$format = get_post_format( $post );
-		$video  = 'video' === $format && 'siteorigin-unwind' === get_template() &&
-			function_exists( 'siteorigin_unwind_get_video' ) && function_exists( 'siteorigin_unwind_filter_video' );
+		$video  = 'video' === $format && self::videoTemplate();
 		if ( ! $video && 'image' !== $format ) {
 			return $pages;
 		}
@@ -171,15 +188,49 @@ final class Unwind {
 
 	/**
 	 * Unwind removes the first URL even when it is a link or a media file.
-	 * Encode the scheme separator only in this request. The block parser
-	 * and HTML readers recover the exact URLs without any marker or state.
+	 * Keep JSON decoded values unchanged. In HTML, encode the first slash
+	 * because older WordPress versions turn encoded colons back into literal
+	 * colons when filtering link attributes for users without unfiltered HTML.
 	 */
 	private static function addresses( string $block, int $opening ): string {
 		$comment = substr( $block, 0, $opening );
 		$body    = substr( $block, $opening );
-		$pattern = '~(https?):(?=//)~i';
-		return ( preg_replace( $pattern, '$1\u003A', $comment ) ?? $comment ) .
-			( preg_replace( $pattern, '$1&#58;', $body ) ?? $body );
+		return ( preg_replace( '~(https?):(?=//)~i', '$1\u003A', $comment ) ?? $comment ) .
+			( preg_replace( '~(https?:)/(?=/)~i', '$1&#x2F;', $body ) ?? $body );
+	}
+
+	/** The Video template can still be used after the bundle is switched off. */
+	public function video(): bool {
+		return $this->video;
+	}
+
+	/**
+	 * Fresh copies already have their address escapes before hashing. During
+	 * opt-in review, only adjust the body if its prior fingerprint matches.
+	 * Never rebuild settings or change the HTML of an unrecognized copy.
+	 */
+	public function videoCopy( string $block, array $item = array() ): string {
+		if ( ! $this->video || false === stripos( $block, 'http' ) ) {
+			return $block;
+		}
+		$end = strpos( $block, '-->' );
+		if ( false === $end ) {
+			return $block;
+		}
+		$end += 3;
+		$head = self::addresses( substr( $block, 0, $end ), $end );
+		$body = $item['body'] ?? '';
+		if ( '' !== $body && 2 === ( $item['attrs']['sowVersion'] ?? 0 ) &&
+			'' === ( $item['attrs']['widgetMarkup'] ?? null ) && array() === ( $item['attrs']['widgetIcons'] ?? null ) &&
+			0 === substr_compare( $block, $body, $end, strlen( $body ) ) ) {
+			$hash = hash( 'sha256', $body );
+			if ( $hash === ( $item['attrs']['sowFallbackHash'] ?? null ) && 1 === substr_count( $head, $hash ) &&
+				preg_match( '~"sowFallbackHash"\s*:\s*"' . $hash . '"~', $head ) ) {
+				$copy = self::addresses( $body, 0 );
+				return str_replace( $hash, hash( 'sha256', $copy ), $head ) . $copy . substr( $block, $end + strlen( $body ) );
+			}
+		}
+		return $head . substr( $block, $end );
 	}
 
 	private static function hide( $body, $scope ) {

@@ -302,7 +302,8 @@ final class BlockContent {
 				$attrs['sowFallbackHash'] = hash( 'sha256', $portable );
 			}
 			$out     .= $before;
-			$out     .= self::serialize( $content, $token, $attrs + $wrapper, $portable );
+			$block    = self::serialize( $content, $token, $attrs + $wrapper, $portable );
+			$out     .= $unwind ? $unwind->videoCopy( $block ) : $block;
 			$position = $token['start'] + $token['length'];
 		}
 		return $out . substr( $content, $position );

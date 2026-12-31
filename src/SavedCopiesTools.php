@@ -42,6 +42,9 @@ final class SavedCopiesTools {
 		?>
 		<td>
 			<?php echo esc_html( number_format_i18n( $report['changed'] ) ); ?>
+			<?php if ( ! empty( $stats['video_urls'] ) ) : ?>
+				<p><?php esc_html_e( 'Unwind can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies.', 'so-widgets-bundle' ); ?></p>
+			<?php endif; ?>
 			<?php if ( ! empty( $stats['gallery_settings'] ) ) : ?>
 				<p>
 					<?php
@@ -119,7 +122,7 @@ final class SavedCopiesTools {
 				</p></div>
 			<?php endif; ?>
 			<p><?php esc_html_e( 'Older widget blocks can disappear when Widgets Bundle is off. A saved copy keeps readable content on the page. Forms, slideshows and live queries still need the plugin for full functionality.', 'so-widgets-bundle' ); ?></p>
-			<p><?php esc_html_e( 'This review reads block information without running widgets. Choose one document to prepare its missing copies and save a private snapshot. Existing copies, protected content, third-party blocks and Page Builder layouts are preserved. Some widgets have no static content to save.', 'so-widgets-bundle' ); ?></p>
+			<p><?php esc_html_e( 'This review reads block information without running widgets. Choose a document to save a private snapshot, prepare missing copies and apply any listed encoding changes. Only public widgets receive new copies. Third-party blocks and Page Builder layouts stay unchanged. Some widgets have no static content to save.', 'so-widgets-bundle' ); ?></p>
 			<p><?php esc_html_e( 'Keep a separate backup. Restore changes in reverse order when using more than one tool. A newer edit prevents restoration.', 'so-widgets-bundle' ); ?></p>
 			<p>
 				<a class="button" href="<?php echo esc_url( self::url( ! $restore, 0, $post ) ); ?>"><?php echo $restore ? esc_html__( 'Review missing copies', 'so-widgets-bundle' ) : esc_html__( 'Review snapshots', 'so-widgets-bundle' ); ?></a>

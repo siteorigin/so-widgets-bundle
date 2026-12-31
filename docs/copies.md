@@ -8,23 +8,29 @@ If a widget extension is missing, a public copy can still be readable. The bundl
 
 The live widget follows the current selection and visibility of articles. When saving a copy, Widgets Bundle keeps the heading you wrote. An unfiltered list of posts can also point to your public posts page. A category, date range, custom query or restricted posts page can leave just the heading. Without a heading or suitable destination, the copy may be empty.
 
-Individual article titles and links can go stale as posts change status. The new copies leave them out. Activation does not rewrite existing documents, and **Prepare saved copies** skips blocks that already have a body. If a page includes a previous list of article titles, check it on staging and save the containing document again with the widget enabled. For Page Builder layouts, review the saved layout copy separately.
+Individual article titles and links can go stale as posts change status. The new copies leave them out. Activation does not rewrite existing documents, and **Prepare saved copies** does not regenerate an existing list. If a page includes a previous list of article titles, check it on staging and save the containing document again with the widget enabled. For Page Builder layouts, review the saved layout copy separately.
 
 ## Review before writing
 
 1. Back up the database, media and plugins. Test on a private staging clone with the expected theme and add-ons active.
-2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body, plus blocks that need only a gallery settings update. The review reads block information without running widgets, executing shortcodes or generating previews.
+2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body, plus blocks that need only gallery or Unwind Video URL encoding. The review reads block information without running widgets, executing shortcodes or generating previews.
 3. Choose **Prepare saved copies** beside a document. Each choice covers that document alone. The block widget areas share one WordPress option, so they form a single target.
 4. Compare the page with the plugin active and inactive. A readable copy can contain links, text and images. Live forms, queries and controls still need the plugin. Some widgets have no useful static output. Page Builder layouts require their own saved-copy workflow.
 5. To undo, choose **Review snapshots** and then **Restore original**. When more than one tool touched a document, undo in reverse order. A later edit prevents restoration. Keep the backup for manual reconciliation.
 
-A review does not expand a synced pattern into its host. Review the published pattern as its own document. The scan recognizes both the original generic Widget block and the named blocks. It preserves an existing body, Page Builder markup, code examples, unknown widgets, incomplete block trees and conditional content. Password-protected pages, visibility schedules, roles and visibility shortcode ranges receive no new copies. Existing saved content can still include earlier markup. Check its audience separately.
+A review does not expand a synced pattern into its host. Review the published pattern as its own document. The scan recognizes both the original generic Widget block and the named blocks. It preserves the text and destinations of an existing body, Page Builder markup, code examples, unknown widgets, incomplete block trees and conditional content. Password-protected pages, visibility schedules, roles and visibility shortcode ranges receive no new copies. Existing saved content can still include earlier markup. Check its audience separately.
 
 ## Check Gallery posts before turning off Widgets Bundle
 
 Some themes read gallery shortcodes directly from saved text, including a widget’s settings. That can move a gallery out of a widget or show it even when the surrounding group is hidden. When you save the document, Widgets Bundle encodes the opening bracket in gallery shortcode names inside the block’s JSON. The Editor still receives the original text.
 
 **Prepare saved copies** also offers this change for older named and generic widgets. The `gallery_settings` count identifies extra widgets where only the encoding changes. These include protected blocks and blocks with an existing body. Their saved HTML stays as it was. Check existing content separately, especially if you intend to disable the plugin. A review alone leaves the document unchanged.
+
+## Check Video posts in Unwind
+
+Unwind’s Video template looks for a URL before WordPress displays the post. The theme can remove a link or try to promote the URL in a widget’s settings. Saving a Video post with Unwind active keeps those URLs inside the widget even when you later turn off Widgets Bundle.
+
+Use **Prepare saved copies** to apply the same encoding to an older article. The `video_urls` count covers extra widgets where the URL encoding changes. The editor and browser recover the original address. A protected widget receives no new body. Only a saved copy whose fingerprint still matches gets the corresponding HTML encoding. Review any manually modified copies separately.
 
 ## Check WPBakery pages before turning off Widgets Bundle
 

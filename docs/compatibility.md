@@ -442,9 +442,9 @@ Run `wp eval-file tests/gallery-format.php --user=administrator` on a disposable
 
 ## Video posts in Unwind
 
-Unwind 1.9.20 searches the unrendered post for the first video. It can remove an ordinary button destination, image source or movie file if the address occurs before a native embed. While the widget renderer is active, Widgets Bundle keeps those addresses with their widgets. The theme can promote a native clip or a leading Page Builder video. The stored post does not change during display. If you turn the plugin off, check these posts with the theme active because Unwind can read the addresses in the saved copies.
+Unwind 1.9.20 searches the unrendered post for the first video. It can remove an ordinary button destination, image source or movie file if the address occurs before a native embed. While the widget renderer is active, Widgets Bundle keeps those addresses with their widgets. The theme can promote a native clip or a leading Page Builder video. The stored post does not change during display. New saves and [explicit preparation](copies.md#check-video-posts-in-unwind) under Unwind also preserve addresses when you turn off the bundle. Check manually changed copies before switching off.
 
-Run `wp eval-file tests/video-format.php --user=administrator` on a disposable local installation with Unwind, Button, Image and Video Player. It publishes and deletes one temporary post, uses local player responses and checks the results as a visitor. It also checks a separate Layout video when Page Builder is active.
+Run `wp eval-file tests/video-format.php --user=administrator` on a disposable local installation with Unwind, Button, Image and Video Player. It uses local player responses, publishes and deletes temporary posts, and checks them as a visitor and a temporary Author. It also checks a separate Layout video when Page Builder is active.
 
 ## Classic widget recovery
 

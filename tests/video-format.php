@@ -2,6 +2,8 @@
 /** Exercise the actual Video format helpers in Unwind with local player replies. */
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Rollback;
+use SiteOrigin\Widgets\SavedCopies;
 use SiteOrigin\Widgets\Unwind;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
@@ -152,7 +154,21 @@ try {
 			$page = $read( $block );
 			$expect( ! $page['top'] && ! array_diff( $seen, $movie === $block ? array( $hosted ) : array() ), 'The theme never looks up widget settings or a portable link as its promoted video.' );
 			$expect( parse_blocks( $page['stored'] )[0]['attrs'] === parse_blocks( $page['raw'] )[0]['attrs'], 'Each dynamic block retains the same decoded attributes.' );
-			$expect( false === strpos( $page['raw'], '://' ) && false !== strpos( $page['stored'], '://' ), 'Both the dynamic settings and saved preview are protected during this read.' );
+			$expect( ! preg_match( '~https?://~i', $page['stored'] ) && $page['stored'] === $page['raw'], 'Fresh Video-post widgets keep addresses intact without a loader.' );
+			$copy = parse_blocks( $page['stored'] )[0];
+			$expect( hash( 'sha256', $copy['innerHTML'] ) === $copy['attrs']['sowFallbackHash'], 'Fingerprint the actual saved HTML.' );
+			$expect( 1 === Rollback::inspect( $page['stored'] )['changed'], 'The encoded copy remains recognizable for a downgrade.' );
+			$expect( false !== strpos( $copy['innerHTML'], ':&#x2F;/' ), 'The encoded address is independent of WordPress version.' );
+			$registered = WP_Block_Type_Registry::get_instance()->get_registered( $copy['blockName'] );
+			$callback   = $registered->render_callback;
+			try {
+				$registered->render_callback = null;
+				$inactive                    = html_entity_decode( do_blocks( siteorigin_unwind_filter_video( $page['stored'] ) ) );
+				$destination                 = $player === $block ? $file : ( $movie === $block ? $hosted : $target );
+				$expect( false !== strpos( $inactive, '"' . $destination . '"' ), 'A theme filter and inactive widget leave the original link or local movie playable.' );
+			} finally {
+				$registered->render_callback = $callback;
+			}
 			if ( $block === $button || $block === $picture ) {
 				$expect( 1 === substr_count( $page['body'], 'href="' . $target . '"' ), 'A link remains usable.' );
 				$expect( (int) ( $block === $picture ) === substr_count( $page['body'], $photo ), 'The widget image appears exactly once when configured.' );
@@ -247,6 +263,92 @@ try {
 		);
 		$untouched = array( $example, $unknown );
 		$expect( $untouched === Unwind::pages( $untouched, $source ), 'Code samples and unavailable widget owners are independent of the theme adapter.' );
+
+		// Review an article created before Unwind could recognize the saved URLs.
+		$old    = Blocks::rewrite( $button, $button );
+		$edited = str_replace( '>Coast<', '>Changed<', $old );
+		$expect( $old !== $edited && false !== strpos( $old, $target ), 'Prepare historic generated and edited bodies.' );
+		$hidden  = get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), $movie );
+		$history = $native . "\r\n" . $old . $hidden . $player . $edited . $unknown;
+		$save    = array( Blocks::class, 'save' );
+		remove_filter( 'wp_insert_post_data', $save, 18 );
+		try {
+			$expect(
+				$post_id === wp_update_post(
+					wp_slash(
+						array(
+							'ID'           => $post_id,
+							'post_content' => $history,
+						)
+					)
+				),
+				'Save the older article exactly.'
+			);
+		} finally {
+			add_filter( 'wp_insert_post_data', $save, 18, 3 );
+		}
+		$review = SavedCopies::result( $post_id );
+		$expect( 4 === $review['changed'] && 3 === $review['stats']['video_urls'] && 1 === $review['stats']['eligible'], 'Count existing and protected URL updates separately from the missing self-hosted player.' );
+		$expect( $history === get_post_field( 'post_content', $post_id, 'raw' ), 'The initial review leaves the article unchanged.' );
+		set_post_format( $post_id, 'standard' );
+		$changed = SavedCopies::result( $post_id, false, true, $review['check'] );
+		$expect( is_wp_error( $changed ) && $history === get_post_field( 'post_content', $post_id, 'raw' ), 'A format change requires a new review.' );
+		set_post_format( $post_id, 'video' );
+		$expect( SavedCopies::result( $post_id, false, true, $review['check'] )['applied'], 'Apply the selected Video article.' );
+		$prepared = get_post_field( 'post_content', $post_id, 'raw' );
+		$expect( 0 === strpos( $prepared, $native . "\r\n" ) && substr( $prepared, -strlen( $unknown ) ) === $unknown, 'Keep native and unavailable blocks exact.' );
+		$expect(
+			false === strpos( $prepared, $hosted ) && 1 === substr_count( substr( $prepared, 0, -strlen( $unknown ) ), $target ) &&
+			false !== strpos( $prepared, parse_blocks( $edited )[0]['innerHTML'] ),
+			'Protect hidden settings without changing edited HTML.'
+		);
+		$expect( 2 === Rollback::inspect( $prepared )['changed'], 'Both unchanged generated copies have valid fingerprints after review.' );
+		$expect( ! SavedCopies::result( $post_id )['changed'], 'A second review recognizes an already prepared article.' );
+		$expect( SavedCopies::result( $post_id, true, true )['applied'] && $history === get_post_field( 'post_content', $post_id, 'raw' ), 'Restore the exact original Video article.' );
+	}
+
+	// Role filtering runs before wp_insert_post_data. Repeat the update with
+	// a freshly serialized copy, as would occur after editing another block.
+	$author = wp_insert_user(
+		array(
+			'user_login' => $token,
+			'user_pass'  => wp_generate_password(),
+			'role'       => 'author',
+		)
+	);
+	$expect( is_int( $author ), 'Create a local Author.' );
+	$created = 0;
+	try {
+		wp_set_current_user( $author );
+		$expect( ! current_user_can( 'unfiltered_html' ), 'Use ordinary filtered writes.' );
+		$input = $button . $player . $picture . $movie;
+		foreach ( array( 'video', null, 'standard', 'video' ) as $format ) {
+			$request = new WP_REST_Request( 'POST', '/wp/v2/posts' . ( $created ? '/' . $created : '' ) );
+			if ( null !== $format ) {
+				$request->set_param( 'format', $format );
+			}
+			$request->set_param( 'content', $input );
+			$request->set_param( 'title', $token );
+			$request->set_param( 'status', 'publish' );
+			$result = rest_do_request( $request );
+			$expect( ( $created ? 200 : 201 ) === $result->get_status(), 'Save the Video article through REST as an Author.' );
+			$created = $result->get_data()['id'];
+			$stored  = get_post_field( 'post_content', $created, 'raw' );
+			$expect( ( 'standard' === $format ) === (bool) preg_match( '~https?://~i', $stored ), 'Format selection only changes address encoding on Unwind Video posts.' );
+			$expect( 4 === Rollback::inspect( $stored )['changed'], 'All four fingerprints survive the filtered REST write.' );
+			$markup = implode( '', array_column( parse_blocks( $stored ), 'innerHTML' ) );
+			foreach ( array( $target, $photo, $file, $hosted ) as $url ) {
+				$expect( false !== strpos( html_entity_decode( $markup ), '"' . $url . '"' ), 'Keep the active link or playback destination in the saved HTML.' );
+			}
+			$input = serialize_blocks( parse_blocks( $stored ) );
+		}
+	} finally {
+		wp_set_current_user( $owner );
+		if ( $created ) {
+			wp_delete_post( $created, true );
+		}
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		wp_delete_user( $author );
 	}
 	update_post_meta(
 		$post_id,
