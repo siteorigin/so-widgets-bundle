@@ -178,7 +178,7 @@ final class Icons {
 	}
 
 	/** Read only the selected file on sites without registry customizations. */
-	private static function family( string $name ): array {
+	private static function lookup( string $name ): array {
 		$hook      = 'siteorigin_widgets_icon_families';
 		$callbacks = $GLOBALS['wp_filter'][ $hook ]->callbacks ?? array();
 		if ( doing_filter( $hook ) || ( 1 === count( $callbacks ) && isset( $callbacks[10]['siteorigin_widgets_icon_families_filter'] ) && 1 === count( $callbacks[10] ) ) ) {
@@ -193,7 +193,7 @@ final class Icons {
 			return '';
 		}
 		list( $name, $glyph ) = explode( '-', $id, 2 );
-		$font                 = self::family( $name );
+		$font                 = self::lookup( $name );
 		if ( ! $font ) {
 			return '';
 		}
