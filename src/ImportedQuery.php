@@ -87,10 +87,24 @@ final class ImportedQuery {
 		}
 		// Replace digits in place. Skip URL keys (including array indexes)
 		// and percent escapes. Both the source and decoded result must agree.
-		$pattern = $json ? '/\d+/' : '/(?:(?:^|&)[^&=]*+=|%[\da-fA-F]{2})(*SKIP)(*F)|\d+/';
+		if ( $json ) {
+			// json_decode discards duplicate keys. Count object members before
+			// and after decoding, keeping objects with numeric keys as objects.
+			$members = '/"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*F)|:/';
+			$count   = preg_match_all( $members, $raw );
+			if ( false === $count || $count !== preg_match_all( $members, wp_json_encode( json_decode( $raw, false, 64 ) ) ) ) {
+				throw new \InvalidArgumentException();
+			}
+		}
+		// Ignore quoted indexes and Unicode escapes, including surrogate
+		// pairs. An escaped backslash followed by a literal u is still text.
+		$pattern = $json ?
+			'/(?:"\d+"(?=\s*:)|\\\\(?:\\\\|u[\da-fA-F]{4}))(*SKIP)(*F)|\d+/' :
+			'/(?:(?:^|&)[^&=]*+=|%[\da-fA-F]{2})(*SKIP)(*F)|\d+/';
 		preg_match_all( $pattern, $raw, $matched );
-		$numbers = self::numbers( $next, $json );
-		if ( $matched[0] !== self::numbers( $data, $json ) || count( $numbers ) !== count( $matched[0] ) ) {
+		$numeric = $json ? $pattern : '';
+		$numbers = self::numbers( $next, $numeric );
+		if ( $matched[0] !== self::numbers( $data, $numeric ) || count( $numbers ) !== count( $matched[0] ) ) {
 			throw new \InvalidArgumentException();
 		}
 		$index  = 0;
@@ -107,18 +121,18 @@ final class ImportedQuery {
 		return $result;
 	}
 
-	private static function numbers( array $data, bool $json ): array {
-		$text = '';
-		if ( $json ) {
-			$text = json_encode( $data, JSON_UNESCAPED_UNICODE );
-		} else {
-			array_walk_recursive(
-				$data,
-				static function ( $value ) use ( &$text ) {
-					$text .= '&' . $value;
-				}
-			);
+	private static function numbers( array $data, string $json_pattern ): array {
+		if ( $json_pattern ) {
+			preg_match_all( $json_pattern, wp_json_encode( $data ), $matches );
+			return $matches[0];
 		}
+		$text = '';
+		array_walk_recursive(
+			$data,
+			static function ( $value ) use ( &$text ) {
+				$text .= '&' . $value;
+			}
+		);
 		return preg_split( '/\D+/', $text, -1, PREG_SPLIT_NO_EMPTY );
 	}
 }

@@ -63,14 +63,24 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	foreach ( $source( $old ) as $slug => $query ) {
 		$body .= $block( $slug, $query ) . $block( $slug, $query, true );
 	}
-	$control  = array( 'post__in' => array( $old['east'], $old['hidden'], $old['west'] ) );
-	$exclude  = array( 'post__not_in' => $old['east'] . ',' . $old['west'] );
-	$body    .= $block( 'blog', $control ) . $block( 'blog', $exclude );
-	$updates  = array();
-	$count    = static function ( $id ) use ( &$updates ) {
+	$control   = array( 'post__in' => array( $old['east'], $old['hidden'], $old['west'] ) );
+	$exclude   = array( 'post__not_in' => $old['east'] . ',' . $old['west'] );
+	$localized = static function ( $ids ) {
+		return wp_json_encode(
+			array(
+				'post__in' => array( $ids['west'], (string) $ids['east'], $ids['north'] ),
+				'custom'   => '港の散歩 🚲 第４７章 \\u0047',
+				'link'     => 'https://example.org/9/walks/',
+			),
+			JSON_PRETTY_PRINT
+		);
+	};
+	$body     .= $block( 'blog', $control ) . $block( 'blog', $exclude ) . $block( 'blog', $localized( $old ) );
+	$updates   = array();
+	$count     = static function ( $id ) use ( &$updates ) {
 		$updates[ $id ] = 1 + ( $updates[ $id ] ?? 0 );
 	};
-	$restrict = static function ( $id, $source_id ) use ( $old ) {
+	$restrict  = static function ( $id, $source_id ) use ( $old ) {
 		if ( (int) $source_id === $old['hidden'] ) {
 			update_post_meta(
 				$id,
@@ -135,6 +145,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	}
 	$assert( $control === $blocks[6]['attrs']['widgetData']['posts'], 'A withheld destination prevents changing its entire selection.' );
 	$assert( $new['east'] . ',' . $new['west'] === $blocks[7]['attrs']['widgetData']['posts']['post__not_in'], 'A stand-alone exclusion follows its imported posts.' );
+	$assert( $localized( $new ) === $blocks[8]['attrs']['widgetData']['posts'], 'Preserve the exact escaped title and link in the JSON selection.' );
 
 	// An unchanged, early destination is part of the final permission check too.
 	$old['north'] = wp_insert_post(

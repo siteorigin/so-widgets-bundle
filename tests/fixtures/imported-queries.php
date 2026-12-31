@@ -92,6 +92,51 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$check( ImportedMedia::instance( $class, $widget, $ids ) === $unrelated + array( $key => $expected ), 'Only the built-in selector changes in ' . $slug . ' shape ' . $index . '.' );
 		}
 	}
+	// JSON exported by PHP usually contains Unicode escapes. JavaScript
+	// generally writes the same characters literally, with different spacing.
+	$localized = static function ( $first, $second, $flags ) {
+		return wp_json_encode(
+			array(
+				'post__in'   => array( (string) $first, $second ),
+				'additional' => array( 'post__not_in' => (string) $second ),
+				's'          => "Café à Lübeck, 港の散歩 🚲 ４７ ٤٧ 47: \"9\". \\u00e9 \\u0047 \\47 \\\\u1234",
+				'url'        => 'https://example.org/9/item?route=47',
+				'tag'        => (object) array(
+					'0' => '47',
+					'1' => '9',
+				),
+				'meta_query' => array(
+					'47' => array(
+						'key'   => '9',
+						'value' => '47',
+					),
+				),
+			),
+			$flags
+		);
+	};
+	foreach ( array( 0, JSON_PRETTY_PRINT, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) as $format ) {
+		$entry  = $localized( 47, 9, $format );
+		$result = $localized( 9, 421, $format );
+		$check( ImportedQuery::rewrite( $entry, $ids ) === $result, 'Retain Unicode, literal backslashes, quoted numeric keys and URL spellings in a JSON query.' );
+		$check( ImportedQuery::rewrite( array( 'posts' => $entry ), $ids, null, true ) === array( 'posts' => $result ), 'The Post Loop wrapper preserves multilingual selections.' );
+		$entry  = wp_json_encode(
+			array(
+				'post__in' => array( '47', 9 ),
+				's'        => '港の散歩 🚲 ４７',
+			),
+			$format
+		);
+		$result = wp_json_encode(
+			array(
+				'post__in' => array( '9', 421 ),
+				's'        => '港の散歩 🚲 ４７',
+			),
+			$format
+		);
+		$check( ImportedQuery::rewrite( 'additional=' . rawurlencode( $entry ), $ids ) === 'additional=' . rawurlencode( $result ), 'Retain the outer encoding of a localized JSON selector.' );
+	}
+
 	foreach ( array(
 		'post__in=47,9,-803',
 		'post__in=47,9&p=9',
@@ -118,6 +163,12 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		'post__in=47,047',
 		'{"post__in":"47","post__not_in":"9"',
 		'{"post__in":9,"post__in":"47"}',
+		'{"post__in":null,"post__in":"47"}',
+		'{"post__in":"47","extra":{"9":"","9":"x"}}',
+		'{"post__in":47,"fields":{"name":"","n\u0061me":"title"}}',
+		'{"post__in":47,"post__not_in":"９"}',
+		'{"post__in":"\u0034\u0037","post__not_in":9}',
+		'{"post__in":47,"name":"\ud83d"}',
 		'{"post__in":47,"post__not_in":-9}',
 		array( 'post__in' => array( '47', '9,803' ) ),
 		array( 'post__in' => array( 47, '99999999999999999999999999999' ) ),
