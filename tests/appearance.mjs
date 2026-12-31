@@ -1449,10 +1449,14 @@ async function compareSlides(preview, classic) {
 	const headingPixels = await h2.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 	assert(Math.abs(headingPixels - (classic ? 27.2 : 32)) < 0.001);
 	if (classic) {
-		// A theme can style headings independently of the surrounding body.
+		// Themes may style headings separately and reset the last paragraph
+		// even when a row of buttons comes after it, as in Corp.
 		const theme = await preview.addStyleTag({
-			content:
-				'.sow-slider-base h2 { font-family: monospace; font-weight: 600; font-style: italic }',
+			content: `
+				.sow-slider-base h2 { font-family: monospace; font-weight: 600; font-style: italic }
+				body:not(.single) .sow-slider-base p:last-of-type,
+				body:not(.single) .sow-slider-base p:only-of-type { margin-bottom: 0 }
+			`,
 		});
 		try {
 			const typography = (node) => {
@@ -1460,6 +1464,17 @@ async function compareSlides(preview, classic) {
 				return [css.fontFamily, css.fontWeight, css.fontStyle];
 			};
 			assert.deepEqual(await h2.evaluate(typography), ['monospace', '600', 'italic']);
+			const paragraph = hero.locator('.sow-slider-image-wrapper > p').first();
+			const spacing = await paragraph.evaluate((node) => {
+				const style = getComputedStyle(node);
+				return {
+					beforeButtons: node.nextElementSibling?.classList.contains('sow-hero-buttons'),
+					margin: style.marginBottom,
+					size: style.fontSize,
+				};
+			});
+			assert.equal(spacing.beforeButtons, true);
+			assert.equal(spacing.margin, spacing.size);
 			const custom = preview.locator('#appearance-harbour-type .sow-slider-image-wrapper h2');
 			const [family, weight] = await custom.evaluate(typography);
 			assert.match(family, /Georgia/);

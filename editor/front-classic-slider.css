@@ -89,6 +89,10 @@
 .sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper > :last-child {
 	margin-block-end: 0;
 }
+/* A theme's last-of-type reset can remove the gap before a row of buttons. */
+.sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper > p:not(:last-child) {
+	margin-block-end: 1em;
+}
 .sow-slider-classic.sow-slide-heading-shadow .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
 	text-shadow: 0 2px 2px rgb(0 0 0 / var(--sow-heading-shadow));
 }
