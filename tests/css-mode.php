@@ -60,6 +60,34 @@ try {
 	CssMode::discover();
 	$expect( get_option( CssMode::MARKER ) && get_option( CssMode::OPTION, null ) === null, 'Replacing the files preserves a release site without choosing a mode for its owner.' );
 	$expect( siteorigin_widgets_css_mode() === 'legacy' && $legacy( $render() ), 'Previously installed sites preserve their original presentation.' );
+	// A Classic page can hold an older, unsaved Hero value and unit pair.
+	// The old editor converted it to one percentage when the form was saved.
+	$hero  = Catalog::widget( 'hero' );
+	$inset = array(
+		'frames' => array( array( 'content' => '<h2>Harbour</h2>' ) ),
+		'layout' => array(
+			'desktop' => array(
+				'padding_sides'      => '5',
+				'padding_sides_unit' => '%',
+			),
+		),
+	);
+	$expect( false !== strpos( $hero->html( $inset ), '--sow-inset:5px' ), 'An unchanged direct Hero keeps the pixel inset used by the old frontend.' );
+	$expect( false !== strpos( $hero->html( $inset, $native ), '--sow-inset:5%' ), 'A native Hero block still interprets the saved percentage.' );
+	foreach ( array( array(), $inset ) as $prior ) {
+		$saved = $hero->update( $inset, $prior );
+		$expect( '5%' === $saved['layout']['desktop']['padding_sides'] && false !== strpos( $hero->html( $saved ), '--sow-inset:5%' ), 'A form save or import uses the combined measurement.' );
+	}
+	$wider = static function ( $data ) {
+		$data['layout']['desktop']['padding_sides'] = '12%';
+		return $data;
+	};
+	add_filter( 'siteorigin_widgets_instance_sow-hero', $wider );
+	try {
+		$expect( false !== strpos( $hero->html( $inset ), '--sow-inset:12%' ), 'An explicit Hero filter still overrides a legacy inset.' );
+	} finally {
+		remove_filter( 'siteorigin_widgets_instance_sow-hero', $wider );
+	}
 	$image = Catalog::widget( 'image' );
 	$photo = array( 'image_fallback' => home_url( '/harbour.jpg' ) );
 	$expect( strpos( $image->html( $photo ), 'sow-image-bound' ) !== false, 'A sparse direct image uses the checked form default.' );
@@ -314,6 +342,7 @@ try {
 	add_filter( 'siteorigin_css_mode', $choice, 999 );
 	try {
 		$expect( ! $legacy( Context::preview( $render ) ), 'An isolated preview can show modern styles.' );
+		$expect( false !== strpos( $hero->html( $inset ), '--sow-inset:5%' ), 'Modern interprets both parts of the measurement without an edit.' );
 		$modern_cards = $carousel->html( $slides, $native );
 		$expect( strpos( $modern_cards, 'data-sow-navigation' ) === false && strpos( $modern_cards, 'sow-carousel-previous' ) !== false, 'Modern uses the widget thresholds for both movement and controls.' );
 		$expect( $card_copy === $carousel->html( $slides, $native, true ), 'Switching modes leaves a saved carousel copy unchanged.' );

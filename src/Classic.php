@@ -40,7 +40,7 @@ final class Classic {
 						}
 					}
 				}
-				return SlideStyle::classic( $slug, $data, $block );
+				return SlideStyle::classic( $slug, $data, $block, $source );
 			case 'layout-slider':
 			case 'slider':
 				return SlideStyle::classic( $slug, $data, $block );

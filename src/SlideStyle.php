@@ -65,7 +65,7 @@ final class SlideStyle {
 	 * Native 1.x blocks filled blank controls differently from direct widget
 	 * calls. Keep those defaults on the render copy only.
 	 */
-	public static function classic( string $kind, array $data, bool $block ): array {
+	public static function classic( string $kind, array $data, bool $block, array $source = array() ): array {
 		if ( 'slider' === $kind ) {
 			// A plain Slider has its own height controls in the design group.
 			unset( $data['layout'] );
@@ -74,6 +74,18 @@ final class SlideStyle {
 		$layout  = Values::data( $data['layout'] ?? array() );
 		$desktop = Values::data( $layout['desktop'] ?? array() );
 		$mobile  = Values::data( $layout['mobile'] ?? array() );
+		if ( 'hero' === $kind && ! $block ) {
+			// A direct 1.x render read only the number. Saving the form combined
+			// both fields, so an explicit percentage or a filtered value wins.
+			$stored = Values::data( $source['layout'] ?? array() );
+			$prior  = Values::data( $stored['desktop'] ?? array() );
+			$inset  = $prior['padding_sides'] ?? null;
+			if ( is_numeric( $inset ) && (float) $inset > 0 &&
+				'%' === ( $prior['padding_sides_unit'] ?? '' ) &&
+				$inset . '%' === ( $desktop['padding_sides'] ?? '' ) ) {
+				$desktop['padding_sides'] = Css::length( $inset . 'px' );
+			}
+		}
 		if ( ( $block && ! isset( $desktop['padding_sides'] ) ) || ( $desktop['padding_sides'] ?? null ) === '' ) {
 			$desktop['padding_sides'] = '10px';
 		}
