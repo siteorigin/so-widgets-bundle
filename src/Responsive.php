@@ -31,8 +31,8 @@ final class Responsive {
 	}
 
 	/** Built-in selectors can contain child combinators. Call only with a validated size. */
-	private static function emit( string $size, string $rules ) {
-		$block = '(max-width:' . $size . '){' . $rules . '}';
+	private static function emit( string $size, string $rules, bool $minimum = false ) {
+		$block = ( $minimum ? '(min-width:' : '(max-width:' ) . $size . '){' . $rules . '}';
 		if ( is_array( self::$preview ) ) {
 			self::$preview[ '@media' . $block . '@container sowb-preview ' . $block ] = true;
 		} else {
@@ -75,6 +75,16 @@ final class Responsive {
 				$rules = $selector . '.sow-headline-container :is(.sow-headline,.sow-sub-headline,.decoration){text-align:var(--sow-mobile-align,var(--sow-align,inherit))}';
 				break;
 			case 'features':
+				if ( Context::legacy() ) {
+					// Both the narrow layout and the desktop edge correction
+					// applied at the precise breakpoint in Widgets Bundle 1.x.
+					self::emit(
+						$size,
+						$selector . '.sow-features-classic>.sow-feature-row-start{padding-left:0}' .
+						$selector . '.sow-features-classic>.sow-feature-row-end{padding-right:0}',
+						true
+					);
+				}
 				$rules = $selector . '.sow-features-responsive{--sow-count:1;--sow-gap-y:var(--mobile-gap-y);--sow-gap-x:var(--mobile-gap-x);--sow-feature-width:100%;--sow-side-direction:column;--sow-bottom-direction:column-reverse;--sow-side-inset:20px;--sow-unset-direction:row;--sow-side-text:center;--sow-side-gap:var(--sow-icon-gap,0px);--sow-side-title:0px}' .
 					$selector . '.sow-features-classic.sow-features-fixed{gap:var(--mobile-gap-y) var(--mobile-gap-x)}' .
 					$selector . '.sow-features-spaced.sow-features-responsive .sow-feature-mobile-text :is(.sow-features-feature-title,.sow-features-feature-text:first-child>:first-child,' .

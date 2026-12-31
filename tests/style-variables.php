@@ -389,6 +389,8 @@ list( $classes, $media ) = SiteOrigin\Widgets\Responsive::preview(
 	}
 );
 $expect( false !== strpos( $classes, 'sow-features-breakpoint-635px' ), 'Custom Features columns use the saved breakpoint class.' );
+$expect( ( false !== strpos( $media, '@media(min-width:635px)' ) ) === SiteOrigin\Widgets\Context::legacy(), 'Only Classic preserves the theme padding outside desktop row edges.' );
+$expect( ( false !== strpos( $media, '@container sowb-preview (min-width:635px)' ) ) === SiteOrigin\Widgets\Context::legacy(), 'The editor preview uses the same custom minimum width as the public page.' );
 $expect( false !== strpos( $media, '@media(max-width:635px)' ) && false !== strpos( $media, '@container sowb-preview (max-width:635px)' ), 'The stylesheet and the narrow preview both receive the custom Features breakpoint.' );
 $expect( 2 === substr_count( $media, '.sow-features-responsive{--sow-count:1;' ) && 2 === substr_count( $media, ':first-child>li:first-child' ), 'Custom Features CSS retains both column count and first-item spacing.' );
 $expect( false === strpos( $media, '.external' ), 'The public media filter still excludes external child selectors and URLs.' );

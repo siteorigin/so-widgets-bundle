@@ -60,6 +60,7 @@ final class Collections {
 				}
 			}
 		}
+		$column_index = 0;
 		foreach ( $data['features'] as $feature ) {
 			$position = Values::choices( $feature['container_position'], array( 'top', 'bottom', 'left', 'right' ), $classic ? 'left' : 'top' );
 			$url      = Html::url( $feature['more_url'] );
@@ -142,6 +143,17 @@ final class Collections {
 			}
 			$bottom       = $data['more_text_bottom_align'];
 			$classes_item = array( 'sow-features-feature', 'sow-icon-container-position-' . $position );
+			if ( $classic ) {
+				// Count rendered siblings, independent of sparse repeater keys.
+				// The final item only ends a row if that row is complete.
+				if ( 0 === $column_index ) {
+					$classes_item[] = 'sow-feature-row-start';
+				}
+				$column_index = ( $column_index + 1 ) % $cols;
+				if ( 0 === $column_index ) {
+					$classes_item[] = 'sow-feature-row-end';
+				}
+			}
 			if ( $feature['container_position'] === '' ) {
 				$classes_item[] = 'sow-position-inherit';
 			}

@@ -17,12 +17,14 @@ ul.sow-features-list > .sow-features-feature {
 	flex-direction: column;
 	align-items: stretch;
 	margin: 0;
-	padding: 0;
 	position: relative;
 	min-width: 0;
 	text-align: center;
 	list-style: none;
 	flex: 0 0 calc((100% - (var(--sow-count) - 1) * var(--sow-gap-x)) / var(--sow-count));
+}
+ul.sow-features-list:where(:not(.sow-features-classic)) > .sow-features-feature {
+	padding: 0;
 }
 .sow-features-feature-right-left-container {
 	display: flex;

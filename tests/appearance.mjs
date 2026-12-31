@@ -1077,6 +1077,44 @@ async function compareSplitPosts(preview, classic) {
 	}
 }
 
+async function compareFeatureSpacing(preview, classic) {
+	const list = preview.locator('#appearance-stops .sow-features-list');
+	const theme = await preview.addStyleTag({
+		content: 'ul.sow-features-list > li { padding: 7px 5px 3px 11px }',
+	});
+	try {
+		for (const width of [1024, 780, 779, 390]) {
+			await preview.setViewportSize({ width, height: 820 });
+			const padding = await list.locator(':scope > li').evaluateAll((items) =>
+				items.map((item) => {
+					const style = getComputedStyle(item);
+					return [
+						style.paddingTop,
+						style.paddingRight,
+						style.paddingBottom,
+						style.paddingLeft,
+					];
+				}),
+			);
+			assert.equal(padding.length, 3);
+			for (const [index, values] of padding.entries()) {
+				if (classic) {
+					assert.deepEqual(values, [
+						'7px',
+						width >= 780 && index === 1 ? '0px' : '5px',
+						'3px',
+						width >= 780 && index % 2 === 0 ? '0px' : '11px',
+					]);
+				} else {
+					assert.deepEqual(values, Array(4).fill('0px'));
+				}
+			}
+		}
+	} finally {
+		await theme.evaluate((node) => node.remove());
+	}
+}
+
 async function compareFeatures(preview, classic) {
 	await preview.setViewportSize({ width: 1280, height: 870 });
 	const individual = async (narrow) => {
@@ -1803,6 +1841,7 @@ export async function compareResize(preview, url, mode) {
 	await compareSlides(preview, classic);
 	await compareCarousel(preview, classic);
 	await comparePostCarousel(preview, classic);
+	await compareFeatureSpacing(preview, classic);
 }
 
 export async function compareAppearance(preview, url, mode) {
@@ -1834,6 +1873,7 @@ export async function compareAppearance(preview, url, mode) {
 		await compareSplitPosts(preview, mode === 'legacy');
 		await comparePanels(preview, mode === 'legacy');
 		await compareFeatures(preview, mode === 'legacy');
+		await compareFeatureSpacing(preview, mode === 'legacy');
 		await compareAuthor(preview, mode === 'legacy');
 		await compareSocial(preview, mode === 'legacy');
 		await compareRecent(preview, mode === 'legacy');

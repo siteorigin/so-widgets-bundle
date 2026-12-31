@@ -1,5 +1,6 @@
 /* The historical width reserved one gutter at the end of every row. */
 ul.sow-features-classic > .sow-features-feature {
+	box-sizing: border-box;
 	flex-basis: var(
 		--sow-feature-width,
 		max(1px, calc(100% / var(--sow-count) - var(--sow-gap-x)))
@@ -202,6 +203,14 @@ ul.sow-features-classic > .sow-features-feature {
 	.sow-icon-container-position-left:not(.sow-feature-no-more)
 	.sow-icon-container::before {
 	left: var(--sow-side-inset, 0px);
+}
+@media (min-width: 780px) {
+	.sow-features-classic:not(.sow-size-custom) > .sow-feature-row-start {
+		padding-left: 0;
+	}
+	.sow-features-classic:not(.sow-size-custom) > .sow-feature-row-end {
+		padding-right: 0;
+	}
 }
 @media (max-width: 780px) {
 	.sow-features-spaced.sow-features-responsive:not([class*='sow-features-breakpoint-'])
