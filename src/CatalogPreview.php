@@ -10,15 +10,20 @@ final class CatalogPreview {
 		$search = is_search() && is_post_type_archive( 'product' );
 		$term   = $context instanceof \WP_Term && in_array( $context->taxonomy, array( 'product_cat', 'product_tag', 'product_brand' ), true );
 		if ( $search ) {
-			if ( null !== $context && ! $term && ! $context instanceof \WP_Post &&
-				! ( $context instanceof \WP_Post_Type && 'product' === $context->name ) ) {
+			// WooCommerce supplies the selected object, or null if it is
+			// outside the three kinds accepted by the catalog tag filter.
+			$selected = get_queried_object();
+			if ( ! $selected instanceof \WP_Post && ! $selected instanceof \WP_Post_Type && ! $selected instanceof \WP_Term ) {
+				$selected = null;
+			}
+			if ( $selected !== $context ) {
 				return null;
 			}
 		} elseif ( ! $term || is_search() || ! is_tax( $context->taxonomy ) || get_queried_object_id() !== $context->term_id ) {
 			return null;
 		}
 		$id = wc_get_page_id( 'shop' );
-		if ( $id <= 0 || ( $context instanceof \WP_Post && $context->ID !== $id ) ) {
+		if ( $id <= 0 ) {
 			return null;
 		}
 		$page = get_post( $id );

@@ -163,13 +163,23 @@ try {
 					array( 'og:image' => $own ),
 					array( 'twitter:card' => 'summary_large_image' ),
 				);
-				$expect( $other === apply_filters( 'woocommerce_open_graph_tags', $other, get_post( $shop ) ), 'A search with the shop as its queried object keeps a third-party override.' );
-				$extra   = $other;
-				$extra[] = array(
+				$expect( $other === apply_filters( 'woocommerce_open_graph_tags', $other, get_queried_object() ), 'A search keeps a third-party override.' );
+				$extra    = $other;
+				$extra[]  = array(
 					'og:image:url' => $photo,
 					'og:image:alt' => 'Shop picture',
 				);
-				$expect( $other === ShopDescription::graphTags( $extra, null ), 'A search with no queried object retains an extra image and its card size.' );
+				$selected = get_queried_object();
+				$expect( $other === ShopDescription::graphTags( $extra, $selected ), 'A search retains an extra image and its card size.' );
+				try {
+					$GLOBALS['wp_query']->queried_object = get_post( $shop );
+					$expect( $extra === ShopDescription::graphTags( $extra, $selected ), 'Another catalog request on the same screen keeps its own photo.' );
+					$expect( $other === ShopDescription::graphTags( $extra, get_queried_object() ), 'The selected shop as a search context still omits its protected fallback.' );
+					$GLOBALS['wp_query']->queried_object = false;
+					$expect( $other === ShopDescription::graphTags( $extra, null ), 'A search with no supported queried object keeps its other image.' );
+				} finally {
+					$GLOBALS['wp_query']->queried_object = $selected;
+				}
 				$expect( $extra === ShopDescription::graphTags( $extra, new WC_Product_Simple() ), 'A separate product in the same request owns its own metadata.' );
 			}
 		}
