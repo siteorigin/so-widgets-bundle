@@ -10,6 +10,8 @@ final class WordPressImport {
 	private static $stack = array();
 	private $scope;
 	private $targets;
+	private $patterns;
+	private $finishing  = false;
 	private $inserted   = array();
 	private $documents  = array();
 	private $arrivals   = array();
@@ -60,12 +62,14 @@ final class WordPressImport {
 		$run           = new self();
 		$run->scope    = new DocumentScope();
 		$run->targets  = new ImportedLinks();
+		$run->patterns = new PatternImport();
 		self::$stack[] = $run;
 		add_action( 'wp_insert_post', array( $run, 'created' ), PHP_INT_MIN, 3 );
 		add_action( 'wp_import_insert_post', array( $run, 'imported' ), PHP_INT_MIN, 4 );
+		add_action( 'wp_import_post_exists', array( $run, 'duplicate' ) );
 		add_action( 'add_attachment', array( $run, 'added' ) );
 		add_filter( 'wp_import_post_meta', array( $run, 'media' ), PHP_INT_MIN, 3 );
-		add_action( 'import_end', array( $run, 'finish' ) );
+		add_action( 'import_end', array( self::class, 'complete' ) );
 	}
 
 	private function active(): bool {
@@ -78,7 +82,7 @@ final class WordPressImport {
 			return;
 		}
 		$this->targets->created( $post );
-		if ( false !== strpos( $post->post_content, 'wp:sowb/' ) &&
+		if ( is_string( $post->post_content ) && ( false !== strpos( $post->post_content, 'wp:sowb/' ) || BlockContent::mentions( $post->post_content, 'core/block' ) ) &&
 			! in_array( $post->post_type, array( 'attachment', 'revision', 'customize_changeset' ), true ) ) {
 			$this->inserted[ $id ] = array( clone $post, count( $this->arrivals ) );
 		}
@@ -99,6 +103,13 @@ final class WordPressImport {
 		$post = $this->inserted[ $id ][0];
 		if ( empty( $data['ID'] ) && $post->post_type === ( $data['post_type'] ?? '' ) &&
 			(int) $post->post_author === Values::id( $data['post_author'] ?? null ) ) {
+			if ( is_array( $raw ) ) {
+				$this->patterns->observe( $post, $old, $raw );
+			}
+			if ( false === strpos( $post->post_content, 'wp:sowb/' ) ) {
+				unset( $this->inserted[ $id ] );
+				return;
+			}
 			$this->documents[ $id ] = $this->inserted[ $id ];
 			if ( is_array( $raw ) && is_string( $raw['post_content'] ?? null ) && is_string( $data['post_content'] ?? null ) &&
 				class_exists( BlockMarkupUrlProcessor::class, false ) && method_exists( BlockMarkupUrlProcessor::class, 'next_url' ) &&
@@ -148,6 +159,12 @@ final class WordPressImport {
 		}
 	}
 
+	public function duplicate( $item ) {
+		if ( $this->active() && is_array( $item ) ) {
+			$this->patterns->confirm( 0, $item );
+		}
+	}
+
 	/** This filter also runs for a previously imported attachment the importer reused. */
 	public function media( $meta, $id, $data ) {
 		$id = Values::id( $id );
@@ -155,6 +172,7 @@ final class WordPressImport {
 			return $meta;
 		}
 		$this->targets->record( $id, $data );
+		$this->patterns->confirm( $id, $data );
 		if ( 'attachment' === ( $data['post_type'] ?? '' ) ) {
 			$old = Values::id( $data['post_id'] ?? null );
 			if ( $old ) {
@@ -169,19 +187,35 @@ final class WordPressImport {
 		return $meta;
 	}
 
-	public function finish() {
-		if ( $this !== end( self::$stack ) ) {
-			return;
+	/** Do not remove a priority from import_end while WordPress is iterating it. */
+	public static function complete() {
+		$run = end( self::$stack );
+		if ( $run && ! $run->finishing ) {
+			$run->finishing = true;
+			$run->finish();
 		}
+	}
+
+	private function finish() {
 		remove_action( 'wp_insert_post', array( $this, 'created' ), PHP_INT_MIN );
 		remove_action( 'wp_import_insert_post', array( $this, 'imported' ), PHP_INT_MIN );
+		remove_action( 'wp_import_post_exists', array( $this, 'duplicate' ) );
 		remove_action( 'add_attachment', array( $this, 'added' ) );
 		remove_filter( 'wp_import_post_meta', array( $this, 'media' ), PHP_INT_MIN );
-		remove_action( 'import_end', array( $this, 'finish' ) );
 		$current = $this->scope->current();
 		try {
-			if ( $current && $this->documents && ( $this->selections || $this->targets->probes() ) && current_user_can( 'import' ) ) {
-				$this->apply();
+			if ( $current && current_user_can( 'import' ) ) {
+				if ( $this->documents && ( $this->selections || $this->targets->probes() ) ) {
+					$this->apply();
+				}
+				$this->patterns->finish(
+					function ( $post ) {
+						return $this->editable( $post );
+					},
+					function ( $post, $body, $used, $check ) {
+						return $this->save( $post, $body, $used, $check );
+					}
+				);
 			}
 		} catch ( DocumentDrift $drift ) {
 			// Keep later jobs on the same request separate from this interrupted import.
@@ -312,7 +346,7 @@ final class WordPressImport {
 			$late  = (bool) array_diff_key( $used, $ids );
 			$used += array_intersect_key( $peers, $required );
 			$next  = ImportedMedia::blocks( $body, $used );
-			if ( $late || $next !== $body ) {
+			if ( ( $late || $next !== $body ) && ! $this->patterns->queue( $post, $next, $used ) ) {
 				$this->save( $post, $next, $used );
 			}
 		}
@@ -361,9 +395,9 @@ final class WordPressImport {
 		return $current;
 	}
 
-	private function save( \WP_Post $post, string $next, array $used ) {
+	private function save( \WP_Post $post, string $next, array $used, $validate = null ) {
 		$this->scope->check();
-		$this->scope->store(
+		return $this->scope->store(
 			'pre_post_update',
 			static function ( $id ) use ( $post ) {
 				return $post->ID === (int) $id;
@@ -383,7 +417,10 @@ final class WordPressImport {
 				);
 			},
 			false,
-			function () use ( $post, $used ) {
+			function () use ( $post, $used, $validate ) {
+				if ( $validate && ! $validate() ) {
+					return false;
+				}
 				foreach ( $used as $old => $id ) {
 					$valid = is_string( $old ) ? $this->targets->valid( $old, $id ) : self::attachment( $id );
 					if ( ! $valid || ! $this->scope->current() ) {

@@ -238,7 +238,9 @@ Widget authors can opt their own post controls into WXR matching with the `siteo
 
 Check galleries in SiteOrigin Editor widgets and native Shortcode blocks on staging. A shortcode such as `[gallery ids="81,82"]` keeps the numbers the author typed. If the destination already used either number, the same shortcode can now show a different photo. Compare each gallery with the original page and select the intended photos from the new Media Library. Leave literal shortcode examples alone.
 
-Check each synced pattern on staging, both in the pattern editor and on the pages that use it. With WordPress Importer 0.9.7, the imported pattern can contain the right photos while a page still points to its old pattern ID. If that ID belongs to a different pattern on the destination, replace the reference on the page with the intended imported pattern. Confirm the result while signed out before publishing.
+Include synced patterns, the pages that reference them and the linked articles in the same export. When WordPress assigns a new number to a public synced pattern containing a recognized widget, the Bundle updates the new pages and parent patterns that refer to it. It keeps the text and image overrides on each page. Page Builder 3 handles the same work for both plugins when active.
+
+Check the pattern editor and the published pages on staging. With WordPress Importer 0.9.7, a matched, restricted or independently edited pattern can keep its old number in a page. Check references to native-only patterns separately, too. If a number belongs to a different pattern on the destination, replace that reference on the page with the intended pattern. Confirm the result while signed out before publishing.
 
 Reused pages keep their local widget choices. If the page changes during import or the editor loses access, check the result before publishing. An omitted, failed or ambiguous attachment has no reliable replacement. Its existing number can refer to a different local file. After an import that skipped attachments, or ran without a widget provider, review those selections in the editor. Confirm the live page and [the saved copy](copies.md) on staging.
 

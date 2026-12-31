@@ -396,6 +396,7 @@ try {
 	require __DIR__ . '/fixtures/wordpress-importer-links.php';
 	require __DIR__ . '/fixtures/wordpress-importer-queries.php';
 	require __DIR__ . '/fixtures/wordpress-importer-author.php';
+	require __DIR__ . '/fixtures/wordpress-importer-patterns.php';
 } finally {
 	remove_action( 'wp_import_insert_post', $edit, 20 );
 	remove_action( 'wp_insert_post', $capture );
