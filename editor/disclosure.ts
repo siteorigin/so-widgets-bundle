@@ -170,16 +170,22 @@ export function accordion(host: HTMLElement, signal: AbortSignal) {
 	window.addEventListener('hashchange', navigate, { signal });
 }
 export function fitText(host: HTMLElement, signal: AbortSignal) {
+	const view = host.ownerDocument.defaultView;
+	if (!view?.ResizeObserver || signal.aborted) return;
 	const compressor = Number(host.dataset.fitTextCompressor) || 0.85;
 	const headings = host.querySelectorAll<HTMLElement>(
 		'.sow-headline,.sow-sub-headline,.sow-slider-image-wrapper :is(h1,h2,h3,h4,h5,h6)',
 	);
+	if (!headings.length) return;
+	let frame: number | undefined;
 	const calculate = () => {
+		frame = undefined;
+		if (signal.aborted || !host.isConnected) return;
 		headings.forEach((item) => {
 			const baseline = item.dataset.sowFontSize ?? item.style.fontSize;
 			item.dataset.sowFontSize = baseline;
 			item.style.fontSize = baseline;
-			const style = getComputedStyle(item);
+			const style = view.getComputedStyle(item);
 			const max = parseFloat(style.fontSize);
 			// Legacy FitText sized percentage-width slides to the fractional pixel.
 			const width = item.closest('.sow-slider-classic')
@@ -189,9 +195,22 @@ export function fitText(host: HTMLElement, signal: AbortSignal) {
 			if (limit > 0 && max > limit) item.style.fontSize = Math.max(12, limit) + 'px';
 		});
 	};
-	const observer = new ResizeObserver(calculate);
+	// Changing a heading's size also resizes the observed slider. Let the
+	// browser finish notifying parent rows before measuring the new width.
+	const observer = new view.ResizeObserver(() => {
+		if (!signal.aborted && frame === undefined) frame = view.requestAnimationFrame(calculate);
+	});
+	// Queue the first fit at mount, before the first observed resize needs a correction.
+	frame = view.requestAnimationFrame(calculate);
 	observer.observe(host);
-	signal.addEventListener('abort', () => observer.disconnect());
+	signal.addEventListener(
+		'abort',
+		() => {
+			observer.disconnect();
+			if (frame !== undefined) view.cancelAnimationFrame(frame);
+		},
+		{ once: true },
+	);
 }
 export function masonry(host: HTMLElement, signal: AbortSignal) {
 	function layout() {
