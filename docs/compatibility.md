@@ -224,6 +224,8 @@ This applies to newly imported named and generic Bundle blocks. It covers declar
 
 Check galleries in SiteOrigin Editor widgets and native Shortcode blocks on staging. A shortcode such as `[gallery ids="81,82"]` keeps the numbers the author typed. If the destination already used either number, the same shortcode can now show a different photo. Compare each gallery with the original page and select the intended photos from the new Media Library. Leave literal shortcode examples alone.
 
+Check each synced pattern on staging, both in the pattern editor and on the pages that use it. With WordPress Importer 0.9.7, the imported pattern can contain the right photos while a page still points to its old pattern ID. If that ID belongs to a different pattern on the destination, replace the reference on the page with the intended imported pattern. Confirm the result while signed out before publishing.
+
 Reused pages keep their local widget choices. If the page changes during import or the editor loses access, check the result before publishing. An omitted, failed or ambiguous attachment has no reliable replacement. Its existing number can refer to a different local file. After an import that skipped attachments, or ran without a widget provider, review those selections in the editor. Confirm the live page and [the saved copy](copies.md) on staging.
 
 ## Public PHP contracts
