@@ -225,6 +225,21 @@ try {
 	$resumed = $import( $file . $item( $from + 8, 'resumed', $body ) );
 	$assert( array( $local, $local ) === $ids( $read( $resumed[ $from + 8 ] ) ) && 1 === $requests, 'A new import can resume without earlier hooks or extra downloads.' );
 
+	// A literal gallery in prose and an adjacent native Shortcode block are
+	// not attachment selectors, even if their numbers occur in this import.
+	$gallery  = '[gallery ids="' . $foreign . '"]';
+	$editor   = array(
+		'widgetClass' => Catalog::all()['editor'][0],
+		'widgetData'  => array( 'text' => $gallery . "\n\n[" . $gallery . ']' ),
+	);
+	$native   = get_comment_delimited_block_content( 'core/shortcode', array(), $gallery );
+	$prose    = get_comment_delimited_block_content( Blocks::LEGACY, $editor, '' ) . $native;
+	$batch    = $import( $file . $item( $from + 15, 'gallery', $prose ) );
+	$content  = $read( $batch[ $from + 15 ] );
+	$controls = parse_blocks( $content );
+	$assert( $local === $batch[ $foreign ] && $editor['widgetData']['text'] === $controls[0]['attrs']['widgetData']['text'], 'An imported photo does not rewrite authored galleries or escaped examples.' );
+	$assert( false !== strpos( $content, $native ), 'The neighboring native Shortcode block keeps its authored numbers.' );
+
 	// The importer screen defaults to replacing the source domain. A native
 	// image changes once before insertion and again in the SQL backfill.
 	$origin   = 'https://example.invalid/old-site';

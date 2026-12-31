@@ -222,6 +222,8 @@ WordPress inserts the page before it imports the page metadata. The Bundle reads
 
 This applies to newly imported named and generic Bundle blocks. It covers declared Media Library fields, multiple selections, repeated rows and embedded widgets. Page Builder 3 handles the combined import, including Layout Builder fields. Unknown controls, numbers in titles, links, code samples and file names cannot establish an attachment match. The WordPress importer still manages its own URL substitutions.
 
+Check galleries in SiteOrigin Editor widgets and native Shortcode blocks on staging. A shortcode such as `[gallery ids="81,82"]` keeps the numbers the author typed. If the destination already used either number, the same shortcode can now show a different photo. Compare each gallery with the original page and select the intended photos from the new Media Library. Leave literal shortcode examples alone.
+
 Reused pages keep their local widget choices. If the page changes during import or the editor loses access, check the result before publishing. An omitted, failed or ambiguous attachment has no reliable replacement. Its existing number can refer to a different local file. After an import that skipped attachments, or ran without a widget provider, review those selections in the editor. Confirm the live page and [the saved copy](copies.md) on staging.
 
 ## Public PHP contracts
