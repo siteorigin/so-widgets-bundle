@@ -3,18 +3,21 @@ namespace SiteOrigin\Widgets;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Apply a caller-verified WXR attachment map to declared controls only. */
+/** Apply caller-verified WXR selections to declared controls only. */
 final class ImportedMedia {
 	private static $depth = 0;
 
-	/** Report each declared selection before remapping, including unchanged IDs. */
+	/**
+	 * Report declared media IDs as integers, including unchanged selections.
+	 * Link observations require explicit 'post: ID' keys from ImportedLinks.
+	 */
 	public static function instance( string $class, array $settings, array $ids, $observe = null ): array {
 		if ( ( ! $ids && ! $observe ) || ! $settings || self::$depth >= Values::MAX_DEPTH ) {
 			return $settings;
 		}
 		++self::$depth;
 		try {
-			return self::fields( self::schema( $class ), $settings, $ids, 0, $observe );
+			return self::fields( self::schema( $class ), $settings, $ids, 0, $observe, $ids ? self::builtins( $class ) : array() );
 		} finally {
 			--self::$depth;
 		}
@@ -38,7 +41,13 @@ final class ImportedMedia {
 		return $fields;
 	}
 
-	private static function fields( array $fields, array $data, array $ids, int $depth, $observe ): array {
+	/** Only the original Link controls belong to this import, including embedded Buttons. */
+	private static function builtins( string $class ): array {
+		$slug = Catalog::slug( $class );
+		return $slug && Catalog::all()[ $slug ][0] === $class ? Catalog::schema( $slug ) : array();
+	}
+
+	private static function fields( array $fields, array $data, array $ids, int $depth, $observe, array $base ): array {
 		if ( $depth >= Values::MAX_DEPTH ) {
 			return $data;
 		}
@@ -46,9 +55,19 @@ final class ImportedMedia {
 			if ( ! is_array( $field ) || ! isset( $data[ $name ] ) ) {
 				continue;
 			}
-			$type  = $field['type'] ?? '';
-			$value = $data[ $name ];
-			if ( 'media' === $type ) {
+			$type     = $field['type'] ?? '';
+			$value    = $data[ $name ];
+			$original = ( $base[ $name ]['type'] ?? null ) === $type ? $base[ $name ] : array();
+			if ( 'link' === $type && $original && is_string( $value ) && isset( $ids[ $value ] ) &&
+				preg_match( '/^post: [1-9][0-9]*$/D', $value ) && Values::id( substr( $value, 6 ) ) ) {
+				if ( $observe ) {
+					$observe( $value );
+				}
+				$target = Values::id( $ids[ $value ] );
+				if ( $target ) {
+					$data[ $name ] = 'post: ' . $target;
+				}
+			} elseif ( 'media' === $type ) {
 				$data[ $name ] = self::id( $value, $ids, $observe );
 			} elseif ( in_array( $type, Values::MULTIPLE_MEDIA, true ) && empty( $field['repeater'] ) ) {
 				$data[ $name ] = self::multiple( $value, $ids, $observe );
@@ -56,17 +75,19 @@ final class ImportedMedia {
 				$data[ $name ] = self::layout( $value, $ids, $observe );
 			} elseif ( $value && is_array( $value ) ) {
 				$children = (array) ( $field['fields'] ?? array() );
+				$declared = $original['fields'] ?? array();
 				if ( 'widget' === $type && is_string( $field['class'] ?? null ) ) {
 					$children += self::schema( $field['class'] );
+					$declared  = ( $original['class'] ?? null ) === $field['class'] ? self::builtins( $field['class'] ) : array();
 				}
 				if ( 'repeater' === $type && $children ) {
 					foreach ( $value as $key => $row ) {
 						if ( is_array( $row ) ) {
-							$data[ $name ][ $key ] = self::fields( $children, $row, $ids, $depth + 1, $observe );
+							$data[ $name ][ $key ] = self::fields( $children, $row, $ids, $depth + 1, $observe, $declared );
 						}
 					}
 				} elseif ( $children && in_array( $type, array( 'section', 'toggle', 'widget' ), true ) ) {
-					$data[ $name ] = self::fields( $children, $value, $ids, $depth + 1, $observe );
+					$data[ $name ] = self::fields( $children, $value, $ids, $depth + 1, $observe, $declared );
 				}
 			}
 		}

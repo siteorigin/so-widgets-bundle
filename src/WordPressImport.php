@@ -9,9 +9,10 @@ defined( 'ABSPATH' ) || exit;
 final class WordPressImport {
 	private static $stack = array();
 	private $scope;
+	private $targets;
 	private $inserted   = array();
 	private $documents  = array();
-	private $new_files  = array();
+	private $arrivals   = array();
 	private $selections = array();
 	private $links      = array();
 	private $rewrites   = array();
@@ -51,6 +52,7 @@ final class WordPressImport {
 	public static function start() {
 		$run           = new self();
 		$run->scope    = new DocumentScope();
+		$run->targets  = new ImportedLinks();
 		self::$stack[] = $run;
 		add_action( 'wp_insert_post', array( $run, 'created' ), PHP_INT_MIN, 3 );
 		add_action( 'wp_import_insert_post', array( $run, 'imported' ), PHP_INT_MIN, 4 );
@@ -65,16 +67,26 @@ final class WordPressImport {
 
 	/** The import filter can supply an existing ID. Only a fresh insertion qualifies. */
 	public function created( $id, $post, $update ) {
-		if ( ! $update && $post instanceof \WP_Post && $this->active() && false !== strpos( $post->post_content, 'wp:sowb/' ) &&
+		if ( $update || ! $post instanceof \WP_Post || ! $this->active() ) {
+			return;
+		}
+		$this->targets->created( $post );
+		if ( false !== strpos( $post->post_content, 'wp:sowb/' ) &&
 			! in_array( $post->post_type, array( 'attachment', 'revision', 'customize_changeset' ), true ) ) {
-			$this->inserted[ $id ] = array( clone $post, count( $this->new_files ) );
+			$this->inserted[ $id ] = array( clone $post, count( $this->arrivals ) );
 		}
 	}
 
 	public function imported( $id, $original, $data, $raw = array() ) {
-		$id = Values::id( $id );
-		if ( ! $this->active() || ! isset( $this->inserted[ $id ] ) || ! Values::id( $original ) ||
-			Values::id( $original ) !== Values::id( $data['import_id'] ?? null ) ) {
+		$id  = Values::id( $id );
+		$old = Values::id( $original );
+		if ( ! $id || ! $old || ! is_array( $data ) || ! $this->active() || $old !== Values::id( $data['import_id'] ?? null ) ) {
+			return;
+		}
+		if ( is_array( $raw ) && $this->targets->inserted( $id, $old, $data, $raw ) ) {
+			$this->arrivals[ $id ] = count( $this->arrivals ) + 1;
+		}
+		if ( ! isset( $this->inserted[ $id ] ) ) {
 			return;
 		}
 		$post = $this->inserted[ $id ][0];
@@ -125,19 +137,23 @@ final class WordPressImport {
 
 	public function added( $id ) {
 		if ( $this->active() ) {
-			$this->new_files[ $id ] = count( $this->new_files ) + 1;
+			$this->arrivals[ $id ] = count( $this->arrivals ) + 1;
 		}
 	}
 
 	/** This filter also runs for a previously imported attachment the importer reused. */
 	public function media( $meta, $id, $data ) {
 		$id = Values::id( $id );
-		if ( $id && $this->active() && 'attachment' === ( $data['post_type'] ?? '' ) ) {
+		if ( ! $id || ! is_array( $data ) || ! $this->active() ) {
+			return $meta;
+		}
+		$this->targets->record( $id, $data );
+		if ( 'attachment' === ( $data['post_type'] ?? '' ) ) {
 			$old = Values::id( $data['post_id'] ?? null );
 			if ( $old ) {
 				$previous                 = $this->selections[ $old ] ?? $id;
 				$this->selections[ $old ] = $previous === $id ? $id : 0;
-				if ( isset( $this->new_files[ $id ] ) ) {
+				if ( isset( $this->arrivals[ $id ] ) ) {
 					$guid                = $data['guid'] ?? '';
 					$this->links[ $old ] = array( ! empty( $data['attachment_url'] ) ? $data['attachment_url'] : $guid, $guid );
 				}
@@ -157,7 +173,7 @@ final class WordPressImport {
 		remove_action( 'import_end', array( $this, 'finish' ) );
 		$current = $this->scope->current();
 		try {
-			if ( $current && $this->documents && $this->selections && current_user_can( 'import' ) ) {
+			if ( $current && $this->documents && ( $this->selections || $this->targets->probes() ) && current_user_can( 'import' ) ) {
 				$this->apply();
 			}
 		} catch ( DocumentDrift $drift ) {
@@ -170,9 +186,10 @@ final class WordPressImport {
 		}
 	}
 
-	/** Ignore unrelated attachments, including all of them on text-only documents. */
+	/** Resolve only attachments and saved destinations actually selected by an imported widget. */
 	private function candidates(): array {
 		$required = array();
+		$probes   = $this->targets->probes();
 		foreach ( $this->documents as $id => $document ) {
 			$this->scope->check();
 			list( $post, $order ) = $document;
@@ -180,15 +197,17 @@ final class WordPressImport {
 			$restricted           = null;
 			ImportedMedia::blocks(
 				$post->post_content,
-				array(),
+				$probes,
 				function ( $source, $displayed ) use ( &$used, &$restricted, $order, $id ) {
-					$target = $this->selections[ $source ] ?? 0;
-					if ( $source === $target && $displayed && ( $this->new_files[ $target ] ?? 0 ) > $order ) {
+					$link   = is_string( $source );
+					$target = $link ? $this->targets->target( $source ) : ( $this->selections[ $source ] ?? 0 );
+					$same   = $link ? $source === 'post: ' . $target : $source === $target;
+					if ( $same && $displayed && ( $this->arrivals[ $target ] ?? 0 ) > $order ) {
 						$restricted = $restricted ?? Audience::document( $id );
 						if ( ! $restricted ) {
 							$used[ $source ] = $target;
 						}
-					} elseif ( $target && $source !== $target ) {
+					} elseif ( $target && ! $same ) {
 						$used[ $source ] = $target;
 					}
 					return false;
@@ -238,6 +257,15 @@ final class WordPressImport {
 		$ids  = array();
 		$urls = array();
 		foreach ( $required as $old => $id ) {
+			if ( is_string( $old ) ) {
+				if ( ! $this->targets->valid( $old, $id ) ) {
+					unset( $required[ $old ] );
+				} elseif ( $old !== 'post: ' . $id ) {
+					$ids[ $old ] = $id;
+				}
+				$this->scope->check();
+				continue;
+			}
 			$file = self::attachment( $id );
 			$this->scope->check();
 			if ( ! $file ) {
@@ -269,7 +297,7 @@ final class WordPressImport {
 			if ( ! $used || ( $body !== $original && ! $this->sameSource( $id, $original, $body, $urls ) ) ) {
 				continue;
 			}
-			// The ID was retained but the attachment arrived after the page.
+			// A retained destination or attachment can arrive after the page.
 			$late = (bool) array_diff_key( $used, $ids );
 			$next = ImportedMedia::blocks( $body, array_intersect_key( $used, $ids ) );
 			if ( $late || $next !== $body ) {
@@ -342,8 +370,9 @@ final class WordPressImport {
 			},
 			false,
 			function () use ( $post, $used ) {
-				foreach ( $used as $id ) {
-					if ( ! self::attachment( $id ) || ! $this->scope->current() ) {
+				foreach ( $used as $old => $id ) {
+					$valid = is_string( $old ) ? $this->targets->valid( $old, $id ) : self::attachment( $id );
+					if ( ! $valid || ! $this->scope->current() ) {
 						return false;
 					}
 				}

@@ -169,6 +169,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		public function get_widget_form() {
 			return array(
 				'image'  => array( 'type' => 'text' ),
+				'url'    => array( 'type' => 'link' ),
 				'list'   => array( 'type' => 'multiple_media' ),
 				'order'  => array( 'type' => 'multiple-media' ),
 				'action' => array(
@@ -184,6 +185,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$custom    = get_class( $extension );
 	$input     = array(
 		'image'  => 82,
+		'url'    => 'post: 81',
 		'list'   => array(
 			7  => 81,
 			9  => '82',
@@ -207,7 +209,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			10 => 82,
 		);
 		$expected['order'] = ' 82, 93, 502,82';
-		$check( $expected === ImportedMedia::instance( $custom, $input, $map ), 'Explicitly registered multiple selectors keep string shapes and repeated selections.' );
+		$check( $expected === ImportedMedia::instance( $custom, $input, $map + array( 'post: 81' => 93 ) ), 'Explicitly registered multiple selectors keep string shapes and repeated selections.' );
 		$check( array( 'order' => '[82,"93"]' ) === ImportedMedia::instance( $custom, array( 'order' => '[81,"82"]' ), $map ), 'Preserve numeric strings inside an encoded selection.' );
 	} finally {
 		unset( $GLOBALS['wp_widget_factory']->widgets[ $custom ] );

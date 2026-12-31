@@ -57,10 +57,10 @@ $stream  = static function ( $response, $args, $url ) use ( &$media, &$requests,
 		'filename' => $file,
 	);
 };
-$item    = static function ( $id, $name, $content = null ) use ( $prefix, &$media ) {
+$item    = static function ( $id, $name, $content = null, $post_type = 'page' ) use ( $prefix, &$media ) {
 	$title = $prefix . $name;
 	$page  = is_string( $content );
-	$kind  = $page ? 'page' : 'attachment';
+	$kind  = $page ? $post_type : 'attachment';
 	$url   = $page ? home_url( '/' . $title . '/' ) : $media;
 	return '<item><title>' . $title . '</title><link>' . $url . '</link><guid>' . $url . '</guid>' .
 		'<dc:creator>river</dc:creator><content:encoded><![CDATA[' . $content . ']]></content:encoded><excerpt:encoded/>' .
@@ -393,6 +393,7 @@ try {
 			$assert( array( $late, $late, $local, $local ) === $ids( $read( $before ) ), 'Refresh late images and changed IDs in one post update.' );
 		}
 	}
+	require __DIR__ . '/fixtures/wordpress-importer-links.php';
 } finally {
 	remove_action( 'wp_import_insert_post', $edit, 20 );
 	remove_action( 'wp_insert_post', $capture );

@@ -2013,6 +2013,7 @@ require __DIR__ . '/fixtures/measurement.php';
 require __DIR__ . '/fixtures/repeater-rows.php';
 require __DIR__ . '/fixtures/indexing.php';
 require __DIR__ . '/fixtures/imported-media.php';
+require __DIR__ . '/fixtures/imported-links.php';
 require __DIR__ . '/fixtures/pattern-index.php';
 
 // Legacy extension styles follow the release's cascade. Each request may
