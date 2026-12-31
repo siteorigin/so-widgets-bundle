@@ -1,8 +1,9 @@
-/** Build twice with fixed timestamps and verify every file before publishing locally. */
+/** Build twice with reproducible timestamps and verify every file before publishing locally. */
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
-import { zipSync, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
+import { releaseZip } from './tools/release-zip.mjs';
 import assert from 'node:assert/strict';
 import { checkSchema } from './tools/schema-text.mjs';
 
@@ -81,14 +82,14 @@ const contents = Object.fromEntries(
 	files.sort().map((path) => {
 		const data = readFileSync(path);
 		assert(data.length, 'Unexpected empty file ' + path);
-		return [name + '/' + path, [data, { mtime: new Date(2026, 0, 1, 0, 0, 0) }]];
+		return [name + '/' + path, data];
 	}),
 );
-const zip = zipSync(contents, { level: 9 });
-assert.deepEqual(zip, zipSync(contents, { level: 9 }), 'Build must be deterministic');
+const zip = releaseZip(contents);
+assert.deepEqual(zip, releaseZip(contents), 'Build must be deterministic');
 const unpacked = unzipSync(zip);
 assert.deepEqual(Object.keys(unpacked), Object.keys(contents));
-for (const [path, [original]] of Object.entries(contents)) {
+for (const [path, original] of Object.entries(contents)) {
 	assert(original.equals(unpacked[path]), 'Archive mismatch ' + path);
 }
 mkdirSync('dist', { recursive: true });

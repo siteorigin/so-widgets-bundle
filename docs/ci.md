@@ -22,6 +22,14 @@ The local checks run PHP formatting and compatibility checks, Prettier, the Node
 
 To compare the freshly built package byte for byte with a previously staged archive, add `-- --widgets=/path/to/staged.zip`. Keep the staged archive outside `dist/`.
 
+## Reproducing ZIP timestamps
+
+For a tagged release, set `SOURCE_DATE_EPOCH` to the release commit time before packaging. Keep the same value when checking the staged ZIP. For example, in a clean checkout at that commit, run `export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"` before `npm run package`. Use a distinct timestamp for each different release. ZIP records have two-second precision.
+
+Local builds without that variable derive a stable timestamp from the shipped paths and bytes. The file dates in these development archives are synthetic. The same source produces identical bytes across time zones.
+
+Test an in-place upgrade and a rollback under an active PHP process if the installer preserves file dates. Reusing a single timestamp for different builds left the old PHP class in OPcache in our local test. Hosts that disable timestamp validation must refresh the cache as part of deployment.
+
 ## Exercise an isolated installation
 
 Supply a directory of trusted local test fixtures. Nothing is downloaded by this command.
