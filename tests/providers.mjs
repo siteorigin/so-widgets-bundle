@@ -517,6 +517,9 @@ async function checkPattern(id) {
 			);
 		});
 	}
+	// Let the provider finish its initial analysis. A template can retain
+	// open preloads even after WordPress has read all the part records.
+	await page.waitForLoadState('networkidle');
 	for (const mode of canLock ? ['post-only', 'template-locked', 'post-only'] : ['post-only']) {
 		if (canLock) {
 			await page.evaluate((mode) => {
@@ -527,10 +530,19 @@ async function checkPattern(id) {
 			await page.waitForFunction((mode) => {
 				const store = wp.data.select('core/block-editor');
 				const contentSlots = store.getBlocksByName('core/post-content');
-				return (
-					wp.data.select('core/editor').getRenderingMode() === mode &&
-					!!contentSlots.length === (mode === 'template-locked')
-				);
+				if (wp.data.select('core/editor').getRenderingMode() !== mode) return false;
+				if (mode === 'post-only') return !contentSlots.length;
+				if (!contentSlots.length) return false;
+				const data = wp.data.select('core');
+				return store.getBlocksByName('core/template-part').every((id) => {
+					const { theme, slug } = store.getBlockAttributes(id);
+					if (!theme || !slug || store.getBlocks(id).length) return true;
+					return data.hasFinishedResolution('getEntityRecord', [
+						'postType',
+						'wp_template_part',
+						theme + '//' + slug,
+					]);
+				});
 			}, mode);
 		}
 		await page.waitForFunction(() => {
@@ -591,7 +603,6 @@ async function checkPattern(id) {
 		console.log(
 			'Verified synced widget counts while showing the template and returning to the post.',
 		);
-	await page.waitForLoadState('networkidle');
 	await page.close();
 }
 async function checkEditor(fixture) {
