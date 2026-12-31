@@ -97,6 +97,25 @@ final class PasswordFields {
 		return $paths ? self::controls( $fields, $paths, $paths ) : $fields;
 	}
 
+	/** Empty arrays and objects, unlike an empty scalar, select a widget-wide preset in JavaScript. */
+	private static function widgetScope( string $scope, $option ): bool {
+		if ( '' !== $scope ) {
+			return 'widget' === $scope;
+		}
+		$changes = $option instanceof \stdClass ? ( $option->values ?? null ) : ( is_array( $option ) ? ( $option['values'] ?? null ) : null );
+		return ! in_array( $changes, array( null, false, '', 0, 0.0 ), true );
+	}
+
+	private static function changes( $updates, array $paths ) {
+		return self::group(
+			$updates,
+			array(
+				'rows'   => false,
+				'fields' => $paths,
+			)
+		);
+	}
+
 	private static function controls( array $fields, array $paths, array $root ): array {
 		foreach ( $fields as $key => $field ) {
 			$path = $paths[ $key ] ?? null;
@@ -112,32 +131,33 @@ final class PasswordFields {
 			}
 			// Match applyPreset in the editor. A preset can target sibling
 			// fields or the entire widget even when the selector is nested.
-			$scope = $field['preset_scope'] ?? '';
+			$scope   = Values::text( $field['preset_scope'] ?? '' );
+			$options = $field['options'] ?? array();
+			$items   = is_array( $options ) || $options instanceof \stdClass ? Values::data( $options ) : array();
 			foreach ( array( 'presets', 'values' ) as $property ) {
-				if ( ! is_array( $field[ $property ] ?? null ) ) {
+				$source = $field[ $property ] ?? null;
+				if ( ! is_array( $source ) && ! $source instanceof \stdClass ) {
 					continue;
 				}
-				foreach ( $field[ $property ] as $id => $changes ) {
-					$global                             = 'widget' === $scope || ( ! $scope && isset( $field['options'][ $id ]['values'] ) );
-					$fields[ $key ][ $property ][ $id ] = self::group(
-						$changes,
-						array(
-							'rows'   => false,
-							'fields' => $global ? $root : $paths,
-						)
-					);
+				$map = Values::data( $source );
+				foreach ( $map as $id => $changes ) {
+					$global     = self::widgetScope( $scope, $items[ $id ] ?? null );
+					$map[ $id ] = self::changes( $changes, $global ? $root : $paths );
+				}
+				$fields[ $key ][ $property ] = is_array( $source ) ? $map : (object) $map;
+			}
+			foreach ( $items as $id => $option ) {
+				if ( ! is_array( $option ) && ! $option instanceof \stdClass ) {
+					continue;
+				}
+				$entry = Values::data( $option );
+				if ( isset( $entry['values'] ) ) {
+					$entry['values'] = self::changes( $entry['values'], self::widgetScope( $scope, $entry ) ? $root : $paths );
+					$items[ $id ]    = is_array( $option ) ? $entry : (object) $entry;
 				}
 			}
-			foreach ( (array) ( $field['options'] ?? array() ) as $id => $option ) {
-				if ( is_array( $field['options'] ) && is_array( $option ) && isset( $option['values'] ) ) {
-					$fields[ $key ]['options'][ $id ]['values'] = self::group(
-						$option['values'],
-						array(
-							'rows'   => false,
-							'fields' => 'siblings' === $scope ? $paths : $root,
-						)
-					);
-				}
+			if ( $items ) {
+				$fields[ $key ]['options'] = is_array( $options ) ? $items : (object) $items;
 			}
 		}
 		return $fields;

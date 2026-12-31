@@ -29,33 +29,51 @@ return static function ( $expect, $create, $actions ) {
 			'default' => 'repeater' === $kind ? array( 3 => $defaults ) : $defaults,
 		);
 	}
-	$fields['widget']['class']            = $class;
-	$fields['section']['fields']['local'] = array(
+	$fields['widget']['class']                     = $class;
+	$fields['section']['fields']['local']          = array(
 		'type'    => 'presets',
 		'presets' => array( 'trail' => $defaults ),
 		'values'  => array( 'pier' => $defaults ),
 		'options' => array( 'remark' => array( 'values' => array( 'tabs' => $defaults ) ) ),
 	);
-	$fields['tabs']['fields']['outside']  = array(
+	$fields['tabs']['fields']['outside']           = array(
 		'type'         => 'presets',
 		'preset_scope' => 'widget',
 		'presets'      => array( 'route' => array( 'widget' => $defaults ) ),
 	);
-	$fields['hidden_default']             = array(
+	$fields['hidden_default']                      = array(
 		'type'    => 'section',
 		'fields'  => $entry,
 		'default' => (object) $defaults,
 	);
-	$fields['encoded']                    = array(
+	$fields['encoded']                             = array(
 		'type'    => 'section',
 		'fields'  => $entry,
 		'default' => wp_json_encode( $defaults ),
 	);
-	$original                             = wp_json_encode( $fields );
-	$visible                              = Assets::publicFields( $fields );
+	$fields['section']['fields']['object_choices'] = array(
+		'type'    => 'presets',
+		'values'  => (object) array( 'harbour' => (object) $defaults ),
+		'presets' => array( 'route' => (object) array( 'tabs' => (object) $defaults ) ),
+		'options' => (object) array(
+			'route' => (object) array(
+				'label'  => 'Take the boat',
+				'values' => (object) array( 'tabs' => (object) $defaults ),
+			),
+		),
+	);
+	$fields['section']['fields']['empty_option']   = array(
+		'type'    => 'presets',
+		'values'  => array( 'walk' => $defaults ),
+		'options' => array( 'walk' => array( 'values' => false ) ),
+	);
+	$original                                      = wp_json_encode( $fields );
+	$visible                                       = Assets::publicFields( $fields );
 	$expect( false === strpos( wp_json_encode( $visible ), 'sowb-synthetic-' ), 'Omit declared passwords at every depth, including aggregate defaults, sparse rows and presets.' );
 	$expect( 'Harbour' === $visible['repeater']['default'][3]['title'] && 'Harbour' === $visible['tabs']['fields']['outside']['presets']['route']['widget']['title'], 'Regular defaults, sparse keys and preset targets survived.' );
 	$expect( 'password' === $visible['section']['fields']['origin']['type'] && $original === wp_json_encode( $fields ), 'Keep the editable input and do not alter the extension declaration.' );
+	$options = $visible['section']['fields']['object_choices'];
+	$expect( is_object( $options['values'] ) && 'Harbour' === $options['values']->harbour->title && 'Harbour' === $options['options']->route->values->tabs->title, 'Preserve public values and object shape for widget-wide and local presets.' );
 	$description = SiteOrigin_Widgets_Widget_Describer::single()->translate_form( $fields );
 	$expect( false === strpos( wp_json_encode( $description ), 'sowb-synthetic-' ), 'The native ability schema omits private defaults too.' );
 
