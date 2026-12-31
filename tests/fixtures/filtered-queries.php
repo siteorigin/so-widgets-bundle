@@ -59,6 +59,8 @@ return static function ( $check, $admin, $author ) {
 				);
 			}
 		}
+		$previous = require __DIR__ . '/previous-queries.php';
+		$previous( $check, $admin, $author, $selected );
 		foreach ( array( $admin, $author ) as $account ) {
 			wp_set_current_user( $account );
 			$check( ( $account === $admin ) === current_user_can( 'unfiltered_html' ), 'Test a normal and a KSES-filtered role.' );

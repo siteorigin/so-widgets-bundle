@@ -326,8 +326,21 @@ final class Values {
 		}
 		// Keep unchanged fields from an unavailable extension on a genuine update.
 		foreach ( array_diff_key( $stored, $fields ) as $key => $old ) {
-			if ( $key !== 'panels_info' && array_key_exists( $key, $data ) && $old === $data[ $key ] && ! isset( $out[ $key ] ) ) {
+			if ( 'panels_info' === $key || ! array_key_exists( $key, $data ) || isset( $out[ $key ] ) ) {
+				continue;
+			}
+			// Author Box can outlive its optional Recent Posts control. KSES
+			// runs both before the comparison and while cleaning this tree.
+			$recent = 'recent_posts_widget' === $key && 'sow-author-box' === ( $widget->id_base ?? '' ) &&
+				is_array( $old ) && is_array( $data[ $key ] ) && isset( $old['recent_query'], $data[ $key ]['recent_query'] );
+			if ( $recent ) {
+				$data[ $key ]['recent_query'] = Queries::retained( $data[ $key ]['recent_query'], $old['recent_query'] );
+			}
+			if ( $old === $data[ $key ] ) {
 				$out[ $key ] = self::safeTree( $old );
+				if ( $recent ) {
+					$out[ $key ]['recent_query'] = Queries::retained( $out[ $key ]['recent_query'], $old['recent_query'] );
+				}
 			}
 		}
 		if ( isset( $out['on_click'] ) && ! empty( $fields['on_click']['hidden'] ) &&
@@ -524,10 +537,10 @@ final class Values {
 			case 'posts':
 				if ( is_array( $value ) ) {
 					// The additional query needs its literal ampersand separators.
-					return self::safeTree( $value, 0, true );
+					return self::safeTree( Queries::retained( $value, $old ), 0, true );
 				}
 				// Preserve percent-encoded query values and the legacy separator.
-				return wp_strip_all_tags( $text );
+				return wp_strip_all_tags( Queries::retained( $text, $old ) );
 			case 'date-range':
 			case 'date_range':
 				return DateRange::clean( $value, DateRange::mode( $field ) );

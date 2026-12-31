@@ -43,12 +43,29 @@ final class Queries {
 		if ( ! is_string( $query ) || strpos( ltrim( $query ), '{' ) === 0 ) {
 			return Values::data( $query );
 		}
-		// KSES can escape separators inside Gutenberg attributes. Decode only
-		// the delimiter of a parameter, leaving its encoded value to WordPress.
-		if ( false !== strpos( $query, '&amp;' ) ) {
-			$query = preg_replace( '/&amp;(?=[A-Za-z0-9_-]+(?:(?:\[|%5[Bb])[A-Za-z0-9_-]*(?:\]|%5[Dd])){0,12}=)/', '&', $query );
+		return wp_parse_args( ltrim( self::separators( $query ), "?\t\n\r " ) );
+	}
+
+	/** KSES can encode parameter separators in a block's saved attributes. */
+	private static function separators( string $query ): string {
+		return false === strpos( $query, '&amp;' ) ? $query :
+			preg_replace( '/&amp;(?=[A-Za-z0-9_-]+(?:(?:\[|%5[Bb])[A-Za-z0-9_-]*(?:\]|%5[Dd])){0,12}=)/', '&', $query );
+	}
+
+	/**
+	 * Older selectors use wp_parse_args directly. Keep the stored spelling
+	 * only if each change was an escaped separator before a parameter name.
+	 */
+	public static function retained( $query, $stored ) {
+		if ( is_array( $query ) && is_array( $stored ) && is_string( $query['additional'] ?? null ) && isset( $stored['additional'] ) ) {
+			$query['additional'] = self::retained( $query['additional'], $stored['additional'] );
 		}
-		return wp_parse_args( ltrim( $query, "?\t\n\r " ) );
+		if ( is_string( $query ) && is_string( $stored ) && $query !== $stored &&
+			false !== strpos( $query, '&amp;' ) && false === strpbrk( $stored, '<>' ) &&
+			$query === str_replace( '&', '&amp;', $stored ) && $stored === self::separators( $query ) ) {
+			return $stored;
+		}
+		return $query;
 	}
 
 	/** Only offer the posts index when it represents the collection the author chose. */

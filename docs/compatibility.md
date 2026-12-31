@@ -269,6 +269,8 @@ An extension can request a zero-based index by dispatching `sowb:goto` with `det
 
 WordPress may store a post selector’s parameter separators as `&amp;` when an Author saves a block. Blog, Post Carousel and Recent Posts recognize those separators before parameter names in the selector and its additional parameters. An existing saved query works on the next render. Editing a setting preserves the encoding of untouched parameters. For a literal ampersand inside a value, use `%26`.
 
+When Author Box’s Recent Posts control or the Premium Post Carousel Cards widget is disabled, keep its original settings in the document. Version 2 preserves a previously saved selector’s plain separators when you edit an adjacent control. This matters when returning to 1.77.1, which can treat an escaped parameter name as a different setting and show unrelated articles. Enable the add-on before importing a new document or changing those choices. On staging, check the actual article titles after a downgrade. The older block renderer may omit Author Box results when its selector was stored as an array.
+
 The PHP `posts` field takes per-control settings under `fields`. The React form receives `query_fields` and accepts the same metadata when used directly. A named control may override `label`, `description`, `placeholder`, `default`, `remove` and `options`. Supply select options as a map of stored keys to display labels, such as `array( 'OR' => 'ANY', 'AND' => 'ALL' )` for `tax_query_relation`. Hiding a control or the automatic count keeps its stored values in the query.
 
 ### Contact design and linked options

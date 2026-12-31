@@ -83,7 +83,7 @@ final class BlockContent {
 		yield from self::leaves( $content, true );
 	}
 
-	private static function leaves( string $content, bool $references, bool $skip_opaque = false ): \Generator {
+	private static function leaves( string $content, bool $references, bool $skip_opaque = false, bool $save = false ): \Generator {
 		$skipping    = 0;
 		$pending     = null;
 		$parents     = array();
@@ -132,10 +132,20 @@ final class BlockContent {
 					continue;
 				}
 				$class = Blocks::resolve( $name, $attrs );
+				// An inactive Cards add-on has no renderer or registered block.
+				// Its existing selector is still needed on activation or rollback.
+				$inactive = $save && ! $class && 'SiteOrigin_Premium_Post_Carousel_Cards' === ( $attrs['widgetClass'] ?? '' ) &&
+					( Blocks::LEGACY === $name || Catalog::block( $attrs['widgetClass'] ) === $name );
+				if ( $inactive ) {
+					$class = $attrs['widgetClass'];
+				}
 				if ( ! $class || ! isset( $attrs['widgetData'] ) || ! is_array( $attrs['widgetData'] ) ) {
 					continue;
 				}
 				$widget = compact( 'name', 'class', 'attrs', 'start', 'length', 'conditional' );
+				if ( $inactive ) {
+					$widget['inactive'] = true;
+				}
 			}
 			$widget['conditional'] = $conditional || $wrapped || Audience::hidden( $attrs );
 			if ( $kind === 'void-block' ) {
@@ -220,21 +230,26 @@ final class BlockContent {
 			if ( $attrs === $token['attrs'] ) {
 				continue;
 			}
-			$opening = substr( $content, $token['start'], $token['opening'] ?? $token['length'] );
-			$begin   = strpos( $opening, '{' );
-			$end     = strrpos( $opening, '}' );
-			if ( $begin !== false && $end !== false && $end > $begin ) {
-				$out     .= substr( $content, $position, $token['start'] + $begin - $position ) . serialize_block_attributes( $attrs );
-				$position = $token['start'] + $end + 1;
-			}
+			self::attributes( $content, $token, $attrs, $out, $position );
 		}
 		return $out . substr( $content, $position );
+	}
+
+	/** Amend just the opening attributes, preserving any stored fallback. */
+	private static function attributes( string $content, array $token, array $attrs, string &$out, int &$position ) {
+		$opening = substr( $content, $token['start'], $token['opening'] ?? $token['length'] );
+		$begin   = strpos( $opening, '{' );
+		$end     = strrpos( $opening, '}' );
+		if ( $begin !== false && $end !== false && $end > $begin ) {
+			$out     .= substr( $content, $position, $token['start'] + $begin - $position ) . serialize_block_attributes( $attrs );
+			$position = $token['start'] + $end + 1;
+		}
 	}
 
 	/** A stored counterpart may supply unchanged fields from a disabled add-on. */
 	private static function references( string $previous ): array {
 		$refs = array();
-		foreach ( self::tokens( $previous ) as $token ) {
+		foreach ( self::leaves( $previous, false, false, true ) as $token ) {
 			$instance                    = $token['attrs']['widgetData'];
 			$class                       = $token['class'];
 			$refs[ $class ]['ordered'][] = $instance;
@@ -255,10 +270,10 @@ final class BlockContent {
 		$seen     = array();
 		$out      = '';
 		$position = 0;
-		foreach ( self::tokens( $content ) as $token ) {
+		foreach ( self::leaves( $content, false, false, true ) as $token ) {
 			$class  = $token['class'];
-			$widget = Catalog::widget( $class );
-			if ( ! $widget ) {
+			$widget = empty( $token['inactive'] ) ? Catalog::widget( $class ) : null;
+			if ( ! $widget && empty( $token['inactive'] ) ) {
 				continue;
 			}
 			$attrs          = $token['attrs'];
@@ -268,6 +283,14 @@ final class BlockContent {
 			$form           = Values::text( $input['_sow_form_id'] ?? '' );
 			$old            = $refs[ $class ]['same'][ self::key( $input ) ] ??
 				$refs[ $class ]['identified'][ $form ] ?? $refs[ $class ]['ordered'][ $index ] ?? null;
+			if ( ! $widget ) {
+				$posts = Queries::retained( $input['posts'] ?? null, $old['posts'] ?? null );
+				if ( $posts !== ( $input['posts'] ?? null ) ) {
+					$attrs['widgetData']['posts'] = $posts;
+					self::attributes( $content, $token, self::types( $content, $token, $attrs ), $out, $position );
+				}
+				continue;
+			}
 			if ( $old === $input ) {
 				$instance = $input;
 			} else {
