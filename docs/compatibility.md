@@ -420,6 +420,12 @@ In **Appearance → Customize**, use **Edit Widget** for the Corp footer or Unwi
 
 Tested with Corp 1.20.12 and Unwind 1.9.20. On a disposable local installation with one of those themes and the Social Media Buttons widget active, use the browser test variables above and run `npm run test:theme-widget`. Choose a site with an unused social widget setting and no pending Customizer edits. The test publishes two links, checks them as a visitor, reopens the control and removes its fixture. WordPress and the theme can also update their usual Customizer preferences and style caches.
 
+## Unwind post formats
+
+Unwind moves the first image it finds in an Image post above the body. The Widgets Bundle leaves its saved image in the database for deactivation. While the widget is active, Unwind sees the same native image it could select before the upgrade. The widget displays its own linked picture once in the body. A missing widget provider keeps its saved picture. Ordinary posts and other themes keep their original markup.
+
+Run `wp eval-file tests/unwind.php --user=administrator` with Unwind active on a disposable local site. The test saves and deletes a temporary draft. It covers both generations of widget block and native siblings. With Page Builder it also checks the Video format and, where supported, combined Layout and widget images.
+
 ## Classic widget recovery
 
 On Appearance → Widgets in classic mode, the bundle can offer unfinished edits when WordPress replaces an existing form or when you reload the same tab. **Restore changes** puts the values back into the form. Review them before selecting **Save**. Recovered rich text opens in HTML mode. **Discard changes** removes the offer. A response to Save must match the values submitted for a later edit to be recoverable.
