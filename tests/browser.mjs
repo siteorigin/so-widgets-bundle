@@ -3605,10 +3605,11 @@ async function run() {
 					body: Buffer.from(clip),
 				}),
 			);
-			// A guest sees the native child through Premium's login rule. Core alone
-			// also displays native text, while Page Builder without Premium withholds
-			// the whole conditional Group. The saved widget itself stays empty.
-			await visibleCopy(visitor, fixtures.visibility || !fixtures.panelsAudience);
+			// Read the remaining hooks after deactivation. Either companion can
+			// withhold the Group when Toggle Visibility has no active provider.
+			const guard = JSON.parse(wp('eval-file', file, 'inactive-audience', session));
+			console.log('Audience hooks after deactivation', guard);
+			await visibleCopy(visitor, guard.visibility || (!guard.panels && !guard.premium));
 			await visitor.goto(mediaReview.url);
 			await visitor.getByAltText('The open path is still available').waitFor();
 			assert.equal(

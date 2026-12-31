@@ -16,6 +16,19 @@ if ( ! in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
 	WP_CLI::error( 'Use an administrator on a local disposable installation.' );
 }
 
+if ( 'inactive-audience' === $action ) {
+	if ( defined( 'SOW_BUNDLE_DIR' ) ) {
+		WP_CLI::error( 'Deactivate Widgets Bundle before checking companion hooks.' );
+	}
+	$watchers = array(
+		'panels'     => is_callable( array( 'SiteOrigin\\Panels\\Audience', 'beforeBlock' ) ) && false !== has_filter( 'pre_render_block', array( 'SiteOrigin\\Panels\\Audience', 'preRenderPattern' ) ),
+		'premium'    => false !== has_filter( 'pre_render_block', array( 'SiteOrigin\\Premium\\Documents', 'beforeBlock' ) ),
+		'visibility' => (bool) has_filter( 'siteorigin_premium_block_visible' ),
+	);
+	echo wp_json_encode( $watchers );
+	return;
+}
+
 $prefix   = 'sowb-browser-' . $session . '-';
 $modes    = array( 'upgrade', 'conversion', 'blank', 'archive', 'audience', 'layouts', 'controls', 'static', 'single', 'accounts', 'ordinary', 'fonts', 'typography', 'appearance', 'contact-options', 'slide-sizing', 'copies', 'media-review', 'bakery-review' );
 $articles = array( 'North', 'East', 'West', 'South' );
@@ -1086,7 +1099,6 @@ echo wp_json_encode(
 		'classes'          => $classes,
 		'appearance_count' => substr_count( $contents['appearance'], '<!-- wp:sowb/' ),
 		'visibility'       => (bool) has_filter( 'siteorigin_premium_block_visible' ),
-		'panelsAudience'   => is_callable( array( 'SiteOrigin\Panels\Audience', 'beforeBlock' ) ) && false !== has_filter( 'pre_render_block', array( 'SiteOrigin\Panels\Audience', 'preRenderPattern' ) ),
 		'articles'         => $article_ids,
 		'media'            => $media,
 		'motion'           => $motion,
