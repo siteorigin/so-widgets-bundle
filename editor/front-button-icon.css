@@ -25,9 +25,6 @@
 .sow-button-classic .sowb-button [data-sow-icon]::before {
 	display: block;
 }
-.sow-button-classic.sow-button-icon-only .sowb-button {
-	padding-inline: var(--sow-padding, 1em);
-}
 .sow-button-classic:not(.sow-button-icon-only) .ow-icon-placement-left :is(img, [data-sow-icon]) {
 	margin: -0.1em 0.75em -0.2em -0.75em;
 }

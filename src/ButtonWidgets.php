@@ -25,7 +25,7 @@ class SiteOrigin_Widget_Button_Widget extends SiteOrigin_Bundled_Widget {
 			'font_size'              => Css::length( $design['font_size'] ?? '1em' ),
 			'rounding'               => Css::length( $design['rounding'] ?? '0.25em', 4 ),
 			'padding'                => Css::length( $design['padding'] ?? '1em' ),
-			'has_text'               => strlen( Values::text( $instance['text'] ?? '' ) ) ? 'true' : 'false',
+			'has_text'               => empty( $instance['text'] ) ? 'false' : 'true',
 			'responsive_breakpoint'  => $this->get_global_settings( 'responsive_breakpoint' ),
 			'align'                  => $design['align'] ?? 'center',
 			'mobile_align'           => $design['mobile_align'] ?? $design['align'] ?? 'center',

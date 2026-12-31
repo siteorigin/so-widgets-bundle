@@ -390,6 +390,7 @@ async function compareContact(preview, classic) {
 }
 
 async function compareButtons(preview, classic) {
+	await preview.setViewportSize({ width: 1040, height: 800 });
 	const button = (name) => preview.locator('#appearance-' + name + ' .sowb-button');
 	const style = async (name, ...keys) =>
 		button(name).evaluate((node, list) => {
@@ -430,6 +431,18 @@ async function compareButtons(preview, classic) {
 		true,
 		'An explicit combined unit wins over a stale unit selector.',
 	);
+	for (const variant of ['empty', 'zero', 'space']) {
+		const inline = classic && variant !== 'space' ? '13px' : '26px';
+		assert.deepEqual(await style('button-' + variant, 'paddingTop', 'paddingInlineStart'), [
+			'13px',
+			inline,
+		]);
+	}
+	assert.equal((await button('button-zero').textContent()).trim(), '0');
+	if (classic) {
+		const [block, inline] = await style('cta-empty-label', 'paddingTop', 'paddingInlineStart');
+		assert.equal(inline, block, 'An embedded button without a label keeps square padding.');
+	}
 	assert.equal(await align('flat'), 'center');
 	assert.equal(await align('light'), 'right');
 	assert.equal(await full('wire'), true);

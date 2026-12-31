@@ -236,6 +236,34 @@ return ( static function ( int $media, array $articles ) {
 		'url'  => '/walk/',
 	);
 	$add( 'button', 'sparse', $button );
+	foreach ( array(
+		'empty' => '',
+		'zero'  => '0',
+		'space' => ' ',
+	) as $kind => $label ) {
+		$add(
+			'button',
+			'button-' . $kind,
+			array(
+				'text'   => $label,
+				'design' => array(
+					'theme'   => 'flat',
+					'padding' => '13px',
+				),
+			)
+		);
+	}
+	$add(
+		'cta',
+		'cta-empty-label',
+		array(
+			'title'  => 'Meet the guide',
+			'button' => array(
+				'text' => '',
+				'url'  => '',
+			),
+		)
+	);
 	$designs = array(
 		'flat'  => array(
 			'theme'          => 'flat',

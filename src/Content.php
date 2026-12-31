@@ -113,6 +113,9 @@ final class Content {
 		);
 		if ( Context::legacy() ) {
 			$base .= ' sow-button-classic';
+			if ( ! Values::yes( $vars['has_text'] ) ) {
+				$base .= ' sow-button-compact';
+			}
 			if ( ! empty( $data['_sow_in_grid'] ) ) {
 				if ( $width === 'auto' ) {
 					$base .= ' sow-grid-natural';

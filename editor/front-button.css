@@ -76,6 +76,9 @@
 	vertical-align: baseline;
 	text-shadow: 0 1px rgb(0 0 0 / 5%);
 }
+.sow-button-classic.sow-button-compact .sowb-button {
+	padding-inline: var(--sow-padding, 1em);
+}
 .sow-button-classic .sowb-button > span {
 	display: inline;
 }
