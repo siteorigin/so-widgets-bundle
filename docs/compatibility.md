@@ -420,13 +420,17 @@ In **Appearance → Customize**, use **Edit Widget** for the Corp footer or Unwi
 
 Tested with Corp 1.20.12 and Unwind 1.9.20. On a disposable local installation with one of those themes and the Social Media Buttons widget active, use the browser test variables above and run `npm run test:theme-widget`. Choose a site with an unused social widget setting and no pending Customizer edits. The test publishes two links, checks them as a visitor, reopens the control and removes its fixture. WordPress and the theme can also update their usual Customizer preferences and style caches.
 
-## Image posts in Corp, North, Unwind and Vantage
+## Image and Gallery posts in Corp, North, Unwind and Vantage
 
 Corp, North, Unwind and Vantage move the first image they find in an Image post above the body. The Widgets Bundle leaves its saved image in the database for deactivation. While the widget is active, the theme sees the same native image it could select before the upgrade. The widget displays its own linked picture once in the body. A missing widget provider keeps its saved picture. Ordinary posts and other themes keep their original markup.
 
 When you save an Image post under one of these themes, a linked first picture in a SiteOrigin Image block can leave an empty link after deactivation. The saved copy includes **Open link** inside that anchor. Visitors see the label only when the widget stops rendering. Title placement and the separate title link keep their settings. Changing a theme or assigning a post format after saving does not rewrite older copies. Save the post again to update them, or use [**Tools → SiteOrigin Widgets saved copies**](copies.md) to prepare missing copies in older blocks.
 
 Run `wp eval-file tests/unwind.php --user=administrator` with one of these themes active on a disposable local site. The test creates and deletes temporary drafts. It covers both generations of widget block, new REST posts, copy preparation and restoration, and native siblings. With Page Builder it also checks combined Layout and widget images where supported. On Unwind, it includes a separate Video format check.
+
+The same themes lift a gallery out of a **Gallery** post. An Editor widget can also contain a `[gallery]` shortcode. Older templates could treat its serialized settings as a separate slideshow, remove the shortcode or lose the gallery when the attachment IDs were quoted. The widget now displays its own gallery, subject to the normal visibility settings. Native galleries before or after the widget remain available to the theme. This adjustment does not rewrite the saved post.
+
+Run `wp eval-file tests/gallery-format.php --user=administrator` on a disposable local installation with the SiteOrigin Editor and WordPress gallery shortcode enabled. It publishes and deletes a temporary Gallery post, creates two local media records and checks signed-out output through the active theme template.
 
 ## Classic widget recovery
 
