@@ -25,6 +25,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 
 	public function __construct() {
 		add_action( 'init', array( $this, 'init' ) );
+		add_action( 'siteorigin_widgets_initialize_widget_siteorigin-premium', array( SiteOrigin\Widgets\LegacyDocument::class, 'attach' ) );
 		add_filter( 'siteorigin_panels_sanitize_version', array( $this, 'add_sanitize_version_signal' ) );
 	}
 

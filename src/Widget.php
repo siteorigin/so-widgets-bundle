@@ -7,6 +7,7 @@ use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\Css;
 use SiteOrigin\Widgets\Html;
 use SiteOrigin\Widgets\Legacy;
+use SiteOrigin\Widgets\LegacyDocument;
 use SiteOrigin\Widgets\MediaBatch;
 use SiteOrigin\Widgets\PortableMedia;
 use SiteOrigin\Widgets\Render;
@@ -127,6 +128,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		if ( $form_type === 'widget' ) {
 			return $this->form_options();
 		}
+		if ( 'metabox' === $form_type && LegacyDocument::owns( $this ) ) {
+			return LegacyDocument::fields( $this->form_options() );
+		}
 		$fields = is_callable( array( $this, 'get_settings_form' ) ) ? $this->get_settings_form() : array();
 		return $this->filters( 'settings_form', $fields );
 	}
@@ -216,6 +220,12 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$fields = $this->get_form( $form_type );
 		$input  = $form_type === 'widget' ? $this->prepare( $instance, $fields ) : $instance;
 		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
+		$name   = $this->get_field_name( '_sow_data' );
+		if ( 'siteorigin-premium' === $this->id_base && 'widget' === $form_type && LegacyDocument::owns( $this ) ) {
+			$fields = LegacyDocument::fields( $fields );
+			$input  = LegacyDocument::display( $fields, $input );
+			$name   = LegacyDocument::INPUT;
+		}
 		$schema = '';
 		// A settings dialog can instantiate the same unregistered class with a
 		// different set of fields on every request. A switched site can
@@ -228,7 +238,7 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 			$schema .= ' data-sow-draft="' . esc_attr( $baseline ) . '"';
 		}
 		echo '<div class="siteorigin-widget-form sowb-mount" data-sow-class="' . esc_attr( $this->widget_class ) . '" data-sow-type="' . esc_attr( $form_type ) . '"' . $schema . '>';
-		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $this->get_field_name( '_sow_data' ) ) . '" value="' . esc_attr( wp_json_encode( $input, JSON_HEX_AMP ) ) . '">';
+		echo '<input type="hidden" class="sowb-value" name="' . esc_attr( $name ) . '" value="' . esc_attr( wp_json_encode( $input, JSON_HEX_AMP ) ) . '">';
 		echo '<div class="sowb-fields-root"></div></div>';
 		return '';
 	}

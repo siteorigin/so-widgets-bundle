@@ -84,8 +84,8 @@ final class DocumentScope {
 	/** Check the context again after extension callbacks, immediately before a WordPress write. */
 	public function store( $hook, callable $matches, callable $write, bool $cleanup = false, $permitted = null ) {
 		global $wpdb;
-		$update = 'pre_post_update' === $hook;
-		$table  = ( $update || 'wp_insert_post_data' === $hook ) ? 'posts' : ( 'add_post_meta' === $hook ? 'postmeta' : 'options' );
+		$update = in_array( $hook, array( 'pre_post_update', 'update_post_meta' ), true );
+		$table  = in_array( $hook, array( 'pre_post_update', 'wp_insert_post_data' ), true ) ? 'posts' : ( in_array( $hook, array( 'add_post_meta', 'update_post_meta' ), true ) ? 'postmeta' : 'options' );
 		$origin = $wpdb->$table;
 		$drift  = false;
 		$base   = $GLOBALS['wp_current_filter'] ?? array();

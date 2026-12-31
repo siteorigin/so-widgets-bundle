@@ -754,7 +754,7 @@ msgstr ""
 msgid "%s unit"
 msgstr ""
 
-#: src/functions.php:288
+#: src/functions.php:296
 msgid "Reload this page to see more posts."
 msgstr ""
 
@@ -4239,7 +4239,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:582
+#: src/Widget.php:592
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

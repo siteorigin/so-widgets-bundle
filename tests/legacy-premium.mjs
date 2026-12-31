@@ -20,6 +20,13 @@ for (const slug of ['siteorigin-panels', 'siteorigin-premium', 'so-widgets-bundl
 	console.log(slug, plugin.version);
 }
 console.log(run('eval-file', fileURLToPath(new URL('legacy-premium.php', import.meta.url))).trim());
+console.log(
+	run(
+		'--context=admin',
+		'eval-file',
+		fileURLToPath(new URL('fixtures/legacy-document.php', import.meta.url)),
+	).trim(),
+);
 
 async function guestControls(url, marker) {
 	const { chromium } = await import('playwright');
