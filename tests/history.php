@@ -2060,4 +2060,5 @@ foreach ( array(
 	$expect( $initial['shadow']['enabled'] === $example[1] && $edited['shadow']['enabled'] === $example[1], 'Toggle precedence respects explicit booleans and older container state.' );
 	$expect( $edited['shadow']['color'] === '#163459' && $edited['shadow']['so_field_container_state'] === ( $example[1] ? 'open' : 'closed' ), 'Both toggle representations and children survive the round trip.' );
 }
+require __DIR__ . '/fixtures/hero-buttons.php';
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

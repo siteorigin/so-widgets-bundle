@@ -349,7 +349,7 @@ final class Slides {
 			foreach ( (array) ( $entry['buttons'] ?? array() ) as $button ) {
 				$buttons .= Catalog::widget( 'button' )->html( $button['button'], array(), $portable );
 			}
-			$content = str_replace( array( '<p>[buttons]</p>', '[buttons]' ), Html::wrap( 'sow-hero-buttons', $buttons ), $content );
+			$content = HeroButtons::insert( $content, $buttons );
 		}
 		return apply_filters( 'siteorigin_hero_frame_content', $content, $entry );
 	}
