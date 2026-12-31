@@ -95,8 +95,8 @@ const contents = Object.fromEntries(
 		return [name + '/' + path, data];
 	}),
 );
-const zip = releaseZip(contents);
-assert.deepEqual(zip, releaseZip(contents), 'Build must be deterministic');
+const zip = await releaseZip(contents);
+assert.deepEqual(zip, await releaseZip(contents), 'Build must be deterministic');
 const unpacked = unzipSync(zip);
 assert.deepEqual(Object.keys(unpacked), Object.keys(contents));
 for (const [path, original] of Object.entries(contents)) {

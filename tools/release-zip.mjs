@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { deflateRawSync } from 'node:zlib';
-import { Zip, ZipPassThrough } from 'fflate';
+import { createRequire } from 'node:module';
+import { buffer } from 'node:stream/consumers';
 
-// Use fflate's custom compressor interface. Node's Deflate saves enough
-// space on this collection of PHP and font files for a 2 MiB dashboard upload.
-class ReleaseFile extends ZipPassThrough {
-	compression = 8;
-	flag = 2;
-
-	process(bytes, final) {
-		assert(final, 'Each source file must be supplied in full.');
-		this.ondata(null, deflateRawSync(bytes, { level: 9 }), true);
-	}
-}
+const require = createRequire(import.meta.url);
 
 // A ZIP stores local calendar fields, rounded down to two seconds. Extractors
 // can preserve them, so a constant across releases can leave stale OPcache
@@ -45,25 +35,27 @@ function modified(files, epoch) {
 }
 
 export function releaseZip(files, epoch = process.env.SOURCE_DATE_EPOCH) {
-	const mtime = modified(files, epoch);
+	const mtime = new Date(modified(files, epoch));
 	const zone = process.env.TZ;
 	try {
-		// fflate uses local date getters. A DST transition in the build
-		// machine's zone must not affect either copy of the ZIP header.
+		// The writer computes its minimum ZIP date at load time and snapshots
+		// each local timestamp synchronously when the entry is registered.
 		process.env.TZ = 'UTC';
-		const chunks = [];
-		const archive = new Zip((error, chunk) => {
-			if (error) throw error;
-			chunks.push(chunk);
-		});
-		for (const [path, bytes] of Object.entries(files)) {
-			const file = new ReleaseFile(path);
-			file.mtime = mtime;
-			archive.add(file);
-			file.push(bytes, true);
+		const { ZipFile } = require('yazl');
+		const archive = new ZipFile();
+		archive.on('error', (error) => archive.outputStream.destroy(error));
+		for (const name of Object.keys(files).sort()) {
+			// Complete buffers put the CRC and sizes in both headers. Avoid a
+			// redundant data descriptor per file on a 2 MiB dashboard upload.
+			archive.addBuffer(files[name], name, {
+				mtime,
+				mode: 0o100644,
+				compressionLevel: 9,
+				forceDosTimestamp: true,
+			});
 		}
 		archive.end();
-		return Buffer.concat(chunks);
+		return buffer(archive.outputStream);
 	} finally {
 		if (zone === undefined) delete process.env.TZ;
 		else process.env.TZ = zone;

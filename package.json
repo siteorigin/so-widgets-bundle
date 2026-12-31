@@ -36,7 +36,8 @@
     "fflate": "0.8.4",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "yazl": "3.3.1"
   },
   "dependencies": {
     "lottie-web": "5.13.0"
