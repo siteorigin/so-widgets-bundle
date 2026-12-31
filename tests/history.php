@@ -2091,4 +2091,5 @@ foreach ( array(
 }
 require __DIR__ . '/fixtures/hero-buttons.php';
 require __DIR__ . '/fixtures/heading-links.php';
+require __DIR__ . '/fixtures/widget-dialog.php';
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );

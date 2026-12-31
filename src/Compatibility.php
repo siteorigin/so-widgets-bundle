@@ -27,6 +27,19 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		add_action( 'init', array( $this, 'init' ) );
 		add_action( 'siteorigin_widgets_initialize_widget_siteorigin-premium', array( SiteOrigin\Widgets\LegacyDocument::class, 'attach' ) );
 		add_filter( 'siteorigin_panels_sanitize_version', array( $this, 'add_sanitize_version_signal' ) );
+		foreach ( array( 'add', 'update', 'delete' ) as $event ) {
+			add_action( $event . '_option_siteorigin_widgets_active', array( $this, 'refresh_widget_dialog' ), 10, 0 );
+		}
+	}
+
+	/** The list and tabs predate Page Builder's public clear_widget_cache() method. */
+	public function refresh_widget_dialog() {
+		if ( ! defined( 'SITEORIGIN_PANELS_VERSION' ) ) {
+			return;
+		}
+		foreach ( array( 'siteorigin_panels_widgets', 'siteorigin_panels_widget_dialog_tabs' ) as $key ) {
+			delete_transient( $key );
+		}
 	}
 
 	public function init() {
