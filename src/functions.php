@@ -93,7 +93,15 @@ function sow_esc_url( $url ) {
 }
 
 function sow_esc_attr( $text, $quote_style = ENT_QUOTES, $charset = false, $double_encode = false ) {
-	return htmlspecialchars( wp_check_invalid_utf8( Values::text( $text ) ), $quote_style, $charset ?: 'UTF-8', $double_encode );
+	$input = Values::text( $text );
+	if ( ENT_QUOTES === $quote_style && ! $charset && ! $double_encode ) {
+		return esc_attr( $input );
+	}
+
+	// Nested builder controls may require a second level of entities. Core
+	// also recognizes named quote modes that htmlspecialchars cannot accept.
+	$attribute = _wp_specialchars( wp_check_invalid_utf8( $input ), $quote_style, $charset, (bool) $double_encode );
+	return apply_filters( 'attribute_escape', $attribute, $input );
 }
 
 function siteorigin_widgets_get_image_sizes() {

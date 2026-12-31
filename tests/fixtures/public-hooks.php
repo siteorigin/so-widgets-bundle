@@ -6,6 +6,25 @@ use SiteOrigin\Widgets\Catalog;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 ( static function ( $check ) {
+	$source  = 'L\'aube &amp; la "marée"';
+	$seen    = array();
+	$observe = static function ( $result, $raw ) use ( $source, &$seen ) {
+		if ( $source === $raw ) {
+			$seen[] = $result;
+			return 'Map ' . $result;
+		}
+		return $result;
+	};
+	add_filter( 'attribute_escape', $observe, 10, 2 );
+	try {
+		$check( 'Map L&#039;aube &amp; la &quot;marée&quot;' === sow_esc_attr( $source ), 'The standard attribute path preserves existing entities.' );
+		$check( 'Map L&#039;aube &amp;amp; la "marée"' === sow_esc_attr( $source, 'single', 'UTF-8', true ), 'A nested builder field can encode only single quotes and double encode its data.' );
+		$check( 'Map L\'aube &amp; la &quot;marée&quot;' === sow_esc_attr( $source, 'double' ), 'Named double quotes use WordPress encoding.' );
+		$check( 3 === count( $seen ), 'One attribute_escape notification per operation supplies the original source.' );
+	} finally {
+		remove_filter( 'attribute_escape', $observe );
+	}
+
 	$button = Catalog::widget( 'button' );
 	$sample = array( 'text' => 'Trail map' );
 	foreach ( array( 'form_options', 'settings_form', 'sanitize_instance', 'instance' ) as $name ) {
