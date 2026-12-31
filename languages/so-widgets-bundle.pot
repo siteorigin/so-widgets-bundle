@@ -445,52 +445,52 @@ msgstr ""
 msgid "Sections"
 msgstr ""
 
-#: src/Contact.php:67
+#: src/Contact.php:103
 msgid "Open the contact form"
 msgstr ""
 
-#: src/Contact.php:71
+#: src/Contact.php:107
 msgid "The contact form is currently unavailable."
 msgstr ""
 
-#: src/Contact.php:162
+#: src/Contact.php:202
 #: src/SchemaText.php:267
 msgid "Contact Us"
 msgstr ""
 
-#: src/Contact.php:201
+#: src/Contact.php:241
 msgid "Contact"
 msgstr ""
 
 #. Translators: %s is one selected choice in the contact form.
-#: src/Contact.php:419
+#: src/Contact.php:459
 #: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "Remove %s"
 msgstr ""
 
-#: src/Contact.php:420
+#: src/Contact.php:460
 msgid "No matching choices"
 msgstr ""
 
-#: src/Contact.php:421
+#: src/Contact.php:461
 msgid "Select one or more options."
 msgstr ""
 
-#: src/Contact.php:474
+#: src/Contact.php:514
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:495
+#: src/Contact.php:535
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:517
+#: src/Contact.php:557
 msgid "The verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:526
+#: src/Contact.php:566
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
