@@ -10,6 +10,12 @@ Only the original Premium metabox gets the `soprem-document` input. The newer Pr
 
 The server keeps inactive settings out of the form and merges changes into the stored record. Lists can shrink or be emptied. Nested sections keep their unedited children. An edit to `custom_body_class.body_classes` leaves the unrelated singular `body_class` alone. No background conversion runs on activation.
 
+## Add Custom Layout
+
+The original Premium importer has its own controls. It hides the content editor while the user chooses a source. On this screen only, the Bundle supplies the two localized buttons and the [autocomplete field](contracts.md#autocomplete-fields) before Premium attaches its callbacks. Selecting a page or manually entering a post ID leaves the source unchanged. **Import Layout** loads it into the current editor. **Skip Importing** opens a blank editor. Neither path writes a new document rule.
+
+Use `SOWB_LEGACY_UI=1` with `npm run test:legacy-premium` on a disposable installation with the original Custom Layouts add-on active. The browser test searches for a private source as its author, imports two cells, checks the source and exercises Skip in a separate draft. Premium 1.74 requests the layout from Page Builder. Later versions use Premium's own endpoint.
+
 ## Repeating the checks
 
 Use the disposable WordPress installation described in [the upgrade checks](compatibility.md#older-premium-with-the-new-widgets-bundle). The command `npm run test:legacy-premium` exercises the live metabox in an administrative WP-CLI request. It creates and deletes its own draft. Checks cover malformed JSON, a mismatched page, missing permissions, a late change of account, unrelated extension values, first saves, explicit clears and nested toggles.

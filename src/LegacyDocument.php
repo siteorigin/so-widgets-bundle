@@ -35,6 +35,56 @@ final class LegacyDocument {
 		return $fields;
 	}
 
+	/**
+	 * The original Add Custom Layout screen hides the editor and binds two
+	 * buttons at document ready. Make both immediately available to that
+	 * script. Its one-time selection is never a document setting.
+	 */
+	public static function importer( $box, array $fields ): bool {
+		$field = $fields['custom_layouts_importer'] ?? array();
+		if ( ! self::owns( $box ) || ! is_admin() || 'autocomplete' !== ( $field['type'] ?? null ) ||
+			'html' !== ( $fields['custom_layouts_importer_html']['type'] ?? null ) || 'html' !== ( $fields['custom_layouts_importer_htn']['type'] ?? null ) ||
+			! function_exists( 'get_current_screen' ) ) {
+			return false;
+		}
+		$screen = get_current_screen();
+		if ( ! $screen || 'post' !== $screen->base || 'add' !== $screen->action || 'so_custom_layouts' !== $screen->post_type ||
+			'so_custom_layouts' !== get_post_type() || ! current_user_can( 'edit_post', get_the_ID() ) ||
+			! wp_script_is( 'so-premium-custom-layouts', 'enqueued' ) ) {
+			return false;
+		}
+
+		$intro  = self::controls( $fields['custom_layouts_importer_html']['markup'] ?? '', 'skip' );
+		$submit = self::controls( $fields['custom_layouts_importer_htn']['markup'] ?? '', 'submit' );
+		if ( ! $intro || ! $submit ) {
+			return false;
+		}
+		$control = new \SiteOrigin_Widget_Field_Autocomplete( 'custom_layouts_importer', wp_unique_id( 'sowb-source-' ), '', $field, $box );
+		echo '<div class="sowb-layout-importer">';
+		echo $intro;
+		$control->render( '' );
+		echo $submit;
+		echo '</div>';
+		return true;
+	}
+
+	/** Retain the extension's translated instructions and turn its clickable spans into keyboard buttons. */
+	private static function controls( $html, string $action ): string {
+		$tags           = array_fill_keys( array( 'h3', 'p', 'ol', 'ul', 'li' ), array() );
+		$tags['div']    = array( 'class' => true );
+		$tags['span']   = array( 'class' => true );
+		$tags['button'] = array( 'class' => true );
+		$markup         = wp_kses( Values::text( $html ), $tags );
+		$result         = preg_replace(
+			'~<(button|span) class="(so-premium-custom-layouts-' . $action . ' [a-z -]+)">([^<]+)</\1>~',
+			'<button type="button" class="$2">$3</button>',
+			$markup,
+			1,
+			$changed
+		);
+		return $changed ? $result : '';
+	}
+
 	public static function display( array $fields, $values ): array {
 		$id = get_the_ID();
 		if ( $id ) {

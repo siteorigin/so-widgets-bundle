@@ -102,6 +102,7 @@ try {
 	} finally {
 		ob_end_clean();
 	}
+	$check( false === strpos( $html, 'sowb-layout-importer' ), 'Premium document settings outside Add Custom Layout cannot load importer controls.' );
 	preg_match_all( '/<input\b[^>]+>/', $html, $tags );
 	$form = array();
 	foreach ( $tags[0] as $tag ) {

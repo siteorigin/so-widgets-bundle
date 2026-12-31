@@ -26,6 +26,8 @@ export type Definition = {
 	single?: boolean;
 	published_only?: boolean;
 	post_types?: string[];
+	source?: string;
+	ajax_data?: Record<string, string | number | boolean>;
 	posts_limit?: boolean;
 	query_fields?: Record<
 		string,

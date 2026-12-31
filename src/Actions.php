@@ -99,9 +99,19 @@ class SiteOrigin_Widgets_Bundle_Actions {
 		return apply_filters( 'siteorigin_widgets_search_posts_results', $rows );
 	}
 
+	/** Respect an explicit language from a classic integration, otherwise use the current document. */
+	public static function searchLanguage(): string {
+		$language = sanitize_key( self::request( 'language' ) );
+		if ( '' !== $language ) {
+			return $language;
+		}
+		$id = Values::id( self::request( 'postId' ) );
+		return $id && current_user_can( 'edit_post', $id ) ? SiteOrigin\Widgets\Languages::page( $id ) : '';
+	}
+
 	public static function search_posts() {
 		siteorigin_verify_request_permissions();
-		wp_send_json( self::postResults( self::request( 'query' ), self::request( 'postTypes' ), self::request( 'language' ) ) );
+		wp_send_json( self::postResults( self::request( 'query' ), self::request( 'postTypes' ), self::searchLanguage() ) );
 	}
 
 	public static function termResults( string $query, string $select = '', string $language = '', array $terms = array() ) {
@@ -189,7 +199,13 @@ function siteorigin_widget_get_taxonomy_capability( $type ) {
 
 function siteorigin_widget_action_search_terms() {
 	siteorigin_verify_request_permissions();
-	wp_send_json( SiteOrigin_Widgets_Bundle_Actions::termResults( SiteOrigin_Widgets_Bundle_Actions::request( 'term' ) ) );
+	wp_send_json(
+		SiteOrigin_Widgets_Bundle_Actions::termResults(
+			SiteOrigin_Widgets_Bundle_Actions::request( 'term' ),
+			SiteOrigin_Widgets_Bundle_Actions::request( 'postTypes' ),
+			SiteOrigin_Widgets_Bundle_Actions::searchLanguage()
+		)
+	);
 }
 
 function siteorigin_widget_get_posts_count_action() {

@@ -222,6 +222,9 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 		$input  = apply_filters( 'siteorigin_widgets_form_instance_' . $this->id_base, $input, $this );
 		$name   = $this->get_field_name( '_sow_data' );
 		if ( 'siteorigin-premium' === $this->id_base && 'widget' === $form_type && LegacyDocument::owns( $this ) ) {
+			if ( LegacyDocument::importer( $this, $fields ) ) {
+				return '';
+			}
 			$fields = LegacyDocument::fields( $fields );
 			$input  = LegacyDocument::display( $fields, $input );
 			$name   = LegacyDocument::INPUT;

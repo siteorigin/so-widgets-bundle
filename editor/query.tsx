@@ -1,8 +1,10 @@
 import type { Definition, Instance } from './model.ts';
 import { changeQuery, move, object, patchQuery, queryItems, queryValues, scalar } from './model.ts';
 
+import { lookup, lookupOptions } from './autocomplete.ts';
+import type { Suggestion } from './autocomplete.ts';
 const { useEffect, useId, useState } = wp.element;
-type Suggestion = { label: string; value: string; type: string };
+
 type Lookup = 'posts' | 'terms' | 'authors';
 type Input = {
 	value: unknown;
@@ -13,6 +15,7 @@ type Search = Input & {
 	kind: Lookup;
 	postTypes: string;
 	description?: string;
+	field?: Definition;
 };
 function postId() {
 	return (
@@ -22,9 +25,38 @@ function postId() {
 	);
 }
 
+/** Standalone 1.x fields store an editable ID list and use classic WP AJAX
+ * so provider-specific requests still run before the normal search. */
+export function Autocomplete({
+	field,
+	value,
+	change,
+}: {
+	field: Definition;
+	value: unknown;
+	change: (next: unknown) => void;
+}) {
+	const kind = field.source ?? 'posts';
+	if ((kind !== 'posts' && kind !== 'terms') || !window.sowbConfig?.nonces?.widgets) return null;
+	return (
+		<Finder
+			kind={kind}
+			field={field}
+			value={value}
+			change={change}
+			postTypes={Array.isArray(field.post_types) ? field.post_types.join(',') : ''}
+			label={
+				kind === 'terms'
+					? wp.i18n.__('Find a category or tag', 'so-widgets-bundle')
+					: wp.i18n.__('Find a post or page', 'so-widgets-bundle')
+			}
+		/>
+	);
+}
+
 /** Search across the current language and content types. Mouse and keyboard
  * selection both return focus to the search field for the next item. */
-function Finder({ kind, postTypes, value, label, change, description }: Search) {
+function Finder({ kind, postTypes, value, label, change, description, field }: Search) {
 	const id = useId();
 	const [text, setText] = useState('');
 	const [open, setOpen] = useState(false);
@@ -33,22 +65,26 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 	const [index, setIndex] = useState(-1);
 	const [rows, setRows] = useState<Suggestion[]>([]);
 	const [names, setNames] = useState<Record<string, string>>({});
-	const selected = queryItems(value, kind === 'terms');
+	const options = field ? lookupOptions(field) : null;
+	const selected = queryItems(value, kind === 'terms' && !field);
 	const remaining = rows.filter((row) => !selected.includes(row.value));
 	const context = postId();
 	const selection = selected.slice(0, 12).join(',');
 	const args = { kind, postTypes, postId: String(context) };
 	function update(next: string[]) {
-		change(Array.isArray(value) ? next : next.join(','));
+		change(!field && Array.isArray(value) ? next : next.join(','));
 	}
 	function choose(row: Suggestion) {
-		update([...selected, row.value]);
+		if (field?.multiple === false) {
+			update([row.value]);
+			setOpen(false);
+		} else update([...selected, row.value]);
 		setNames((previous) => ({ ...previous, [row.value]: row.label }));
 		setText('');
 		setIndex(-1);
 	}
 	useEffect(() => {
-		if (!selection) return;
+		if (!selection || options !== null) return;
 		const controller = new AbortController();
 		wp.apiFetch<Suggestion[]>({
 			path: '/sowb/v2/query-options?' + new URLSearchParams({ ...args, selected: selection }),
@@ -66,7 +102,7 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 				/* The stored IDs remain usable without a title. */
 			});
 		return () => controller.abort();
-	}, [kind, selection, postTypes, context]);
+	}, [kind, selection, postTypes, context, options]);
 	useEffect(() => {
 		if (!open) return;
 		const controller = new AbortController();
@@ -76,10 +112,16 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 		setRows([]);
 		const timer = setTimeout(
 			() => {
-				wp.apiFetch<Suggestion[]>({
-					path: '/sowb/v2/query-options?' + new URLSearchParams({ ...args, query: text }),
-					signal: controller.signal,
-				})
+				const request =
+					options === null
+						? wp.apiFetch<Suggestion[]>({
+								path:
+									'/sowb/v2/query-options?' +
+									new URLSearchParams({ ...args, query: text }),
+								signal: controller.signal,
+							})
+						: lookup(kind, options, text, postTypes, context, controller.signal);
+				request
 					.then((items) => {
 						if (!controller.signal.aborted) setRows(items);
 					})
@@ -96,7 +138,7 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [open, kind, postTypes, text, context]);
+	}, [open, kind, postTypes, text, context, options]);
 	useEffect(() => {
 		if (index >= 0)
 			document.getElementById(id + '-' + index)?.scrollIntoView({ block: 'nearest' });
@@ -122,7 +164,9 @@ function Finder({ kind, postTypes, value, label, change, description }: Search) 
 					)}
 				>
 					{selected.map((key, i) => {
-						const name = names[key] || (kind === 'terms' ? key : '#' + key);
+						const name =
+							(Object.hasOwn(names, key) && names[key]) ||
+							(kind === 'terms' ? key : '#' + key);
 						return (
 							<li key={key}>
 								<span title={key}>{name}</span>

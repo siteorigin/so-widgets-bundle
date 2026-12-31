@@ -280,7 +280,32 @@ abstract class SiteOrigin_Widget_Field_Container_Base extends SiteOrigin_Widget_
 	}
 }
 
-class SiteOrigin_Widget_Field_Autocomplete extends SiteOrigin_Widget_Field_Text_Input_Base {}
+class SiteOrigin_Widget_Field_Autocomplete extends SiteOrigin_Widget_Field_Text_Input_Base {
+	protected function get_default_options() {
+		return array(
+			'type'     => 'autocomplete',
+			'source'   => 'posts',
+			'multiple' => true,
+		) + parent::get_default_options();
+	}
+
+	protected function get_input_classes() {
+		return array_merge( parent::get_input_classes(), array( 'siteorigin-widget-input', 'siteorigin-widget-autocomplete-input', 'sowb-value' ) );
+	}
+
+	protected function render_field( $value, $instance ) {
+		$options = Assets::autocomplete( $this->field_options );
+		echo '<div' . Html::attrs(
+			array(
+				'class'                => 'sowb-mount siteorigin-widget-field-type-autocomplete siteorigin-widget-field-' . sanitize_html_class( $this->base_name ),
+				'data-sow-type'        => 'autocomplete',
+				'data-search-settings' => wp_json_encode( $options, JSON_HEX_AMP ),
+			)
+		) . '>';
+		parent::render_field( Values::selection( $value ), $instance );
+		echo '<div class="sowb-fields-root sowb-fields"></div></div>';
+	}
+}
 class SiteOrigin_Widget_Field_Builder extends SiteOrigin_Widget_Field_Base {
 	protected function sanitize_field_input( $value, $instance ) {
 		return \SiteOrigin\Widgets\BuilderField::sanitize( $value, $this->old_value );

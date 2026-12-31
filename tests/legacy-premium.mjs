@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { legacyImporter } from './legacy-importer.mjs';
 
 const wp = process.env.SOWB_TEST_WP || 'wp';
 const user = process.env.SOWB_TEST_USER;
@@ -168,6 +169,7 @@ if (process.env.SOWB_LEGACY_UI === '1') {
 		await page.locator('#user_pass').fill(password);
 		await page.locator('#wp-submit').click();
 		await page.waitForURL('**/wp-admin/**');
+		await legacyImporter(page, site, run);
 		await page.goto(new URL('wp-admin/plugins.php?page=so-widgets-plugins', site).href);
 		await page.locator('.sowb-admin-grid article').first().waitFor();
 		assert.equal(

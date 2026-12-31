@@ -340,11 +340,33 @@ final class Assets {
 				$out[ $flag ] = Values::yes( $field[ $flag ] );
 			}
 		}
+		return $out + self::postTypes( $field );
+	}
+
+	private static function postTypes( array $field ): array {
+		$out   = array();
 		$types = $field['post_types'] ?? null;
 		if ( is_array( $types ) ) {
 			$types = array_filter( array_map( 'sanitize_key', array_filter( $types, 'is_string' ) ) );
 			if ( $types ) {
 				$out['post_types'] = array_values( array_unique( $types ) );
+			}
+		}
+		return $out;
+	}
+
+	/** Extension search controls. A caller may add flags, never replace request routing or credentials. */
+	public static function autocomplete( array $field ): array {
+		$source   = $field['source'] ?? 'posts';
+		$out      = array(
+			'type'     => 'autocomplete',
+			'multiple' => Values::yes( $field['multiple'] ?? true ),
+			'source'   => in_array( $source, array( 'posts', 'terms' ), true ) ? $source : '',
+		) + self::postTypes( $field );
+		$reserved = array( 'action', 'postid', 'posttypes', 'query', 'term', 'language', 'nonce', 'constructor', 'prototype' );
+		foreach ( (array) ( $field['ajax_data'] ?? array() ) as $name => $value ) {
+			if ( is_string( $name ) && preg_match( '/^[a-z][a-z0-9_-]{0,63}$/iD', $name ) && ! in_array( strtolower( $name ), $reserved, true ) && is_scalar( $value ) ) {
+				$out['ajax_data'][ $name ] = $value;
 			}
 		}
 		return $out;
@@ -391,6 +413,9 @@ final class Assets {
 				if ( ! empty( $field['select2'] ) ) {
 					$out[ $key ]['select2'] = true;
 				}
+			}
+			if ( 'autocomplete' === $field['type'] ) {
+				$out[ $key ] = self::autocomplete( $field ) + $out[ $key ];
 			}
 			if ( 'link' === $field['type'] ) {
 				$out[ $key ] += self::linkControl( $field );

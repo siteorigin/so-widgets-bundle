@@ -82,20 +82,20 @@ msgstr ""
 msgid "Your request could not be verified. Reload the page to continue."
 msgstr ""
 
-#: src/Actions.php:162
+#: src/Actions.php:172
 #: src/BlockData.php:225
 msgid "The widget is unavailable."
 msgstr ""
 
-#: src/Actions.php:212
+#: src/Actions.php:228
 msgid "This post is unavailable."
 msgstr ""
 
-#: src/Actions.php:214
+#: src/Actions.php:230
 msgid "(No Title)"
 msgstr ""
 
-#: src/Actions.php:236
+#: src/Actions.php:252
 msgid "Enter a search term."
 msgstr ""
 
@@ -302,7 +302,7 @@ msgstr ""
 
 #: src/BlogTerms.php:170
 #: src/SchemaText.php:39
-#: assets/editor.js:6
+#: assets/editor.js:2
 msgid "All"
 msgstr ""
 
@@ -320,6 +320,7 @@ msgstr ""
 
 #: src/ButtonWidgets.php:98
 #: src/SchemaText.php:297
+#: assets/editor.js:2
 #: assets/editor.js:6
 msgid "Default"
 msgstr ""
@@ -463,6 +464,7 @@ msgstr ""
 
 #. Translators: %s is one selected choice in the contact form.
 #: src/Contact.php:419
+#: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "Remove %s"
@@ -748,7 +750,8 @@ msgid "Read More"
 msgstr ""
 
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:558
+#: src/Fields.php:583
+#: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "%s unit"
@@ -2902,7 +2905,7 @@ msgid "No Repeat"
 msgstr ""
 
 #: src/SchemaText.php:831
-#: assets/editor.js:6
+#: assets/editor.js:2
 msgid "None"
 msgstr ""
 
@@ -2923,7 +2926,7 @@ msgid "Off"
 msgstr ""
 
 #: src/SchemaText.php:841
-#: assets/editor.js:6
+#: assets/editor.js:2
 msgid "Offset"
 msgstr ""
 
@@ -3755,6 +3758,7 @@ msgid "Timeout"
 msgstr ""
 
 #: src/SchemaText.php:1261
+#: assets/editor.js:2
 #: assets/editor.js:6
 msgid "Title"
 msgstr ""
@@ -4239,7 +4243,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:592
+#: src/Widget.php:595
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
@@ -4308,7 +4312,6 @@ msgid "Search images"
 msgstr ""
 
 #: assets/editor.js:2
-#: assets/editor.js:6
 msgid "Searching…"
 msgstr ""
 
@@ -4344,6 +4347,292 @@ msgstr ""
 
 #: assets/editor.js:2
 msgid "Import image"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Find a category or tag"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Find a post or page"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Find an author"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Search by title or ID"
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "Selected for %s"
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "Move %s earlier"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Untitled"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Search unavailable. Edit the query directly under Advanced."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Press Enter to use this ID."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "No matches"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Post count unavailable"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Counting posts…"
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "%d matching post"
+msgid_plural "%d matching posts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/editor.js:2
+msgid "All public types"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "All dates"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Specific dates"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Relative to today"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Hours"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Days"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Weeks"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Months"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Years"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Date range"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "From date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Through date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "This date query contains extra rules. Edit the full query under Advanced."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Start"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "End"
+msgstr ""
+
+#: assets/editor.js:2
+#, js-format
+msgid "%s amount"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "ago"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Clear dates"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Enter a JSON object with query settings."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Apply query"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Reset"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Post types"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Number of posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Maximum posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Order by"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Published date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Modified date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Author"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Comment count"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Random"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Selected post order"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Menu order"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "ID"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Slug"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Parent"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Custom field"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Numeric custom field"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Order"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Ascending"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Descending"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Include posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Exclude posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "This query has custom taxonomy rules. Edit them under Advanced."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Categories and tags"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Match terms"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Any"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Authors"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Sticky posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Ignore status"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Only sticky posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Exclude sticky posts"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Search text"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Custom field key"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Advanced"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Additional query parameters"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Query settings"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Query string"
 msgstr ""
 
 #: assets/editor.js:2
@@ -4432,17 +4721,7 @@ msgid "To"
 msgstr ""
 
 #: assets/editor.js:2
-#: assets/editor.js:6
-msgid "No matches"
-msgstr ""
-
-#: assets/editor.js:2
 msgid "Could not load suggestions. Try again."
-msgstr ""
-
-#: assets/editor.js:2
-#: assets/editor.js:6
-msgid "Untitled"
 msgstr ""
 
 #: assets/editor.js:2
@@ -4564,280 +4843,6 @@ msgstr ""
 
 #: assets/editor.js:6
 msgid "Font family"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Find an author"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Find a category or tag"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Search by title or ID"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "Selected for %s"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "Move %s earlier"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Search unavailable. Edit the query directly under Advanced."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Press Enter to use this ID."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Post count unavailable"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Counting posts…"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "%d matching post"
-msgid_plural "%d matching posts"
-msgstr[0] ""
-msgstr[1] ""
-
-#: assets/editor.js:6
-msgid "All public types"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "All dates"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Specific dates"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Relative to today"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Hours"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Days"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Weeks"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Months"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Years"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Date range"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "From date"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Through date"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "This date query contains extra rules. Edit the full query under Advanced."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Start"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "End"
-msgstr ""
-
-#: assets/editor.js:6
-#, js-format
-msgid "%s amount"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "ago"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Clear dates"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Enter a JSON object with query settings."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Apply query"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Reset"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Post types"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Number of posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Maximum posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Order by"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Published date"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Modified date"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Author"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Comment count"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Random"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Selected post order"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Menu order"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "ID"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Slug"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Parent"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Custom field"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Numeric custom field"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Order"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Ascending"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Descending"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Include posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Exclude posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "This query has custom taxonomy rules. Edit them under Advanced."
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Categories and tags"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Match terms"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Any"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Authors"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Sticky posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Ignore status"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Only sticky posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Exclude sticky posts"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Search text"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Custom field key"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Advanced"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Additional query parameters"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Query settings"
-msgstr ""
-
-#: assets/editor.js:6
-msgid "Query string"
 msgstr ""
 
 #: assets/editor.js:6

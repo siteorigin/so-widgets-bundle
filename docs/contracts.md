@@ -21,6 +21,14 @@ document.addEventListener('sowb:map', (event) => {
 ```
 
 The method updates the map and its configured center marker. It accepts finite latitude and longitude values in degrees and returns false for invalid coordinates or a removed canvas. Browser fixtures exercise both legacy and advanced markers, independent of an external API key.
+## Autocomplete fields
+
+Use `type => 'autocomplete'` in a widget form for a text field with a search control. Set `source` to `posts` (the default) or `terms`. Optional `post_types` is a list of public post type names. For terms, the list limits suggestions to assignable taxonomies registered to those types. The default `multiple` setting allows several choices in display order. Set it to false to replace the current choice when selecting another result. In both modes the saved value is a string, for example `35,42` or `category:coast,post_tag:harbour`. The raw value stays editable when a saved item becomes unavailable.
+
+Search requests use the site's authenticated `so_widgets_search_posts` or `so_widgets_search_terms` AJAX action after the search box receives focus. Use `ajax_data` for extra named, public scalar parameters. The editor owns the action, nonce, post ID, post types, query and language. Keep credentials and private values out of the field definition. A provider handling a request before the default callback must verify the `widgets_action` nonce in `_widgets_nonce` and check capabilities for the destination and each source.
+
+The direct PHP control keeps `.siteorigin-widget-field-{name}` and `.siteorigin-widget-autocomplete-input`. Choosing a suggestion in this adapter updates that same submitted input and dispatches bubbling input and change events. For an embedded React form, use `SiteOriginWidgets.Fields` with a controlled `onChange` as for the other field types. The host needs no second form.
+
 ## Conditional editor fields
 
 A `siteorigin.widgets.fieldVisible` JavaScript filter receives the visibility decision and a context containing `slug`, `name`, `field`, `path`, `root` and `sibling`. Paths include the current field name. Calling `sibling('style_method')` reads from the same section or repeated item and falls back to the local field default. Hidden metadata stays hidden. Changing the visibility of a control leaves its stored value intact.

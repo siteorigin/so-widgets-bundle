@@ -27,7 +27,7 @@ import { DateRange, IconPicker, LinkPicker, MediaPicker, MultipleMedia } from '.
 import { Builder } from './builder.tsx';
 import { RichField } from './rich.tsx';
 import { FontField } from './font.tsx';
-import { PostQuery } from './query.tsx';
+import { Autocomplete, PostQuery } from './query.tsx';
 import { Measurement } from './measurement.tsx';
 import { ChoiceInput } from './select.tsx';
 import { swatches, editableColor, withOpacity } from './color.ts';
@@ -779,6 +779,26 @@ function Control(ctx: Single) {
 			}
 			case 'icon':
 				return <IconPicker {...props} />;
+			case 'autocomplete':
+				return (
+					<div
+						className={
+							'siteorigin-widget-field-type-autocomplete siteorigin-widget-field-' +
+							name.replace(/[^a-zA-Z0-9_-]/g, '')
+						}
+					>
+						<input
+							id={id}
+							className="siteorigin-widget-input siteorigin-widget-autocomplete-input"
+							aria-describedby={descriptionId}
+							placeholder={placeholder}
+							autoComplete="off"
+							value={Array.isArray(value) ? value.map(scalar).join(',') : text}
+							onChange={(event) => change(event.target.value)}
+						/>
+						<Autocomplete field={field} value={value} change={change} />
+					</div>
+				);
 			case 'link':
 				return <LinkPicker {...props} />;
 			case 'tinymce': {

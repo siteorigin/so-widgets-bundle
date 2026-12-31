@@ -3,6 +3,7 @@ import { StockPicker } from './stock.tsx';
 import { stockEndpoint } from './stock-data.ts';
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize, mediaId } from './model.ts';
+import { Autocomplete } from './query.tsx';
 const { useEffect, useState } = wp.element;
 const { Modal, Spinner } = wp.components;
 
@@ -585,9 +586,36 @@ export function LinkPicker({ value, change, id, label, field, descriptionId }: P
 	);
 }
 
-export function ClassicLink({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
+/** While the old layout importer is open, WordPress may resize the hidden
+ * Classic editor and accidentally focus its TinyMCE frame. A real focus
+ * move to any other control, including the revealed editor, is respected. */
+function keepImportFocus(host: HTMLElement) {
+	const container = host.closest<HTMLElement>('.sowb-layout-importer');
+	if (!container) return;
+	const doc = host.ownerDocument;
+	function restore(event: FocusEvent) {
+		const control = event.target;
+		if (!(control instanceof HTMLElement) || event.relatedTarget) return;
+		requestAnimationFrame(() => {
+			if (
+				control.isConnected &&
+				doc.activeElement?.id === 'content_ifr' &&
+				doc.getElementById('post-body-content')?.getClientRects().length === 0
+			)
+				control.focus({ preventScroll: true });
+		});
+	}
+	container.addEventListener('focusout', restore);
+	return () => container.removeEventListener('focusout', restore);
+}
+
+export function ClassicPicker({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
 	const [value, setValue] = useState(input.value);
-	const [options] = useState(() => object(host.dataset.linkSettings));
+	const autocomplete = host.dataset.sowType === 'autocomplete';
+	useEffect(() => (autocomplete ? keepImportFocus(host) : undefined), [autocomplete, host]);
+	const [options] = useState(() =>
+		object(autocomplete ? host.dataset.searchSettings : host.dataset.linkSettings),
+	);
 	useEffect(() => {
 		const sync = () => setValue(input.value);
 		input.addEventListener('input', sync);
@@ -597,16 +625,16 @@ export function ClassicLink({ host, input }: { host: HTMLElement; input: HTMLInp
 			input.removeEventListener('change', sync);
 		};
 	}, [input]);
-	return (
-		<LinkChoices
-			value={value}
-			field={{ ...options, type: 'link' }}
-			change={(next) => {
-				input.value = scalar(next);
-				setValue(input.value);
-				for (const name of ['input', 'change'])
-					input.dispatchEvent(new Event(name, { bubbles: true }));
-			}}
-		/>
+	const change = (next: unknown) => {
+		input.value = scalar(next);
+		setValue(input.value);
+		const EventType = input.ownerDocument.defaultView?.Event ?? Event;
+		for (const name of ['input', 'change'])
+			input.dispatchEvent(new EventType(name, { bubbles: true }));
+	};
+	return autocomplete ? (
+		<Autocomplete value={value} field={{ ...options, type: 'autocomplete' }} change={change} />
+	) : (
+		<LinkChoices value={value} field={{ ...options, type: 'link' }} change={change} />
 	);
 }

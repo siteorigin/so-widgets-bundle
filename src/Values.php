@@ -169,6 +169,8 @@ final class Values {
 				$raw = BuilderField::display( $raw );
 			} elseif ( in_array( $kind, array( 'checkbox', 'toggle' ), true ) ) {
 				$raw = self::yes( $raw );
+			} elseif ( 'autocomplete' === $kind ) {
+				$raw = self::selection( $raw );
 			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
 			} elseif ( 'measurement' === $kind && is_numeric( $raw ) && ! empty( $data[ $name . '_unit' ] ) ) {
@@ -355,10 +357,19 @@ final class Values {
 		return false !== strpos( $value, '[' ) && preg_match( '/\[[\p{L}_][\p{L}\p{N}_.-]*(?:\s+[^\[\]]*)?\/?\](?![=\[])/u', $value );
 	}
 
+	/** Even the multi-value autocomplete control stores one comma-delimited string. */
+	public static function selection( $input ): string {
+		return is_array( $input ) ? implode( ',', array_filter( array_map( array( self::class, 'text' ), $input ), 'strlen' ) ) : self::text( $input );
+	}
+
 	public static function field( $value, array $field, $old = null ) {
 		$type    = $field['type'] ?? 'text';
 		$text    = self::text( $value );
 		$options = (array) ( $field['options'] ?? array() );
+		if ( 'autocomplete' === $type ) {
+			// Term slugs may contain percent-encoded non-Latin characters.
+			return wp_strip_all_tags( wp_kses_no_null( wp_check_invalid_utf8( self::selection( $value ) ) ), true );
+		}
 		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'multi-select' || $type === 'order' ) {
 			$result = array();
 			foreach ( (array) $value as $selection ) {

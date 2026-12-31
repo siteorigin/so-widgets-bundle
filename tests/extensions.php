@@ -2041,4 +2041,5 @@ require __DIR__ . '/fixtures/click-actions.php';
 require __DIR__ . '/fixtures/classic-drafts.php';
 require __DIR__ . '/fixtures/block-extension/widget.php';
 require __DIR__ . '/fixtures/public-hooks.php';
+require __DIR__ . '/fixtures/autocomplete.php';
 WP_CLI::success( sprintf( '%d extension checks passed.', $count ) );
