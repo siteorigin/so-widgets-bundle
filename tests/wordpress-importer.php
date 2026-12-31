@@ -30,7 +30,10 @@ $assert   = static function ( $ok, $message ) use ( &$count ) {
 	}
 	++$count;
 };
-$stream   = static function ( $response, $args, $url ) use ( &$media, &$requests, &$neighbor ) {
+if ( defined( 'DISALLOW_UNFILTERED_HTML' ) && DISALLOW_UNFILTERED_HTML ) {
+	$assert( ! current_user_can( 'unfiltered_html' ) && has_filter( 'content_save_pre', 'wp_filter_post_kses' ), 'Apply normal WordPress HTML filtering during the import.' );
+}
+$stream  = static function ( $response, $args, $url ) use ( &$media, &$requests, &$neighbor ) {
 	$file = $args['filename'] ?? '';
 	if ( ( $media !== $url && $neighbor !== $url ) || empty( $args['stream'] ) || 'GET' !== $args['method'] || ! is_file( $file ) ||
 		is_link( $file ) || 0 !== filesize( $file ) || realpath( dirname( $file ) ) !== realpath( get_temp_dir() ) ) {
@@ -54,7 +57,7 @@ $stream   = static function ( $response, $args, $url ) use ( &$media, &$requests
 		'filename' => $file,
 	);
 };
-$item     = static function ( $id, $name, $content = null ) use ( $prefix, &$media ) {
+$item    = static function ( $id, $name, $content = null ) use ( $prefix, &$media ) {
 	$title = $prefix . $name;
 	$page  = is_string( $content );
 	$kind  = $page ? 'page' : 'attachment';
@@ -68,7 +71,7 @@ $item     = static function ( $id, $name, $content = null ) use ( $prefix, &$med
 		'<wp:post_parent>0</wp:post_parent><wp:post_password/><wp:menu_order>0</wp:menu_order><wp:is_sticky>0</wp:is_sticky>' .
 		( $page ? '<wp:status>publish</wp:status>' : '<wp:status>inherit</wp:status><wp:attachment_url>' . $url . '</wp:attachment_url>' ) . '</item>';
 };
-$import   = static function ( $items, $origin = '' ) use ( $assert, $prefix ) {
+$import  = static function ( $items, $origin = '' ) use ( $assert, $prefix ) {
 	$site = $origin ? $origin : home_url();
 	$xml  = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" ' .
 		'xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" ' .
@@ -92,12 +95,12 @@ $import   = static function ( $items, $origin = '' ) use ( $assert, $prefix ) {
 		remove_filter( 'http_request_timeout', array( $reader, 'bump_request_timeout' ) );
 	}
 };
-$capture  = static function ( $id ) use ( $prefix, &$seen ) {
+$capture = static function ( $id ) use ( $prefix, &$seen ) {
 	if ( 0 === strpos( get_post_field( 'post_title', $id, 'raw' ), $prefix ) ) {
 		$seen[ $id ] = $id;
 	}
 };
-$edit     = static function ( $id ) use ( $prefix ) {
+$edit    = static function ( $id ) use ( $prefix ) {
 	if ( is_int( $id ) && in_array( get_post_field( 'post_title', $id, 'raw' ), array( $prefix . 'stale', $prefix . 'moved-stale' ), true ) ) {
 		wp_update_post(
 			wp_slash(
@@ -109,11 +112,11 @@ $edit     = static function ( $id ) use ( $prefix ) {
 		);
 	}
 };
-$read     = static function ( $id ) {
+$read    = static function ( $id ) {
 	wp_cache_delete( $id, 'posts' );
 	return get_post_field( 'post_content', $id, 'raw' );
 };
-$ids      = static function ( $source ) {
+$ids     = static function ( $source ) {
 	$values = array();
 	foreach ( BlockContent::tokens( $source ) as $token ) {
 		$values[] = $token['attrs']['widgetData']['image'];
@@ -249,7 +252,7 @@ try {
 	$media    = $origin . '/images/' . $prefix . 'moved.png';
 	$moved    = str_replace( $attrs['widgetData']['image_fallback'], $media, $body );
 	$native   = static function ( $src ) {
-		return get_comment_delimited_block_content( 'core/image', array(), '<figure class="wp-block-image"><img src="' . $src . '" alt=""/></figure>' );
+		return get_comment_delimited_block_content( 'core/image', array(), '<figure class="wp-block-image"><img alt="" src="' . $src . '"></figure>' );
 	};
 	$combo    = $native( $media ) . $moved . $native( $neighbor );
 	$transfer = $import(

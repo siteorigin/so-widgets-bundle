@@ -81,9 +81,10 @@ Use a disposable single site with `WP_ENVIRONMENT_TYPE` set to `local`, `WP_HTTP
 
 ```sh
 wp --user=builder --exec='defined("WP_LOAD_IMPORTERS") || define("WP_LOAD_IMPORTERS", true);' eval-file /path/to/tests/wordpress-importer.php
+wp --user=builder --exec='defined("WP_LOAD_IMPORTERS") || define("WP_LOAD_IMPORTERS", true); define("DISALLOW_UNFILTERED_HTML", true);' eval-file /path/to/tests/wordpress-importer.php
 ```
 
-The fixture uses a local WordPress image in place of a network download. The actual importer reads a sequence of WXR files. Checks cover occupied and retained IDs, late attachments, reused pages and files, manual edits, skipped media, account changes and withdrawn permissions. A site move with URL rewriting enabled includes native images on both sides of an Image widget and an article edited during the import. Other fixtures inspect the first saved copy and the finished page for public, role-based and login-dependent visibility rules. The runner cleans up its posts and media. The importer itself flushes WordPress caches.
+The second command keeps the administrator’s import permission and applies WordPress HTML filtering for that process. The fixture uses a local WordPress image in place of a network download. The actual importer reads a sequence of WXR files. Checks cover occupied and retained IDs, late attachments, reused pages and files, manual edits, skipped media, account changes and withdrawn permissions. A site move with URL rewriting enabled includes native images on both sides of an Image widget and an article edited during the import. Other fixtures inspect the first saved copy and the finished page for public, role-based and login-dependent visibility rules. The runner cleans up its posts and media. The importer itself flushes WordPress caches.
 
 ## Optional cache integrations
 
