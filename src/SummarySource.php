@@ -132,9 +132,49 @@ final class SummarySource {
 			return $pages;
 		}
 
-		$regions = self::ranges( $source );
-		$first   = 0;
-		$offset  = 0;
+		return self::fragments( $pages, $source, self::ranges( $source ), $active );
+	}
+
+	/**
+	 * Removing a block can orphan a shortcode tag and vice versa. If exactly
+	 * one end of an owned pair would be removed, omit the whole pair. An
+	 * intact outer pair remains available to its registered reader.
+	 */
+	public static function exclude( array $pages, array $blocks ): array {
+		$source = implode( "\n", $pages );
+		if ( self::possible( $source ) && self::owned() ) {
+			$pairs  = self::ranges( $source );
+			$next   = 0;
+			$merged = array();
+			foreach ( $blocks as $block ) {
+				list( $from, $to ) = $block;
+				while ( isset( $pairs[ $next ] ) && $pairs[ $next ][0] < $to ) {
+					list( $left, $right ) = $pairs[ $next ];
+					if ( $left < $from && $right > $to ) {
+						break;
+					}
+					++$next;
+					if ( $right > $from ) {
+						$from = min( $from, $left );
+						$to   = max( $to, $right );
+					}
+				}
+				// One shortcode can cross several consecutive hidden blocks.
+				while ( $merged && end( $merged )[1] >= $from ) {
+					$prior = array_pop( $merged );
+					$from  = min( $from, $prior[0] );
+					$to    = max( $to, $prior[1] );
+				}
+				$merged[] = array( $from, $to );
+			}
+			$blocks = $merged;
+		}
+		return self::fragments( $pages, $source, $blocks, false );
+	}
+
+	private static function fragments( array $pages, string $source, array $regions, bool $active ): array {
+		$first  = 0;
+		$offset = 0;
 		foreach ( $pages as $key => $page ) {
 			if ( ! isset( $regions[ $first ] ) ) {
 				break;
@@ -147,14 +187,15 @@ final class SummarySource {
 			$visible = '';
 			$cursor  = $offset;
 			while ( isset( $regions[ $first ] ) && $regions[ $first ][0] < $end ) {
-				list( $start, $limit, $opening ) = $regions[ $first ];
-				$from                            = max( $offset, $start );
-				$to                              = min( $end, $limit );
-				$visible                        .= substr( $source, $cursor, $from - $cursor );
-				$fragment                        = substr( $source, $from, $to - $from );
+				list( $start, $limit ) = $regions[ $first ];
+				$from                  = max( $offset, $start );
+				$to                    = min( $end, $limit );
+				$visible              .= substr( $source, $cursor, $from - $cursor );
+				$fragment              = substr( $source, $from, $to - $from );
 				if ( $active ) {
 					// Allow the registered reader to decide for each page,
 					// including either side of a Read More link.
+					$opening  = $regions[ $first ][2];
 					$balanced = ( $start < $from ? $opening : '' ) . $fragment . ( $to < $limit ? self::END : '' );
 					$visible .= preg_replace_callback(
 						'~<!--more.*?-->~',

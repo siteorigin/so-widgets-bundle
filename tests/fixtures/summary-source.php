@@ -2,6 +2,7 @@
 /** A public read must use the same text whether core or a widget owns the summary. */
 use SiteOrigin\Widgets\BlogParts;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\Excerpt;
 use SiteOrigin\Widgets\Posts;
 use SiteOrigin\Widgets\RecentPosts;
 use SiteOrigin\Widgets\SharedDescriptions;
@@ -82,12 +83,18 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			array( 'metadata' => array( 'blockVisibility' => false ) ),
 			array( 'siteoriginPremium' => array( 'disable_logged_out' => true ) ),
 		) as $rule ) {
-			$masked      = get_comment_delimited_block_content( 'core/group', $rule, '<div><p>' . $label . '</p></div>' );
-			$raw_summary = 'Cliff ' . $masked . ' Bay';
-			$item        = $article( $plain, $raw_summary );
-			$check( $raw_summary === $read( $item, true )['excerpt']['raw'], 'Preserve imported markup in an editable summary.' );
-			$check( SharedDescriptions::restricted( false, $item, $item->post_content ), 'Imported blocks can give the manual summary an independent visibility rule.' );
-			$manual_blocks[] = $item;
+			$masked = get_comment_delimited_block_content( 'core/group', $rule, '<div><p>' . $label . '</p></div>' );
+			foreach ( array(
+				$masked,
+				$start . $label . get_comment_delimited_block_content( 'core/group', $rule, $stop . $label ),
+				get_comment_delimited_block_content( 'core/group', $rule, $label . $start ) . $label . $stop,
+			) as $region ) {
+				$raw_summary = 'Cliff ' . $region . ' Bay';
+				$item        = $article( $plain, $raw_summary );
+				$check( $raw_summary === $read( $item, true )['excerpt']['raw'], 'Preserve imported markup in an editable summary.' );
+				$check( SharedDescriptions::restricted( false, $item, $item->post_content ), 'Imported blocks can give the manual summary an independent visibility rule.' );
+				$manual_blocks[] = $item;
+			}
 		}
 		$blank_block = $article( $plain, $masked );
 		$before      = $article( 'Harbor ' . $start . $label . '<!--more EastGate-->FerryTicket' . $stop . ' Town' . $plain );
@@ -129,6 +136,29 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			$public( Posts::excerpt( $item, 55, '…' ), 'Cliff', 'Bay', 'the trimmed article summary' );
 			$public( Posts::excerpt( $item, 55, '…', false ), 'Cliff', 'Bay', 'the full article summary' );
 		}
+		// The opening and closing tags are lost to separate Groups, with
+		// a third hidden Group in between and a cut on the second page.
+		$hidden             = static function ( $text ) {
+			return get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), $text );
+		};
+		$pages              = array(
+			2 => 'Coast ' . $hidden( $label . $start ),
+			5 => $label . $hidden( $label ) . '<!--more Member Teaser-->' . $label,
+			8 => $hidden( $stop . $label ) . ' Headland' . $plain,
+		);
+		$copy               = clone $sample;
+		$copy->post_content = implode( '<!--nextpage-->', $pages );
+		$check(
+			array(
+				2 => 'Coast ',
+				5 => '<!--more-->',
+				8 => ' Headland' . $plain,
+			) === Excerpt::pages( $pages, $copy ),
+			'Crossing controls keep the page keys, public neighbors and a neutral More marker.'
+		);
+		$wrapped = 'Coast ' . $start . 'Lighthouse' . $hidden( $label ) . 'Hike' . $stop . ' Headland';
+		$check( 'Coast  Headland' === Excerpt::article( $wrapped ), 'Shared summaries omit an intact outer pair.' );
+		$check( 'Coast ' . ( $owner ? $start . 'LighthouseHike' . $stop : '' ) . ' Headland' === Excerpt::article( $wrapped, true ), 'A complete outer pair remains available to its active provider.' );
 		$mount( $blank_block );
 		$check( '' === get_the_excerpt( $blank_block ) && '' === Posts::excerpt( $blank_block, 55, '…' ), 'An intentionally blank block summary stays blank.' );
 		$mount( $only );

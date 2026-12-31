@@ -94,13 +94,12 @@ final class Excerpt {
 
 	/** Blog and Recent Posts may summarize an article with no widget of its own. */
 	public static function article( string $source, bool $full = false ): string {
-		$live   = $full && ! Indexing::shared() && ! Context::isPreview();
-		$source = SummarySource::article( $source, $live );
+		$live = $full && ! Indexing::shared() && ! Context::isPreview();
 		if ( false === strpos( $source, 'wp:' ) || ( false === strpos( $source, 'siteoriginPremium' ) &&
 			false === strpos( $source, 'blockVisibility' ) && false === strpos( $source, '\u' ) && false === strpos( $source, 'wp:sowb/' ) ) ) {
-			return $source;
+			return SummarySource::article( $source, $live );
 		}
-		return self::project(
+		$public = self::project(
 			array( $source ),
 			false,
 			static function ( $name, $attrs ) use ( $live ) {
@@ -110,6 +109,7 @@ final class Excerpt {
 				return Audience::guarded( $attrs ) || ( 0 === strpos( $name, 'sowb/' ) && Audience::restricted( $attrs ) );
 			}
 		)[0];
+		return SummarySource::article( $public, $live );
 	}
 
 	/** The editing account cannot grant access to a shared search result. */
@@ -134,44 +134,41 @@ final class Excerpt {
 	}
 
 	private static function project( array $pages, bool $shortcodes, callable $withhold, bool $live = false ): array {
-		if ( $shortcodes ) {
-			$pages = SummarySource::pages( $pages, $live );
-		}
-		$blocks = 0;
-		foreach ( $pages as $key => $page ) {
-			if ( ! is_string( $page ) ) {
-				continue;
-			}
-			$result = '';
-			$offset = 0;
-			// Across nextpage markers, retain the nesting depth of the
-			// protected region until its own closing delimiter appears.
+		$strings = array_filter( $pages, 'is_string' );
+		$offset  = 0;
+		$depth   = 0;
+		$hidden  = array();
+		foreach ( $strings as $page ) {
+			// Track nesting across page breaks using the original byte offsets.
+			// SummarySource joins the pages with a single newline.
 			foreach ( BlockContent::delimiters( $page ) as $token ) {
 				list( $kind, $name, $attrs, $at, $length ) = $token;
-				if ( $blocks ) {
-					$result .= self::breaks( $page, $offset, $at - $offset );
+				if ( $depth ) {
 					if ( 'block-opener' === $kind ) {
-						++$blocks;
+						++$depth;
 					} elseif ( 'block-closer' === $kind ) {
-						--$blocks;
+						--$depth;
+						if ( ! $depth ) {
+							$hidden[] = array( $start, $offset + $at + $length );
+						}
 					}
-				} else {
-					$result .= substr( $page, $offset, $at - $offset );
-					if ( 'block-closer' !== $kind && $withhold( $name, $attrs ) ) {
-						$blocks = 'block-opener' === $kind ? 1 : 0;
+				} elseif ( 'block-closer' !== $kind && $withhold( $name, $attrs ) ) {
+					$start = $offset + $at;
+					if ( 'block-opener' === $kind ) {
+						$depth = 1;
 					} else {
-						$result .= substr( $page, $at, $length );
+						$hidden[] = array( $start, $start + $length );
 					}
 				}
-				$offset = $at + $length;
 			}
-			$pages[ $key ] = $result . ( $blocks ? self::breaks( $page, $offset, strlen( $page ) - $offset ) : substr( $page, $offset ) );
+			$offset += strlen( $page ) + 1;
 		}
-		return $pages;
-	}
-
-	/** Keep the original teaser boundary even when its label belonged to a denied Group. */
-	private static function breaks( string $page, int $at, int $length ): string {
-		return $length && preg_match( '~<!--more.*?-->~', substr( $page, $at, $length ) ) ? '<!--more-->' : '';
+		if ( $depth ) {
+			$hidden[] = array( $start, $offset - 1 );
+		}
+		if ( $hidden ) {
+			$pages = array_replace( $pages, SummarySource::exclude( $strings, $hidden ) );
+		}
+		return $shortcodes ? SummarySource::pages( $pages, $live ) : $pages;
 	}
 }
