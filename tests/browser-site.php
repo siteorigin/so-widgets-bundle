@@ -88,6 +88,57 @@ if ( $action === 'settings' ) {
 	);
 	return;
 }
+if ( 'summary-seed' === $action || 'summary-cleanup' === $action ) {
+	$gate   = '[toggle_visibility logged="in"]MembersDock[/toggle_visibility]';
+	$inside = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Harbor ' . $gate . ' Path</p>' );
+	foreach ( array( 'editor', 'button' ) as $slug ) {
+		$class   = Catalog::all()[ $slug ][0];
+		$inside .= get_comment_delimited_block_content(
+			Catalog::block( $class ),
+			array(
+				'widgetClass' => $class,
+				'widgetData'  => array( 'text' => 'editor' === $slug ? 'North ' . $gate . ' Shore' : 'Free ' . $gate . ' Pier' ),
+			),
+			''
+		);
+	}
+	$group = get_comment_delimited_block_content( 'core/group', array(), '<div class="wp-block-group">' . $inside . '</div>' );
+	$ids   = array();
+	foreach ( array(
+		'auto'   => '',
+		'manual' => 'Hill ' . $gate . ' Cove',
+		'empty'  => $gate,
+	) as $key => $summary ) {
+		$name = $prefix . 'summary-' . $key;
+		if ( 'summary-cleanup' === $action ) {
+			$page = get_page_by_path( $name, OBJECT, array( 'post' ) );
+			if ( $page && $session === get_post_meta( $page->ID, '_sowb_browser_test', true ) ) {
+				wp_delete_post( $page->ID, true );
+			}
+			continue;
+		}
+		$id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_name'    => $name,
+					'post_title'   => 'Trail conditions',
+					'post_type'    => 'post',
+					'post_status'  => 'publish',
+					'post_content' => $group,
+					'post_excerpt' => $summary,
+					'meta_input'   => array( '_sowb_browser_test' => $session ),
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $id ) || get_post_field( 'post_name', $id, 'raw' ) !== $name ) {
+			WP_CLI::error( 'Could not create a local summary fixture.' );
+		}
+		$ids[ $key ] = $id;
+	}
+	echo wp_json_encode( $ids );
+	return;
+}
 if ( $action === 'cleanup' || $action === 'restore' ) {
 	$snapshot = get_transient( $prefix . 'preferences' );
 	if ( is_array( $snapshot ) ) {

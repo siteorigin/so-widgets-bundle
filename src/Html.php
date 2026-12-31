@@ -96,7 +96,7 @@ final class Html {
 	}
 
 	public static function rich( $content, $autop = false, $dynamic = true ): string {
-		$content = wp_kses_post( Values::text( $content ) );
+		$content = wp_kses_post( SummarySource::prose( Values::text( $content ) ) );
 		if ( $autop ) {
 			$content = wpautop( $content );
 		}

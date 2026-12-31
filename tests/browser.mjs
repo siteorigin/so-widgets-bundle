@@ -14,6 +14,7 @@ import { disclosureChecks } from './disclosure.mjs';
 import { clickActions } from './click-actions.mjs';
 import { stockSearch } from './stock-search.mjs';
 import { searchableFields } from './choice-fields.mjs';
+import { summaryRest } from './summary-rest.mjs';
 import { modalCommand } from './modal-shortcuts.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
@@ -2067,6 +2068,7 @@ function undoCopies({ copyTarget, copySource, historical }) {
 	assert.equal(copySource(), historical);
 }
 async function run() {
+	await summaryRest(url, (action) => wp('eval-file', file, action, session));
 	fixtures = JSON.parse(wp('eval-file', file, 'seed', session));
 	await login();
 	if (process.env.SOWB_TEST_CHOICES === '1') {

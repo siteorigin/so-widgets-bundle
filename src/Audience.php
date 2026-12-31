@@ -190,7 +190,22 @@ final class Audience {
 		$saved = $block->parsed_block['attrs']['siteoriginPremium'] ?? null;
 		$live  = $attrs['siteoriginPremium'] ?? null;
 		if ( Indexing::shared() || ! has_filter( 'siteorigin_premium_block_visible' ) ) {
-			return ! self::restricted( $attrs ) && ( $live === $saved || ! self::conditional( $saved ) );
+			if ( $live !== $saved && self::conditional( $saved ) ) {
+				return false;
+			}
+			if ( ! self::restricted( $attrs ) ) {
+				return true;
+			}
+			// The Editor handles complete shortcode pairs in its body before
+			// rich text runs. No other setting, saved copy or shared index
+			// receives an exception for a nested visibility rule.
+			$text = is_array( $attrs['widgetData'] ?? null ) ? ( $attrs['widgetData']['text'] ?? null ) : null;
+			if ( Indexing::shared() || ! is_string( $text ) ||
+				Blocks::resolve( $block->name ?? '', $attrs ) !== Catalog::all()['editor'][0] ) {
+				return false;
+			}
+			$attrs['widgetData']['text'] = SummarySource::outside( $text );
+			return ! self::restricted( $attrs );
 		}
 		return self::permitted( $block->name, $live ) && ( $live === $saved || self::permitted( $block->name, $saved ) );
 	}

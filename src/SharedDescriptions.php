@@ -84,7 +84,11 @@ final class SharedDescriptions {
 		}
 		$source = new self();
 		$source->inspect( $body );
-		return $source->found && $source->private;
+		return $source->found && ( $source->private || self::privateExcerpt( $post ) );
+	}
+
+	private static function privateExcerpt( $post ): bool {
+		return $post instanceof \WP_Post && SummarySource::conditional( $post->post_excerpt );
 	}
 
 	private static function affected( $page, string $hook, string $method ) {
@@ -100,7 +104,7 @@ final class SharedDescriptions {
 			return null;
 		}
 		$source->whole = ! WidgetDocuments::available( $page, true );
-		return $source->whole || $source->private ? $source : null;
+		return $source->whole || $source->private || self::privateExcerpt( $page ) ? $source : null;
 	}
 
 	public static function singular() {

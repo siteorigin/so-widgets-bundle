@@ -145,6 +145,7 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		require __DIR__ . '/block-permissions.php';
 		require __DIR__ . '/legacy-visibility.php';
 		require __DIR__ . '/group-visibility.php';
+		require __DIR__ . '/summary-source.php';
 		require __DIR__ . '/shared-descriptions.php';
 		require __DIR__ . '/shared-response.php';
 		require __DIR__ . '/core-visibility.php';

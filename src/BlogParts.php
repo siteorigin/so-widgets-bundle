@@ -91,7 +91,7 @@ final class BlogParts {
 		if ( is_array( $saved ) && ! empty( $saved['widgets'] ) && apply_filters( 'siteorigin_panels_filter_content_enabled', true, $post ) ) {
 			$content = (string) siteorigin_panels_render( $post->ID, true, $saved );
 		} else {
-			$source = $post->post_content;
+			$source = Excerpt::article( $post->post_content, true );
 			$parts  = get_extended( $source );
 			$split  = $parts['extended'] !== '';
 			if ( $split ) {

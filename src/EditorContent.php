@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 /** Rendering the Editor widget before its template filters keeps add-on text and public output in sync. */
 final class EditorContent {
 	public static function template( \SiteOrigin_Widget $widget, array $instance, array $args ): array {
-		$source = Values::text( $instance['text'] ?? '' );
+		$source = SummarySource::prose( Values::text( $instance['text'] ?? '' ) );
 		$autop  = Values::yes( $instance['autop'] ?? false );
 		if ( ! Html::live() || ! empty( $args['sow_portable'] ) || ! empty( $GLOBALS['SO_WIDGETS_BUNDLE_PREVIEW_RENDER'] ) ) {
 			$source = \SiteOrigin_Widgets_Bundle_Visual_Composer::without_settings( $source );

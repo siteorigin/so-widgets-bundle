@@ -140,6 +140,14 @@ final class WidgetDocuments {
 		if ( self::withheld( $post ) ) {
 			return '<!-- sowb-withheld -->';
 		}
+		if ( is_string( $excerpt ) && false !== strpos( $excerpt, SummarySource::OPEN ) && $post instanceof \WP_Post &&
+			self::contains( $post->post_content ) ) {
+			$excerpt = SummarySource::article( $excerpt );
+			// A deliberately empty summary must not fall back to the body.
+			if ( '' === trim( $excerpt ) && false !== has_filter( 'get_the_excerpt', 'wp_trim_excerpt' ) ) {
+				return '<!-- sowb-withheld -->';
+			}
+		}
 		$host = $GLOBALS['post'] ?? null;
 		if ( is_string( $excerpt ) && '' === trim( $excerpt ) && $post instanceof \WP_Post && $post->ID > 0 &&
 			$host instanceof \WP_Post && $host->ID !== $post->ID &&

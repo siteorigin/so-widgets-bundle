@@ -30,6 +30,7 @@ final class Blocks {
 		add_filter( 'siteorigin_widgets_block_exclude_widget', array( self::class, 'recentPosts' ), 10, 2 );
 		self::define( self::LEGACY, __( 'SiteOrigin Widget', 'so-widgets-bundle' ), false );
 		add_filter( 'content_pagination', array( Excerpt::class, 'pages' ), 12, 2 );
+		add_filter( 'shortcode_atts_toggle_visibility', array( SummarySource::class, 'legacyAttributes' ), 10, 3 );
 		add_filter( 'pre_render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 3 );
 		add_filter( 'render_block', array( Audience::class, 'beforeBlock' ), PHP_INT_MAX, 2 );
 		add_filter( 'pre_render_block', array( self::class, 'unavailable' ), PHP_INT_MAX, 3 );

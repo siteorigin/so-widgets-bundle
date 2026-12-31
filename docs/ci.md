@@ -51,6 +51,8 @@ The default matrix uses both `wp66.zip` and `wordpress.zip`. To repeat a particu
 
 The optional repeatable `--php=/path/to/php` selects one or more executables for the WordPress suites. PHP 7.2.24 is the minimum for the 6.6 fixture. The newer fixture uses PHP 7.4 or later. Use a WP-CLI archive compatible with the chosen PHP runtime. The suite reports the core version and PHP version ID for each installation.
 
+The browser run also makes anonymous REST requests from a separate local client. It checks a Group containing a native paragraph, an Editor and a Button with the same conditional text. Each article is fetched individually and in a collection, covering an automatic summary, a partially restricted manual excerpt and a fully restricted excerpt. The fixture removes its temporary posts on completion.
+
 ## Run an individual check
 
 Use `composer format` to apply WordPress formatting, `composer check` and `composer check:php` to verify it. Use `npm test`, `npm run check`, `npm run package`, `npm run test:archive` and `npm run check:pot` independently. Regenerate the catalog with `npm run pot` after a production build.

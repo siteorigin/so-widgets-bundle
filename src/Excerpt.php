@@ -53,8 +53,9 @@ final class Excerpt {
 			return $pages;
 		}
 		$source     = $post->post_content;
-		$shortcodes = ( Indexing::shared() || ! shortcode_exists( 'toggle_visibility' ) ) &&
-			false !== stripos( $source, 'toggle_visibility' );
+		$live       = ! Indexing::shared() && ! doing_filter( 'get_the_excerpt' );
+		$shortcodes = false !== strpos( $source, SummarySource::OPEN ) && ( ! $live || ! shortcode_exists( 'toggle_visibility' ) ||
+			count( $pages ) > 1 || false !== strpos( $source, '<!--more' ) );
 		$settings   = false !== strpos( $source, 'siteoriginPremium' ) || false !== strpos( $source, '\u' );
 		$visibility = false !== strpos( $source, 'blockVisibility' ) || false !== strpos( $source, '\u' );
 		if ( ! $visibility && ! $settings && ! $shortcodes ) {
@@ -86,8 +87,29 @@ final class Excerpt {
 				$rule = $attrs['siteoriginPremium'] ?? null;
 				return Audience::hidden( $attrs ) ||
 					( $settings && $rule && ( $shared ? Audience::conditional( $rule ) : ! Audience::permitted( $name, $rule ) ) );
-			}
+			},
+			$live
 		);
+	}
+
+	/** Blog and Recent Posts may summarize an article with no widget of its own. */
+	public static function article( string $source, bool $full = false ): string {
+		$live   = $full && ! Indexing::shared() && ! Context::isPreview();
+		$source = SummarySource::article( $source, $live );
+		if ( false === strpos( $source, 'wp:' ) || ( false === strpos( $source, 'siteoriginPremium' ) &&
+			false === strpos( $source, 'blockVisibility' ) && false === strpos( $source, '\u' ) && false === strpos( $source, 'wp:sowb/' ) ) ) {
+			return $source;
+		}
+		return self::project(
+			array( $source ),
+			false,
+			static function ( $name, $attrs ) use ( $live ) {
+				if ( $live ) {
+					return Audience::hidden( $attrs ) || ! Audience::permitted( $name, $attrs['siteoriginPremium'] ?? null );
+				}
+				return Audience::guarded( $attrs ) || ( 0 === strpos( $name, 'sowb/' ) && Audience::restricted( $attrs ) );
+			}
+		)[0];
 	}
 
 	/** The editing account cannot grant access to a shared search result. */
@@ -111,9 +133,11 @@ final class Excerpt {
 		)[0];
 	}
 
-	private static function project( array $pages, bool $shortcodes, callable $withhold ): array {
-		$blocks  = 0;
-		$regions = 0;
+	private static function project( array $pages, bool $shortcodes, callable $withhold, bool $live = false ): array {
+		if ( $shortcodes ) {
+			$pages = SummarySource::pages( $pages, $live );
+		}
+		$blocks = 0;
 		foreach ( $pages as $key => $page ) {
 			if ( ! is_string( $page ) ) {
 				continue;
@@ -125,50 +149,29 @@ final class Excerpt {
 			foreach ( BlockContent::delimiters( $page ) as $token ) {
 				list( $kind, $name, $attrs, $at, $length ) = $token;
 				if ( $blocks ) {
+					$result .= self::breaks( $page, $offset, $at - $offset );
 					if ( 'block-opener' === $kind ) {
 						++$blocks;
 					} elseif ( 'block-closer' === $kind ) {
 						--$blocks;
 					}
 				} else {
-					$text    = substr( $page, $offset, $at - $offset );
-					$result .= $shortcodes ? self::outside( $text, $regions ) : $text;
+					$result .= substr( $page, $offset, $at - $offset );
 					if ( 'block-closer' !== $kind && $withhold( $name, $attrs ) ) {
 						$blocks = 'block-opener' === $kind ? 1 : 0;
-					} elseif ( ! $regions ) {
+					} else {
 						$result .= substr( $page, $at, $length );
 					}
 				}
 				$offset = $at + $length;
 			}
-			if ( ! $blocks ) {
-				$tail    = substr( $page, $offset );
-				$result .= $shortcodes ? self::outside( $tail, $regions ) : $tail;
-			}
-			$pages[ $key ] = $result;
+			$pages[ $key ] = $result . ( $blocks ? self::breaks( $page, $offset, strlen( $page ) - $offset ) : substr( $page, $offset ) );
 		}
 		return $pages;
 	}
 
-	/** Only inspect text between block comments, keeping JSON data opaque. */
-	private static function outside( string $text, int &$depth ): string {
-		if ( ! preg_match_all( '~(?<!\[)\[(/?)toggle_visibility(?=[\s/\]])[^\]]*\]~i', $text, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
-			return $depth ? '' : $text;
-		}
-		$copy = '';
-		$from = 0;
-		foreach ( $tags as $match ) {
-			list( $tag, $at ) = $match[0];
-			if ( ! $depth ) {
-				$copy .= substr( $text, $from, $at - $from );
-			}
-			if ( '/' === $match[1][0] ) {
-				$depth = max( 0, $depth - 1 );
-			} elseif ( ! preg_match( '~/\s*\]$~', $tag ) ) {
-				++$depth;
-			}
-			$from = $at + strlen( $tag );
-		}
-		return $copy . ( $depth ? '' : substr( $text, $from ) );
+	/** Keep the original teaser boundary even when its label belonged to a denied Group. */
+	private static function breaks( string $page, int $at, int $length ): string {
+		return $length && preg_match( '~<!--more.*?-->~', substr( $page, $at, $length ) ) ? '<!--more-->' : '';
 	}
 }

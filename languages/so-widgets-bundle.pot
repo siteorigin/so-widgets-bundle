@@ -32,7 +32,7 @@ msgstr ""
 
 #. Author of the plugin
 #: so-widgets-bundle.php:7
-#: src/Blocks.php:96
+#: src/Blocks.php:97
 msgid "SiteOrigin"
 msgstr ""
 
@@ -4235,7 +4235,7 @@ msgstr ""
 msgid "Video player"
 msgstr ""
 
-#: src/Widget.php:578
+#: src/Widget.php:582
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 

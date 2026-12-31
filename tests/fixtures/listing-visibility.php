@@ -107,8 +107,11 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 			'siteorigin_premium_meta',
 			array(
 				'toggle_visibility' => array(
-					'target' => $type,
-					'action' => 'hide',
+					'target'  => $type,
+					'action'  => 'hide',
+					// A live Premium provider at priority 99 replaces the
+					// simulated provider's notice with the owner's message.
+					'content' => array( 'message_tinymce' => '<p>Membership required</p>' ),
 				),
 			)
 		);
