@@ -10,6 +10,7 @@ use SiteOrigin\Widgets\Legacy;
 use SiteOrigin\Widgets\LegacyDocument;
 use SiteOrigin\Widgets\MediaBatch;
 use SiteOrigin\Widgets\PortableMedia;
+use SiteOrigin\Widgets\Posts;
 use SiteOrigin\Widgets\Render;
 use SiteOrigin\Widgets\SummarySource;
 use SiteOrigin\Widgets\Values;
@@ -329,17 +330,23 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 					}
 				}
 			}
-			$context     = $this->get_template_variables( $data, $args );
-			$editor_text = 'editor' === $this->slug ? ( $context['text'] ?? null ) : null;
-			$context     = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
-			if ( null !== $editor_text ) {
-				$args['sow_rendered_editor_text'] = $editor_text;
+			// Listing templates construct a live WP_Query. Never run it during
+			// serialization, even if a theme normally replaces the results.
+			if ( $portable && in_array( $this->slug, array( 'blog', 'recent-posts', 'post-carousel' ), true ) ) {
+				$body = Posts::archive( $this->slug, $data, $args );
+			} else {
+				$context     = $this->get_template_variables( $data, $args );
+				$editor_text = 'editor' === $this->slug ? ( $context['text'] ?? null ) : null;
+				$context     = (array) apply_filters( 'siteorigin_widgets_template_variables_' . $this->id_base, $context, $data, $args, $this );
+				if ( null !== $editor_text ) {
+					$args['sow_rendered_editor_text'] = $editor_text;
+				}
+				$context['storage_hash'] = $portable || $this->slug ? '' : SiteOrigin\Widgets\InstanceStore::extension( $this, $data );
+				$style                   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
+				$body                    = $this->body( $data, $args, $context, $style, $portable );
 			}
-			$context['storage_hash'] = $portable || $this->slug ? '' : SiteOrigin\Widgets\InstanceStore::extension( $this, $data );
-			$style                   = $portable ? '' : $this->generate_and_enqueue_instance_styles( $data );
-			$body                    = $this->body( $data, $args, $context, $style, $portable );
-			$body                    = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
-			$body                    = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
+			$body = apply_filters( 'siteorigin_widgets_template', $body, $this->widget_class, $data, $this );
+			$body = apply_filters( 'siteorigin_widgets_template_html_' . $this->id_base, $body, $data, $this );
 			if ( $portable ) {
 				$wrapper = Blocks::wrapper( $args );
 				if ( $wrapper ) {

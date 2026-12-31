@@ -1135,6 +1135,7 @@ try {
 }
 
 require __DIR__ . '/fixtures/listing-visibility.php';
+require __DIR__ . '/fixtures/listing-copies.php';
 
 // 538383b4. A total cap and a page size are independent.
 $ids        = array();

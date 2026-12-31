@@ -30,7 +30,23 @@ final class Posts {
 		}
 	}
 
+	/** A saved page cannot recheck an article's visibility or refresh its title. */
+	public static function archive( string $slug, array $data, array $args ): string {
+		$label       = Values::text( $data['title'] ?? '' );
+		$title       = Html::title( 'post-carousel' === $slug ? esc_html( $label ) : $label, $args );
+		$custom_blog = 'blog' === $slug && ( has_filter( 'siteorigin_widgets_blog_query' ) || BlogPaging::portfolio( array(), $data ) );
+		if ( $custom_blog || has_filter( 'siteorigin_widgets_posts_selector_query' ) ) {
+			return $title;
+		}
+		$field = 'recent-posts' === $slug ? 'recent_query' : 'posts';
+		$url   = Queries::archive( $data[ $field ] ?? '' );
+		return $url ? $title . Html::tag( 'p', array(), Html::link( $url, esc_html__( 'View all posts', 'so-widgets-bundle' ) ) ) : $title;
+	}
+
 	public static function listing( string $slug, array $data, array $args, bool $portable, $widget = null ): string {
+		if ( $portable ) {
+			return self::archive( $slug, $data, $args );
+		}
 		// A card or a full article can contain a different listing. Stop a
 		// repeated query in the same ancestry without hiding its siblings.
 		$key = md5(
@@ -62,27 +78,22 @@ final class Posts {
 			$query = $prepared instanceof \WP_Query ? $prepared : ( $slug === 'post-carousel' ? CarouselPages::query( $vars ) : new \WP_Query( $vars ) );
 			// An extension may have replaced the original query. Only decide
 			// after it ran, and retain a path back from an outdated bookmark.
-			if ( ! $portable && Context::legacy() && ! $query->posts && (int) $query->get( 'paged' ) <= 1 && ! $query->found_posts ) {
+			if ( Context::legacy() && ! $query->posts && (int) $query->get( 'paged' ) <= 1 && ! $query->found_posts ) {
 				return '';
 			}
-			// Slides supplies its own literal heading while interactive. Keep
-			// the same title in the saved list and avoid calling a theme twice.
-			if ( 'post-carousel' === $slug ) {
-				$title = $portable ? Html::title( esc_html( $data['title'] ), $args ) : '';
-			} else {
-				$title = Html::title( $data['title'], $args );
-			}
-			$before = $slug === 'blog' && ! $portable ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
-			if ( $slug === 'recent-posts' && ! $portable ) {
+			// Slides supplies its own literal heading.
+			$title  = 'post-carousel' === $slug ? '' : Html::title( $data['title'], $args );
+			$before = $slug === 'blog' ? Html::action( 'siteorigin_widgets_blog_output_before', $data['settings'] ) : '';
+			if ( $slug === 'recent-posts' ) {
 				$title  = Html::action( 'siteorigin_widgets_recent_posts_title_before', $data ) . $title;
 				$before = Html::action( 'siteorigin_widgets_recent_posts_loop_before', $data );
 			}
 			$render = null;
-			if ( $slug === 'blog' && ! $portable ) {
+			if ( $slug === 'blog' ) {
 				$data['template'] = Blog::layout( $data );
 				$render           = Blog::renderer( $data, $query );
 			}
-			if ( ! $portable && $slug === 'post-carousel' && ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
+			if ( $slug === 'post-carousel' && ( $data['_sow_carousel_theme'] ?? null ) instanceof CarouselTheme ) {
 				$theme                  = $data['_sow_carousel_theme'];
 				list( $custom, $total ) = $theme->render( $query, $data, $args, false, $widget );
 				$args['sow_more']       = CarouselPages::source( $data, $vars, $query );
@@ -90,17 +101,11 @@ final class Posts {
 			}
 			$items = array();
 			foreach ( $query->posts as $post ) {
-				if ( ! Queries::visible( $post, $portable ) ) {
-					if ( ! $portable ) {
-						$item = self::titleOnly( $slug, $data, $post );
-						if ( '' !== $item ) {
-							$items[] = $item;
-						}
+				if ( ! Queries::visible( $post ) ) {
+					$item = self::titleOnly( $slug, $data, $post );
+					if ( '' !== $item ) {
+						$items[] = $item;
 					}
-					continue;
-				}
-				if ( $portable ) {
-					$items[] = Html::tag( 'li', array(), Html::link( get_permalink( $post ), esc_html( get_the_title( $post ) ) ) );
 					continue;
 				}
 				$items[] = self::withPost(
@@ -113,9 +118,6 @@ final class Posts {
 						return $slug === 'recent-posts' ? RecentPosts::row( $data, $post ) : self::slide( $data, $post );
 					}
 				);
-			}
-			if ( $portable ) {
-				return $title . ( $items ? Html::tag( 'ul', array(), implode( '', $items ) ) : '' );
 			}
 			if ( $slug === 'recent-posts' ) {
 				$list = 'sow-recent-posts' . ( Context::legacy() ? ' sow-recent-classic' : '' );

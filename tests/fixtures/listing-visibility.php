@@ -133,6 +133,9 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		$expect( 1 === $calls && false !== strpos( $open['blog'], 'The new shoreline' ), 'An open Blog entry renders a shortcode once.' );
 		$expect( false !== strpos( $open['recent'], 'A manual summary' ) && false !== strpos( $open['excerpt'], 'A manual summary' ), 'The same open excerpt appears in both widgets.' );
 		$expect( $images > 0 && false !== strpos( $open['carousel'], 'Shoreline photograph' ), 'Open posts resolve the real thumbnail API.' );
+		// A permanent copy must also be safe after this public post changes
+		// status, even if no plugins remain to inspect the article or its ID.
+		$withheld( $render( true ) );
 		$calls  = 0;
 		$images = 0;
 		$gate( 'content' );

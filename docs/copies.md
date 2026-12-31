@@ -4,6 +4,12 @@ Existing blocks can contain the widget settings alone. Their output disappears w
 
 If a widget extension is missing, a public copy can still be readable. The bundle withholds a previous copy when the widget contains recognized audience rules or a restricted nested layout. The original settings stay in the document. Reinstall the extension on a staging site to preview its current output. If all SiteOrigin plugins are off, WordPress can show older saved HTML without checking those rules. Review conditional pages before deactivation.
 
+## Blog, Recent Posts and Post Carousel
+
+The live widget follows the current selection and visibility of articles. When saving a copy, Widgets Bundle keeps the heading you wrote. An unfiltered list of posts can also point to your public posts page. A category, date range, custom query or restricted posts page can leave just the heading. Without a heading or suitable destination, the copy may be empty.
+
+Individual article titles and links can go stale as posts change status. The new copies leave them out. Activation does not rewrite existing documents, and **Prepare saved copies** skips blocks that already have a body. If a page includes a previous list of article titles, check it on staging and save the containing document again with the widget enabled. For Page Builder layouts, review the saved layout copy separately.
+
 ## Review before writing
 
 1. Back up the database, media and plugins. Test on a private staging clone with the expected theme and add-ons active.

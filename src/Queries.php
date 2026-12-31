@@ -46,6 +46,38 @@ final class Queries {
 		return wp_parse_args( ltrim( $query, "?\t\n\r " ) );
 	}
 
+	/** Only offer the posts index when it represents the collection the author chose. */
+	public static function archive( $value ): string {
+		$input = self::decode( $value );
+		if ( ( ! $input && ! in_array( $value, array( '', array(), '{}' ), true ) ) ||
+			( array_key_exists( 'post_type', $input ) && ! in_array( $input['post_type'], array( 'post', array( 'post' ) ), true ) ) ) {
+			return '';
+		}
+		// Older selectors serialize both date controls even after the dates
+		// have been cleared. A relative range is inactive in specific mode.
+		if ( ( $input['date_type'] ?? '' ) === 'specific' ) {
+			unset( $input['date_type'], $input['date_query_relative'] );
+			$dates = Values::data( $input['date_query'] ?? array() );
+			if ( count( $dates ) === 2 && ( $dates['after'] ?? null ) === '' && ( $dates['before'] ?? null ) === '' ) {
+				unset( $input['date_query'] );
+			}
+		}
+		unset( $input['post_type'] );
+		foreach ( $input as $key => $setting ) {
+			if ( ! in_array( $key, array( 'order', 'orderby', 'posts_per_page' ), true ) || ! is_scalar( $setting ) ) {
+				return '';
+			}
+		}
+		if ( 'page' === get_option( 'show_on_front' ) ) {
+			$id   = Values::id( get_option( 'page_for_posts' ) );
+			$page = $id ? get_post( $id ) : null;
+			if ( ! $page || 'page' !== $page->post_type || 'publish' !== $page->post_status || ! self::visible( $page, true ) ) {
+				return '';
+			}
+		}
+		return Html::url( get_post_type_archive_link( 'post' ) );
+	}
+
 	/**
 	 * WordPress ignores post__not_in when post__in is present and treats an
 	 * empty include list as unrestricted. Resolve all ID predicates here.
