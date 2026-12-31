@@ -34,7 +34,9 @@ final class ImageSize {
 		}
 		$fixed = array();
 		if ( is_array( $size ) ) {
-			if ( ! $external && $size[0] && $size[1] && Values::yes( $data[ $prefix . '_enforce' ] ?? false ) ) {
+			// In 1.x only the explicit custom_size control read its
+			// enforcement flag. Older array pairs used the WordPress crop.
+			if ( ! $native && ! $external && $size[0] && $size[1] && Values::yes( $data[ $prefix . '_enforce' ] ?? false ) ) {
 				$fixed = $size;
 			}
 			if ( ! $external && ! $native && ( ! $fixed || $classic ) ) {

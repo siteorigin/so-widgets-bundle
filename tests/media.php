@@ -207,6 +207,29 @@ try {
 			$expect( (int) $direct->get_attribute( 'width' ) === $crop[1] && (int) $direct->get_attribute( 'height' ) === $crop[2], 'Direct widgets use the natural crop dimensions.' );
 		}
 		$expect( $photo->update_without_saving( $preserved )['size'] === $preserved['size'], 'An untouched pair is never rewritten.' );
+		$import = array(
+			'image'        => $attachment,
+			'size'         => array( 47, 31 ),
+			'size_enforce' => true,
+			'align'        => 'right',
+			'url'          => '#more',
+			'bound'        => true,
+		);
+		$crop   = wp_get_attachment_image_src( $attachment, $import['size'] );
+		foreach ( array( false, true ) as $wide ) {
+			$instance = $import + array( 'full_width' => $wide );
+			$updated  = $photo->update( $instance, $instance );
+			$expect( $import['size'] === $updated['size'] && ! empty( $updated['size_enforce'] ), 'A separate enforcement flag survives unrelated edits on an imported pair.' );
+			foreach ( array( $instance, $updated ) as $stored ) {
+				$sample_html = $photo->html( $stored );
+				$sample_tag  = new WP_HTML_Tag_Processor( $sample_html );
+				$expect( $sample_tag->next_tag( 'IMG' ) && false === strpos( $sample_html, 'sow-image-fixed' ), 'A raw 1.x image size pair does not opt into enforced custom geometry.' );
+				$expect( (int) $sample_tag->get_attribute( 'width' ) === $crop[1] && (int) $sample_tag->get_attribute( 'height' ) === $crop[2], 'The imported pair keeps the WordPress dimensions in both alignment modes.' );
+				$sample_style = (string) $sample_tag->get_attribute( 'style' );
+				$expect( ! preg_match( '/(?:^|;)\s*(?:width|height):\s*\d+px/', $sample_style ), 'A stale flag cannot force the photo into a 47 by 31 box.' );
+				$expect( (bool) preg_match( '/(?:^|;)\s*width:\s*100%/', $sample_style ) === $wide, 'An imported pair can still fill the width of its link.' );
+			}
+		}
 		$sample  = array(
 			'image'        => $attachment,
 			'size'         => 'custom_size',
