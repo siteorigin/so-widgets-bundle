@@ -85,6 +85,68 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 		}
 	}
 
+	$extensions = array(
+		'custom_posts' => array( 'type' => 'posts' ),
+		'embedded'     => array(
+			'type'   => 'section',
+			'fields' => array(
+				'news'   => array(
+					'type'  => 'widget',
+					'class' => Catalog::all()['recent-posts'][0],
+				),
+				'button' => array(
+					'type'  => 'widget',
+					'class' => $button,
+				),
+			),
+		),
+	);
+	$registered = static function ( $fields ) use ( $extensions ) {
+		return $extensions + $fields;
+	};
+	$enroll     = static function ( $fields, $class ) use ( $image, $extensions ) {
+		return $class === $image ? $extensions + $fields : $fields;
+	};
+	$input      = array(
+		'custom_posts' => 'post__in=81',
+		'embedded'     => array(
+			'news'   => array( 'recent_query' => array( 'post__in' => '81' ) ),
+			'button' => array( 'url' => 'post: 81' ),
+		),
+	);
+	$expected   = array(
+		'custom_posts' => 'post__in=94',
+		'embedded'     => array(
+			'news'   => array( 'recent_query' => array( 'post__in' => '94' ) ),
+			'button' => array( 'url' => 'post: 94' ),
+		),
+	);
+	if ( isset( $GLOBALS['wp_widget_factory']->widgets[ $image ] ) ) {
+		add_filter( 'siteorigin_widgets_form_options_sow-image', $registered, 100 );
+		try {
+			$check( $input === ImportedMedia::instance( $image, $input, $map ), 'Registration alone never enrolls a provider in post matching.' );
+			add_filter( 'siteorigin_widgets_imported_post_fields', $enroll, 10, 2 );
+			$check( $expected === ImportedMedia::instance( $image, $input, $map ), 'Confirm declared post controls and embedded classes against the active schema.' );
+			$check( $input === ImportedMedia::instance( $button, $input, $map ), 'A declaration does not apply to a different widget.' );
+			remove_filter( 'siteorigin_widgets_form_options_sow-image', $registered, 100 );
+			$check( $input === ImportedMedia::instance( $image, $input, $map ), 'A declaration cannot bring back absent controls.' );
+			$extensions['custom_posts']['type']                = 'text';
+			$extensions['embedded']['fields']['news']['class'] = $button;
+			unset( $extensions['embedded']['fields']['button'] );
+			$changed_form = static function ( $fields ) use ( $extensions ) {
+				return $extensions + $fields;
+			};
+			add_filter( 'siteorigin_widgets_form_options_sow-image', $changed_form, 100 );
+			$check( $input === ImportedMedia::instance( $image, $input, $map ), 'Changed field types and embedded classes veto a stale declaration.' );
+		} finally {
+			remove_filter( 'siteorigin_widgets_imported_post_fields', $enroll, 10 );
+			remove_filter( 'siteorigin_widgets_form_options_sow-image', $registered, 100 );
+			if ( isset( $changed_form ) ) {
+				remove_filter( 'siteorigin_widgets_form_options_sow-image', $changed_form, 100 );
+			}
+		}
+	}
+
 	$post_id = wp_insert_post(
 		array(
 			'post_title'  => 'Link import test ' . wp_generate_password( 10, false ),

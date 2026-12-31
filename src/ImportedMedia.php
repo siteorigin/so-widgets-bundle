@@ -17,7 +17,7 @@ final class ImportedMedia {
 		}
 		++self::$depth;
 		try {
-			return self::fields( self::schema( $class ), $settings, $ids, 0, $observe, $ids ? self::builtins( $class ) : array() );
+			return self::fields( self::schema( $class ), $settings, $ids, 0, $observe, $ids ? self::selectors( $class ) : array() );
 		} finally {
 			--self::$depth;
 		}
@@ -41,10 +41,11 @@ final class ImportedMedia {
 		return $fields;
 	}
 
-	/** Only the original Link and Post selectors belong to this import. */
-	private static function builtins( string $class ): array {
-		$slug = Catalog::slug( $class );
-		return $slug && Catalog::all()[ $slug ][0] === $class ? Catalog::schema( $slug ) : array();
+	/** Require both a declaration from code and a matching widget control. */
+	private static function selectors( string $class ): array {
+		$slug   = Catalog::slug( $class );
+		$fields = $slug && Catalog::all()[ $slug ][0] === $class ? Catalog::schema( $slug ) : array();
+		return (array) apply_filters( 'siteorigin_widgets_imported_post_fields', $fields, $class );
 	}
 
 	private static function fields( array $fields, array $data, array $ids, int $depth, $observe, array $base ): array {
@@ -77,10 +78,10 @@ final class ImportedMedia {
 				$data[ $name ] = self::layout( $value, $ids, $observe );
 			} elseif ( $value && is_array( $value ) ) {
 				$children = (array) ( $field['fields'] ?? array() );
-				$declared = $original['fields'] ?? array();
+				$declared = (array) ( $original['fields'] ?? array() );
 				if ( 'widget' === $type && is_string( $field['class'] ?? null ) ) {
 					$children += self::schema( $field['class'] );
-					$declared  = ( $original['class'] ?? null ) === $field['class'] ? self::builtins( $field['class'] ) : array();
+					$declared  = ( $original['class'] ?? null ) === $field['class'] ? self::selectors( $field['class'] ) : array();
 				}
 				if ( 'repeater' === $type && $children ) {
 					foreach ( $value as $key => $row ) {
