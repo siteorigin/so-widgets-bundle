@@ -140,7 +140,14 @@ final class ImportedMedia {
 		$offset = 0;
 		foreach ( BlockContent::tokens( $source, true ) as $block ) {
 			$attrs = $block['attrs'];
-			if ( ! empty( $attrs['widgetNotFound'] ) || ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
+			if ( ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
+				continue;
+			}
+			// Bundle 1.67 marked inactive built-ins as missing during migration
+			// (f65ce693). They can still render here. Keep the historical flag
+			// and trust only a matching built-in class for this exception.
+			if ( ! empty( $attrs['widgetNotFound'] ) && ( true !== $attrs['widgetNotFound'] ||
+				$block['class'] !== ( Catalog::all()[ Catalog::slug( $block['class'] ) ][0] ?? '' ) ) ) {
 				continue;
 			}
 			// Hidden controls still need remapping. Their unchanged IDs cannot add

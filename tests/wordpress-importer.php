@@ -139,6 +139,10 @@ try {
 		)
 	);
 	$assert( $foreign && isset( $seen[ $foreign ] ), 'Occupy the original attachment ID.' );
+	$neighbor_file = wp_upload_bits( $prefix . 'local.png', null, file_get_contents( ABSPATH . WPINC . '/images/w-logo-gray-white-bg.png' ) );
+	$assert( ! $neighbor_file['error'] && update_attached_file( $foreign, $neighbor_file['file'] ), 'The original ID points to another legitimate local photo.' );
+	wp_update_attachment_metadata( $foreign, wp_generate_attachment_metadata( $foreign, $neighbor_file['file'] ) );
+	$assert( wp_get_attachment_url( $foreign ) === $neighbor_file['url'], 'The other photo has a usable local URL.' );
 	$class = Catalog::all()['image'][0];
 	$attrs = array(
 		'widgetClass' => $class,
@@ -227,6 +231,17 @@ try {
 
 	$resumed = $import( $file . $item( $from + 8, 'resumed', $body ) );
 	$assert( array( $local, $local ) === $ids( $read( $resumed[ $from + 8 ] ) ) && 1 === $requests, 'A new import can resume without earlier hooks or extra downloads.' );
+
+	// In 1.67 a generic block could be saved while the Image widget was
+	// inactive. Its source flag described that installation, not this one.
+	$marked  = get_comment_delimited_block_content( Blocks::LEGACY, array( 'widgetNotFound' => true ) + $attrs, '' );
+	$batch   = $import( $file . $item( $from + 16, 'inactive', $marked ) );
+	$content = $read( $batch[ $from + 16 ] );
+	$stored  = parse_blocks( $content )[0];
+	$assert( array( $local ) === $ids( $content ) && true === $stored['attrs']['widgetNotFound'], 'Preserve the old missing-widget flag while matching the built-in Image selection.' );
+	foreach ( array( $stored['innerHTML'], do_blocks( $content ) ) as $rendered ) {
+		$assert( false !== strpos( $rendered, wp_get_attachment_url( $local ) ) && false === strpos( $rendered, $neighbor_file['url'] ), 'Both live and saved images use the imported file, never the other photo.' );
+	}
 
 	// A literal gallery in prose and an adjacent native Shortcode block are
 	// not attachment selectors, even if their numbers occur in this import.

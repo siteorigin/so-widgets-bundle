@@ -222,7 +222,14 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$legacy = get_comment_delimited_block_content( Blocks::LEGACY, $attrs, '' );
 	$named  = get_comment_delimited_block_content( Catalog::block( $class ), $attrs, '<span>Old copy 81</span>' );
 	$opaque = get_comment_delimited_block_content( 'core/code', array(), $legacy );
-	$missed = get_comment_delimited_block_content( Blocks::LEGACY, array( 'widgetNotFound' => true ) + $attrs, '' );
+	$missed = get_comment_delimited_block_content(
+		Blocks::LEGACY,
+		array(
+			'widgetClass'    => 'Historical_Unavailable_Travel_Widget',
+			'widgetNotFound' => true,
+		) + $attrs,
+		''
+	);
 	$source = $prefix . $legacy . $named . $suffix . $opaque . $missed;
 	$result = ImportedMedia::blocks( $source, $map );
 	$check( $source !== $result && 0 === strpos( $result, $prefix ) && false !== strpos( $result, $suffix . $opaque . $missed ), 'Code samples, missing providers and adjacent bytes are untouched.' );
@@ -230,6 +237,29 @@ defined( 'WP_CLI' ) && WP_CLI || exit;
 	$check( substr_count( $source, '"shapes":{}' ) === substr_count( $result, '"shapes":{}' ), 'Keep empty object types through the import.' );
 	$check( $source === ImportedMedia::blocks( $source, array( 500 => 82 ) ), 'A document with no matching selection is byte-identical.' );
 
+	$stale = get_comment_delimited_block_content( Blocks::LEGACY, array( 'widgetNotFound' => true ) + $attrs, '' );
+	$moved = parse_blocks( ImportedMedia::blocks( $stale, $map ) )[0]['attrs'];
+	$check( true === $moved['widgetNotFound'] && $after['image'] === array_intersect_key( $moved['widgetData'], $before['image'] ), 'A known built-in retains the old inactive flag but resolves its declared photo.' );
+	$registered = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
+	try {
+		unset( $GLOBALS['wp_widget_factory']->widgets[ $class ] );
+		$offline = parse_blocks( ImportedMedia::blocks( $stale, $map ) )[0]['attrs'];
+		$check( $offline === $moved, 'Unavailable built-ins have the same declared photo without a registered widget or active provider.' );
+	} finally {
+		if ( $registered ) {
+			$GLOBALS['wp_widget_factory']->widgets[ $class ] = $registered;
+		}
+	}
+	foreach ( array(
+		array( 'widgetNotFound' => 'unknown' ),
+		array(
+			'widgetNotFound' => true,
+			'widgetClass'    => 'Historical_Unavailable_Travel_Widget',
+		),
+	) as $unresolved ) {
+		$block = get_comment_delimited_block_content( Catalog::block( $class ), $unresolved + $attrs, '' );
+		$check( $block === ImportedMedia::blocks( $block, $map ), 'Leave malformed markers and conflicting classes intact.' );
+	}
 	$refresh = false;
 	$late    = static function ( $id ) {
 		return 81 === $id;
