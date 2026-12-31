@@ -460,7 +460,9 @@ Opening **Appearance → Widgets** while a widget type is disabled can make Word
 
 The site option `_siteorigin_sidebar_recovery_v1` records the theme, sidebar order, instance IDs and checksums of saved settings. It contains no copy of the widget text. Page Builder, Widgets Bundle and Premium use this record to handle providers returning in different orders. WordPress keeps the original widget settings in its usual options.
 
-A changed theme, missing sidebar, edited instance or reordered neighbors can prevent automatic placement. A deliberate move to another area takes precedence. If a widget is missing, open **Appearance → Widgets**, check **Inactive Widgets** and drag it to the intended sidebar. Network-wide plugin toggles do not scan individual sites. This recovery covers saved classic widget instances, including those managed through the block-based Widgets screen.
+On multisite, an explicit network deactivation checks live sites in batches of 100 and skips providers that are still active on each site. Allow extra time on large networks. The first visit after reactivation uses that site's own theme and enabled widget types. The small autoloaded option `_siteorigin_sidebar_providers_v1` contains pending type names only. The full recovery record stays out of autoload.
+
+A changed theme, missing sidebar, edited instance or reordered neighbors can prevent automatic placement. A deliberate move to another area takes precedence. If a widget is missing, open **Appearance → Widgets**, check **Inactive Widgets** and drag it to the intended sidebar. Check manually after a file removal or a change that predates this protection. This recovery covers saved classic widget instances, including those managed through the block-based Widgets screen.
 
 ## Titles on block widget screens
 
