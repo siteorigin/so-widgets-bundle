@@ -1,3 +1,5 @@
+@import './quote-alignment.css';
+
 .sow-testimonials-modern {
 	display: grid;
 	gap: 1em;
@@ -46,6 +48,7 @@
 }
 :where(.sow-testimonials-modern) .sow-testimonial-user img {
 	width: var(--sow-current-avatar, var(--sow-avatar, 50px));
+	height: var(--sow-current-avatar, var(--sow-avatar, 50px));
 	border-radius: var(--sow-avatar-rounding, 0);
 	aspect-ratio: 1;
 	object-fit: cover;
@@ -69,6 +72,20 @@
 :where(.sow-testimonials-modern) .sow-testimonial-text > :last-child {
 	margin-bottom: 0;
 }
+.sow-testimonials-modern.sow-quotes-aligned .sow-testimonial .sow-testimonial-user {
+	display: block;
+	width: 100%;
+	text-align: var(--sow-review-align, var(--sow-user-placement, left));
+}
+.sow-testimonials-modern.sow-quotes-aligned .sow-user-middle {
+	--sow-user-placement: center;
+}
+.sow-testimonials-modern.sow-quotes-aligned .sow-user-right {
+	--sow-user-placement: right;
+}
+.sow-testimonials-modern.sow-quotes-aligned .sow-testimonial-text {
+	align-self: stretch;
+}
 @media (max-width: 800px) {
 	.sow-testimonials-modern:not(.sow-size-custom) {
 		--sow-current-cols: var(--sow-tablet-cols, 2);
@@ -79,6 +96,7 @@
 	.sow-testimonials-modern:not(.sow-size-custom) {
 		--sow-current-cols: var(--sow-mobile-cols, 1);
 		--sow-current-avatar: var(--sow-mobile-avatar, var(--sow-avatar));
+		--sow-review-align: var(--sow-quote-align, center);
 		--sow-side-flow: column;
 		--sow-user-width: 100%;
 		--sow-user-items: center;

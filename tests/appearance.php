@@ -85,6 +85,30 @@ return ( static function ( int $media, array $articles ) {
 	$stories['design']['image']['image_shape']        = 'square';
 	$stories['testimonials'][0]['text']               = '<p>At sunrise</p><p>Go slowly.</p>';
 	$add( 'testimonial', 'reviews-above', $stories );
+	// A panoramic WordPress image catches stretching and overflow that a
+	// square Media Library thumbnail cannot reveal.
+	$selected                         = $stories;
+	$selected['testimonials']         = array(
+		array(
+			'name'           => 'Trails',
+			'text'           => '<p>Along the beach.</p><ul><li>Flat sand.</li></ul><div style="text-align:center"><p>Inland.</p></div><p class="has-text-align-right">Return.</p>',
+			'image'          => 0,
+			'image_fallback' => admin_url( 'images/wordpress-logo.png' ),
+		) + $review,
+	);
+	$selected['settings']['per_line'] = 1;
+	$selected['settings']['responsive']['tablet']['per_line'] = 1;
+	$selected['design']['equalize_testimonial_height']        = true;
+	foreach ( array(
+		'text_above' => 'left',
+		'text_below' => 'center',
+		'side'       => 'right',
+	) as $flow => $alignment ) {
+		$selected['design']['text_alignment'] = $alignment;
+		$selected['design']['user_position']  = 'right' === $alignment ? 'left' : 'right';
+		$selected['design']['layout']         = $flow;
+		$add( 'testimonial', 'align-' . $alignment, $selected );
+	}
 	$plan     = array(
 		'title'    => 'Bronze',
 		'subtitle' => 'Hillside access',

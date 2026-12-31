@@ -184,6 +184,17 @@
           "max": 100,
           "default": 4
         },
+        "text_alignment": {
+          "type": "select",
+          "label": "Text alignment",
+          "default": "default",
+          "options": {
+            "default": "Default",
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
         "user_position": {
           "type": "select",
           "label": "User position",

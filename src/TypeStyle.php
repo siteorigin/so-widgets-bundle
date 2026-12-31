@@ -99,6 +99,7 @@ final class TypeStyle {
 					'mobile_width'                => 'settings.responsive.mobile.width',
 					'name_color'                  => 'design.colors.name_color',
 					'location_color'              => 'design.colors.location_color',
+					'text_alignment'              => 'design.text_alignment',
 				);
 		}
 		return array();
@@ -187,6 +188,9 @@ final class TypeStyle {
 				}
 			}
 			if ( $slug === 'testimonial' ) {
+				if ( 'text_alignment' === $name && ! Testimonials::alignment( $value ) ) {
+					continue;
+				}
 				if ( ( $name === 'name_color' || $name === 'location_color' ) && $value === '' ) {
 					continue;
 				}

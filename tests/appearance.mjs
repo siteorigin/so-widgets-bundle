@@ -48,6 +48,75 @@ async function compareTaxonomy(preview, classic) {
 	);
 }
 
+async function alignedTestimonials(preview, classic) {
+	const style = await preview.addStyleTag({
+		content:
+			'[id^="appearance-align-"] :is(p,li,div){text-align:justify;} [id^="appearance-align-"] img{max-width:none;}',
+	});
+	try {
+		for (const [width, expected] of [
+			[1160, 62],
+			[890, 42],
+			[511, 42],
+			[510, classic ? 62 : 32],
+			[390, classic ? 62 : 32],
+		]) {
+			await preview.setViewportSize({ width, height: 970 });
+			const results = await preview
+				.locator('[id^="appearance-align-"]')
+				.evaluateAll(async (nodes) => {
+					return Promise.all(
+						nodes.map(async (node) => {
+							const text = node.querySelector('.sow-testimonial-text');
+							const user = node.querySelector('.sow-testimonial-user');
+							const photo = user.querySelector('img');
+							photo.loading = 'eager';
+							await photo.decode();
+							const name = user
+								.querySelector('.sow-testimonial-name')
+								.getBoundingClientRect();
+							const box = photo.getBoundingClientRect();
+							const lines = [...text.querySelectorAll('p, li')];
+							const title = node.id.slice('appearance-align-'.length);
+							return {
+								title,
+								align: lines.map((el) => getComputedStyle(el).textAlign),
+								order: lines.map((el) => el.getBoundingClientRect().top),
+								position: getComputedStyle(user).textAlign,
+								rectangle: [box.width, box.height].map(Math.round),
+								fit: getComputedStyle(photo).objectFit,
+								clear: name.top + 1 >= box.bottom,
+								wide: photo.naturalWidth > photo.naturalHeight,
+							};
+						}),
+					);
+				});
+			assert.deepEqual(
+				results.map((item) => item.title),
+				['left', 'center', 'right'],
+			);
+			for (const { title, align, order, position, rectangle, fit, clear, wide } of results) {
+				const label = title + ' / ' + width;
+				assert.deepEqual(align, [title, title, 'center', 'right'], label);
+				assert(
+					order.every((top, index) => index === 0 || order[index - 1] < top),
+					label,
+				);
+				assert.equal(
+					position,
+					width <= 510 ? title : title === 'right' ? 'left' : 'right',
+					label,
+				);
+				assert(wide && clear, label);
+				assert.deepEqual(rectangle, [expected, expected], label);
+				assert.equal(fit, 'cover', label);
+			}
+		}
+	} finally {
+		await style.evaluate((node) => node.remove());
+	}
+}
+
 async function compareTestimonials(preview, classic) {
 	const sparse = preview.locator('#appearance-reviews-sparse');
 	const reviews = preview.locator('#appearance-reviews');
@@ -126,6 +195,7 @@ async function compareTestimonials(preview, classic) {
 		);
 		assert.equal(await style(square.locator('img'), 'height'), '62px');
 	}
+	await alignedTestimonials(preview, classic);
 }
 
 async function comparePrices(preview, classic) {

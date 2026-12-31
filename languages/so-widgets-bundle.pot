@@ -3679,461 +3679,465 @@ msgid "Text above user"
 msgstr ""
 
 #: src/SchemaText.php:1223
-msgid "Text background"
+msgid "Text alignment"
 msgstr ""
 
 #: src/SchemaText.php:1225
-msgid "Text background radius"
+msgid "Text background"
 msgstr ""
 
 #: src/SchemaText.php:1227
-msgid "Text below user"
+msgid "Text background radius"
 msgstr ""
 
 #: src/SchemaText.php:1229
-msgid "Text color"
+msgid "Text below user"
 msgstr ""
 
 #: src/SchemaText.php:1231
-msgid "Text font"
+msgid "Text color"
 msgstr ""
 
 #: src/SchemaText.php:1233
-msgid "Text shadow intensity"
+msgid "Text font"
 msgstr ""
 
 #: src/SchemaText.php:1235
-msgid "Text size"
+msgid "Text shadow intensity"
 msgstr ""
 
 #: src/SchemaText.php:1237
-msgid "Thanks for contacting us. We'll get back to you shortly."
+msgid "Text size"
 msgstr ""
 
 #: src/SchemaText.php:1239
-msgid "Theme"
+msgid "Thanks for contacting us. We'll get back to you shortly."
 msgstr ""
 
 #: src/SchemaText.php:1241
-msgid "Thick"
+msgid "Theme"
 msgstr ""
 
 #: src/SchemaText.php:1243
-msgid "Thickness"
+msgid "Thick"
 msgstr ""
 
 #: src/SchemaText.php:1245
-msgid "Thin"
+msgid "Thickness"
 msgstr ""
 
 #: src/SchemaText.php:1247
-msgid "Threads"
+msgid "Thin"
 msgstr ""
 
 #: src/SchemaText.php:1249
-msgid "Thumbnail Overlay Hover Color"
+msgid "Threads"
 msgstr ""
 
 #: src/SchemaText.php:1251
-msgid "Thumbnail Overlay Hover Opacity"
+msgid "Thumbnail Overlay Hover Color"
 msgstr ""
 
 #: src/SchemaText.php:1253
-msgid "TikTok"
+msgid "Thumbnail Overlay Hover Opacity"
 msgstr ""
 
 #: src/SchemaText.php:1255
-msgid "Tile"
+msgid "TikTok"
 msgstr ""
 
 #: src/SchemaText.php:1257
-msgid "Timeout"
+msgid "Tile"
 msgstr ""
 
 #: src/SchemaText.php:1259
+msgid "Timeout"
+msgstr ""
+
+#: src/SchemaText.php:1261
 #: assets/editor.js:6
 msgid "Title"
 msgstr ""
 
-#: src/SchemaText.php:1261
+#: src/SchemaText.php:1263
 msgid "Title Alignment"
 msgstr ""
 
-#: src/SchemaText.php:1263
+#: src/SchemaText.php:1265
 msgid "Title Attribute"
 msgstr ""
 
-#: src/SchemaText.php:1265
+#: src/SchemaText.php:1267
 msgid "Title Color"
 msgstr ""
 
-#: src/SchemaText.php:1267
+#: src/SchemaText.php:1269
 msgid "Title Font"
 msgstr ""
 
-#: src/SchemaText.php:1269
+#: src/SchemaText.php:1271
 msgid "Title Font Family"
 msgstr ""
 
-#: src/SchemaText.php:1271
+#: src/SchemaText.php:1273
 msgid "Title Font Size"
 msgstr ""
 
-#: src/SchemaText.php:1273
+#: src/SchemaText.php:1275
 msgid "Title HTML Tag"
 msgstr ""
 
-#: src/SchemaText.php:1275
+#: src/SchemaText.php:1277
 msgid "Title Padding"
 msgstr ""
 
-#: src/SchemaText.php:1277
+#: src/SchemaText.php:1279
 msgid "Title Position"
 msgstr ""
 
-#: src/SchemaText.php:1279
+#: src/SchemaText.php:1281
 msgid "Title alignment"
 msgstr ""
 
-#: src/SchemaText.php:1281
+#: src/SchemaText.php:1283
 msgid "Title color"
 msgstr ""
 
-#: src/SchemaText.php:1283
+#: src/SchemaText.php:1285
 msgid "Title hover color"
 msgstr ""
 
-#: src/SchemaText.php:1285
+#: src/SchemaText.php:1287
 msgid "Title position"
 msgstr ""
 
-#: src/SchemaText.php:1287
+#: src/SchemaText.php:1289
 msgid "Title text"
 msgstr ""
 
-#: src/SchemaText.php:1289
+#: src/SchemaText.php:1291
 msgid "To Email Address"
 msgstr ""
 
-#: src/SchemaText.php:1291
+#: src/SchemaText.php:1293
 msgid "Top"
 msgstr ""
 
-#: src/SchemaText.php:1293
+#: src/SchemaText.php:1295
 msgid "Top Margin"
 msgstr ""
 
-#: src/SchemaText.php:1295
+#: src/SchemaText.php:1297
 msgid "Top and Bottom Margin"
 msgstr ""
 
-#: src/SchemaText.php:1297
+#: src/SchemaText.php:1299
 msgid "Top and bottom padding"
 msgstr ""
 
-#: src/SchemaText.php:1299
+#: src/SchemaText.php:1301
 msgid "Top left"
 msgstr ""
 
-#: src/SchemaText.php:1301
+#: src/SchemaText.php:1303
 msgid "Top right"
 msgstr ""
 
-#: src/SchemaText.php:1303
+#: src/SchemaText.php:1305
 msgid "Transit"
 msgstr ""
 
-#: src/SchemaText.php:1305
+#: src/SchemaText.php:1307
 msgid "Transit lines"
 msgstr ""
 
-#: src/SchemaText.php:1307
+#: src/SchemaText.php:1309
 msgid "Transit stations"
 msgstr ""
 
-#: src/SchemaText.php:1309
+#: src/SchemaText.php:1311
 msgid "Travel mode"
 msgstr ""
 
-#: src/SchemaText.php:1311
+#: src/SchemaText.php:1313
 msgid "Trello"
 msgstr ""
 
-#: src/SchemaText.php:1313
+#: src/SchemaText.php:1315
 msgid "Trim Manual Excerpt"
 msgstr ""
 
-#: src/SchemaText.php:1315
+#: src/SchemaText.php:1317
 msgid "TripAdvisor"
 msgstr ""
 
-#: src/SchemaText.php:1317
+#: src/SchemaText.php:1319
 msgid "Tumblr"
 msgstr ""
 
-#: src/SchemaText.php:1319
+#: src/SchemaText.php:1321
 msgid "Twitch"
 msgstr ""
 
-#: src/SchemaText.php:1321
+#: src/SchemaText.php:1323
 msgid "Twitter (Classic Logo)"
 msgstr ""
 
-#: src/SchemaText.php:1323
+#: src/SchemaText.php:1325
 msgid "URL"
 msgstr ""
 
-#: src/SchemaText.php:1325
+#: src/SchemaText.php:1327
 msgid "Ultra thin"
 msgstr ""
 
-#: src/SchemaText.php:1327
+#: src/SchemaText.php:1329
 msgid "Unmute icon"
 msgstr ""
 
-#: src/SchemaText.php:1329
+#: src/SchemaText.php:1331
 msgid "Unmute icon position"
 msgstr ""
 
-#: src/SchemaText.php:1331
+#: src/SchemaText.php:1333
 msgid "Use FitText"
 msgstr ""
 
-#: src/SchemaText.php:1333
+#: src/SchemaText.php:1335
 msgid "Use FitVids"
 msgstr ""
 
-#: src/SchemaText.php:1335
+#: src/SchemaText.php:1337
 msgid "Use hover effects"
 msgstr ""
 
-#: src/SchemaText.php:1337
+#: src/SchemaText.php:1339
 msgid "Use icon size for custom icon"
 msgstr ""
 
-#: src/SchemaText.php:1339
+#: src/SchemaText.php:1341
 msgid "Use oEmbed"
 msgstr ""
 
-#: src/SchemaText.php:1341
+#: src/SchemaText.php:1343
 msgid "User position"
 msgstr ""
 
-#: src/SchemaText.php:1343
+#: src/SchemaText.php:1345
 msgid "VK"
 msgstr ""
 
-#: src/SchemaText.php:1345
+#: src/SchemaText.php:1347
 msgid "Value"
 msgstr ""
 
-#: src/SchemaText.php:1347
+#: src/SchemaText.php:1349
 msgid "Vertically center align slide contents"
 msgstr ""
 
-#: src/SchemaText.php:1349
+#: src/SchemaText.php:1351
 msgid "Very high"
 msgstr ""
 
-#: src/SchemaText.php:1351
+#: src/SchemaText.php:1353
 msgid "Very rounded"
 msgstr ""
 
-#: src/SchemaText.php:1353
+#: src/SchemaText.php:1355
 msgid "Viber"
 msgstr ""
 
-#: src/SchemaText.php:1355
+#: src/SchemaText.php:1357
 msgid "Video"
 msgstr ""
 
-#: src/SchemaText.php:1357
+#: src/SchemaText.php:1359
 msgid "Video File"
 msgstr ""
 
-#: src/SchemaText.php:1359
+#: src/SchemaText.php:1361
 msgid "Video Playback"
 msgstr ""
 
-#: src/SchemaText.php:1361
+#: src/SchemaText.php:1363
 msgid "Video URL"
 msgstr ""
 
-#: src/SchemaText.php:1363
+#: src/SchemaText.php:1365
 msgid "Video file"
 msgstr ""
 
-#: src/SchemaText.php:1365
+#: src/SchemaText.php:1367
 msgid "Video format"
 msgstr ""
 
-#: src/SchemaText.php:1367
+#: src/SchemaText.php:1369
 msgid "Video location"
 msgstr ""
 
-#: src/SchemaText.php:1369
+#: src/SchemaText.php:1371
 msgid "Vimeo"
 msgstr ""
 
-#: src/SchemaText.php:1371
+#: src/SchemaText.php:1373
 msgid "Visible"
 msgstr ""
 
-#: src/SchemaText.php:1373
+#: src/SchemaText.php:1375
 msgid "Walking"
 msgstr ""
 
-#: src/SchemaText.php:1375
+#: src/SchemaText.php:1377
 msgid "Water"
 msgstr ""
 
-#: src/SchemaText.php:1377
+#: src/SchemaText.php:1379
 msgid "Waypoint"
 msgstr ""
 
-#: src/SchemaText.php:1379
+#: src/SchemaText.php:1381
 msgid "Waypoints"
 msgstr ""
 
-#: src/SchemaText.php:1381
+#: src/SchemaText.php:1383
 msgid "WebM"
 msgstr ""
 
-#: src/SchemaText.php:1383
+#: src/SchemaText.php:1385
 msgid "WhatsApp"
 msgstr ""
 
-#: src/SchemaText.php:1385
+#: src/SchemaText.php:1387
 msgid "When should Info Windows be displayed?"
 msgstr ""
 
-#: src/SchemaText.php:1387
+#: src/SchemaText.php:1389
 #: src/WPBakery.php:60
 msgid "Widget"
 msgstr ""
 
-#: src/SchemaText.php:1389
+#: src/SchemaText.php:1391
 #: assets/editor.js:6
 msgid "Width"
 msgstr ""
 
-#: src/SchemaText.php:1391
+#: src/SchemaText.php:1393
 msgid "Wire"
 msgstr ""
 
-#: src/SchemaText.php:1393
+#: src/SchemaText.php:1395
 msgid "WordPress"
 msgstr ""
 
-#: src/SchemaText.php:1395
+#: src/SchemaText.php:1397
 msgid "X (Twitter)"
 msgstr ""
 
-#: src/SchemaText.php:1397
+#: src/SchemaText.php:1399
 msgid "Xing"
 msgstr ""
 
-#: src/SchemaText.php:1399
+#: src/SchemaText.php:1401
 msgid "Yahoo"
 msgstr ""
 
-#: src/SchemaText.php:1401
+#: src/SchemaText.php:1403
 msgid "Yelp"
 msgstr ""
 
-#: src/SchemaText.php:1403
+#: src/SchemaText.php:1405
 msgid "YouTube"
 msgstr ""
 
-#: src/SchemaText.php:1405
+#: src/SchemaText.php:1407
 msgid "Zoom level"
 msgstr ""
 
-#: src/SchemaText.php:1407
+#: src/SchemaText.php:1409
 msgid "dd/mm/yyyy"
 msgstr ""
 
-#: src/SchemaText.php:1409
+#: src/SchemaText.php:1411
 msgid "deviantArt"
 msgstr ""
 
-#: src/SchemaText.php:1411
+#: src/SchemaText.php:1413
 msgid "explode"
 msgstr ""
 
-#: src/SchemaText.php:1413
+#: src/SchemaText.php:1415
 msgid "frame"
 msgstr ""
 
-#: src/SchemaText.php:1415
+#: src/SchemaText.php:1417
 msgid "hex"
 msgstr ""
 
-#: src/SchemaText.php:1417
+#: src/SchemaText.php:1419
 msgid "mm/dd/yyyy"
 msgstr ""
 
-#: src/SchemaText.php:1419
+#: src/SchemaText.php:1421
 msgid "none"
 msgstr ""
 
-#: src/SchemaText.php:1421
+#: src/SchemaText.php:1423
 msgid "octagon"
 msgstr ""
 
-#: src/SchemaText.php:1423
+#: src/SchemaText.php:1425
 msgid "reCAPTCHA"
 msgstr ""
 
-#: src/SchemaText.php:1425
+#: src/SchemaText.php:1427
 msgid "reCAPTCHA v2 Secret Key"
 msgstr ""
 
-#: src/SchemaText.php:1427
+#: src/SchemaText.php:1429
 msgid "reCAPTCHA v2 Site Key"
 msgstr ""
 
-#: src/SchemaText.php:1429
+#: src/SchemaText.php:1431
 msgid "reCAPTCHA v3 Secret Key"
 msgstr ""
 
-#: src/SchemaText.php:1431
+#: src/SchemaText.php:1433
 msgid "reCAPTCHA v3 Site Key"
 msgstr ""
 
-#: src/SchemaText.php:1433
+#: src/SchemaText.php:1435
 msgid "round"
 msgstr ""
 
-#: src/SchemaText.php:1435
+#: src/SchemaText.php:1437
 msgid "rounded-hex"
 msgstr ""
 
-#: src/SchemaText.php:1437
+#: src/SchemaText.php:1439
 msgid "rounded-square"
 msgstr ""
 
-#: src/SchemaText.php:1439
+#: src/SchemaText.php:1441
 msgid "rounded-sticker"
 msgstr ""
 
-#: src/SchemaText.php:1441
+#: src/SchemaText.php:1443
 msgid "square"
 msgstr ""
 
-#: src/SchemaText.php:1443
+#: src/SchemaText.php:1445
 msgid "sticker"
 msgstr ""
 
-#: src/SchemaText.php:1445
+#: src/SchemaText.php:1447
 msgid "v2"
 msgstr ""
 
-#: src/SchemaText.php:1447
+#: src/SchemaText.php:1449
 msgid "v3"
 msgstr ""
 
-#: src/SchemaText.php:1449
+#: src/SchemaText.php:1451
 msgid "yyyy-mm-dd"
 msgstr ""
 

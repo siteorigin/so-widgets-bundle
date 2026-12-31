@@ -118,10 +118,11 @@ final class Responsive {
 			$selector = ( $classic ? '.sow-testimonials-classic.' : '.sow-testimonials-modern.' ) . $name;
 			$rules    = $selector . '{--sow-current-cols:var(--sow-' . $device . '-cols);--sow-current-avatar:var(--sow-' . $device . '-avatar)';
 			if ( $device === 'mobile' ) {
-				$rules .= ';--sow-side-flow:column;--sow-user-width:100%;--sow-user-items:center';
+				$rules .= ';--sow-side-flow:column;--sow-user-width:100%;--sow-user-items:center;--sow-review-align:var(--sow-quote-align,center)';
 				if ( $classic ) {
-					$rules .= ';--sow-review-spacing:0 10px;--sow-review-end:30px;--sow-review-align:center'
-						. ';--sow-review-profile:0 0 15px;--sow-review-side:0;--sow-review-side-gap:15px'
+					$rules .= ';--sow-review-spacing:0 10px;--sow-review-end:30px;--sow-square-display:inline'
+						. ';--sow-review-side:var(--sow-quote-gutter,0px);--sow-review-top:0;--sow-review-side-gap:15px'
+						. ';--sow-review-profile:0 var(--sow-review-side) 15px'
 						. ';--sow-review-image-wrap:100%;--sow-review-image-height:auto;--sow-review-square:var(--sow-avatar,0)';
 				}
 			}

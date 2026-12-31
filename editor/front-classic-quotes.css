@@ -1,3 +1,5 @@
+@import './quote-alignment.css';
+
 /* Each card owns the space between cards. Its colored surfaces sit inside. */
 .sow-testimonials-classic {
 	display: flex;
@@ -42,7 +44,7 @@
 	text-align: var(--sow-review-align, left);
 }
 .sow-testimonials-classic .sow-user-middle .sow-testimonial-user {
-	text-align: center;
+	text-align: var(--sow-review-align, center);
 }
 .sow-testimonials-classic .sow-user-right .sow-testimonial-user {
 	text-align: var(--sow-review-align, right);
@@ -65,8 +67,11 @@
 	padding-left: var(--sow-review-side, calc(2 * var(--sow-pad, 0px)));
 	padding-right: var(--sow-review-side, var(--sow-pad, 0));
 }
+.sow-testimonials-classic.sow-quotes-aligned {
+	--sow-quote-gutter: calc(1.5 * var(--sow-pad, 0px));
+}
 .sow-testimonials-classic .sow-layout-text-above .sow-testimonial-user {
-	padding: var(--sow-review-side, var(--sow-pad, 0));
+	padding: var(--sow-review-top, var(--sow-pad, 0));
 }
 .sow-testimonials-classic .sow-layout-text-above .sow-testimonial-text {
 	margin-bottom: var(--sow-review-side-gap, 0);
@@ -104,10 +109,14 @@
 	width: var(--sow-review-image-wrap, var(--sow-current-avatar, var(--sow-avatar, 0)));
 	height: var(--sow-review-image-height, var(--sow-current-avatar, var(--sow-avatar, 0)));
 }
+.sow-testimonials-classic .sow-user-middle .sow-image-wrapper {
+	margin-inline: auto;
+}
 .sow-testimonials-classic .sow-image-shape-square {
-	display: inline;
+	display: var(--sow-square-display, block);
 	width: var(--sow-review-square, 100%);
-	height: var(--sow-review-square, auto);
+	height: var(--sow-review-square, 100%);
+	object-fit: cover;
 	max-width: 100%;
 }
 .sow-testimonials-classic .sow-round-image-frame {

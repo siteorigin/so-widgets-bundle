@@ -237,6 +237,8 @@ Two deliberate corrections affect older Gutenberg Price Tables. In version 1.77.
 
 Classic retains the original split between square portraits and rounded frames, custom stacking and tablet widths, paragraph margins and optional equal height. A block without any saved layout settings displays one testimonial per row with a plain, unpositioned attribution. A widget rendered directly uses its original three-column default. The mobile square portrait keeps its saved desktop size. Round portraits use their mobile size.
 
+The Text alignment control under Design defaults to the theme. Picking Left, Center or Right aligns the quote and keeps paragraphs and lists in reading order. A paragraph's own alignment and pasted WordPress alignment classes take precedence. The user position remains separate down to the configured mobile width. At that width and below it follows the selected text alignment. Square photos now fill their frames without stretching or overlapping the name.
+
 The 1.77.1 theme method `testimonial_user_image()` still returns a circular background frame when requested. The live widget uses a real image with alternative text in the same frame. That allows the portrait to survive deactivation. When a URL is present, Classic links the location and also links the name and portrait if a portrait source was configured. Modern uses the separate name and image checkboxes. Empty attributions never create empty links. Quote text supports formatting and reproduces literal shortcode examples without running them.
 
 ## Taxonomy

@@ -1219,6 +1219,8 @@ final class SchemaText {
 				return __( 'Text Hover Color', 'so-widgets-bundle' );
 			case 'Text above user':
 				return __( 'Text above user', 'so-widgets-bundle' );
+			case 'Text alignment':
+				return __( 'Text alignment', 'so-widgets-bundle' );
 			case 'Text background':
 				return __( 'Text background', 'so-widgets-bundle' );
 			case 'Text background radius':

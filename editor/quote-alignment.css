@@ -1,0 +1,28 @@
+/* A chosen alignment applies to the prose. Inline styling and Gutenberg's
+   explicit paragraph classes still win inside a quote. */
+.sow-testimonials.sow-quotes-aligned .sow-testimonial-text {
+	text-align: var(--sow-quote-align);
+	flex-direction: column;
+}
+.sow-testimonials.sow-quotes-aligned
+	.sow-testimonial-text
+	:where(p, div, section, article, blockquote, ul, ol, li, h1, h2, h3, h4, h5, h6, figcaption) {
+	text-align: inherit;
+}
+.sow-quotes-aligned .sow-testimonial-text .has-text-align-left {
+	text-align: left;
+}
+.sow-quotes-aligned .sow-testimonial-text .has-text-align-center {
+	text-align: center;
+}
+.sow-quotes-aligned .sow-testimonial-text .has-text-align-right {
+	text-align: right;
+}
+.sow-quotes-aligned .sow-testimonial {
+	width: 100%;
+}
+.sow-testimonials.sow-quotes-aligned
+	.sow-testimonial-wrapper:not(.sow-layout-side)
+	.sow-testimonial-user {
+	padding-inline: calc(1.5 * var(--sow-pad, 0px));
+}

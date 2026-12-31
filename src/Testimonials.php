@@ -5,6 +5,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** Linked portraits, attributions and rich text in the Testimonials widget. */
 final class Testimonials {
+	/** Only an explicit alignment should override theme or editor styles. */
+	public static function alignment( $choice ): string {
+		return in_array( $choice, array( 'left', 'center', 'right' ), true ) ? $choice : '';
+	}
+
 	/**
 	 * In the first block, empty controls were serialized as empty values.
 	 * Use the same visible result for omitted values in an early block, while
@@ -169,6 +174,11 @@ final class Testimonials {
 			$content .= self::card( $item, $design, $classic );
 		}
 		$class = $classic ? 'sow-testimonials sow-testimonials-classic' : 'sow-testimonials sow-testimonials-modern';
+		$align = self::alignment( $design['text_alignment'] ?? null );
+		if ( $align ) {
+			$class                     .= ' sow-quotes-aligned';
+			$style['--sow-quote-align'] = $align;
+		}
 		if ( $design['equalize_testimonial_height'] ) {
 			$class .= ' sow-equal-height';
 		}
