@@ -247,13 +247,20 @@ final class BlockContent {
 	}
 
 	/** A stored counterpart may supply unchanged fields from a disabled add-on. */
-	private static function references( string $previous ): array {
-		$refs = array();
+	private static function references( string $previous, array &$languages ): array {
+		$refs       = array();
+		$translated = false !== strpos( $previous, 'pll_lang' );
 		foreach ( self::leaves( $previous, false, false, true ) as $token ) {
 			$instance                    = $token['attrs']['widgetData'];
 			$class                       = $token['class'];
 			$refs[ $class ]['ordered'][] = $instance;
 			$refs[ $class ]['same'][ self::key( $instance ) ] = $instance;
+			if ( $translated ) {
+				$key = self::languageKey( $class, $instance );
+				if ( $key ) {
+					$languages[ $key ] = isset( $languages[ $key ] ) ? false : ( $instance['pll_lang'] ?? '' );
+				}
+			}
 			if ( ! empty( $instance['_sow_form_id'] ) && is_string( $instance['_sow_form_id'] ) ) {
 				$refs[ $class ]['identified'][ $instance['_sow_form_id'] ] = $instance;
 			}
@@ -291,11 +298,41 @@ final class BlockContent {
 		return $same[ self::key( $value ) ] ?? null;
 	}
 
+	/** Sidebar migration IDs and saved form IDs move with their blocks. */
+	private static function languageKey( string $class, array $data ): string {
+		foreach ( array( '_sow_form_id', 'so_sidebar_emulator_id' ) as $field ) {
+			if ( ! empty( $data[ $field ] ) && is_string( $data[ $field ] ) ) {
+				return $class . ':' . $field . ':' . $data[ $field ];
+			}
+		}
+		unset( $data['title'], $data['alt'], $data['pll_lang'] );
+		return $data ? $class . ':' . self::key( $data ) : '';
+	}
+
+	/** Match an omitted language only once in each document, never by position. */
+	private static function uniqueLanguages( array $languages, string $content ): array {
+		$languages = array_filter( $languages );
+		if ( ! $languages ) {
+			return array();
+		}
+		$seen = array();
+		foreach ( self::tokens( $content ) as $token ) {
+			$key = self::languageKey( $token['class'], $token['attrs']['widgetData'] );
+			if ( isset( $seen[ $key ] ) ) {
+				unset( $languages[ $key ] );
+			}
+			$seen[ $key ] = true;
+		}
+		return $languages;
+	}
+
 	public static function save( string $content, string $previous, int $author, bool $restricted_document = false, bool $area = false, $unwind = null ): string {
-		$refs     = self::references( $previous );
-		$seen     = array();
-		$out      = '';
-		$position = 0;
+		$languages = array();
+		$refs      = self::references( $previous, $languages );
+		$languages = self::uniqueLanguages( $languages, $content );
+		$seen      = array();
+		$out       = '';
+		$position  = 0;
 		foreach ( self::leaves( $content, false, false, true ) as $token ) {
 			$class  = $token['class'];
 			$widget = empty( $token['inactive'] ) ? Catalog::widget( $class ) : null;
@@ -323,6 +360,16 @@ final class BlockContent {
 				$instance = $input;
 			} else {
 				$instance = BuilderField::updateBlock( $widget, $input, $old ?: array() );
+				$given    = array_key_exists( 'pll_lang', $input );
+				$language = $input['pll_lang'] ?? '';
+				if ( ! $given && $languages ) {
+					$language = $languages[ self::languageKey( $class, $input ) ] ?? '';
+				}
+				if ( ! isset( $instance['pll_lang'] ) && is_string( $language ) && $language && sanitize_key( $language ) === $language &&
+					( ! $given || ( function_exists( 'pll_languages_list' ) && in_array( $language, (array) pll_languages_list( array( 'fields' => 'slug' ) ), true ) ) ) &&
+					! isset( $widget->form_options()['pll_lang'] ) ) {
+					$instance['pll_lang'] = $language;
+				}
 				// A block uses the post revision for conflict detection. Do not
 				// generate a different timestamp on every serialization.
 				unset( $instance['_sow_form_timestamp'] );

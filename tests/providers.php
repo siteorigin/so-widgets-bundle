@@ -354,6 +354,8 @@ if ( $provider === 'polylang' ) {
 	$languages['fr'] = array( 'Les dunes paisibles', 'Découvrir la prairie côtière', 'Préparer la balade', 'Les oiseaux dans les roseaux' );
 	$languages['ar'] = array( 'ممرات الكثبان الهادئة', 'اكتشف المروج الساحلية', 'خطط للمشي', 'الطيور بين القصب' );
 	$expect( ! array_diff( array_keys( $languages ), pll_languages_list() ), 'Configure English, French and Arabic before the test.' );
+	$block_languages = require __DIR__ . '/fixtures/block-language.php';
+	$block_languages( $expect );
 }
 $sites   = array();
 $targets = array();

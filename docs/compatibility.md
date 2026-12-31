@@ -310,6 +310,8 @@ The optional `SOWB_LEGACY_UI=1` mode of `npm run test:legacy-premium` requires C
 
 The fixture in `tests/fixtures/wpml-fields.json` records the field identifiers and editor types exposed by 1.77.1. The 150 block paths and 91 classic widget paths are checked against the XML with PHP SimpleXML. Button Grid also exposes its nested button text, title and link to classic translation. The generated descriptions follow the [WPML page builder guidance](https://wpml.org/documentation/support/language-configuration-files/how-to-register-page-builder-widgets-for-translation/). XML coverage and simulated PHP hooks do not certify a live WPML installation.
 
+A saved widget block can carry Polylang’s display language from a sidebar. An edit that omits `pll_lang` keeps it when a form or sidebar ID matches once in each document. Without an ID, unchanged settings apart from title and alternative text must identify a single block. Explicitly clearing the language removes it. New choices require an installed Polylang language. This compatibility rule only preserves the setting. It does not add a language picker or change which posts a widget lists.
+
 The Polylang provider test uses English, French and Arabic translations with their own linked categories. The picker, count, live Blog preview and REST view select the article in the page language. The preview fallback, saved copy and search analysis retain the translated widget heading and omit the live article list. It requests a second carousel slide while another translation is active and verifies that the original page's language is retained.
 ## Price Table fields and colors
 
