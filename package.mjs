@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, renameSync } from 
 import { execFileSync } from 'node:child_process';
 import { relative, sep } from 'node:path';
 import { unzipSync } from 'fflate';
-import { releaseZip } from './tools/release-zip.mjs';
+import { compactSchema, releaseZip } from './tools/release-zip.mjs';
 import assert from 'node:assert/strict';
 import { checkSchema } from './tools/schema-text.mjs';
 
@@ -92,7 +92,7 @@ const contents = Object.fromEntries(
 	files.sort().map((path) => {
 		const data = readFileSync(path);
 		assert(data.length, 'Unexpected empty file ' + path);
-		return [name + '/' + path, data];
+		return [name + '/' + path, path.startsWith('schema/') ? compactSchema(data) : data];
 	}),
 );
 const zip = await releaseZip(contents);

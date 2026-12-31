@@ -8,6 +8,7 @@ import { configuration } from '../tools/wpml.mjs';
 
 const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const payload = readFileSync('dist/' + name + '-' + version + '.zip');
+assert(payload.length <= 2 * 1024 * 1024, 'ZIP exceeds a 2 MiB dashboard upload.');
 if (process.argv[2])
 	assert(
 		payload.equals(readFileSync(process.argv[2])),
@@ -29,10 +30,17 @@ for (const path of paths) {
 	);
 	assert(!/\/(tests|vendor|node_modules|editor|tools|docs|dist)\//.test(path), path);
 	assert(!/\.(?:map|tsx?|zip|log|sqlite|phar|sql)$/.test(path), path);
-	assert(
-		Buffer.from(files[path]).equals(readFileSync(path.slice(name.length + 1))),
-		'Release differs from ' + path,
-	);
+	const relative = path.slice(name.length + 1);
+	const source = readFileSync(relative);
+	const installed = Buffer.from(files[path]);
+	if (/^schema\/[^/]+\.json$/.test(relative)) {
+		// Compare every quoted string and every non-space character in source order.
+		const tokens = source.toString().match(/"(?:\\.|[^\\"])*"|[^" \t\r\n]+/g);
+		assert(installed.equals(Buffer.from(tokens.join(''))), 'Changed schema tokens in ' + path);
+		assert.deepEqual(JSON.parse(installed), JSON.parse(source));
+	} else {
+		assert(installed.equals(source), 'Release differs from ' + path);
+	}
 }
 for (const folder of ['src', 'base', 'widgets', 'schema', 'assets']) {
 	for (const file of readdirSync(folder, { recursive: true, withFileTypes: true })) {

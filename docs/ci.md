@@ -24,6 +24,8 @@ To compare the freshly built package byte for byte with a previously staged arch
 
 ## Reproducing ZIP timestamps
 
+The builder removes indentation and spaces outside strings in the 28 widget schema files. The archive test checks every JSON token in source order. Numeric options such as font weights can move if a tool parses and re-serializes a schema. All other unpacked files must match their source bytes. WOFF2 files use ZIP storage when DEFLATE would make the archive larger. Run `npm run test:archive` to check these files and the 2 MiB dashboard upload limit.
+
 For a tagged release, set `SOURCE_DATE_EPOCH` to the release commit time before packaging. Keep the same value when checking the staged ZIP. For example, in a clean checkout at that commit, run `export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"` before `npm run package`. Use a distinct timestamp for each different release. ZIP records have two-second precision.
 
 Local builds without that variable derive a stable timestamp from the shipped paths and bytes. The file dates in these development archives are synthetic. With the same build tools the same source produces identical bytes across time zones. Keep the Node version and its bundled zlib version fixed when reproducing archives. The pinned `yazl` writer records each file’s size and CRC in both ZIP headers. This saves 16 bytes per file and keeps the standard Deflate compression method. `fflate` independently verifies the file order and contents after each build. The WordPress fixture checks the bytes of every installed file through core’s PclZip reader and PHP’s ZipArchive extension when available.

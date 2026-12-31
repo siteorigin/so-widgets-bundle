@@ -2,10 +2,32 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { releaseZip } from '../tools/release-zip.mjs';
+import { compactSchema, releaseZip } from '../tools/release-zip.mjs';
 
 const original = { 'plugin/file.php': Buffer.from('<?php return 1;') };
 const changed = { 'plugin/file.php': Buffer.from('<?php return 2;') };
+
+test('Schema whitespace removal preserves numeric key order, strings, escapes and numeric tokens', () => {
+	const source = Buffer.from(
+		' {\n  "normal": "  North  海 \\"word\\" \\\\ end ",\t"500" : [ 1.00, 2e3 ], "1.33": "\\u0020" \r\n}',
+	);
+	const expected =
+		'{"normal":"  North  海 \\"word\\" \\\\ end ","500":[1.00,2e3],"1.33":"\\u0020"}';
+	assert.equal(compactSchema(source).toString(), expected);
+	assert.throws(() => compactSchema(Buffer.from('{ "a": 1 2 }')));
+});
+
+test('WOFF2 uses the smaller of storage and compression without changing its contents', async () => {
+	for (const [data, method] of [
+		[Buffer.from([5, 28, 42, 152]), 0],
+		[Buffer.alloc(2048), 8],
+	]) {
+		const path = 'plugin/font.woff2';
+		const zip = await releaseZip({ [path]: data });
+		assert.equal(zip.readUInt16LE(8), method);
+		assert.deepEqual(Buffer.from(unzipSync(zip)[path]), data);
+	}
+});
 
 function stamp(zip) {
 	let date;

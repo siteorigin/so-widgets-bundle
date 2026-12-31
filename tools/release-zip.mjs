@@ -2,8 +2,20 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { buffer } from 'node:stream/consumers';
+import { deflateRawSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
+
+// PHP uses insertion order for choices, including numeric keys. A JSON.parse
+// and stringify round trip would reorder weights and icon sizes in the editor.
+export function compactSchema(source) {
+	const input = source.toString('utf8');
+	const output = input.replace(/"(?:[^"\\]|\\.)*"|[ \t\n\r]+/g, (token) =>
+		token.startsWith('"') ? token : '',
+	);
+	assert.deepEqual(JSON.parse(output), JSON.parse(input));
+	return Buffer.from(output);
+}
 
 // A ZIP stores local calendar fields, rounded down to two seconds. Extractors
 // can preserve them, so a constant across releases can leave stale OPcache
@@ -47,10 +59,14 @@ export function releaseZip(files, epoch = process.env.SOURCE_DATE_EPOCH) {
 		for (const name of Object.keys(files).sort()) {
 			// Complete buffers put the CRC and sizes in both headers. Avoid a
 			// redundant data descriptor per file on a 2 MiB dashboard upload.
-			archive.addBuffer(files[name], name, {
+			const data = files[name];
+			// WOFF2 has its own compression. Keep DEFLATE only where it helps.
+			const store =
+				name.endsWith('.woff2') && deflateRawSync(data, { level: 9 }).length >= data.length;
+			archive.addBuffer(data, name, {
 				mtime,
 				mode: 0o100644,
-				compressionLevel: 9,
+				compressionLevel: store ? 0 : 9,
 				forceDosTimestamp: true,
 			});
 		}
