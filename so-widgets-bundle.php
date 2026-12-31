@@ -20,6 +20,11 @@ define( 'SOW_BUNDLE_DIR', __DIR__ . '/' );
 defined( 'SOW_BUNDLE_JS_SUFFIX' ) || define( 'SOW_BUNDLE_JS_SUFFIX', '' );
 defined( 'SITEORIGIN_WIDGETS_ICONS' ) || define( 'SITEORIGIN_WIDGETS_ICONS', true );
 
+if ( is_multisite() && ! class_exists( SiteOrigin\Shared\NetworkSites::class, false ) ) {
+	require_once __DIR__ . '/src/NetworkSites.php';
+	SiteOrigin\Shared\NetworkSites::listen();
+}
+
 spl_autoload_register(
 	static function ( $class ) {
 		$prefix = 'SiteOrigin\\Widgets\\';

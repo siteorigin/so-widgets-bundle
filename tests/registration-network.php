@@ -11,14 +11,14 @@ if ( ! is_multisite() || ! is_super_admin() || ms_is_switched() || ! in_array( w
 	WP_CLI::error( 'Use an isolated loopback network with a super administrator.' );
 }
 
-$checks     = 0;
-$expect     = static function ( $ok, $message ) use ( &$checks ) {
+$checks   = 0;
+$expect   = static function ( $ok, $message ) use ( &$checks ) {
 	if ( ! $ok ) {
 		throw new RuntimeException( $message );
 	}
 	++$checks;
 };
-$visit      = static function ( $id, callable $operation ) {
+$visit    = static function ( $id, callable $operation ) {
 	switch_to_blog( $id );
 	try {
 		return $operation();
@@ -26,6 +26,8 @@ $visit      = static function ( $id, callable $operation ) {
 		restore_current_blog();
 	}
 };
+$creation = require __DIR__ . '/fixtures/site-creation.php';
+$creation( $visit, $expect );
 $all        = Catalog::all();
 $editor     = $all['editor'][0];
 $button     = $all['button'][0];

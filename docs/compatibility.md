@@ -462,6 +462,8 @@ The site option `_siteorigin_sidebar_recovery_v1` records the theme, sidebar ord
 
 On multisite, an explicit network deactivation checks live sites in batches of 100 and skips providers that are still active on each site. Allow extra time on large networks. The first visit after reactivation uses that site's own theme and enabled widget types. The small autoloaded option `_siteorigin_sidebar_providers_v1` contains pending type names only. The full recovery record stays out of autoload.
 
+On a newly provisioned site, open **Appearance → Widgets** with all providers active before the first plugin change. WordPress can rearrange the default blocks on the very first visit. Recovery treats that change like an edit and leaves the new order in place.
+
 A changed theme, missing sidebar, edited instance or reordered neighbors can prevent automatic placement. A deliberate move to another area takes precedence. If a widget is missing, open **Appearance → Widgets**, check **Inactive Widgets** and drag it to the intended sidebar. Check manually after a file removal or a change that predates this protection. This recovery covers saved classic widget instances, including those managed through the block-based Widgets screen.
 
 ## Titles on block widget screens

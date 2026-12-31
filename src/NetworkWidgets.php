@@ -14,16 +14,13 @@ final class NetworkWidgets {
 	private static $prototypes = array();
 	private static $sites      = array();
 	private static $sizes      = array();
-	private static $known      = array();
 
 	public static function start() {
 		if ( ! is_multisite() ) {
 			return;
 		}
-		self::$known[ get_current_blog_id() ] = true;
 		add_action( 'widgets_init', array( self::class, 'ready' ), 101 );
 		add_action( 'switch_blog', array( self::class, 'switchSite' ), 40, 3 );
-		add_action( 'wp_uninitialize_site', array( self::class, 'forget' ) );
 		foreach ( array( 'add', 'update', 'delete' ) as $event ) {
 			add_action( $event . '_option_siteorigin_widgets_active', array( self::class, 'refresh' ), 20, 0 );
 		}
@@ -40,10 +37,6 @@ final class NetworkWidgets {
 			}
 		}
 		self::$ready = true;
-	}
-
-	public static function forget( $site ) {
-		unset( self::$known[ (int) ( $site->blog_id ?? $site ) ] );
 	}
 
 	/** Remember the outer objects while an extension is using them on the stack. */
@@ -67,12 +60,8 @@ final class NetworkWidgets {
 		} else {
 			self::$sites[ $depth - 1 ] = array( (int) $old, self::installed() );
 		}
-		if ( ! isset( self::$known[ $new ] ) ) {
-			// During site creation the options and posts tables might not exist.
-			if ( ! wp_is_site_initialized( $new ) ) {
-				return;
-			}
-			self::$known[ $new ] = true;
+		if ( (int) $new !== get_current_blog_id() || ! \SiteOrigin\Shared\NetworkSites::ready() ) {
+			return;
 		}
 		self::apply( $widgets );
 	}

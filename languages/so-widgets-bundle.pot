@@ -571,25 +571,25 @@ msgstr ""
 msgid "%1$s on %2$s"
 msgstr ""
 
-#: src/CssMode.php:109
+#: src/CssMode.php:112
 msgid "Classic"
 msgstr ""
 
-#: src/CssMode.php:110
+#: src/CssMode.php:113
 msgid "Modern"
 msgstr ""
 
 #. translators: %s is the default appearance, Classic or Modern.
-#: src/CssMode.php:115
+#: src/CssMode.php:118
 #, php-format
 msgid "Automatic (%s)"
 msgstr ""
 
-#: src/CssMode.php:117
+#: src/CssMode.php:120
 msgid "SiteOrigin styles"
 msgstr ""
 
-#: src/CssMode.php:123
+#: src/CssMode.php:126
 msgid "Classic keeps the appearance of earlier SiteOrigin releases. Switch styles at any time without changing your saved content."
 msgstr ""
 
@@ -1131,7 +1131,7 @@ msgstr ""
 
 #: src/Resource.php:80
 #: src/Rest.php:193
-#: src/WidgetBlock.php:188
+#: src/WidgetBlock.php:192
 msgid "This widget is unavailable."
 msgstr ""
 
@@ -4313,7 +4313,7 @@ msgstr ""
 msgid "Save this page and reload it to finish loading the widget controls."
 msgstr ""
 
-#: src/WidgetBlock.php:192
+#: src/WidgetBlock.php:196
 msgid "Invalid widget data."
 msgstr ""
 

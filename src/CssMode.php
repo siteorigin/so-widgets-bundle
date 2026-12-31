@@ -24,6 +24,9 @@ final class CssMode {
 
 	/** Inspect the current subsite only. A network activation need not enumerate sites. */
 	public static function discover() {
+		if ( is_multisite() && 'switch_blog' === current_action() && ! \SiteOrigin\Shared\NetworkSites::ready() ) {
+			return;
+		}
 		if ( get_option( self::MARKER ) ) {
 			return;
 		}

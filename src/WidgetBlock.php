@@ -26,6 +26,10 @@ class SiteOrigin_Widgets_Bundle_Widget_Block {
 	}
 
 	public function refresh_consent() {
+		if ( is_multisite() && 'switch_blog' === current_action() && ! SiteOrigin\Shared\NetworkSites::ready() ) {
+			$this->hasMigrationConsent = false;
+			return;
+		}
 		$this->hasMigrationConsent = (bool) get_option( 'sowb_block_migration', false );
 	}
 
