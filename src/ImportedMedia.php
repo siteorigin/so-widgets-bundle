@@ -34,6 +34,9 @@ final class ImportedMedia {
 		} else {
 			return array();
 		}
+		if ( 'SiteOrigin_Widget_Author_Box_Widget' === $class ) {
+			return ImportedAuthor::schema( $fields );
+		}
 		if ( 'video' === $slug && isset( $fields['video']['fields']['self_sources']['fields']['self_video'] ) ) {
 			// The former single selection can coexist with the newer source list.
 			$fields['video']['fields']['self_video'] = $fields['video']['fields']['self_sources']['fields']['self_video'];

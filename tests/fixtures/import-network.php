@@ -2,6 +2,7 @@
 /** Standalone WordPress Importer callbacks must stay on the originating site. */
 use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Catalog;
+use SiteOrigin\Widgets\ImportedAuthor;
 use SiteOrigin\Widgets\WordPressImport;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
@@ -30,6 +31,19 @@ if ( false === has_action( 'import_start', array( WordPressImport::class, 'start
 		''
 	);
 	try {
+		$write   = wp_slash(
+			ImportedAuthor::mark(
+				array(
+					'ID'           => $asset,
+					'post_content' => $source,
+				)
+			)
+		);
+		$matches = static function () use ( $write ) {
+			return ImportedAuthor::matches( $write );
+		};
+		$expect( $matches() && ! $visit( $other, $matches ) && $matches(), 'The importer marker recognizes only the original site and switch stack.' );
+
 		foreach ( array( 'site', 'account', 'attachment', 'conflict', 'nested' ) as $case ) {
 			$id     = max( $highest(), $visit( $other, $highest ) ) + 5;
 			$fields = array(

@@ -31,6 +31,35 @@ final class ImportedQuery {
 		return in_array( 0, $used, true ) || count( array_unique( $used ) ) !== count( $used ) ? $query : $result;
 	}
 
+	/** Only retain a complete declarative selection for an unavailable provider. */
+	public static function authorFeed( $query ): bool {
+		$selected = false;
+		try {
+			self::visit(
+				$query,
+				static function ( $part ) use ( &$selected ) {
+					if ( ! Values::id( $part[0] ) ) {
+						throw new \InvalidArgumentException();
+					}
+					$selected = true;
+					return $part[0];
+				},
+				1
+			);
+		} catch ( \InvalidArgumentException $error ) {
+			return false;
+		}
+		if ( $selected ) {
+			return true;
+		}
+		// The standard Recent Posts form can save only its count.
+		$args = Queries::decode( $query );
+		return $args && ! array_diff_key( $args, array_flip( array( 'post_type', 'posts_per_page', 'order', 'orderby' ) ) ) &&
+			'post' === ( $args['post_type'] ?? 'post' ) && Values::id( $args['posts_per_page'] ?? 5 ) &&
+			in_array( $args['order'] ?? 'DESC', array( 'ASC', 'DESC' ), true ) &&
+			in_array( $args['orderby'] ?? 'date', array( 'date', 'title', 'ID', 'modified', 'rand', 'comment_count' ), true );
+	}
+
 	private static function visit( $raw, $map, int $level ) {
 		$data = $raw;
 		$json = false;
@@ -82,11 +111,6 @@ final class ImportedQuery {
 		if ( 2 === $level && isset( $data['posts'] ) ) {
 			$next['posts'] = self::visit( $data['posts'], $map, 1 );
 		}
-		if ( ! is_string( $raw ) || $next === $data ) {
-			return is_string( $raw ) ? $raw : $next;
-		}
-		// Replace digits in place. Skip URL keys (including array indexes)
-		// and percent escapes. Both the source and decoded result must agree.
 		if ( $json ) {
 			// json_decode discards duplicate keys. Count object members before
 			// and after decoding, keeping objects with numeric keys as objects.
@@ -96,6 +120,11 @@ final class ImportedQuery {
 				throw new \InvalidArgumentException();
 			}
 		}
+		if ( ! is_string( $raw ) || $next === $data ) {
+			return is_string( $raw ) ? $raw : $next;
+		}
+		// Replace digits in place. Skip URL keys (including array indexes)
+		// and percent escapes. Both the source and decoded result must agree.
 		// Ignore quoted indexes and Unicode escapes, including surrogate
 		// pairs. An escaped backslash followed by a literal u is still text.
 		$pattern = $json ?

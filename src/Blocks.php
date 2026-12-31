@@ -266,11 +266,14 @@ final class Blocks {
 			}
 			$import_rule          = ! $id && ! empty( $input['import_id'] ) && ! empty( $input['_sow_import_restricted'] );
 			$unwind               = 'post' === ( $post['post_type'] ?? '' ) ? Unwind::copies( $id, $input ) : null;
+			$save                 = static function () use ( $content, $previous, $author, $id, $unwind, $import_rule ) {
+				return wp_slash( self::rewrite( $content, $previous, $author, $import_rule || Audience::document( $id ), false, $unwind ) );
+			};
 			$post['post_content'] = Languages::render(
 				$id,
-				static function () use ( $content, $previous, $author, $id, $unwind, $import_rule ) {
-					return wp_slash( self::rewrite( $content, $previous, $author, $import_rule || Audience::document( $id ), false, $unwind ) );
-				}
+				isset( $original['_sow_author_import'] ) && ImportedAuthor::matches( $original ) ? static function () use ( $save ) {
+					return ImportedAuthor::during( $save );
+				} : $save
 			);
 		} finally {
 			$GLOBALS['post'] = $active;

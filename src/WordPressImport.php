@@ -22,10 +22,17 @@ final class WordPressImport {
 	 * insertion only, including when Page Builder handles imported media.
 	 */
 	public static function visibility( $fields, $record ) {
-		if ( ! is_array( $fields ) || ! is_array( $record ) || ! empty( $fields['ID'] ) || empty( $record['postmeta'] ) ||
+		if ( ! is_array( $fields ) || ! is_array( $record ) || ! empty( $fields['ID'] ) ||
 			! is_string( $fields['post_content'] ?? null ) ||
-			false === strpos( $fields['post_content'], 'wp:sowb/' ) || ! Values::id( $fields['import_id'] ?? null ) ||
+			! Values::id( $fields['import_id'] ?? null ) ||
 			Values::id( $fields['import_id'] ) !== Values::id( $record['post_id'] ?? null ) ) {
+			return $fields;
+		}
+		// A standalone visibility check must not authorize a document write.
+		if ( 'wp_import_post_data_processed' === current_filter() ) {
+			$fields = ImportedAuthor::mark( $fields );
+		}
+		if ( empty( $record['postmeta'] ) || false === strpos( $fields['post_content'], 'wp:sowb/' ) ) {
 			return $fields;
 		}
 		foreach ( (array) $record['postmeta'] as $meta ) {
@@ -364,10 +371,12 @@ final class WordPressImport {
 			static function () use ( $post, $next ) {
 				return wp_update_post(
 					wp_slash(
-						array(
-							'ID'            => $post->ID,
-							'post_content'  => $next,
-							'page_template' => '',
+						ImportedAuthor::mark(
+							array(
+								'ID'            => $post->ID,
+								'post_content'  => $next,
+								'page_template' => '',
+							)
 						)
 					),
 					true

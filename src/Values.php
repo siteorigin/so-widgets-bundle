@@ -347,6 +347,9 @@ final class Values {
 			( isset( $fields['id'], $fields['classes'] ) || isset( $fields['submit_id'], $fields['submit_text'] ) ) ) {
 			$out = ClickAction::saved( $data, $stored, $out );
 		}
+		if ( 0 === $depth && is_object( $widget ) && 'SiteOrigin_Widget_Author_Box_Widget' === get_class( $widget ) ) {
+			return ImportedAuthor::clean( $fields, $data, $out );
+		}
 		return $out;
 	}
 
