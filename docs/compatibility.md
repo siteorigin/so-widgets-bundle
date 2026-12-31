@@ -346,6 +346,8 @@ Classic keeps the selected number of columns, including on phones and short fina
 Across the same eleven Classic records and four widths used for Masonry, 5,920 position and size observations were within one pixel of 1.77.1 and 19,240 sampled style values matched. Separate pointer and keyboard checks confirmed the original hover fill and border, visibility on focus and proper category filtering. The fade follows reduced-motion preferences.
 ## Label formatting
 
+When a Headline includes its own links, the links in the text take precedence over the destination for that line. Both settings remain editable. Removing the inline links restores the line’s destination. A theme heading or paragraph keeps its own tag, classes and styling when the title contains another heading. Inline emphasis and links stay visible.
+
 Version 1.77.1 allowed HTML in widget headings and selected text fields. The editor keeps emphasis in headings, captions and nested button labels through unrelated changes. The renderer permits the WordPress post markup used by headings. Buttons and disclosure controls permit inline formatting, with a single interactive element. Plain headings still use the theme’s `widget_title` filter. Authored heading markup follows the 1.x widget’s own rendering path so a theme that escapes ordinary labels does not display the markup as text.
 
 The Post Carousel and Anything Carousel headings and item names remain literal. So do image attributes, testimonial attribution, submit labels and the Taxonomy prefix. Run `wp eval-file tests/labels.php --user=builder` with the bundled widgets active. The same checks run against the unpacked package in the WordPress matrix.

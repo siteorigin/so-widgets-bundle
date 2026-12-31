@@ -68,13 +68,31 @@ final class Html {
 	}
 
 	/** Preserve inline formatting in a tab, disclosure or link without nesting another interactive control. */
-	public static function inline( $value ): string {
+	public static function inline( $value, bool $links = false ): string {
 		$text = Values::text( $value );
 		if ( false === strpos( $text, '<' ) ) {
 			return esc_html( $text );
 		}
 		$tags = array_flip( array( 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'del', 'em', 'i', 'img', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr' ) );
+		if ( $links ) {
+			$tags['a'] = true;
+		}
 		return wp_kses( $text, array_intersect_key( wp_kses_allowed_html( 'post' ), $tags ) );
+	}
+
+	/** Browsers implicitly close a heading at the next heading and a link at the next link. */
+	public static function headingLabel( $value, string $destination, bool $new_window, string $wrapper ): string {
+		$text = Values::text( $value );
+		if ( false !== strpos( $text, '<' ) && preg_match( '/<(?:h[1-6]|p)\b/i', $wrapper ) &&
+			preg_match( '/<\/?(?:h[1-6]|p|div|section|article|blockquote|table|ol|ul|figure)\b/i', $text ) ) {
+			$text = self::inline( $text, true );
+		} else {
+			$text = wp_kses_post( $text );
+		}
+		if ( '' !== $destination && ! preg_match( '/<a(?:\s|>)/i', $text ) ) {
+			return self::link( $destination, $text, $new_window );
+		}
+		return $text;
 	}
 
 	public static function title( $text, array $args = array(), string $destination = '', bool $new_window = false ): string {
@@ -88,11 +106,8 @@ final class Html {
 		if ( false === strpos( $title, '<' ) ) {
 			$title = apply_filters( 'widget_title', $title, $args['instance'] ?? array(), $args['id_base'] ?? '' );
 		}
-		$title = wp_kses_post( $title );
-		if ( $destination !== '' && ! preg_match( '/<a\b/i', $title ) ) {
-			$title = self::link( $destination, $title, $new_window );
-		}
-		return ( $args['before_title'] ?? '<h3 class="widget-title">' ) . $title . ( $args['after_title'] ?? '</h3>' );
+		$before = $args['before_title'] ?? '<h3 class="widget-title">';
+		return $before . self::headingLabel( $title, $destination, $new_window, $before ) . ( $args['after_title'] ?? '</h3>' );
 	}
 
 	public static function rich( $content, $autop = false, $dynamic = true ): string {

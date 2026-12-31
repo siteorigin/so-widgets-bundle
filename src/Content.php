@@ -24,7 +24,8 @@ final class Content {
 			if ( $item['text'] === '' ) {
 				continue;
 			}
-			$label  = Html::link( $item['destination_url'], wp_kses_post( $item['text'] ), $item['new_window'] );
+			$tag    = Html::heading( $item['tag'] );
+			$label  = Html::headingLabel( $item['text'], Values::text( $item['destination_url'] ), (bool) $item['new_window'], '<' . $tag . '>' );
 			$styles = Css::type( $item ) + array(
 				'--sow-align'        => Css::align( $item['align'], 'center' ),
 				'--sow-mobile-align' => Css::align( $item['mobile_align'] ),
@@ -41,7 +42,7 @@ final class Content {
 				$styles['margin-bottom'] = $name === end( $visible ) ? '0' : $margin;
 			}
 			$elements[ $name ] = Html::tag(
-				Html::heading( $item['tag'] ),
+				$tag,
 				array(
 					'class' => 'sow-' . str_replace( '_', '-', $name ),
 					'style' => $styles,

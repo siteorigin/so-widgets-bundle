@@ -2061,4 +2061,5 @@ foreach ( array(
 	$expect( $edited['shadow']['color'] === '#163459' && $edited['shadow']['so_field_container_state'] === ( $example[1] ? 'open' : 'closed' ), 'Both toggle representations and children survive the round trip.' );
 }
 require __DIR__ . '/fixtures/hero-buttons.php';
+require __DIR__ . '/fixtures/heading-links.php';
 WP_CLI::success( sprintf( '%d history regressions passed.', $count ) );
