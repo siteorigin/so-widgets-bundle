@@ -68,6 +68,15 @@ abstract class SiteOrigin_Widget_ContactForm_Field_Base {
 				}
 			}
 		}
+		// The 1.x location field numbers a key which Contact has already
+		// numbered. Only adapt the renderer installed by that add-on.
+		if ( 'location' === $type && 'SiteOrigin_Widget_ContactForm_Field_Location' === $control && class_exists( 'SiteOrigin_Premium_Plugin_Contact_Form_Fields', false ) ) {
+			$owner = new ReflectionClass( 'SiteOrigin_Premium_Plugin_Contact_Form_Fields' );
+			$file  = new ReflectionClass( $control );
+			if ( wp_normalize_path( $file->getFileName() ) === dirname( wp_normalize_path( $owner->getFileName() ) ) . '/fields/location.class.php' ) {
+				return SiteOrigin\Widgets\Map::contact( $options );
+			}
+		}
 		ob_start();
 		try {
 			$instance = new $control( $options );

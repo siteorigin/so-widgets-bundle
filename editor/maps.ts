@@ -39,8 +39,12 @@ interface MapOptions {
 	styledMapName?: string;
 	directions?: RouteOptions;
 	locationControl?: { label: string; busy: string; done: string; error: string };
+	contact?: boolean;
+	loadError?: string;
 }
+type MapPoint = { lat: number | (() => number); lng: number | (() => number) };
 interface MapView {
+	addListener?(name: string, fn: (event: { latLng?: MapPoint }) => void): { remove(): void };
 	mapTypes?: { set(id: string, style: unknown): void };
 	setMapTypeId?(id: string): void;
 	fitBounds(bounds: unknown): void;
@@ -93,6 +97,14 @@ function load(key: string): Promise<MapsLibrary> {
 		document.head.append(script);
 	});
 	return loading;
+}
+function valid(point: LatLng) {
+	return (
+		Number.isFinite(point?.lat) &&
+		Number.isFinite(point?.lng) &&
+		Math.abs(point.lat) <= 90 &&
+		Math.abs(point.lng) <= 180
+	);
 }
 function coords(value: string): LatLng | undefined {
 	const parts = value.replace(/[()]/g, '').split(',');
@@ -256,6 +268,7 @@ function locationControl(
 	labels: MapOptions['locationControl'],
 	recenter: (point: LatLng) => boolean,
 	signal: AbortSignal,
+	field?: HTMLInputElement,
 ) {
 	if (!labels || !navigator.geolocation || host.closest('.soprem-map, .soprem-map-preview'))
 		return;
@@ -269,8 +282,14 @@ function locationControl(
 	controls.append(button, ' ', status);
 	host.after(controls);
 	signal.addEventListener('abort', () => controls.remove(), { once: true });
+	let original: string | undefined;
 	const finish = (position?: GeolocationPosition) => {
 		if (signal.aborted || !host.isConnected) return;
+		if (field && field.value !== original) {
+			status.textContent = '';
+			button.disabled = false;
+			return;
+		}
 		const coords = position?.coords;
 		const moved = coords && recenter({ lat: coords.latitude, lng: coords.longitude });
 		status.textContent = moved ? labels.done : labels.error;
@@ -281,6 +300,7 @@ function locationControl(
 		() => {
 			if (button.disabled) return;
 			button.disabled = true;
+			original = field?.value;
 			status.textContent = labels.busy;
 			try {
 				navigator.geolocation.getCurrentPosition(finish, () => finish(), {
@@ -294,7 +314,76 @@ function locationControl(
 	);
 }
 
-async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSignal) {
+/** A contact map only receives the address when its own preview button is pressed. */
+function contactPreview(
+	host: HTMLElement,
+	button: HTMLButtonElement,
+	options: MapOptions,
+	signal: AbortSignal,
+) {
+	const field = host.previousElementSibling;
+	const prompt = host.querySelector<HTMLElement>('.sow-map-consent');
+	if (!prompt || !field?.matches('input.sow-google-map-autocomplete')) return;
+	const input = field as HTMLInputElement;
+	const status = host.ownerDocument.createElement('span');
+	status.setAttribute('role', 'status');
+	prompt.append(status);
+	let view: AbortController | undefined;
+	let marking = false;
+	const reset = () => {
+		if (marking) return;
+		view?.abort();
+		prompt.hidden = false;
+		button.disabled = false;
+		status.textContent = '';
+	};
+	const supply = ({ lat, lng }: LatLng, pin = false) => {
+		if (!valid({ lat, lng })) return false;
+		input.value = [lat.toFixed(5), lng.toFixed(5)].join(', ');
+		marking = pin;
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		marking = false;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		return true;
+	};
+	locationControl(host, options.locationControl, supply, signal, input);
+	input.addEventListener('input', reset, { signal });
+	signal.addEventListener(
+		'abort',
+		() => {
+			reset();
+			status.remove();
+		},
+		{ once: true },
+	);
+	button.addEventListener(
+		'click',
+		() => {
+			const address = input.value.trim();
+			if (!address) return input.focus();
+			if (button.disabled) return;
+			button.disabled = true;
+			status.textContent = '';
+			view = new AbortController();
+			const session = view.signal;
+			prepare(host, { ...options, address }, session, (point) => supply(point, true)).catch(
+				() => {
+					if (session.aborted) return;
+					reset();
+					status.textContent = options.loadError ?? '';
+				},
+			);
+		},
+		{ signal },
+	);
+}
+
+async function prepare(
+	host: HTMLElement,
+	options: MapOptions,
+	signal: AbortSignal,
+	pick?: (point: LatLng) => void,
+) {
 	const fallback = host.querySelector<HTMLElement>('.sow-map-fallback');
 	const consent = host.querySelector<HTMLElement>('.sow-map-consent');
 	const width = host.offsetWidth;
@@ -332,10 +421,12 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		return;
 	}
 	const maps = await load(options.apiKey);
+	if (signal.aborted) return;
 	const location =
 		coords(options.address) ||
 		(await new maps.Geocoder().geocode({ address: options.address })).results[0]?.geometry
 			.location;
+	if (!location && pick) throw Error();
 	if (!location || signal.aborted) return;
 	const canvas = document.createElement('div');
 	canvas.className = 'sow-map-live';
@@ -384,14 +475,7 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		: undefined;
 	if (signal.aborted) return;
 	function recenter(point: LatLng) {
-		if (
-			signal.aborted ||
-			!Number.isFinite(point?.lat) ||
-			!Number.isFinite(point?.lng) ||
-			Math.abs(point.lat) > 90 ||
-			Math.abs(point.lng) > 180
-		)
-			return false;
+		if (signal.aborted || !valid(point)) return false;
 		map.setCenter(point);
 		if (centerMarker) {
 			if (typeof centerMarker.setPosition === 'function') centerMarker.setPosition(point);
@@ -399,7 +483,27 @@ async function prepare(host: HTMLElement, options: MapOptions, signal: AbortSign
 		}
 		return true;
 	}
-	locationControl(host, options.locationControl, recenter, signal);
+	if (pick) {
+		const select = (event: { latLng?: MapPoint }) => {
+			const source = event.latLng || centerMarker?.position;
+			if (!source || signal.aborted || !host.isConnected) return;
+			const point = {
+				lat: typeof source.lat === 'function' ? source.lat() : source.lat,
+				lng: typeof source.lng === 'function' ? source.lng() : source.lng,
+			};
+			if (recenter(point)) pick(point);
+		};
+		const click = map.addListener?.('click', select);
+		const drag = centerMarker?.addListener?.('dragend', select);
+		signal.addEventListener(
+			'abort',
+			() => {
+				click?.remove?.();
+				drag?.remove?.();
+			},
+			{ once: true },
+		);
+	} else locationControl(host, options.locationControl, recenter, signal);
 	host.dispatchEvent(
 		new CustomEvent('sowb:map', {
 			bubbles: true,
@@ -417,6 +521,8 @@ export function map(host: HTMLElement, signal: AbortSignal) {
 		return;
 	}
 	const button = host.querySelector<HTMLButtonElement>('.sow-map-load');
+	if (options.contact && options.apiKey && button)
+		return contactPreview(host, button, options, signal);
 	if ((!options.apiKey && !(options.static && options.staticSource)) || !options.address) {
 		if (button) button.hidden = true;
 		return;

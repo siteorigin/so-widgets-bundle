@@ -74,7 +74,82 @@ export async function checkMapLocation(page) {
 			}),
 			11,
 		);
+		await checkContactLocation(page);
 	} finally {
 		await page.evaluate(() => window.sowbGeoTest.restore());
 	}
+}
+async function checkContactLocation(page) {
+	await page.evaluate(() => {
+		const test = window.sowbGeoTest;
+		const form = document.createElement('form');
+		form.id = 'sowb-address-test';
+		form.innerHTML =
+			'<input class="sow-google-map-autocomplete" value="1, 2"><div class="sow-google-map-canvas" style="height:120px"><div class="sow-map-consent"><button type="button" class="sow-map-load">Preview meeting point</button></div></div>';
+		test.submissions = 0;
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			++test.submissions;
+		});
+		const settings = JSON.parse(document.querySelector('#sowb-map-fixture').dataset.options);
+		delete settings.address;
+		settings.contact = true;
+		settings.locationControl = { label: 'Find meeting point', done: 'Copied' };
+		const canvas = form.querySelector('.sow-google-map-canvas');
+		canvas.dataset.options = JSON.stringify(settings);
+		test.ready = 0;
+		canvas.addEventListener('sowb:map', () => ++test.ready);
+		const listener = (name, callback) => {
+			test[name] = callback;
+			return {
+				remove() {
+					delete test[name];
+				},
+			};
+		};
+		const { Map, Marker } = window.google.maps;
+		const restore = test.restore;
+		const methods = [Map.prototype.addListener, Marker.prototype.addListener];
+		Map.prototype.addListener = Marker.prototype.addListener = listener;
+		test.restore = () => {
+			[Map.prototype.addListener, Marker.prototype.addListener] = methods;
+			form.remove();
+			restore();
+		};
+		document.body.append(form);
+	});
+	const form = page.locator('#sowb-address-test');
+	const address = form.locator('input');
+	const button = form.getByRole('button', { name: 'Preview meeting point' });
+	const find = form.getByRole('button', { name: 'Find meeting point' });
+	await find.waitFor();
+	assert.deepEqual(
+		await page.evaluate(() => [window.sowbGeoTest.ready, window.sowbGeoTest.requests.length]),
+		[0, 3],
+	);
+	await button.click();
+	await page.waitForFunction(() => window.sowbGeoTest.ready === 1);
+	await page.evaluate(() => window.sowbGeoTest.click({ latLng: { lat: () => 5, lng: () => 6 } }));
+	assert.equal(await address.inputValue(), '5.00000, 6.00000');
+	await page.evaluate(() => window.sowbGeoTest.dragend({ latLng: { lat: 10, lng: -33 } }));
+	assert.equal(await address.inputValue(), '10.00000, -33.00000');
+	await find.click();
+	await address.fill('New meeting point');
+	await button.waitFor();
+	await page.evaluate(() =>
+		window.sowbGeoTest.requests.at(-1).ok({ coords: { latitude: 3, longitude: 4 } }),
+	);
+	assert.equal(await address.inputValue(), 'New meeting point');
+	await find.click();
+	await page.evaluate(() =>
+		window.sowbGeoTest.requests.at(-1).ok({ coords: { latitude: 8, longitude: 12 } }),
+	);
+	assert.equal(await address.inputValue(), '8.00000, 12.00000');
+	assert.deepEqual(
+		await page.evaluate(() => {
+			const test = window.sowbGeoTest;
+			return [test.ready, test.submissions, test.requests.length, typeof test.dragend];
+		}),
+		[1, 0, 5, 'undefined'],
+	);
 }

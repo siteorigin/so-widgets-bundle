@@ -24,6 +24,8 @@ The method updates the map and its configured center marker. It accepts finite l
 
 With Premium 1.x Map Styles enabled, an interactive map with “Center on user's location” checked offers a **Use my location** button after the map loads and any required map consent. Only pressing the button asks the browser for a location. A denied request leaves the configured center intact and allows another attempt. The browser needs to support geolocation, usually over HTTPS. Current Premium supplies its own button. Static maps and saved copies have no location action.
 
+Premium 1.x Contact Form location fields keep the same numbered answer names as the other controls. With a map key and “Show Google Map” enabled, the button previews the address in its own field. Configured consent text and button labels appear before the map loads. Pressing **Use my location** or moving the pin puts coordinates in the editable answer. Typing a new address closes the previous preview. Only the form’s submit button sends the answer to the site. The preview uses the map and geocoding services and leaves address entry manual.
+
 ## Numbers and image shapes
 
 A direct Number field returns a float for a valid entry, an empty string for an omitted entry and false for invalid input. Signed limits apply before the optional absolute value. A numeric zero constrains the range even when the opposite limit is blank.

@@ -139,6 +139,70 @@ final class Map {
 			&& false !== has_filter( 'siteorigin_widgets_template_variables_sow-google-map', array( $addon, 'add_template_variables' ) );
 	}
 
+	private static function locationLabels(): array {
+		return array(
+			'label' => __( 'Use my location', 'so-widgets-bundle' ),
+			'busy'  => __( 'Locating…', 'so-widgets-bundle' ),
+			'error' => __( 'Location unavailable. Check your browser’s location settings.', 'so-widgets-bundle' ),
+			'done'  => __( 'Map centered on your location.', 'so-widgets-bundle' ),
+		);
+	}
+
+	/** An address is a normal form answer. A map preview is a separate explicit action. */
+	public static function contact( array $args ): string {
+		$settings = $args['field']['location_options'] ?? array();
+		if ( empty( $args['sow_has_value'] ) ) {
+			$args['value'] = self::location( $settings['default_location'] ?? '' );
+		}
+		$input = new \WP_HTML_Tag_Processor( Contact::input( 'location', $args ) );
+		if ( $input->next_tag( 'input' ) ) {
+			$input->add_class( 'sow-google-map-autocomplete' );
+		}
+		$html = $input->get_updated_html();
+		if ( ! Values::yes( $settings['show_map'] ?? false ) || Context::amp() || Context::isPreview() || Context::portable() || is_admin() ) {
+			return $html;
+		}
+		$config = Catalog::widget( 'google-map' )->get_global_settings();
+		$key    = Values::text( $config['api_key'] ?? '' );
+		if ( '' === $key ) {
+			return $html;
+		}
+		$options = array(
+			'contact'          => true,
+			'apiKey'           => $key,
+			'mapId'            => Values::text( $settings['map_id'] ?? '' ),
+			'zoom'             => 10,
+			'mobileZoom'       => 10,
+			'disableUi'        => true,
+			'gestureHandling'  => 'cooperative',
+			'markerAtCenter'   => true,
+			'markersDraggable' => true,
+			'markerPositions'  => array(),
+			'loadError'        => __( 'Map unavailable. You can still submit your address.', 'so-widgets-bundle' ),
+		);
+		if ( Values::yes( $settings['center_user_location'] ?? false ) ) {
+			$options['locationControl']         = self::locationLabels();
+			$options['locationControl']['done'] = __( 'Location added to the address field.', 'so-widgets-bundle' );
+		}
+		$consent = Values::yes( $config['map_consent'] ?? false );
+		$label   = $consent ? Values::text( $config['map_consent_btn_text'] ?? '' ) : '';
+		$vars    = array(
+			'map_consent_btn_text' => $label ?: __( 'Preview address on Google Maps', 'so-widgets-bundle' ),
+			'map_consent_notice'   => $consent ? ( $config['map_consent_notice'] ?? '' ) : '',
+		);
+		if ( $consent ) {
+			$background                       = $config['map_consent_design']['background'] ?? array();
+			$vars['consent_background_image'] = Media::source( $background['image'] ?? '' ) ?: Media::source( $background['image_fallback'] ?? '' );
+		}
+		Assets::styles( 'google-map' );
+		return $html . Html::wrap(
+			'sow-google-map-canvas',
+			self::consent( $vars, $config ),
+			array( 'height' => '260px' ),
+			array( 'data-options' => wp_json_encode( $options ) )
+		);
+	}
+
 	public static function view( array $data, bool $portable, \SiteOrigin_Widget $widget ): string {
 		$settings = $data['settings'];
 		$config   = $widget->get_global_settings();
@@ -166,12 +230,7 @@ final class Map {
 		}
 		if ( ! $options['static'] && '' !== $options['apiKey'] && ! empty( $options['center_user_location'] )
 			&& Values::yes( $data['center_user_location'] ?? false ) && self::legacyLocation() ) {
-			$options['locationControl'] = array(
-				'label' => __( 'Use my location', 'so-widgets-bundle' ),
-				'busy'  => __( 'Locating…', 'so-widgets-bundle' ),
-				'error' => __( 'Location unavailable. Check your browser’s location settings.', 'so-widgets-bundle' ),
-				'done'  => __( 'Map centered on your location.', 'so-widgets-bundle' ),
-			);
+			$options['locationControl'] = self::locationLabels();
 		}
 		$consent = '';
 		if ( ( '' !== $options['apiKey'] || ! empty( $options['staticSource'] ) ) && Values::yes( $vars['map_consent'] ?? $config['map_consent'] ?? false ) ) {

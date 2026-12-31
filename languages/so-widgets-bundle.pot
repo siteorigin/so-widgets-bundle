@@ -933,24 +933,36 @@ msgstr ""
 msgid "Choose a Lottie JSON file with a frame rate, dimensions and layers."
 msgstr ""
 
-#: src/Map.php:150
-msgid "View map"
-msgstr ""
-
-#: src/Map.php:170
+#: src/Map.php:144
 msgid "Use my location"
 msgstr ""
 
-#: src/Map.php:171
+#: src/Map.php:145
 msgid "Locating…"
 msgstr ""
 
-#: src/Map.php:172
+#: src/Map.php:146
 msgid "Location unavailable. Check your browser’s location settings."
 msgstr ""
 
-#: src/Map.php:173
+#: src/Map.php:147
 msgid "Map centered on your location."
+msgstr ""
+
+#: src/Map.php:181
+msgid "Map unavailable. You can still submit your address."
+msgstr ""
+
+#: src/Map.php:185
+msgid "Location added to the address field."
+msgstr ""
+
+#: src/Map.php:190
+msgid "Preview address on Google Maps"
+msgstr ""
+
+#: src/Map.php:214
+msgid "View map"
 msgstr ""
 
 #: src/Media.php:408

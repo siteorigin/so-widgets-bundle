@@ -71,6 +71,33 @@ try {
 	$sample['settings']['map_type'] = 'interactive';
 	$sample['center_user_location'] = false;
 	$expect( false === strpos( $map->html( $sample ), 'locationControl' ), 'Disabling the 1.x option removes the action.' );
+
+	$contact                               = Catalog::widget( 'contact' );
+	$place                                 = array(
+		'type'             => 'location',
+		'label'            => 'Meeting point',
+		'location_options' => array(
+			'default_location'     => 'Bay walk',
+			'show_map'             => true,
+			'center_user_location' => true,
+		),
+	);
+	$plain                                 = $place;
+	$plain['location_options']['show_map'] = false;
+	$form                                  = array( 'fields' => array( $place, $plain ) );
+	$markup                                = $contact->html( $form );
+	$inputs                                = new WP_HTML_Tag_Processor( $markup );
+	$names                                 = array();
+	while ( $inputs->next_tag( array( 'class_name' => 'sow-google-map-autocomplete' ) ) ) {
+		$names[] = $inputs->get_attribute( 'name' );
+		$expect( 'Bay walk' === $inputs->get_attribute( 'value' ), 'Default addresses remain editable.' );
+	}
+	$expect( array( 'meeting-point-1', 'meeting-point-2' ) === $names, 'Legacy map fields submit exactly the keys assigned by the form.' );
+	$expect( 1 === substr_count( $markup, 'locationControl' ) && 1 === substr_count( $markup, 'sow-google-map-canvas' ), 'Only the enabled contact map has a location action.' );
+	$preview = new WP_HTML_Tag_Processor( $markup );
+	$expect( $preview->next_tag( array( 'class_name' => 'sow-map-load' ) ) && 'button' === $preview->get_attribute( 'type' ), 'Approving a contact map cannot submit the form.' );
+	$copy = $contact->html( $form, array(), true );
+	$expect( false === strpos( $copy, 'offline-test' ) && false === strpos( $copy, 'Bay walk' ), 'Contact map details stay out of a saved copy.' );
 } finally {
 	remove_filter( $map_option, $local_map );
 }
