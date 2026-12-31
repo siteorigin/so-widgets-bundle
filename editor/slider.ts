@@ -344,13 +344,45 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 	// links and Enter behavior while revealing the full card on each move.
 	const articleTitle = ':scope > .sow-carousel-item-title > a[href]';
 	const articleImage = ':scope > .sow-carousel-thumbnail > a[href]';
+	// Appended batches come from a separate WordPress request. Its first
+	// article may already be in another carousel on this page.
+	function labelArticles(cards: HTMLElement[]) {
+		if (!classicPost) return;
+		const reserved = new Set<string>();
+		const doc = host.ownerDocument;
+		for (const card of cards) {
+			const title = card.querySelector<HTMLElement>(articleTitle);
+			const base = title && /^(sow-carousel-id-\d+)(?:-\d+)?$/.exec(title.id)?.[1];
+			if (!title || !base) continue;
+			const oldId = title.id;
+			let copy = 2;
+			let id = oldId;
+			let owner = doc.getElementById(id);
+			while ((owner && owner !== title) || reserved.has(id)) {
+				id = base + '-' + copy++;
+				owner = doc.getElementById(id);
+			}
+			reserved.add(id);
+			if (oldId === id) continue;
+			title.id = id;
+			const image = card.querySelector(articleImage);
+			if (image?.getAttribute('aria-labelledby') === oldId) {
+				image.setAttribute('aria-labelledby', id);
+			}
+		}
+	}
+	labelArticles(items);
+
 	function focusArticle(target: number, from: HTMLElement) {
 		const card = items[target];
 		if (!card || from.ownerDocument.activeElement !== from) return;
 		const thumbnail = from.parentElement?.classList.contains('sow-carousel-thumbnail');
+		const image = card.querySelector<HTMLElement>(articleImage);
+		const title = card.querySelector<HTMLElement>(articleTitle);
 		const link =
-			card.querySelector<HTMLElement>(thumbnail ? articleImage : articleTitle) ??
-			card.querySelector<HTMLElement>(thumbnail ? articleTitle : articleImage);
+			thumbnail && image && !image.classList.contains('sow-carousel-default-thumbnail')
+				? image
+				: (title ?? image);
 		if (!link) return;
 		const start = Math.max(Math.min(index, target), target - options.visible + 1);
 		if (start !== index) go(start, true);
@@ -393,6 +425,7 @@ export function slider(host: HTMLElement, signal: AbortSignal) {
 			page = nextPage;
 			hasMore = Boolean(result.more);
 			items.push(...added);
+			labelArticles(added);
 			track.append(...added);
 			resize();
 			if (!preload && index === previousIndex && added.length) {

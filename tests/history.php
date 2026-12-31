@@ -926,6 +926,21 @@ try {
 		$direct_strip = $strip->html( $card );
 		$contains( $direct_strip, 'sow-carousel-previous', 'A direct Post Carousel inherits enabled navigation.' );
 		$contains( $direct_strip, 'sow-post-carousel-wrapper sow-post-carousel-theme-base', 'The original base theme wrapper remains available.' );
+		$article_id = 'sow-carousel-id-' . $sample;
+		$contains( $direct_strip, 'class="sow-carousel-default-thumbnail"', 'A Classic post without a picture retains the linked placeholder.' );
+		$contains( $direct_strip, 'class="overlay"', 'The thumbnail retains the theme overlay hook.' );
+		$contains( $direct_strip, 'id="' . $article_id . '"', 'The first title retains its historical post ID.' );
+		$contains( $direct_strip, 'aria-labelledby="' . $article_id . '"', 'The thumbnail is labelled by the post title.' );
+		$contains( $direct_strip, 'tabindex="-1"', 'An empty picture is not an extra keyboard stop.' );
+		$expect( 2 === substr_count( $direct_strip, 'href="' . esc_url( get_permalink( $sample ) ) . '"' ), 'Both destinations open the article.' );
+		$again = $strip->html( $card );
+		$expect( false === strpos( $again, 'id="' . $article_id . '"' ), 'A repeated article does not duplicate the title ID.' );
+		$expect( preg_match( '/aria-labelledby="(sow-carousel-id-[0-9-]+)"/', $again, $target ) && false !== strpos( $again, 'id="' . $target[1] . '"' ), 'A second carousel references its own title.' );
+		$source                               = $card;
+		$source['default_thumbnail_fallback'] = 'https://example.org/birds.jpg';
+		$with_image                           = $strip->html( $source );
+		$contains( $with_image, 'birds.jpg', 'A configured fallback takes priority over the empty picture.' );
+		$expect( false === strpos( $with_image, 'sow-carousel-default-thumbnail' ), 'A configured picture does not use the placeholder background.' );
 		foreach ( array( null, array(), array( 'arrows' => false ), array( 'arrows' => true ) ) as $controls ) {
 			$entry = $card;
 			if ( null !== $controls ) {

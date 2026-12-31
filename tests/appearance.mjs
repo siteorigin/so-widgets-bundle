@@ -1573,8 +1573,28 @@ async function comparePostCarousel(preview, classic) {
 			.evaluateAll((els) => els.map((el) => [el.childElementCount, el.offsetHeight]));
 		assert.deepEqual(thumbnails.slice(0, 2), [
 			[1, 164],
-			[0, 164],
+			[1, 164],
 		]);
+		const placeholder = card.locator('.sow-carousel-default-thumbnail').first();
+		const empty = await placeholder.evaluate((link) => {
+			const title = link
+				.closest('.sow-carousel-item')
+				.querySelector('.sow-carousel-item-title a');
+			return {
+				url: link.href === title.href,
+				accessible: link.getAttribute('aria-labelledby') === title.id,
+				tab: link.tabIndex,
+				picture: getComputedStyle(link).backgroundImage.includes('linear-gradient'),
+				overlay: link.querySelector(':scope > span.overlay')?.offsetHeight,
+			};
+		});
+		assert.deepEqual(empty, {
+			url: true,
+			accessible: true,
+			tab: -1,
+			picture: true,
+			overlay: 164,
+		});
 		const details = await host
 			.locator('.sow-carousel-item-title a')
 			.first()
@@ -1648,6 +1668,23 @@ async function comparePostCarousel(preview, classic) {
 		'Trail West',
 		'Trail South',
 	]);
+	if (classic) {
+		const ids = await preview
+			.locator('.sow-carousel-item-title a[id^="sow-carousel-id-"]')
+			.evaluateAll((titles) =>
+				titles.map((title) => {
+					const item = title.closest('.sow-carousel-item');
+					const image = item.querySelector('.sow-carousel-thumbnail a');
+					if (!image || image.getAttribute('aria-labelledby') !== title.id) return null;
+					return title.id;
+				}),
+			);
+		assert.ok(
+			ids.length >= 12 && !ids.includes(null),
+			'Both batches reference their own titles.',
+		);
+		assert.equal(new Set(ids).size, ids.length, 'Loading a second copy does not repeat IDs.');
+	}
 	assert.equal(await more.isVisible(), false);
 	assert.equal(
 		await links.first().evaluate((link) => link.closest('.sow-carousel-item').inert),

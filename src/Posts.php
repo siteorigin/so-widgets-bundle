@@ -4,7 +4,8 @@ namespace SiteOrigin\Widgets;
 defined( 'ABSPATH' ) || exit;
 
 final class Posts {
-	private static $rendering = array();
+	private static $rendering       = array();
+	private static $carousel_titles = array();
 
 	/** Give post-level filters the correct loop context and restore every changed global. */
 	public static function withPost( \WP_Query $query, \WP_Post $post, callable $render ) {
@@ -170,9 +171,19 @@ final class Posts {
 		$new     = $data['link_target'] === 'new';
 		$style   = $data['design']['item_title'];
 		$heading = Css::type( $style );
-		if ( Context::legacy() && 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data ) ) {
+		$classic = Context::legacy() && 'base' === \SiteOrigin_Widget_PostCarousel_Widget::get_theme( $data );
+		$attrs   = array( 'style' => array( 'color' => Css::color( $style['color'] ?? '' ) ) );
+		if ( $classic ) {
 			// In the base theme the title color belongs to the link alone.
 			unset( $heading['color'] );
+			if ( ! $title_only && '' !== trim( wp_strip_all_tags( $name ) ) && $url ) {
+				// A page can include the same post in several carousels. Keep
+				// the original fragment on the first and label each copy locally.
+				$key                           = 'sow-carousel-id-' . absint( $post->ID );
+				$copy                          = ( self::$carousel_titles[ $key ] ?? 0 ) + 1;
+				self::$carousel_titles[ $key ] = $copy;
+				$attrs['id']                   = 1 === $copy ? $key : $key . '-' . $copy;
+			}
 		}
 		$title = Html::tag(
 			Html::heading( $style['tag'] ),
@@ -180,7 +191,7 @@ final class Posts {
 				'class' => 'sow-carousel-item-title',
 				'style' => $heading,
 			),
-			Html::link( $url, esc_html( $name ), $new, array( 'style' => array( 'color' => Css::color( $style['color'] ?? '' ) ) ) )
+			Html::link( $url, esc_html( $name ), $new, $attrs )
 		);
 		if ( $title_only ) {
 			return $title;
@@ -189,9 +200,21 @@ final class Posts {
 		if ( ! $src ) {
 			$src = Html::image( $data['default_thumbnail'], $data['default_thumbnail_fallback'] ?? '', $data['image_size'] ?: 'medium', array( 'alt' => $name ) );
 		}
+		$empty = '' === $src;
 		$src   = apply_filters( 'siteorigin_widgets_post_carousel_thumbnail', $src, $post, $data );
-		$media = $src ? Html::link( $url, $src, $new, array( 'aria-label' => $name ) ) : '';
-		$html  = Html::wrap( 'sow-carousel-thumbnail', $media ) . $title;
+		$media = '';
+		if ( isset( $attrs['id'] ) && ( $src || ( $empty && '' === $src ) ) ) {
+			$thumbnail = array( 'aria-labelledby' => $attrs['id'] );
+			if ( ! $src ) {
+				// Theme CSS supplies the picture. Keep the visible title as the tab stop.
+				$thumbnail['class']    = 'sow-carousel-default-thumbnail';
+				$thumbnail['tabindex'] = '-1';
+			}
+			$media = Html::link( $url, $src . '<span class="overlay" aria-hidden="true"></span>', $new, $thumbnail );
+		} elseif ( $src ) {
+			$media = Html::link( $url, $src, $new, array( 'aria-label' => $name ) );
+		}
+		$html = Html::wrap( 'sow-carousel-thumbnail', $media ) . $title;
 		return apply_filters( 'siteorigin_widgets_post_carousel_item_content', $html, $post, $data );
 	}
 

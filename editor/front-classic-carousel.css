@@ -64,6 +64,13 @@
 	aspect-ratio: var(--sow-thumbnail-ratio, 272 / 182);
 	line-height: 0;
 }
+.sow-post-carousel-base[data-sow-classic] .sow-carousel-default-thumbnail {
+	background: linear-gradient(#e8e8e8, #e0e0e0);
+}
+/* Classic keeps the actual overlay element for theme and child-theme rules. */
+.sow-post-carousel-base[data-sow-classic] .sow-carousel-thumbnail > a[aria-labelledby]::after {
+	content: none;
+}
 .sow-post-carousel-base[data-sow-classic]:not(.sow-carousel-inherit)
 	.sow-carousel-item
 	> .sow-carousel-item-title {
