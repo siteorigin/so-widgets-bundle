@@ -16,6 +16,38 @@ final class WordPressImport {
 	private $links      = array();
 	private $rewrites   = array();
 
+	/**
+	 * WXR metadata follows wp_insert_post(). Keep the restriction on this
+	 * insertion only, including when Page Builder handles imported media.
+	 */
+	public static function visibility( $fields, $record ) {
+		if ( ! is_array( $fields ) || ! is_array( $record ) || ! empty( $fields['ID'] ) || empty( $record['postmeta'] ) ||
+			! is_string( $fields['post_content'] ?? null ) ||
+			false === strpos( $fields['post_content'], 'wp:sowb/' ) || ! Values::id( $fields['import_id'] ?? null ) ||
+			Values::id( $fields['import_id'] ) !== Values::id( $record['post_id'] ?? null ) ) {
+			return $fields;
+		}
+		foreach ( (array) $record['postmeta'] as $meta ) {
+			if ( is_array( $meta ) && 'siteorigin_premium_meta' === ( $meta['key'] ?? null ) && self::restricted( $meta['value'] ?? null ) ) {
+				$fields['_sow_import_restricted'] = true;
+				break;
+			}
+		}
+		return $fields;
+	}
+
+	private static function restricted( $value ): bool {
+		if ( is_string( $value ) && 0 === strpos( ltrim( $value ), 'a:' ) && is_serialized( $value ) ) {
+			// WXR values must never instantiate classes supplied by an extension.
+			$value = @unserialize( trim( $value ), array( 'allowed_classes' => false ) );
+		}
+		if ( ! is_array( $value ) ) {
+			return '' !== $value && null !== $value;
+		}
+		$rule = $value['toggle_visibility'] ?? array();
+		return ! is_array( $rule ) || ! in_array( $rule['target'] ?? 'none', array( 'none', 'page', 'content' ), true ) || Audience::documentRule( $rule );
+	}
+
 	public static function start() {
 		$run           = new self();
 		$run->scope    = new DocumentScope();

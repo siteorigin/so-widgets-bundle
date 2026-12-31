@@ -264,11 +264,12 @@ final class Blocks {
 			if ( \SiteOrigin_Widgets_Block_Abilities::prepared_for( $id, $previous, $content ) ) {
 				$previous = $content;
 			}
+			$import_rule          = ! $id && ! empty( $input['import_id'] ) && ! empty( $input['_sow_import_restricted'] );
 			$unwind               = 'post' === ( $post['post_type'] ?? '' ) ? Unwind::copies( $id, $input ) : null;
 			$post['post_content'] = Languages::render(
 				$id,
-				static function () use ( $content, $previous, $author, $id, $unwind ) {
-					return wp_slash( self::rewrite( $content, $previous, $author, Audience::document( $id ), false, $unwind ) );
+				static function () use ( $content, $previous, $author, $id, $unwind, $import_rule ) {
+					return wp_slash( self::rewrite( $content, $previous, $author, $import_rule || Audience::document( $id ), false, $unwind ) );
 				}
 			);
 		} finally {

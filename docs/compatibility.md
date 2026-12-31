@@ -218,6 +218,8 @@ Use Tools → Export and Tools → Import with attachment records included and t
 
 You can leave the WordPress Importer option to change URLs enabled. On WordPress 6.7 and newer, the importer can update a native image twice, first when changing the site address and again when storing the file. The Bundle recognizes these two steps on pages with both native images and widgets. An unrelated edit to the page still prevents the extra save.
 
+WordPress inserts the page before it imports the page metadata. The Bundle reads the Premium page or content visibility rule from the export when preparing the first saved copy, including for widgets without media. Restricted widgets retain their settings and omit the public copy. Native blocks keep their own content, so keep the visibility add-on active when the whole page requires access control.
+
 This applies to newly imported named and generic Bundle blocks. It covers declared Media Library fields, multiple selections, repeated rows and embedded widgets. Page Builder 3 handles the combined import, including Layout Builder fields. Unknown controls, numbers in titles, links, code samples and file names cannot establish an attachment match. The WordPress importer still manages its own URL substitutions.
 
 Reused pages keep their local widget choices. If the page changes during import or the editor loses access, check the result before publishing. An omitted, failed or ambiguous attachment has no reliable replacement. Its existing number can refer to a different local file. After an import that skipped attachments, or ran without a widget provider, review those selections in the editor. Confirm the live page and [the saved copy](copies.md) on staging.

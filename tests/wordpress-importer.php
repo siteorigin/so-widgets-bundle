@@ -252,6 +252,63 @@ try {
 	$assert( 0 === strpos( $stale, 'Later edit ' ) && array( $foreign, $foreign ) === $ids( $stale ), 'URL replacements cannot excuse an unrelated text edit.' );
 	$neighbor = null;
 
+	// A page with no media still receives a public copy before WordPress adds
+	// its post metadata. Check that first write as well as the completed import.
+	$button   = Catalog::all()['button'][0];
+	$choice   = array(
+		'widgetClass' => $button,
+		'widgetData'  => array(
+			'text' => 'Harbour walk',
+			'url'  => '/bay/',
+		),
+	);
+	$buttons  = get_comment_delimited_block_content( Blocks::LEGACY, $choice, '' ) . $plain .
+		get_comment_delimited_block_content( Catalog::block( $button ), $choice, '' );
+	$profiles = array(
+		'guest'  => array(
+			'target' => 'content',
+			'action' => 'disable_logged_out',
+		),
+		'anyone' => array(
+			'target' => 'content',
+			'action' => 'show',
+		),
+		'roles'  => array(
+			'target'   => 'page',
+			'action'   => 'show',
+			'advanced' => array( 'user_roles' => array( 'editor' ) ),
+		),
+		'off'    => array( 'target' => 'none' ),
+	);
+	$items    = '';
+	$source   = array();
+	foreach ( $profiles as $key => $rule ) {
+		$source[ $key ] = $from + 11 + count( $source );
+		$pair           = '<wp:postmeta><wp:meta_key>siteorigin_premium_meta</wp:meta_key><wp:meta_value><![CDATA[' .
+			maybe_serialize( array( 'toggle_visibility' => $rule ) ) . ']]></wp:meta_value></wp:postmeta>';
+		$items         .= str_replace( '</item>', $pair . '</item>', $item( $source[ $key ], $key, $buttons ) );
+	}
+	$initial = array();
+	$observe = static function ( $id, $old ) use ( &$initial, $read ) {
+		$initial[ $old ] = $read( $id );
+	};
+	add_action( 'wp_import_insert_post', $observe, 20, 2 );
+	try {
+		$batch = $import( $items );
+	} finally {
+		remove_action( 'wp_import_insert_post', $observe, 20 );
+	}
+	foreach ( $source as $key => $old ) {
+		$id       = $batch[ $old ];
+		$expected = in_array( $key, array( 'guest', 'roles' ), true ) ? 0 : 2;
+		foreach ( array( $initial[ $old ], $read( $id ) ) as $version ) {
+			$blocks = parse_blocks( $version );
+			$assert( $expected === substr_count( $blocks[0]['innerHTML'] . $blocks[2]['innerHTML'], 'Harbour walk' ), 'Use the imported document audience for both widget copies on ' . $key . '.' );
+			$assert( false !== strpos( $version, $plain ) && 'Harbour walk' === $blocks[0]['attrs']['widgetData']['text'] && 'Harbour walk' === $blocks[2]['attrs']['widgetData']['text'], 'Keep both editable Buttons and their native neighbor on ' . $key . '.' );
+		}
+		$assert( ! metadata_exists( 'post', $id, '_sow_import_restricted' ), 'The provisional import decision stays in memory.' );
+	}
+
 	// Free an ID that the importer can retain. Only pages preceding the attachment
 	// should need a second save. Exercise an otherwise empty map and a mixed map.
 	foreach ( array( 'only', 'mixed' ) as $case ) {

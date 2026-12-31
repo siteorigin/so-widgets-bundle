@@ -82,7 +82,11 @@ final class Audience {
 			return true;
 		}
 		$meta = Values::data( get_post_meta( $id, 'siteorigin_premium_meta', true ) );
-		$rule = Values::data( $meta['toggle_visibility'] ?? null );
+		return self::documentRule( Values::data( $meta['toggle_visibility'] ?? null ) );
+	}
+
+	/** Use the same rule before the importer has inserted its metadata. */
+	public static function documentRule( array $rule ): bool {
 		if ( ! in_array( $rule['target'] ?? '', array( 'page', 'content' ), true ) ) {
 			return false;
 		}

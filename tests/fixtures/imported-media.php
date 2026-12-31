@@ -3,10 +3,56 @@
 use SiteOrigin\Widgets\Blocks;
 use SiteOrigin\Widgets\Catalog;
 use SiteOrigin\Widgets\ImportedMedia;
+use SiteOrigin\Widgets\WordPressImport;
 
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 ( static function () use ( $check ) {
+	$fields = array(
+		'import_id'    => 81,
+		'post_content' => '<!-- wp:sowb/widget-block /-->',
+	);
+	$record = array(
+		'post_id'  => 81,
+		'postmeta' => array( array( 'key' => 'siteorigin_premium_meta' ) ),
+	);
+	foreach ( array(
+		array( 'toggle_visibility' => 'unknown' ),
+		array(
+			'toggle_visibility' => array(
+				'target'   => 'page',
+				'action'   => 'show',
+				'advanced' => 'unknown',
+			),
+		),
+		array(
+			'toggle_visibility' => array(
+				'target' => 'content',
+				'status' => 'hide',
+			),
+		),
+		array(
+			'toggle_visibility' => array(
+				'target'   => 'page',
+				'action'   => 'show',
+				'advanced' => array( 'scheduling' => array( 'toggle_date_from' => '2050-01-01' ) ),
+			),
+		),
+	) as $entry ) {
+		$record['postmeta'][0]['value'] = maybe_serialize( $entry );
+		$check( ! empty( WordPressImport::visibility( $fields, $record )['_sow_import_restricted'] ), 'Unreadable and restricted WXR rules withhold the first saved copy.' );
+	}
+	foreach ( array(
+		array( 'ID' => 82 ),
+		array( 'import_id' => 82 ),
+		array( 'post_content' => '<!-- wp:paragraph --><p>Ordinary text</p><!-- /wp:paragraph -->' ),
+	) as $control ) {
+		$input = $control + $fields;
+		$check( $input === WordPressImport::visibility( $input, $record ), 'WXR decisions are local to the incoming widget page.' );
+	}
+	$record['postmeta'][0]['value'] = maybe_serialize( array( 'other' => array( 'target' => 'content' ) ) );
+	$check( $fields === WordPressImport::visibility( $fields, $record ), 'Unrelated fields in a Premium document do not hide the widget.' );
+
 	$map      = array(
 		81 => 82,
 		82 => 93,

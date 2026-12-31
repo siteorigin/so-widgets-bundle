@@ -32,6 +32,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
+		add_filter( 'wp_import_post_data_processed', array( SiteOrigin\Widgets\WordPressImport::class, 'visibility' ), 10, 2 );
 		if ( ! is_callable( array( SiteOrigin\Panels\ImportedMedia::class, 'register' ) ) ) {
 			add_action( 'import_start', array( SiteOrigin\Widgets\WordPressImport::class, 'start' ) );
 		}
