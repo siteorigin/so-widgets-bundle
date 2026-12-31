@@ -465,7 +465,8 @@ final class Values {
 				return empty( $field['allow_html'] ) ? sanitize_textarea_field( $text ) : wp_kses_post( $text );
 			case 'posts':
 				if ( is_array( $value ) ) {
-					return self::safeTree( $value );
+					// The additional query needs its literal ampersand separators.
+					return self::safeTree( $value, 0, true );
 				}
 				// Preserve percent-encoded query values and the legacy separator.
 				return wp_strip_all_tags( $text );

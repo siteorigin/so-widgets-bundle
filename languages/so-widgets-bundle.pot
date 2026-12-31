@@ -750,7 +750,7 @@ msgid "Read More"
 msgstr ""
 
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:591
+#: src/Fields.php:602
 #: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
@@ -4407,7 +4407,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/editor.js:2
-msgid "All public types"
+#, js-format
+msgid "Choosing a new post type will replace the unavailable selections (%s)."
+msgstr ""
+
+#: assets/editor.js:2
+msgid "None of the supported post types are available on this site."
 msgstr ""
 
 #: assets/editor.js:2
@@ -4489,6 +4494,10 @@ msgstr ""
 
 #: assets/editor.js:2
 msgid "Reset"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "All public types"
 msgstr ""
 
 #: assets/editor.js:2

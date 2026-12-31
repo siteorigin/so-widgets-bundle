@@ -452,6 +452,10 @@ final class Assets {
 					$out[ $key ]['fields'] = self::publicFields( $nested, Catalog::widget( $class ), array_merge( $stack, array( $class ) ), $depth + 1 );
 				}
 			} elseif ( $field['type'] === 'posts' ) {
+				if ( ! empty( $field['post_types'] ) && is_array( $field['post_types'] ) ) {
+					$types                     = self::postTypes( $field )['post_types'] ?? array();
+					$out[ $key ]['post_types'] = array_values( array_intersect( $types, array_merge( array( '_all' ), get_post_types( array( 'public' => true ) ) ) ) );
+				}
 				$query = array_replace( (array) ( $field['fields'] ?? array() ), (array) ( $field['query_fields'] ?? array() ) );
 				foreach ( $query as $name => $options ) {
 					if ( ! is_array( $options ) ) {

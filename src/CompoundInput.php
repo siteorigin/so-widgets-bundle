@@ -15,6 +15,8 @@ trait CompoundInput {
 		$schema = Assets::publicFields( array( 'selection' => $field ), $this->for_widget );
 		if ( 'order' === $this->type ) {
 			$input = implode( ',', Values::order( $value, $field ) );
+		} elseif ( 'posts' === $this->type ) {
+			$input = PostSelector::formValue( $value );
 		} else {
 			$date  = DateRange::clean( $value, DateRange::mode( $field ) );
 			$input = is_array( $date ) ? wp_json_encode( $date ) : Values::text( $date );

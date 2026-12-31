@@ -418,7 +418,18 @@ class SiteOrigin_Widget_Field_Order extends SiteOrigin_Widget_Field_Base {
 
 	protected $type = 'order';
 }
-class SiteOrigin_Widget_Field_Posts extends SiteOrigin_Widget_Field_Container_Base {}
+class SiteOrigin_Widget_Field_Posts extends SiteOrigin_Widget_Field_Container_Base {
+	use SiteOrigin\Widgets\CompoundInput;
+
+	protected $type        = 'posts';
+	protected $show_count  = true;
+	protected $posts_limit = false;
+	protected $post_types  = array();
+
+	protected function sanitize_field_input( $value, $instance ) {
+		return SiteOrigin\Widgets\PostSelector::formValue( $value );
+	}
+}
 class SiteOrigin_Widget_Field_Presets extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Radio extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Section extends SiteOrigin_Widget_Field_Container_Base {}

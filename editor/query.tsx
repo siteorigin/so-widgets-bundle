@@ -1,4 +1,5 @@
 import type { Definition, Instance } from './model.ts';
+import { queryTypes } from './post-types.ts';
 import { changeQuery, move, object, patchQuery, queryItems, queryValues, scalar } from './model.ts';
 
 import { lookup, lookupOptions } from './autocomplete.ts';
@@ -352,23 +353,22 @@ function Total({ value }: { value: unknown }) {
 }
 type QueryControls = NonNullable<Definition['query_fields']>;
 type QueryControl = QueryControls[string];
-function PostTypes({ value, change, label, config }: Input & { config?: QueryControl }) {
+function PostTypes({
+	selection,
+	change,
+	label,
+	config,
+}: Omit<Input, 'value'> & { selection: ReturnType<typeof queryTypes>; config?: QueryControl }) {
 	const help = useId();
-	const options = config?.options ?? {
-		...window.sowbConfig.postTypes,
-		_all: wp.i18n.__('All public types', 'so-widgets-bundle'),
-	};
-	const current = queryItems(value);
-	const fallback = Object.hasOwn(options, 'post') ? 'post' : Object.keys(options)[0] || 'post';
-	const selected = current.length ? current : [fallback];
+	const { options, selected, fallback, multiple, missing } = selection;
 	function toggle(key: string, active: boolean) {
 		const next = active
 			? key === '_all'
 				? [key]
 				: [...selected.filter((entry) => entry !== '_all'), key]
 			: selected.filter((entry) => entry !== key);
-		if (!next.length) next.push(fallback);
-		change(Array.isArray(value) ? next : next.join(','));
+		if (!next.length && fallback) next.push(fallback);
+		change(multiple ? next : next.join(','));
 	}
 	return (
 		<fieldset
@@ -376,6 +376,25 @@ function PostTypes({ value, change, label, config }: Input & { config?: QueryCon
 			aria-describedby={config?.description ? help : undefined}
 		>
 			<legend className="sowb-label">{label}</legend>
+			{missing.length > 0 && (
+				<p className="sowb-helper">
+					{wp.i18n.sprintf(
+						wp.i18n.__(
+							'Choosing a new post type will replace the unavailable selections (%s).',
+							'so-widgets-bundle',
+						),
+						missing.join(', '),
+					)}
+				</p>
+			)}
+			{Object.keys(options).length === 0 && (
+				<p className="sowb-helper">
+					{wp.i18n.__(
+						'None of the supported post types are available on this site.',
+						'so-widgets-bundle',
+					)}
+				</p>
+			)}
 			<div className="sowb-controls">
 				{Object.entries(options).map(([key, name]) => (
 					<label key={key} className="sowb-check">
@@ -384,6 +403,7 @@ function PostTypes({ value, change, label, config }: Input & { config?: QueryCon
 							value={key}
 							checked={selected.includes(key)}
 							disabled={
+								!missing.length &&
 								key === fallback &&
 								selected.length === 1 &&
 								selected[0] === fallback
@@ -665,9 +685,12 @@ export function PostQuery({
 	const [open, setOpen] = useState(false);
 	const settings = queryValues(value);
 	const config = field.query_fields || {};
-	const selectedTypes = settings.post_type ?? config.post_type?.default;
-	const types = queryItems(selectedTypes).join(',') || 'post';
-	const update = (key: string) => (item: unknown) => change(changeQuery(value, key, item));
+	const selection = queryTypes(value, field, {
+		...window.sowbConfig.postTypes,
+		_all: wp.i18n.__('All public types', 'so-widgets-bundle'),
+	});
+	const { initial, types } = selection;
+	const update = (key: string) => (item: unknown) => change(changeQuery(initial, key, item));
 	const control = (
 		key: string,
 		title: string,
@@ -720,7 +743,7 @@ export function PostQuery({
 		);
 	};
 	const search = (key: string, kind: Lookup, title: string) =>
-		config[key]?.remove ? null : (
+		!types || config[key]?.remove ? null : (
 			<Finder
 				label={config[key]?.label || title}
 				kind={kind}
@@ -740,10 +763,10 @@ export function PostQuery({
 			<summary aria-describedby={descriptionId}>{label}</summary>
 			{open && (
 				<div className="sowb-stack">
-					{field.show_count !== false && <Total value={value} />}
+					{types && field.show_count !== false && <Total value={initial} />}
 					{!config.post_type?.remove && (
 						<PostTypes
-							value={selectedTypes}
+							selection={selection}
 							config={config.post_type}
 							change={update('post_type')}
 							label={
@@ -833,7 +856,7 @@ export function PostQuery({
 						<Dates
 							config={config}
 							settings={settings}
-							change={(changes) => change(patchQuery(value, changes))}
+							change={(changes) => change(patchQuery(initial, changes))}
 						/>
 					)}
 					{control('s', wp.i18n.__('Search text', 'so-widgets-bundle'))}

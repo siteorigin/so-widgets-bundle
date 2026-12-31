@@ -228,6 +228,23 @@ async function directControls(page) {
 			{ type: 'date-range', label: 'Recent', date_type: 'relative' },
 			'{"from":{"value":4,"unit":"weeks"},"to":{"value":0,"unit":"days"}}',
 		);
+		add(
+			'pages',
+			{
+				type: 'posts',
+				post_types: ['page'],
+				label: 'Recent pages',
+				show_count: false,
+				posts_limit: true,
+				query_fields: { author: { remove: true }, order: { label: 'Sort pages' } },
+			},
+			'posts_per_page=4&additional=meta_key%3Dtrail%26order%3DASC&vendor=1%2F2',
+		);
+		add(
+			'former',
+			{ type: 'posts', post_types: [], label: 'Missing sources' },
+			'post_type=former&posts_per_page=2',
+		);
 		document.body.append(host);
 		return host;
 	});
@@ -255,7 +272,54 @@ async function directControls(page) {
 		assert.equal(await controls.getByLabel('End unit').locator('option').count(), 4);
 		await controls.getByLabel('Start amount').fill('7');
 		await controls.getByLabel('End unit').selectOption('months');
+		const pages = controls.locator('.sowb-query').filter({ hasText: 'Recent pages' });
+		await pages.locator(':scope > summary').click();
+		const pageType = pages.locator('.sowb-query-types input[type=checkbox]');
+		await pageType.waitFor();
+		assert.equal(await pageType.count(), 1);
+		assert.equal(await pageType.inputValue(), 'page');
+		assert(await pageType.isChecked());
+		assert.equal(await pages.locator('.sowb-query-total').count(), 0);
+		assert.equal(await pages.getByLabel('Authors').count(), 0);
+		await pages.getByLabel('Number of posts').fill('8');
+		await pages.getByLabel('Maximum posts').fill('17');
+		await pages.getByLabel('Sort pages').selectOption('ASC');
+		const request = page.waitForRequest((req) => {
+			const address = new URL(req.url());
+			return (
+				(address.pathname.endsWith('/sowb/v2/query-options') ||
+					address.searchParams.get('rest_route') === '/sowb/v2/query-options') &&
+				address.searchParams.get('kind') === 'posts'
+			);
+		});
+		const include = pages.getByRole('combobox', { name: 'Include posts' });
+		await include.focus();
+		assert.equal(new URL((await request).url()).searchParams.get('postTypes'), 'page');
+		await pages
+			.getByRole('option')
+			.filter({ has: page.locator('small') })
+			.first()
+			.waitFor();
+		await include.press('Escape');
+		const missing = controls.locator('.sowb-query').filter({ hasText: 'Missing sources' });
+		await missing.locator(':scope > summary').click();
+		await missing
+			.getByText('None of the supported post types are available on this site.')
+			.waitFor();
+		assert.equal(await missing.getByRole('combobox', { name: 'Include posts' }).count(), 0);
+		assert.equal(await missing.locator('.sowb-query-total').count(), 0);
+		await missing.getByLabel('Number of posts').fill('5');
 		const submitted = await form.evaluate((el) => Object.fromEntries(new FormData(el)));
+		assert.deepEqual(Object.fromEntries(new URLSearchParams(submitted.pages)), {
+			post_type: 'page',
+			posts_per_page: '8',
+			posts_limit: '17',
+			order: 'ASC',
+			vendor: '1/2',
+			additional: 'meta_key=trail&order=ASC',
+		});
+		assert.match(submitted.pages, /additional=meta_key%3Dtrail%26order%3DASC&vendor=1%2F2/);
+		assert.equal(submitted.former, 'post_type=former&posts_per_page=5');
 		assert.equal(submitted.parts, 'main,sub');
 		assert.deepEqual(JSON.parse(submitted.specific), {
 			after: '2024-01-02',

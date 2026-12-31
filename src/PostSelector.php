@@ -5,6 +5,28 @@ defined( 'ABSPATH' ) || exit;
 
 /** Search editor choices within the selected public content types and page language. */
 final class PostSelector {
+	/**
+	 * Keep legacy posts controls on a URL query string. Nested parameters
+	 * can have their own percent escapes that must survive a second save.
+	 */
+	public static function formValue( $input ): string {
+		if ( ! is_array( $input ) ) {
+			return wp_strip_all_tags( Values::text( $input ) );
+		}
+		$data = Values::safeTree( $input, 0, true );
+		foreach ( array( 'post_type', 'post__in', 'post__not_in', 'author', 'tax_query' ) as $key ) {
+			if ( ! empty( $data[ $key ] ) && is_array( $data[ $key ] ) && count( $data[ $key ] ) === count( array_filter( $data[ $key ], 'is_scalar' ) ) ) {
+				$data[ $key ] = implode( ',', array_map( array( Values::class, 'text' ), $data[ $key ] ) );
+			}
+		}
+		$additional = $data['additional'] ?? null;
+		if ( is_string( $additional ) && false === strpos( $additional, '=' ) && false !== stripos( $additional, '%3d' ) ) {
+			$data['additional'] = urldecode( $additional );
+		}
+		$query = http_build_query( $data, '', '&' );
+		return str_replace( '%2C', ',', $query );
+	}
+
 	public static function routes() {
 		$page = Rest::pageArgument();
 		register_rest_route(

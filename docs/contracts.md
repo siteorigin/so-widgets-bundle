@@ -28,6 +28,14 @@ The standalone `order` control submits comma-separated option keys under its ori
 
 For a `date-range` field use `date_type => 'specific'` with `after` and `before` in `YYYY-MM-DD` format. Invalid dates clear the affected boundary. Use `date_type => 'relative'` with `from` and `to` objects containing a nonnegative `value` and a `unit` of `days`, `weeks`, `months` or `years`. A new relative end defaults to one day. A saved zero remains valid. Standalone PHP controls submit JSON strings and structured fields can keep arrays. The posts query editor also accepts hours in its own relative date setting.
 
+## Posts fields
+
+Use `type => 'posts'` for a post query. The standalone PHP field submits one URL query string. Reopening a saved string preserves the original encoding, including the nested `additional` query. Structured widget forms can keep an array or a JSON string. Filters and counts use the same underlying query reader.
+
+Set `post_types` to a list of public type names to limit the chooser and suggestions. Include `_all` to offer All public types. A chooser limited to pages uses `page` for the initial search and count, and writes the type with the first explicit query edit. A temporarily unavailable type remains in the saved data until the editor replaces it. Advanced query parameters can select other public types. Apply any additional access policy in the server-side query handler.
+
+Set `show_count` to false to skip counts or `posts_limit` to true to enable the cap. The `fields` and `query_fields` settings accept labels, options, default values and `remove` overrides.
+
 ## Autocomplete fields
 
 Use `type => 'autocomplete'` in a widget form for a text field with a search control. Set `source` to `posts` (the default) or `terms`. Optional `post_types` is a list of public post type names. For terms, the list limits suggestions to assignable taxonomies registered to those types. The default `multiple` setting allows several choices in display order. Set it to false to replace the current choice when selecting another result. In both modes the saved value is a string, for example `35,42` or `category:coast,post_tag:harbour`. The raw value stays editable when a saved item becomes unavailable.

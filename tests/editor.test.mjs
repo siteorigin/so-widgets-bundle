@@ -32,6 +32,7 @@ import {
 	thumbnailWindow,
 } from '../editor/slider.ts';
 import { providerCommand } from '../editor/slide-media.ts';
+import { queryTypes } from '../editor/post-types.ts';
 
 test('order controls read the active slots without deduplication or adding disabled headings', () => {
 	const options = ['headline', 'divider', 'sub_headline'];
@@ -126,6 +127,48 @@ test('checkbox and selection contracts include legacy booleans and nested groups
 		['a', 'links / A'],
 		['b', 'B'],
 	]);
+});
+
+test('post type restrictions control labels, suggestions and the first query edit', () => {
+	const publicTypes = { post: 'Posts', page: 'Pages', attachment: 'Files', _all: 'All' };
+	const subset = { type: 'posts', post_types: ['page'] };
+	const initial = queryTypes('additional=meta_key%3Dtrail%26order%3DASC', subset, publicTypes);
+	assert.deepEqual(initial.options, { page: 'Pages' });
+	assert.deepEqual(initial.selected, ['page']);
+	assert.equal(initial.types, 'page');
+	assert.equal(initial.initial, 'additional=meta_key%3Dtrail%26order%3DASC&post_type=page');
+	const stale = { post_type: ['season', 'page'], producer: { tint: 'blue' } };
+	const reopened = queryTypes(stale, subset, publicTypes);
+	assert.equal(reopened.types, 'page');
+	assert.deepEqual(reopened.missing, ['season']);
+	assert.equal(reopened.initial, stale);
+	assert.equal(reopened.multiple, true);
+	const unavailable = queryTypes(
+		'post_type=season&meta_value=',
+		{ type: 'posts', post_types: [] },
+		publicTypes,
+	);
+	assert.deepEqual(unavailable.options, {});
+	assert.deepEqual(unavailable.selected, []);
+	assert.equal(unavailable.initial, 'post_type=season&meta_value=');
+	assert.equal(unavailable.types, '');
+	const labels = queryTypes(
+		{},
+		{
+			...subset,
+			post_types: ['_all', 'page'],
+			query_fields: {
+				post_type: { options: { hidden: 'Hidden', page: 'Library', _all: 'Everything' } },
+			},
+		},
+		publicTypes,
+	);
+	assert.deepEqual(labels.options, { page: 'Library', _all: 'Everything' });
+	assert.deepEqual(labels.initial, { post_type: 'page' });
+	const unrestricted = queryTypes('orderby=title', { type: 'posts' }, publicTypes);
+	assert.equal(unrestricted.initial, 'orderby=title');
+	assert.equal(unrestricted.types, 'post');
+	assert.deepEqual(unrestricted.options, publicTypes);
 });
 
 test('query form edits keep unknown encoded settings intact', () => {
