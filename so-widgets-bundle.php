@@ -74,6 +74,11 @@ SiteOrigin_Widgets_Abilities::single();
 SiteOrigin_Widgets_Block_Abilities::single();
 SiteOrigin_Widgets_Bundle_AI_Exposure::single();
 
+if ( ! class_exists( SiteOrigin\Shared\SidebarRecovery::class, false ) ) {
+	require_once __DIR__ . '/src/SidebarRecovery.php';
+}
+SiteOrigin\Shared\SidebarRecovery::register( __FILE__, 'widgets' );
+
 if ( is_admin() && ! class_exists( 'SiteOrigin_Installer' ) ) {
 	require_once __DIR__ . '/src/Installer/Loader.php';
 }
