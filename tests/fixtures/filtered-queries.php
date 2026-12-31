@@ -17,6 +17,7 @@ return static function ( $check, $admin, $author ) {
 					'post_type'    => 'post',
 					'post_status'  => 'publish',
 					'post_content' => '<p>Along the coast.</p>',
+					'post_excerpt' => 'Along the coast.',
 				)
 			);
 			$check( $id > 0, 'Publish a temporary query choice.' );
@@ -42,7 +43,10 @@ return static function ( $check, $admin, $author ) {
 			foreach ( $queries as $query ) {
 				$keys[]   = $key;
 				$settings = array( $key => $query );
-				if ( 'recent-posts' === $slug ) {
+				// Full articles may include an independent Related Posts list.
+				if ( 'blog' === $slug ) {
+					$settings['settings'] = array( 'content' => 'excerpt' );
+				} elseif ( 'recent-posts' === $slug ) {
 					$settings['recent_settings'] = array( 'post_title' => true );
 				}
 				$source .= get_comment_delimited_block_content(
