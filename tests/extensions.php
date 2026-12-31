@@ -2012,6 +2012,7 @@ if ( function_exists( 'simplexml_load_file' ) ) {
 require __DIR__ . '/fixtures/measurement.php';
 require __DIR__ . '/fixtures/repeater-rows.php';
 require __DIR__ . '/fixtures/indexing.php';
+require __DIR__ . '/fixtures/video-index.php';
 $block_languages = require __DIR__ . '/fixtures/block-language.php';
 $block_languages( $check );
 require __DIR__ . '/fixtures/imported-media.php';

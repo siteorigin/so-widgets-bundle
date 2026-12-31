@@ -19,6 +19,7 @@ final class Indexing {
 
 	public static function register() {
 		SharedDescriptions::register();
+		add_filter( 'wpseo_video_index_content', array( self::class, 'video' ), 20, 3 );
 		foreach ( array(
 			'wpseo_pre_analysis_post_content',
 			'aioseo_analysis_content',
@@ -45,6 +46,41 @@ final class Indexing {
 		}
 		$id = Values::id( is_object( $record ) ? ( $record->ID ?? null ) : $record );
 		return $id ? get_post( $id ) : null;
+	}
+
+	/** Yoast supplies the post third. Never use a loop post or the video record. */
+	public static function video( $source, $video = null, $post = null ) {
+		if ( self::$running || ! is_string( $source ) || ! IndexPatterns::possible( $source ) || ! $post instanceof \WP_Post ) {
+			return $source;
+		}
+		$id   = Values::id( $post->ID );
+		$page = $id ? get_post( $id ) : null;
+		if ( ! $page || $page->post_content !== $post->post_content || ! IndexPatterns::possible( $page->post_content ) ) {
+			return $source;
+		}
+		if ( ! is_post_publicly_viewable( $page ) || '' !== $page->post_password || Audience::document( $id ) ) {
+			return self::withoutWidgets( IndexPatterns::view( $source, true )->body );
+		}
+		if ( $source !== $page->post_content ) {
+			// Page Builder can expand Layouts first. Accept only matching public
+			// siblings in their original sequence, including synced patterns.
+			if ( false === has_filter( 'wpseo_video_index_content', 'siteorigin_yoast_video_render_page_builder' ) ||
+				self::videoWidgets( $source ) !== self::videoWidgets( $page->post_content ) ) {
+				return $source;
+			}
+		}
+		return self::content( $source, $page );
+	}
+
+	private static function videoWidgets( string $body ): array {
+		$widgets = array();
+		$view    = IndexPatterns::view( Excerpt::shared( $body ), false );
+		foreach ( BlockContent::tokens( $view->body ) as $token ) {
+			if ( ! $token['conditional'] && ! Audience::restricted( $token['attrs'] ) ) {
+				$widgets[] = array( $token['name'], $token['attrs'] );
+			}
+		}
+		return $widgets;
 	}
 
 	public static function content( $source, $post = null ) {
