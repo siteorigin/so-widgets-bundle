@@ -1,0 +1,155 @@
+<?php
+namespace SiteOrigin\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Apply a caller-verified WXR attachment map to declared controls only. */
+final class ImportedMedia {
+	private static $depth = 0;
+
+	public static function instance( string $class, array $settings, array $ids ): array {
+		if ( ! $ids || ! $settings || self::$depth >= Values::MAX_DEPTH ) {
+			return $settings;
+		}
+		++self::$depth;
+		try {
+			return self::fields( self::schema( $class ), $settings, $ids, 0 );
+		} finally {
+			--self::$depth;
+		}
+	}
+
+	/** Never instantiate a class named by an import or run its update or template. */
+	private static function schema( string $class ): array {
+		$slug   = Catalog::slug( $class );
+		$widget = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
+		if ( $widget instanceof \SiteOrigin_Widget && get_class( $widget ) === $class ) {
+			$fields = (array) $widget->form_options();
+		} elseif ( $slug && Catalog::all()[ $slug ][0] === $class ) {
+			$fields = Catalog::schema( $slug );
+		} else {
+			return array();
+		}
+		if ( 'video' === $slug && isset( $fields['video']['fields']['self_sources']['fields']['self_video'] ) ) {
+			// The former single selection can coexist with the newer source list.
+			$fields['video']['fields']['self_video'] = $fields['video']['fields']['self_sources']['fields']['self_video'];
+		}
+		return $fields;
+	}
+
+	private static function fields( array $fields, array $data, array $ids, int $depth ): array {
+		if ( $depth >= Values::MAX_DEPTH ) {
+			return $data;
+		}
+		foreach ( $fields as $name => $field ) {
+			if ( ! is_array( $field ) || ! isset( $data[ $name ] ) ) {
+				continue;
+			}
+			$type  = $field['type'] ?? '';
+			$value = $data[ $name ];
+			if ( 'media' === $type ) {
+				$data[ $name ] = self::id( $value, $ids );
+			} elseif ( in_array( $type, Values::MULTIPLE_MEDIA, true ) && empty( $field['repeater'] ) ) {
+				$data[ $name ] = self::multiple( $value, $ids );
+			} elseif ( 'builder' === $type && is_callable( array( \SiteOrigin\Panels\ImportedMedia::class, 'layout' ) ) ) {
+				$data[ $name ] = self::layout( $value, $ids );
+			} elseif ( $value && is_array( $value ) ) {
+				$children = (array) ( $field['fields'] ?? array() );
+				if ( 'widget' === $type && is_string( $field['class'] ?? null ) ) {
+					$children += self::schema( $field['class'] );
+				}
+				if ( 'repeater' === $type && $children ) {
+					foreach ( $value as $key => $row ) {
+						if ( is_array( $row ) ) {
+							$data[ $name ][ $key ] = self::fields( $children, $row, $ids, $depth + 1 );
+						}
+					}
+				} elseif ( $children && in_array( $type, array( 'section', 'toggle', 'widget' ), true ) ) {
+					$data[ $name ] = self::fields( $children, $value, $ids, $depth + 1 );
+				}
+			}
+		}
+		return $data;
+	}
+
+	private static function id( $value, array $ids ) {
+		$from = Values::id( $value );
+		$to   = $from ? Values::id( $ids[ $from ] ?? 0 ) : 0;
+		if ( ! $to || $to === $from ) {
+			return $value;
+		}
+		return is_string( $value ) ? (string) $to : $to;
+	}
+
+	private static function multiple( $value, array $ids ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $key => $item ) {
+				$value[ $key ] = self::id( $item, $ids );
+			}
+			return $value;
+		}
+		if ( is_string( $value ) && preg_match( '/^\s*(?:\d+(?:\s*,\s*\d+)*|\[\s*(?:"\d+"|\d+)(?:\s*,\s*(?:"\d+"|\d+))*\s*\])\s*$/D', $value ) ) {
+			return preg_replace_callback(
+				'/\d+/',
+				static function ( $match ) use ( $ids ) {
+					return self::id( $match[0], $ids );
+				},
+				$value
+			);
+		}
+		return self::id( $value, $ids );
+	}
+
+	/** Some older forms encoded the builder or its panels_data member twice. */
+	private static function layout( $value, array $ids, int $level = 0 ) {
+		if ( $level > 5 ) {
+			return $value;
+		}
+		if ( is_string( $value ) ) {
+			$decoded = json_decode( $value, true, 64, JSON_BIGINT_AS_STRING );
+			if ( ! is_array( $decoded ) && ! is_string( $decoded ) ) {
+				return $value;
+			}
+			$changed = self::layout( $decoded, $ids, $level + 1 );
+			if ( $decoded === $changed ) {
+				return $value;
+			}
+			if ( is_array( $changed ) && is_callable( array( \SiteOrigin\Panels\BlockSpans::class, 'restoreContainers' ) ) ) {
+				$changed = \SiteOrigin\Panels\BlockSpans::restoreContainers( $changed, json_decode( $value, false, 64, JSON_BIGINT_AS_STRING ) );
+			}
+			return wp_json_encode( $changed ) ?: $value;
+		}
+		if ( is_array( $value ) && isset( $value['panels_data'] ) ) {
+			$value['panels_data'] = self::layout( $value['panels_data'], $ids, $level + 1 );
+		} elseif ( is_array( $value ) && isset( $value['widgets'] ) ) {
+			$value = \SiteOrigin\Panels\ImportedMedia::layout( $value, $ids );
+		}
+		return $value;
+	}
+
+	/** Keep all neighboring bytes intact. The normal post save creates the new public copy. */
+	public static function blocks( string $source, array $ids ): string {
+		if ( ! $ids || false === strpos( $source, 'wp:sowb/' ) ) {
+			return $source;
+		}
+		$out    = '';
+		$offset = 0;
+		foreach ( BlockContent::tokens( $source, true ) as $block ) {
+			$attrs = $block['attrs'];
+			if ( ! empty( $attrs['widgetNotFound'] ) || ( $attrs['widgetClass'] ?? $block['class'] ) !== $block['class'] ) {
+				continue;
+			}
+			$settings = self::instance( $block['class'], $attrs['widgetData'], $ids );
+			if ( $settings === $attrs['widgetData'] ) {
+				continue;
+			}
+			$attrs['widgetData'] = $settings;
+			$body                = isset( $block['opening'] ) ?
+				substr( $source, $block['start'] + $block['opening'], $block['length'] - $block['opening'] - $block['closing'] ) : '';
+			$out                .= substr( $source, $offset, $block['start'] - $offset );
+			$out                .= BlockContent::serialize( $source, $block, $attrs, $body );
+			$offset              = $block['start'] + $block['length'];
+		}
+		return $out . substr( $source, $offset );
+	}
+}
