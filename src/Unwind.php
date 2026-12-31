@@ -3,7 +3,7 @@ namespace SiteOrigin\Widgets;
 
 defined( 'ABSPATH' ) || exit;
 
-/** SiteOrigin themes whose Image post template promotes the first raw picture. */
+/** SiteOrigin themes that promote media from the unrendered post content. */
 final class Unwind {
 	const PICTURE = '<!--sowb-unwind-picture-';
 
@@ -117,28 +117,39 @@ final class Unwind {
 	 * The template removes one tag from get_the_content() before do_blocks
 	 * replaces a saved copy with the live widget. Let the theme choose the
 	 * same native image as it would with a self-closing widget block.
+	 * Unwind's Video template also looks for URLs inside the block settings.
 	 */
 	public static function pages( $pages, $post ) {
 		if ( ! is_array( $pages ) || ! $post instanceof \WP_Post || 'post' !== $post->post_type || false === strpos( $post->post_content, 'wp:sowb/' ) ||
 			is_admin() || is_feed() || doing_filter( 'get_the_excerpt' ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ||
-			false === has_filter( 'the_content', 'do_blocks' ) || ! self::supported() || 'image' !== get_post_format( $post ) ) {
+			false === has_filter( 'the_content', 'do_blocks' ) || ! self::supported() ) {
 			return $pages;
 		}
-		$scope = get_current_blog_id() . ':' . $post->ID;
+		$format = get_post_format( $post );
+		$video  = 'video' === $format && 'siteorigin-unwind' === get_template() &&
+			function_exists( 'siteorigin_unwind_get_video' ) && function_exists( 'siteorigin_unwind_filter_video' );
+		if ( ! $video && 'image' !== $format ) {
+			return $pages;
+		}
+		if ( $video && WidgetDocuments::withheld( $post ) ) {
+			return array_fill_keys( array_keys( $pages ), '' );
+		}
+		$needle = $video ? 'http' : '<img';
+		$scope  = get_current_blog_id() . ':' . $post->ID;
 		foreach ( $pages as $index => $page ) {
-			if ( ! is_string( $page ) || false === strpos( $page, 'wp:sowb/' ) || false === stripos( $page, '<img' ) ) {
+			if ( ! is_string( $page ) || false === strpos( $page, 'wp:sowb/' ) || false === stripos( $page, $needle ) ) {
 				continue;
 			}
 			$offset = 0;
 			$result = '';
 			foreach ( BlockContent::tokens( $page, true ) as $token ) {
-				if ( empty( $token['opening'] ) ) {
+				if ( ! $video && empty( $token['opening'] ) ) {
 					continue;
 				}
-				$start = $token['start'] + $token['opening'];
-				$end   = $token['start'] + $token['length'] - $token['closing'];
+				$start = $token['start'] + ( $video ? 0 : $token['opening'] );
+				$end   = $token['start'] + $token['length'] - ( $video ? 0 : $token['closing'] );
 				$body  = substr( $page, $start, $end - $start );
-				if ( false === stripos( $body, '<img' ) ) {
+				if ( false === stripos( $body, $needle ) ) {
 					continue;
 				}
 				// A missing provider, or a block whose callback was replaced by
@@ -147,7 +158,8 @@ final class Unwind {
 				if ( ! $type || array( Blocks::class, 'render' ) !== $type->render_callback || ! Catalog::widget( $token['class'] ) ) {
 					continue;
 				}
-				$result .= substr( $page, $offset, $start - $offset ) . self::hide( $body, $scope );
+				$result .= substr( $page, $offset, $start - $offset );
+				$result .= $video ? self::addresses( $body, $token['opening'] ?? $token['length'] ) : self::hide( $body, $scope );
 				$offset  = $end;
 			}
 			if ( $offset ) {
@@ -155,6 +167,19 @@ final class Unwind {
 			}
 		}
 		return $pages;
+	}
+
+	/**
+	 * Unwind removes the first URL even when it is a link or a media file.
+	 * Encode the scheme separator only in this request. The block parser
+	 * and HTML readers recover the exact URLs without any marker or state.
+	 */
+	private static function addresses( string $block, int $opening ): string {
+		$comment = substr( $block, 0, $opening );
+		$body    = substr( $block, $opening );
+		$pattern = '~(https?):(?=//)~i';
+		return ( preg_replace( $pattern, '$1\u003A', $comment ) ?? $comment ) .
+			( preg_replace( $pattern, '$1&#58;', $body ) ?? $body );
 	}
 
 	private static function hide( $body, $scope ) {

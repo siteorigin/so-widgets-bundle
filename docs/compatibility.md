@@ -432,6 +432,12 @@ The same themes lift a gallery out of a **Gallery** post. An Editor widget can a
 
 Run `wp eval-file tests/gallery-format.php --user=administrator` on a disposable local installation with the SiteOrigin Editor and WordPress gallery shortcode enabled. It publishes and deletes a temporary Gallery post, creates two local media records and checks signed-out output through the active theme template.
 
+## Video posts in Unwind
+
+Unwind 1.9.20 searches the unrendered post for the first video. It can remove an ordinary button destination, image source or movie file if the address occurs before a native embed. While the widget renderer is active, Widgets Bundle keeps those addresses with their widgets. The theme can promote a native clip or a leading Page Builder video. The stored post does not change during display. If you turn the plugin off, check these posts with the theme active because Unwind can read the addresses in the saved copies.
+
+Run `wp eval-file tests/video-format.php --user=administrator` on a disposable local installation with Unwind, Button, Image and Video Player. It publishes and deletes one temporary post, uses local player responses and checks the results as a visitor. It also checks a separate Layout video when Page Builder is active.
+
 ## Classic widget recovery
 
 On Appearance → Widgets in classic mode, the bundle can offer unfinished edits when WordPress replaces an existing form or when you reload the same tab. **Restore changes** puts the values back into the form. Review them before selecting **Save**. Recovered rich text opens in HTML mode. **Discard changes** removes the offer. A response to Save must match the values submitted for a later edit to be recoverable.
