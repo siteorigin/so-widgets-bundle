@@ -1361,6 +1361,26 @@ async function compareSlides(preview, classic) {
 	const h2 = hero.locator('h2').first();
 	const headingPixels = await h2.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 	assert(Math.abs(headingPixels - (classic ? 27.2 : 32)) < 0.001);
+	if (classic) {
+		// A theme can style headings independently of the surrounding body.
+		const theme = await preview.addStyleTag({
+			content:
+				'.sow-slider-base h2 { font-family: monospace; font-weight: 600; font-style: italic }',
+		});
+		try {
+			const typography = (node) => {
+				const css = getComputedStyle(node);
+				return [css.fontFamily, css.fontWeight, css.fontStyle];
+			};
+			assert.deepEqual(await h2.evaluate(typography), ['monospace', '600', 'italic']);
+			const custom = preview.locator('#appearance-harbour-type .sow-slider-image-wrapper h2');
+			const [family, weight] = await custom.evaluate(typography);
+			assert.match(family, /Georgia/);
+			assert.equal(weight, '400');
+		} finally {
+			await theme.evaluate((node) => node.remove());
+		}
+	}
 	const prev = hero.getByRole('button', { name: 'Previous slide' });
 	if (classic) {
 		const box = await prev.boundingBox();
@@ -1390,13 +1410,23 @@ async function compareSlides(preview, classic) {
 			return [computed.paddingTop, computed.paddingLeft, computed.maxWidth];
 		});
 		assert.deepEqual(style, ['24px', small ? '7px' : '10px', '436px']);
-		const frame = await slider.boundingBox();
+		// A theme may resize content above the slider after the breakpoint.
+		// Read the frame and both images in the same layout pass.
+		const [frame, ...pictures] = await slider.evaluate((host) => {
+			const images = host.querySelectorAll(
+				'.sow-slider-background-image, .sow-slider-foreground-image',
+			);
+			return [host, ...images].map((node) => {
+				const { y, width, height } = node.getBoundingClientRect();
+				return { y, width, height };
+			});
+		});
 		for (const [index, size] of [
 			[0, small ? 112 : 190],
 			// The 80px WordPress logo can grow as a background only.
 			[1, 80],
 		]) {
-			const rect = await images.nth(index).boundingBox();
+			const rect = pictures[index];
 			assert.equal(Math.round(rect.height), size);
 			assert.equal(Math.round(rect.width), size);
 			assert(Math.abs(rect.y + rect.height / 2 - frame.y - frame.height / 2) < 1);

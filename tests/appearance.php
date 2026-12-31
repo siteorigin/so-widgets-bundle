@@ -1058,6 +1058,17 @@ return ( static function ( int $media, array $articles ) {
 			),
 		)
 	);
+	$add(
+		'hero',
+		'harbour-type',
+		array(
+			'frames' => array( array( 'content' => '<h2>High tide</h2>' ) ),
+			'design' => array(
+				'fittext'      => false,
+				'heading_font' => 'Georgia',
+			),
+		)
+	);
 	$frames = array(
 		array( 'background_image' => $media ),
 		array( 'foreground_image' => $media ),

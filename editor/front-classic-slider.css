@@ -42,14 +42,20 @@
 .sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper :is(h1, h2, h3, h4, h5, h6) {
 	margin-block: 0.1em;
 	font-size: calc(var(--sow-heading-size, 38px) * var(--sow-scale, 1));
-	font-family: var(--sow-heading-font, inherit);
-	font-style: var(--sow-heading-style, inherit);
-	font-weight: var(--sow-heading-weight, var(--sow-default-weight, 500));
 	color: var(--sow-heading, #fff);
 	line-height: 1.375;
 }
-.sow-slider-classic[data-kind='hero'].sow-slide-heading-font {
-	--sow-default-weight: 400;
+/* An unanswered font picker left the theme's heading face and weight intact. */
+.sow-slider-classic[data-kind='hero'].sow-slide-heading-font
+	.sow-slider-image-wrapper
+	:is(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--sow-heading-font);
+	font-weight: var(--sow-heading-weight, 400);
+}
+.sow-slider-classic[data-kind='hero'].sow-slide-heading-style
+	.sow-slider-image-wrapper
+	:is(h1, h2, h3, h4, h5, h6) {
+	font-style: var(--sow-heading-style);
 }
 .sow-slider-classic[data-kind='hero'] .sow-slider-image-wrapper h2 {
 	--sow-scale: 0.85;
