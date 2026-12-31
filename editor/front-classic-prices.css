@@ -29,7 +29,7 @@
 	text-align: center;
 	padding: 20px 0;
 	font-size: 1.1em;
-	text-shadow: 0 1px rgb(0 0 0 / 50%);
+	text-shadow: var(--sow-pt-head-shadow, 0 1px rgb(0 0 0 / 50%));
 	box-shadow: inset 0 1px #ffffff80;
 	border: 1px solid var(--sow-pt-edge, #383e46);
 	border-bottom: none;
@@ -61,7 +61,7 @@
 	font-size: 2.5em;
 	font-weight: 300;
 	line-height: 1.25;
-	text-shadow: 0 1px 1px rgb(0 0 0 / 25%);
+	text-shadow: var(--sow-pt-head-shadow, 0 1px 1px rgb(0 0 0 / 25%));
 }
 .sow-price-table-classic .ow-pt-on-sale .ow-pt-price {
 	font-size: 1.8em;
@@ -147,7 +147,7 @@
 		var(--sow-pt-background-color, #41a9d5),
 		var(--sow-pt-stop, #298fba)
 	);
-	text-shadow: 0 1px rgb(0 0 0 / 50%);
+	text-shadow: var(--sow-pt-button-shadow, 0 1px rgb(0 0 0 / 50%));
 	box-shadow:
 		inset 0 1px rgb(255 255 255 / 25%),
 		0 1px 2px rgb(0 0 0 / 15%);
@@ -180,6 +180,14 @@
 		}
 		.sow-price-table-classic[data-equalize] .ow-pt-column:not(:has(.ow-pt-button)) {
 			grid-row-end: span calc(3 + var(--sow-rows));
+		}
+		/* Keep the subgrid content at the same origin in WebKit. Only
+		   the featured heading rises above the shared detail track. */
+		.sow-price-table-classic[data-equalize] .ow-pt-featured {
+			padding-top: 20px;
+		}
+		.sow-price-table-classic[data-equalize] .ow-pt-featured .ow-pt-title {
+			margin-top: -20px;
 		}
 		.sow-price-table-classic[data-equalize] .ow-pt-title {
 			grid-row: 1;

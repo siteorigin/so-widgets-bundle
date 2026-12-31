@@ -214,7 +214,13 @@ async function comparePrices(preview, classic) {
 	const discount = offer.locator('ins.ow-pt-sale-price');
 	const special = offer.locator('del.ow-pt-original-price');
 	await preview.setViewportSize({ width: 1040, height: 800 });
-	await second.locator('img').evaluate((node) => node.decode());
+	const photograph = second.locator('img');
+	await photograph.scrollIntoViewIfNeeded();
+	await preview.waitForFunction(
+		(image) => image.complete && image.naturalWidth > 0,
+		await photograph.elementHandle(),
+	);
+	await photograph.evaluate((node) => node.decode());
 	assert.equal(await price.textContent(), '0');
 	assert.equal(await discount.textContent(), '$25');
 	assert.equal(await special.textContent(), '$30');
@@ -248,6 +254,35 @@ async function comparePrices(preview, classic) {
 		});
 	assert(await aligned(), 'Row alignment follows text reflow.');
 	if (classic) {
+		const top = (node) => node.evaluate((element) => element.getBoundingClientRect().top);
+		const primary = first.locator('.ow-pt-title');
+		const secondary = second.locator('.ow-pt-title');
+		assert.equal((await top(primary)) - (await top(secondary)), 20);
+		assert.equal(await top(secondary), await top(second));
+		assert.equal(
+			await top(first.locator('.ow-pt-details')),
+			await top(second.locator('.ow-pt-details')),
+		);
+		const mixed = preview.locator('#appearance-prices-mixed');
+		const shadows = await mixed
+			.locator(col)
+			.evaluateAll((columns) =>
+				columns.map((column) =>
+					['.ow-pt-title', '.ow-pt-price', '.ow-pt-link'].map(
+						(selector) =>
+							getComputedStyle(column.querySelector(selector)).textShadow !== 'none',
+					),
+				),
+			);
+		assert.deepEqual(
+			shadows,
+			[
+				[false, false, true],
+				[true, true, false],
+			],
+			'Classic shadows depend on each foreground and background pair.',
+		);
+		assert.notEqual(await style(mixed.locator('.ow-pt-sale-price'), 'textShadow'), 'none');
 		const border = await style(button, 'borderTopColor');
 		assert.equal(border, 'rgb(2, 33, 21)');
 		await button.hover();

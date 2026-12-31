@@ -164,6 +164,17 @@ return ( static function ( int $media, array $articles ) {
 		),
 	);
 	$add( 'price-table', 'prices-custom', $plans );
+	$plans['design']['header'] = array(
+		'color'                     => '#203050',
+		'background_color'          => '#fff9eb',
+		'featured_color'            => '#fff',
+		'featured_background_color' => '#173252',
+	);
+	$plans['design']['button'] = array(
+		'background_color'          => '#234745',
+		'featured_background_color' => '#fcffef',
+	);
+	$add( 'price-table', 'prices-mixed', $plans );
 	$contact = array(
 		'settings' => array( 'to' => 'test@example.test' ),
 		'fields'   => array(

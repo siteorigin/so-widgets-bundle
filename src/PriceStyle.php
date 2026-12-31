@@ -67,7 +67,11 @@ final class PriceStyle {
 	public static function column( array $values, string $variant ): array {
 		$base       = Css::color( $values[ $variant . 'header_color' ] ?? '' );
 		$properties = array( 'color' => Css::color( $values[ $variant . 'header_text_color' ] ?? '' ) );
-		if ( '' !== $base && strtolower( $base ) !== ( $variant ? '#707d8d' : '#65707f' ) ) {
+		$default    = $variant ? '#707d8d' : '#65707f';
+		if ( PriceContrast::dark( $properties['color'], $base ?: $default ) ) {
+			$properties['--sow-pt-head-shadow'] = 'none';
+		}
+		if ( '' !== $base && strtolower( $base ) !== $default ) {
 			$properties += array(
 				'--sow-pt-head'      => $base,
 				'--sow-pt-head-stop' => Css::lightness( $base, -10 ),
@@ -114,7 +118,11 @@ final class PriceStyle {
 				'color'            => $color,
 			);
 		}
-		if ( '' === $base || strtolower( $base ) === ( $variant ? '#2e9fcf' : '#41a9d5' ) ) {
+		$default = $variant ? '#2e9fcf' : '#41a9d5';
+		if ( PriceContrast::dark( $color, $base ?: $default ) ) {
+			$paint['--sow-pt-button-shadow'] = 'none';
+		}
+		if ( '' === $base || strtolower( $base ) === $default ) {
 			return $paint + array( 'color' => $color );
 		}
 		return $paint + array(

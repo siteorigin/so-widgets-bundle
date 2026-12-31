@@ -67,6 +67,8 @@ Use `composer format` to apply WordPress formatting, `composer check` and `compo
 
 For an existing disposable loopback test installation, run a PHP suite in a fresh process such as `wp eval-file /path/to/tests/styles.php --user=builder`. The direct browser and third-party plugin checks can change temporary posts, site options and plugin activation. Use the [compatibility guide](compatibility.md) for those profiles.
 
+`node tools/css-names.mjs` checks the bundled CSS color names against the local Chromium canvas. Run `node tools/css-names.mjs --write` to rebuild the data with the pinned browser. Both commands run offline.
+
 ## Optional cache integrations
 
 Use `npm run test:caches -- --fixtures=/path/to/downloads --plugins=/path/to/cache-plugins` after building the ZIP. The [cache integration guide](compatibility.md#testing-cache-plugins) lists the six optional archives and explains how to run one provider. Each profile uses a separate installation and submits the Classic style change in its own request. W3 Total Cache coalesces multiple site-wide purges in one request.

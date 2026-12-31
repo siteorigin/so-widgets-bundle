@@ -483,6 +483,7 @@ try {
 	}
 	$expect( $counter === $invocations, 'A quotation reproduces shortcode text without executing it.' );
 	require __DIR__ . '/fixtures/testimonial-style.php';
+	require __DIR__ . '/fixtures/price-shadow.php';
 	// 9e9cca0f. Only the old theme selection identifies top-level colors.
 	$early_plan = array(
 		'header_color'       => '#412345',

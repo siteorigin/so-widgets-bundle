@@ -231,6 +231,8 @@ The Price Table exposes its color and typography map through `get_less_variables
 
 Classic Price Tables use a 680px stacking breakpoint, alternating column and row gradients, separate featured header colors, optional sale typography and the original button container. When equal heights are requested, browsers with CSS subgrid support align title, detail, image, feature and button tracks as text wraps or images load. Browsers without subgrid retain natural heights. A column with a button label and no destination displays that label without a link.
 
+Classic removes the text shadow when the selected text is darker than the background. The comparison uses each column’s heading and button colors separately. Sale prices follow the regular price. Hex, RGB, HSL and CSS color names work offline. A tie or a browser-resolved value such as `var(--theme-ink)` keeps the original shadow.
+
 Two deliberate corrections affect older Gutenberg Price Tables. In version 1.77.1, a price entered as `0` could render as blank in a native block. A relative title size such as `1.3em` could render as `1.3px`. Both Classic and Modern now display the zero price and honor the saved unit, consistent with the direct widget. Classic retains the original `0` sale-price sentinel that disables a sale. No saved values change when switching modes.
 
 ## Testimonials
