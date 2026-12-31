@@ -60,6 +60,14 @@ For a separate HTTP test, serve a disposable local WordPress site on `http://127
 | Jetpack 16.5 | Local provider code verified Markdown on HTML-mode Editor content, project taxonomy selection for Portfolio and image filters for the Editor, Slider and Image widgets. Hosted Image CDN delivery still needs a staging account. |
 | [Really Simple CAPTCHA 2.5.1](https://wordpress.org/plugins/really-simple-captcha/) | `wp eval-file tests/captcha.php --user=administrator` runs on a local site with the plugin, GD and FreeType. It checks the public image, colors, dimensions, cleanup and absence of image generation during previews. An unavailable configured provider blocks delivery and displays an explanation. |
 | Akismet and external services | The contact form supports the configured Akismet interface. Hosted CAPTCHA, map, email, media import and spam-classification services require staging accounts. Local tests use intercepted services. |
+### WooCommerce search and category cards
+
+WooCommerce 11.4 can use the Shop excerpt or featured image in a link preview for a product search, category, tag or brand. On a Shop page with a native SiteOrigin widget, Widgets Bundle checks these choices independently. A protected shop contributes neither field. A restricted manual excerpt or photograph can also be withheld on its own. If the final photo is removed, the link uses a text summary.
+
+A category keeps its own description and photograph, including when they match the shop. A visibility rule assigned directly to that attachment still applies. Product titles, prices, other image choices and search URLs remain under WooCommerce control.
+
+Run `wp eval-file tests/shop-cards.php --user=administrator` on a disposable local WooCommerce installation. The check creates a page, categories and media records, selects the Shop for the current request and removes the temporary records. It checks WooCommerce's Open Graph output as a visitor and an administrator, including later search pages. It creates no orders.
+
 ### Cache events and 1.x files
 
 Version 2 loads its own styles from the plugin directory. Automatic maintenance leaves older styles under the site's uploads directory for rollback. An explicit `SiteOrigin_Widgets_Bundle::clear_file_cache( true )` removes regular CSS files in `siteorigin-widgets`. It skips symbolic links, directories and other file types. A successful cleanup sends the deleted basenames, including `.css`, to `siteorigin_widgets_stylesheet_cleared` once. An empty or blocked cleanup sends no event. A CSS mode change separately clears cached HTML while retaining those files.

@@ -43,23 +43,45 @@ final class ShopDescription {
 			( isset( $_GET['product-page'] ) && 1 !== Values::id( $_GET['product-page'] ) );
 	}
 
+	/** A public, written summary can be shared independently of a dynamic body. */
+	private static function privateCard( $page ): bool {
+		if ( ! $page instanceof \WP_Post || ! WidgetDocuments::contains( $page->post_content ) ) {
+			return false;
+		}
+		if ( ! WidgetDocuments::available( $page, true ) || PortableMedia::restricted( get_post_thumbnail_id( $page ) ) ) {
+			return true;
+		}
+		return '' === trim( $page->post_excerpt ) ?
+			SharedDescriptions::restricted( false, $page, $page->post_content ) : SummarySource::conditional( $page->post_excerpt );
+	}
+
 	/** WooCommerce 11.4 builds the social description and image before wp_head. */
 	public static function openGraph( $enabled ) {
 		if ( ! $enabled || ! function_exists( 'is_shop' ) || ! is_shop() || self::unrelatedArchive() ) {
 			return $enabled;
 		}
 		$source = self::source( null );
-		return $source && WidgetDocuments::withheld( $source, true ) ? false : $enabled;
+		return self::privateCard( $source ) ? false : $enabled;
 	}
 
-	/** Keep product, category and search metadata owned by WooCommerce. */
+	/** Keep independent product and term metadata owned by WooCommerce. */
 	public static function graphTags( $tags, $context = null ) {
-		if ( ! $tags || ! $context instanceof \WP_Post || self::unrelatedArchive() || 'page' !== $context->post_type ||
-			! function_exists( 'wc_get_page_id' ) || wc_get_page_id( 'shop' ) !== $context->ID ) {
+		if ( ! $tags || ! is_array( $tags ) || ! function_exists( 'wc_get_page_id' ) ) {
+			return $tags;
+		}
+		if ( is_search() || $context instanceof \WP_Term ) {
+			return CatalogPreview::tags( $tags, $context );
+		}
+		if ( ! $context instanceof \WP_Post || self::unrelatedArchive() || 'page' !== $context->post_type || wc_get_page_id( 'shop' ) !== $context->ID ) {
 			return $tags;
 		}
 		$current = get_post( $context->ID );
-		return WidgetDocuments::withheld( $current, true ) || ( $current && $current->post_content !== $context->post_content && WidgetDocuments::withheld( $context, true ) ) ? array() : $tags;
+		if ( self::privateCard( $current ) ) {
+			return array();
+		}
+		// A provider may still be finishing a preview of the previous source.
+		$changed = $current && ( $current->post_content !== $context->post_content || $current->post_excerpt !== $context->post_excerpt );
+		return $changed && self::privateCard( $context ) ? array() : $tags;
 	}
 
 	/** WooCommerce runs do_blocks before woocommerce_format_content. */
