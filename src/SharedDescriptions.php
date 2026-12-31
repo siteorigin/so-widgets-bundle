@@ -28,9 +28,22 @@ final class SharedDescriptions {
 		add_filter( 'siteorigin_widgets_shared_source_restricted', array( self::class, 'restricted' ), 10, 3 );
 	}
 
+	/** An explicit summary can have its own rules, independent of the page body. */
+	public static function conditionalSummary( string $text ): bool {
+		if ( SummarySource::conditional( $text ) ) {
+			return true;
+		}
+		if ( false === strpos( $text, 'wp:' ) ) {
+			return false;
+		}
+		$source = new self();
+		$source->inspect( $text, 0, true );
+		return $source->private;
+	}
+
 	/** A block inside a reusable pattern may be the document's only widget. */
-	private function inspect( string $body, int $depth = 0 ) {
-		if ( preg_match( '~(?<!\[)\[toggle_visibility(?=[\s/\]])~i', $body ) ) {
+	private function inspect( string $body, int $depth = 0, bool $summary = false ) {
+		if ( ! $summary && preg_match( '~(?<!\[)\[toggle_visibility(?=[\s/\]])~i', $body ) ) {
 			$this->private = true;
 		}
 		foreach ( BlockContent::delimiters( $body ) as $token ) {

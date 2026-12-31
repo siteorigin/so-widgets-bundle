@@ -64,7 +64,7 @@ For a separate HTTP test, serve a disposable local WordPress site on `http://127
 
 WooCommerce 11.4 can use the Shop excerpt or featured image in a link preview for a product search, category, tag or brand. On a Shop page with a native SiteOrigin widget, Widgets Bundle checks these choices independently. A protected shop contributes neither field. A restricted manual excerpt or photograph can also be withheld on its own. If the final photo is removed, the link uses a text summary.
 
-A category keeps its own description and photograph, including when they match the shop. A visibility rule assigned directly to that attachment still applies. Product titles, prices, other image choices and search URLs remain under WooCommerce control.
+A category keeps its own description and photograph, including when they match the shop. A visibility rule inside the category description or assigned directly to the chosen photograph still applies. If a registered shortcode leaves no category text, WooCommerce can use a public Shop excerpt instead. Product titles, prices, other image choices and search URLs remain under WooCommerce control.
 
 Run `wp eval-file tests/shop-cards.php --user=administrator` on a disposable local WooCommerce installation. The check creates a page, categories and media records, selects the Shop for the current request and removes the temporary records. It checks WooCommerce's Open Graph output as a visitor and an administrator, including later search pages. It creates no orders.
 

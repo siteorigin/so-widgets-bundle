@@ -60,9 +60,13 @@ final class CatalogPreview {
 		}
 		$term        = ! is_search() && $context instanceof \WP_Term ? $context : null;
 		$closed      = ! WidgetDocuments::available( $page, true );
+		$own         = $term ? self::description( $term->description ) : '';
 		$description = '';
-		if ( '' !== trim( $page->post_excerpt ) && ( $closed || SummarySource::conditional( $page->post_excerpt ) ) &&
-			( ! $term || '' === self::description( $term->description ) ) ) {
+		if ( '' !== $own ) {
+			if ( SharedDescriptions::conditionalSummary( $term->description ) ) {
+				$description = $own;
+			}
+		} elseif ( '' !== trim( $page->post_excerpt ) && ( $closed || SharedDescriptions::conditionalSummary( $page->post_excerpt ) ) ) {
 			$description = self::description( $page->post_excerpt );
 		}
 		$image = self::hiddenImage( $page, $term, $closed );

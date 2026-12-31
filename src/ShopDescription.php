@@ -52,7 +52,7 @@ final class ShopDescription {
 			return true;
 		}
 		return '' === trim( $page->post_excerpt ) ?
-			SharedDescriptions::restricted( false, $page, $page->post_content ) : SummarySource::conditional( $page->post_excerpt );
+			SharedDescriptions::restricted( false, $page, $page->post_content ) : SharedDescriptions::conditionalSummary( $page->post_excerpt );
 	}
 
 	/** WooCommerce 11.4 builds the social description and image before wp_head. */

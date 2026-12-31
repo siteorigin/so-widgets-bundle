@@ -102,15 +102,20 @@ try {
 		);
 	}
 	update_post_meta( $shop, '_thumbnail_id', $photos['shop'] );
-	$photo   = wp_get_attachment_url( $photos['shop'] );
-	$own     = wp_get_attachment_url( $photos['term'] );
-	$excerpt = wc_trim_string( trim( $summary ) );
-	$cases   = array(
-		'fallback' => array( '', '' ),
-		'custom'   => array( 'Category description', 'term' ),
-		'equal'    => array( $summary, 'shop' ),
-		'text'     => array( 'Category description', '' ),
-		'photo'    => array( '', 'term' ),
+	$photo       = wp_get_attachment_url( $photos['shop'] );
+	$own         = wp_get_attachment_url( $photos['term'] );
+	$excerpt     = wc_trim_string( trim( $summary ) );
+	$members     = '[toggle_visibility logged="in"]Member map[/toggle_visibility]';
+	$hidden_note = get_comment_delimited_block_content( 'core/group', array( 'metadata' => array( 'blockVisibility' => false ) ), '<p>Private notes</p>' );
+	$cases       = array(
+		'fallback'         => array( '', '' ),
+		'custom'           => array( 'Category description', 'term' ),
+		'equal'            => array( $summary, 'shop' ),
+		'text'             => array( 'Category description', '' ),
+		'photo'            => array( '', 'term' ),
+		'conditional'      => array( 'Walks ' . $members, 'term' ),
+		'conditional-only' => array( $members, '' ),
+		'hidden'           => array( $hidden_note, 'term' ),
 	);
 	foreach ( $cases as $name => list( $text, $image ) ) {
 		$term = wp_insert_term( $token . '-' . $name, 'product_cat', array( 'description' => $text ) );
@@ -148,7 +153,13 @@ try {
 			$graph->handle_template_redirect();
 			$prefix = $profile . ' ' . $name . ' ';
 			$expect( ! empty( $fields['og:title'] ) && ! empty( $fields['og:url'] ), $prefix . 'keeps the catalog page title and URL.' );
-			$description    = $text ? wc_trim_string( trim( $text ) ) : ( in_array( $profile, array( 'public', 'restricted-term', 'restricted-image' ), true ) ? $excerpt : '' );
+			$description = $text ? wc_trim_string( trim( $text ) ) : ( in_array( $profile, array( 'public', 'restricted-term', 'restricted-image' ), true ) ? $excerpt : '' );
+			if ( 'conditional' === $name || 'hidden' === $name ) {
+				$description = '';
+			} elseif ( 'conditional-only' === $name ) {
+				// WooCommerce uses the Shop summary if no category text remains after stripping registered shortcodes.
+				$description = shortcode_exists( 'toggle_visibility' ) && ! in_array( $profile, array( 'members', 'owner' ), true ) ? $excerpt : '';
+			}
 			$expected_photo = in_array( $profile, array( 'public', 'restricted-term' ), true ) || ( 'shop' === $image && 'restricted-image' !== $profile ) ? $photo : '';
 			if ( 'term' === $image ) {
 				$expected_photo = 'restricted-term' === $profile ? '' : $own;
@@ -201,6 +212,7 @@ try {
 	foreach ( array(
 		''                => false,
 		'Visible summary' => true,
+		$hidden_note      => false,
 		'[toggle_visibility logged="in"]Member summary[/toggle_visibility]' => false,
 	) as $summary => $open ) {
 		$expect(
