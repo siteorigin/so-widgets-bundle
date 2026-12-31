@@ -414,6 +414,12 @@ Opening an old widget leaves the document unchanged. Editing the block on **Appe
 
 The browser check is `npm run test:widget-areas` with the local WordPress browser test variables. Use a disposable English-language classic theme with the **block-based** widget editor and a visible sidebar named `sidebar-1`, or set `SOWB_TEST_AREA` to another visible sidebar ID. Use a local test administrator, no pending Customizer changes and no simultaneous widget edits. The test temporarily adds an Editor block and saves the sidebar locally on both screens. Its cleanup restores the initial widget and sidebar options. The test has passed on Vantage with the block-based editor enabled for Chromium, Firefox and WebKit.
 
+## Social links in SiteOrigin themes
+
+In **Appearance → Customize**, use **Edit Widget** for the Corp footer or Unwind masthead, edit the links, choose **Close**, then **Publish**. Closing the form sends the list of networks, colors and other settings to the theme in its existing format. These controls store the Social Media Buttons widget in a theme setting, separately from the widgets on the sidebar screen.
+
+Tested with Corp 1.20.12 and Unwind 1.9.20. On a disposable local installation with one of those themes and the Social Media Buttons widget active, use the browser test variables above and run `npm run test:theme-widget`. Choose a site with an unused social widget setting and no pending Customizer edits. The test publishes two links, checks them as a visitor, reopens the control and removes its fixture. WordPress and the theme can also update their usual Customizer preferences and style caches.
+
 ## Classic widget recovery
 
 On Appearance → Widgets in classic mode, the bundle can offer unfinished edits when WordPress replaces an existing form or when you reload the same tab. **Restore changes** puts the values back into the form. Review them before selecting **Save**. Recovered rich text opens in HTML mode. **Discard changes** removes the offer. A response to Save must match the values submitted for a later edit to be recoverable.

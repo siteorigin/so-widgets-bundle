@@ -1,6 +1,7 @@
 import type * as React from 'react';
 declare global {
 	const wp: {
+		customize?: { control?: <T>(key: string, ready: (control: T) => void) => unknown };
 		element: typeof React & {
 			RawHTML: React.ComponentType<{ children?: string }>;
 			createRoot?: (node: HTMLElement) => {

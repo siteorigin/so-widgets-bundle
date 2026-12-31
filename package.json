@@ -22,6 +22,7 @@
     "package": "npm run build && node package.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:classic": "node tests/classic-editor.mjs",
+    "test:theme-widget": "node tests/theme-widget.mjs",
     "test:widget-areas": "node tests/widget-area.mjs",
     "test:site-editor": "node tests/site-editor.mjs",
     "test:providers": "node tests/providers.mjs",

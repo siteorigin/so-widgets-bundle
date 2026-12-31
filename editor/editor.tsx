@@ -1,3 +1,4 @@
+import { themeWidget } from './theme-widget.ts';
 import { Bakery } from './bakery.tsx';
 import { isHTML } from './dom.ts';
 import { analysis, registerAnalysis } from './analysis.ts';
@@ -17,6 +18,7 @@ const Recovery =
 	config?.classicDrafts !== undefined ? window.sowbClassicRecovery?.(config) : undefined;
 
 function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
+	wp.element.useLayoutEffect(() => themeWidget(host, input), [host, input]);
 	const control = host.dataset.sowType === 'control';
 	const [state, setState] = useState<Instance | undefined>(() =>
 		control ? { selection: input.value } : readForm(input.value),
