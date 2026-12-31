@@ -1,4 +1,4 @@
-import { conditional } from './index-patterns.ts';
+import { conditional, publicPatternRecords } from './index-patterns.ts';
 import { record, type Instance } from './model.ts';
 
 type Block = {
@@ -139,17 +139,14 @@ function canDetach(reference: Block) {
 	if (reference.name !== 'core/block') return true;
 	const core = wp.data.select('core');
 	const key = ['postType', 'wp_block', reference.attributes.ref];
-	if (core?.hasEntityRecord?.(...key)) {
-		const current = core.getEditedEntityRecord(...key);
-		if (current?.siteoriginCanDetachWidgets !== undefined)
-			return current.siteoriginCanDetachWidgets === true;
-	}
+	const records: unknown[] = [];
+	if (core?.hasEntityRecord?.(...key)) records.push(core.getEditedEntityRecord(...key));
 	for (const args of [[...key, { context: 'view' }], key]) {
 		if (core?.hasFinishedResolution?.('getEntityRecord', args)) {
-			return core.getEntityRecord(...args)?.siteoriginCanDetachWidgets === true;
+			records.push(core.getEntityRecord(...args));
 		}
 	}
-	return false;
+	return publicPatternRecords(records, core?.getEntityRecordEdits?.(...key));
 }
 
 export function preserveDetachedWidgets() {

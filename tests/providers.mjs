@@ -609,6 +609,34 @@ async function checkPattern(id) {
 			);
 		}
 	}
+	const pending = await page.evaluate(async () => {
+		const first = wp.data.select('core/block-editor').getBlocks()[1];
+		const key = ['postType', 'wp_block', first.attributes.ref];
+		const change = (edits) => wp.data.dispatch('core').editEntityRecord(...key, edits);
+		const samples = [];
+		for (const edits of [
+			{ status: 'draft' },
+			{ status: 'publish', password: '0' },
+			{ status: 'publish', password: '' },
+		]) {
+			await change(edits);
+			const { html, unchanged } = window.readSowbPattern();
+			const template = document.createElement('template');
+			template.innerHTML = html;
+			const text = template.content.textContent;
+			samples.push({
+				unchanged,
+				widgets: text.split('Download the trail guide').length - 1,
+				adjacent: text.split('Public boardwalk').length - 1,
+			});
+		}
+		return samples;
+	});
+	assert.deepEqual(
+		pending,
+		[0, 0, 2].map((widgets) => ({ unchanged: true, widgets, adjacent: 1 })),
+		'Pending publication and password changes exclude only their own synced occurrences.',
+	);
 	if (canLock)
 		console.log(
 			'Verified synced widget counts while showing the template and returning to the post.',

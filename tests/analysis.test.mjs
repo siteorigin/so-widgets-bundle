@@ -225,6 +225,26 @@ test('the locked template resolves patterns through the page’s own Post Conten
 			assert(reads.every((id) => ['page', 'first', 'hidden', 'last'].includes(id)));
 			assert.equal(JSON.stringify([layout, roots, children]), snapshot);
 		}
+		stores.core.hasEntityRecord = () => false;
+		for (const edit of [
+			{ status: 'draft' },
+			{ status: 'private' },
+			{ password: '0' },
+			{ content: { protected: true } },
+			{ meta: { siteorigin_premium_meta: { toggle_visibility: { target: 'page' } } } },
+		]) {
+			stores.core.getEntityRecordEdits = () => edit;
+			assert.equal(
+				expandPatterns(source.document),
+				'ABCD',
+				'Pending restrictions override a published view while the edit context loads.',
+			);
+		}
+		stores.core.getEntityRecordEdits = () => ({ title: 'Fresh label', password: '' });
+		assert.equal(
+			expandPatterns(source.document),
+			'AOcean overlook:See trailsBCRiver district:See trailsD',
+		);
 		for (const hint of [false, undefined]) {
 			stores.core.getEntityRecord = () => ({
 				status: 'publish',

@@ -191,6 +191,18 @@ export function publishedPattern(value: unknown): boolean {
 	return !dates.some((group) => filled(group.toggle_date_from) || filled(group.toggle_date_to));
 }
 
+/** An editor can hold just the changes while only a view-context post has
+ * loaded. Changes can veto publication, but cannot grant access on their own.
+ */
+export function publicPatternRecords(records: unknown[], edits: unknown): boolean {
+	const loaded = records.filter(Boolean);
+	return (
+		loaded.some((item) => record(item).siteoriginCanDetachWidgets === true) &&
+		loaded.every(publishedPattern) &&
+		publishedPattern({ status: 'publish', ...record(edits) })
+	);
+}
+
 /**
  * Showing a template moves the editable page below Post Content. Ignore
  * other posts and controlled entities, even if they reuse the same pattern.
@@ -251,11 +263,7 @@ function editorSource(): PatternSource | undefined {
 				!view || entities?.hasEntityRecord?.(...key)
 					? entities?.getEditedEntityRecord?.(...key)
 					: undefined;
-			const available = [view, edit].filter(Boolean);
-			return (
-				available.some((item) => item.siteoriginCanDetachWidgets === true) &&
-				available.every(publishedPattern)
-			);
+			return publicPatternRecords([view, edit], entities?.getEntityRecordEdits?.(...key));
 		},
 		serialize: (items) => wp.blocks.serialize(items),
 	};

@@ -143,6 +143,28 @@ export async function detachWidgets(page, post, load, save) {
 				ref,
 			);
 		}
+		await insert(single);
+		const draft = await page.evaluate(async (ref) => {
+			const key = ['postType', 'wp_block', ref];
+			const core = wp.data.select('core');
+			await wp.data.dispatch('core').editEntityRecord(...key, { status: 'draft' });
+			return {
+				status: core.getEntityRecordEdits(...key)?.status,
+				hasEditedSource: core.hasEntityRecord?.(...key),
+				loaded: core.getEntityRecord(...key, { context: 'view' })?.status,
+			};
+		}, single);
+		assert.equal(draft.status, 'draft');
+		console.log('Pending synced source while detaching', draft);
+		await detach();
+		await check(true);
+		await page.evaluate(
+			(ref) =>
+				wp.data.dispatch('core').editEntityRecord('postType', 'wp_block', ref, {
+					status: 'publish',
+				}),
+			single,
+		);
 		console.log(
 			'Verified Detach with audience settings, Undo, Redo, saving and mixed pattern protection.',
 		);
