@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
-import { buffer } from 'node:stream/consumers';
-import { deflateRawSync } from 'node:zlib';
-
-const require = createRequire(import.meta.url);
+import { crc32, deflateRawSync } from 'node:zlib';
+import { deflateAsync } from '@gfx/zopfli';
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
 
 // PHP uses insertion order for choices, including numeric keys. A JSON.parse
 // and stringify round trip would reorder weights and icon sizes in the editor.
@@ -47,33 +45,43 @@ function modified(files, epoch) {
 }
 
 export function releaseZip(files, epoch = process.env.SOURCE_DATE_EPOCH) {
-	const mtime = new Date(modified(files, epoch));
-	const zone = process.env.TZ;
-	try {
-		// The writer computes its minimum ZIP date at load time and snapshots
-		// each local timestamp synchronously when the entry is registered.
-		process.env.TZ = 'UTC';
-		const { ZipFile } = require('yazl');
-		const archive = new ZipFile();
-		archive.on('error', (error) => archive.outputStream.destroy(error));
-		for (const name of Object.keys(files).sort()) {
-			// Complete buffers put the CRC and sizes in both headers. Avoid a
-			// redundant data descriptor per file on a 2 MiB dashboard upload.
-			const data = files[name];
-			// WOFF2 has its own compression. Keep DEFLATE only where it helps.
-			const store =
-				name.endsWith('.woff2') && deflateRawSync(data, { level: 9 }).length >= data.length;
-			archive.addBuffer(data, name, {
-				mtime,
-				mode: 0o100644,
-				compressionLevel: store ? 0 : 9,
-				forceDosTimestamp: true,
-			});
+	// Supply the ZIP calendar fields directly. This also handles wall times
+	// that never occur locally during a daylight saving transition.
+	const stamp = new Date(modified(files, epoch));
+	const date =
+		((stamp.getUTCFullYear() - 1980) << 9) |
+		((stamp.getUTCMonth() + 1) << 5) |
+		stamp.getUTCDate();
+	const time =
+		(stamp.getUTCHours() << 11) | (stamp.getUTCMinutes() << 5) | (stamp.getUTCSeconds() >> 1);
+	return writeZip(files, date * 65536 + time);
+}
+
+async function writeZip(files, rawLastModDate) {
+	const archive = new ZipWriter(new Uint8ArrayWriter(), {
+		rawLastModDate,
+		extendedTimestamp: false,
+		dataDescriptor: false,
+		msDosCompatible: false,
+		unixMode: 0o100644,
+		useWebWorkers: false,
+	});
+	for (const name of Object.keys(files).sort()) {
+		const data = files[name];
+		let packed = deflateRawSync(data, { level: 9 });
+		// Spend build time on the larger entries. Zopfli emits standard raw
+		// DEFLATE, so both WordPress archive readers work without extra code.
+		if (packed.length >= 1024 && !/\.woff2?$/.test(name)) {
+			const dense = await deflateAsync(data, { numiterations: 3 });
+			if (dense.length < packed.length) packed = dense;
 		}
-		archive.end();
-		return buffer(archive.outputStream);
-	} finally {
-		if (zone === undefined) delete process.env.TZ;
-		else process.env.TZ = zone;
+		const store = packed.length >= data.length;
+		await archive.add(name, new Uint8ArrayReader(store ? data : packed), {
+			passThrough: true,
+			compressionMethod: store ? 0 : 8,
+			signature: crc32(data),
+			uncompressedSize: data.length,
+		});
 	}
+	return Buffer.from(await archive.close());
 }

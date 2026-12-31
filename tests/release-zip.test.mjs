@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 import { unzipSync } from 'fflate';
 import { compactSchema, releaseZip } from '../tools/release-zip.mjs';
 
@@ -27,6 +29,27 @@ test('WOFF2 uses the smaller of storage and compression without changing its con
 		assert.equal(zip.readUInt16LE(8), method);
 		assert.deepEqual(Buffer.from(unzipSync(zip)[path]), data);
 	}
+});
+
+test('Large schemas use ordinary raw DEFLATE with the original CRC and Unix permissions', async () => {
+	const file = 'plugin/schema/blog.json';
+	const data = compactSchema(readFileSync(new URL('../schema/blog.json', import.meta.url)));
+	const ordinary = deflateRawSync(data, { level: 9 });
+	assert(ordinary.length >= 1024);
+	const zip = await releaseZip({ [file]: data }, '4102444799');
+	const central = zip.readUInt32LE(zip.length - 6);
+	const packed = zip.subarray(30 + file.length, central);
+	assert(packed.length <= ordinary.length);
+	assert.equal(zip.readUInt16LE(8), 8);
+	assert.equal(zip.readUInt32LE(14), crc32(data));
+	assert.equal(zip.readUInt32LE(18), packed.length);
+	assert.equal(zip.readUInt32LE(22), data.length);
+	assert.equal(zip.readUInt16LE(central + 40), 0o100644);
+	assert.deepEqual(inflateRawSync(packed), data);
+	assert.deepEqual(Buffer.from(unzipSync(zip)[file]), data);
+	// 2099-12-31 at 23:59:58, exercising the highest bit of the date.
+	assert.equal(zip.readUInt16LE(10), 0xbf7d);
+	assert.equal(zip.readUInt16LE(12), 0xef9f);
 });
 
 function stamp(zip) {

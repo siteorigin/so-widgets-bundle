@@ -31,13 +31,14 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@gfx/zopfli": "1.0.15",
     "@types/react": "19.3.4",
+    "@zip.js/zip.js": "2.33.0",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
-    "typescript": "7.1.2",
-    "yazl": "3.3.1"
+    "typescript": "7.1.2"
   },
   "dependencies": {
     "lottie-web": "5.13.0"

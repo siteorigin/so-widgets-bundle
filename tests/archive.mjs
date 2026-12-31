@@ -8,7 +8,11 @@ import { configuration } from '../tools/wpml.mjs';
 
 const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const payload = readFileSync('dist/' + name + '-' + version + '.zip');
-assert(payload.length <= 2 * 1024 * 1024, 'ZIP exceeds a 2 MiB dashboard upload.');
+// The full POST also includes the nonce, redirects, controls and form boundaries.
+assert(
+	payload.length + 4096 <= 2 * 1024 * 1024,
+	'Reserve 4 KiB for the 2 MiB dashboard upload form.',
+);
 if (process.argv[2])
 	assert(
 		payload.equals(readFileSync(process.argv[2])),
