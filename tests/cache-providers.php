@@ -100,7 +100,12 @@ foreach ( $changes as $event ) {
 	if ( 'mode' === $event ) {
 		$expect( update_option( 'siteorigin_css_mode', 'legacy' ), 'Select Classic styles.' );
 	} elseif ( $all ) {
+		$dir = trailingslashit( wp_get_upload_dir()['basedir'] ) . 'siteorigin-widgets';
+		$expect( wp_mkdir_p( $dir ), 'Create the synthetic legacy stylesheet folder.' );
+		$file = $dir . '/' . $name . '.css';
+		$expect( file_put_contents( $file, '.fixture{}' ), 'Create one stylesheet on the disposable site.' );
 		SiteOrigin_Widgets_Bundle::clear_file_cache( true );
+		$expect( ! file_exists( $file ), 'Only an actual deletion triggers the global provider check.' );
 	} else {
 		do_action( 'siteorigin_widgets_stylesheet_' . $event, 'added' === $event ? $name : 'widgets/' . $name . '.css', array() );
 	}

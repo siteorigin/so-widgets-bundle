@@ -4,11 +4,17 @@ use SiteOrigin\Widgets\BlockContent;
 use SiteOrigin\Widgets\Values;
 use SiteOrigin\Widgets\Context;
 use SiteOrigin\Widgets\StyleCache;
+use SiteOrigin\Widgets\StyleFiles;
+use SiteOrigin\Widgets\DocumentScope;
 use SiteOrigin\Widgets\ShopDescription;
 
 defined( 'ABSPATH' ) || exit;
 
 class SiteOrigin_Widgets_Bundle_Compatibility {
+	const CLEARED_STYLESHEETS_OPTION = 'siteorigin_widgets_cleared_stylesheets';
+	const CLEARED_STYLESHEETS_LIMIT  = 10000;
+	private $clears                  = array();
+
 	public static function single() {
 		static $compat;
 		if ( ! $compat ) {
@@ -28,10 +34,10 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		add_filter( 'siteorigin_widgets_template_variables_lsow-tabs', array( $this, 'empty_tab_collections' ) );
 		add_filter( 'siteorigin_widgets_slider_attr', array( $this, 'amp_slider' ) );
 		if ( apply_filters( 'siteorigin_widgets_load_cache_compatibility', true ) ) {
-			foreach ( array( 'added', 'deleted' ) as $event ) {
-				add_action( 'siteorigin_widgets_stylesheet_' . $event, array( $this, 'clear_page_cache' ) );
-			}
+			add_action( 'siteorigin_widgets_stylesheet_added', array( $this, 'stylesheet_added' ), 10, 3 );
+			add_action( 'siteorigin_widgets_stylesheet_deleted', array( $this, 'clear_page_cache' ) );
 			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'clear_all_cache' ) );
+			add_action( 'siteorigin_widgets_stylesheet_cleared', array( $this, 'record_cleared_stylesheets' ), 11 );
 		}
 		if ( function_exists( 'wc_get_page_id' ) ) {
 			add_filter( 'woocommerce_enable_open_graph', array( ShopDescription::class, 'openGraph' ), 20 );
@@ -78,8 +84,24 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 		StyleCache::post( Values::text( $name ) );
 	}
 
+	public function stylesheet_added( $name, $instance = array(), $written = false ) {
+		StyleCache::post( Values::text( $name ), true === $written );
+	}
+
 	public function clear_all_cache() {
-		StyleCache::all();
+		$depth = count( $GLOBALS['wp_current_filter'] );
+		$owner = new DocumentScope();
+		unset( $this->clears[ $depth ] );
+		$this->clears[ $depth ] = array( $owner, StyleCache::all() );
+	}
+
+	public function record_cleared_stylesheets( $deleted = array() ) {
+		// A provider can trigger nested cleanups. Pair only callbacks from
+		// the current action and consume each result once.
+		$depth                    = count( $GLOBALS['wp_current_filter'] );
+		list( $owner, $complete ) = $this->clears[ $depth ] ?? array( new DocumentScope(), false );
+		unset( $this->clears[ $depth ] );
+		StyleFiles::remember( $deleted, $complete, $owner );
 	}
 
 	public function amp_slider( $attributes ) {

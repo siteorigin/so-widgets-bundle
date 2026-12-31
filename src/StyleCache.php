@@ -5,12 +5,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** Bridge legacy stylesheet events to the public APIs of installed caches. */
 final class StyleCache {
-	public static function post( string $file ) {
-		// Old extensions may send either a file basename or its handle.
-		if ( ! preg_match( '/-([0-9]+)(?:\.css)?\z/', wp_basename( $file ), $match ) ) {
+	public static function post( string $file, bool $written = false ) {
+		if ( $written && StyleFiles::rebuilt( $file ) ) {
 			return;
 		}
-		$id = Values::id( $match[1] );
+		$id = StyleFiles::id( wp_basename( $file ) );
 		if ( ! $id || ! get_post_status( $id ) ) {
 			return;
 		}
@@ -18,11 +17,18 @@ final class StyleCache {
 		self::notify( $id );
 	}
 
-	public static function all() {
-		self::notify( 0 );
+	public static function all(): bool {
+		return self::notify( 0 );
 	}
 
-	private static function notify( int $id ) {
+	public static function modeChanged() {
+		wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
+		// A mode change can invalidate every page without removing any files.
+		do_action( 'siteorigin_widgets_stylesheet_cleared', array() );
+	}
+
+	private static function notify( int $id ): bool {
+		$complete  = false;
 		$arguments = $id ? array( $id ) : array();
 		if ( defined( 'LSCWP_V' ) || function_exists( 'run_litespeed_cache' ) ) {
 			do_action( $id ? 'litespeed_purge_post' : 'litespeed_purge_all', ...$arguments );
@@ -60,8 +66,14 @@ final class StyleCache {
 		}
 		foreach ( $handlers as $handler ) {
 			if ( is_callable( $handler ) ) {
-				$handler( ...$arguments );
+				$result = $handler( ...$arguments );
+				if ( 'rocket_clean_domain' === $handler ) {
+					// A true result covers every cached URL, even if an
+					// individual file was already gone.
+					$complete = true === $result;
+				}
 			}
 		}
+		return $complete;
 	}
 }

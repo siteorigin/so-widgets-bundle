@@ -43,7 +43,7 @@ final class CssMode {
 			return;
 		}
 		unset( self::$pending[ $site ] );
-		\SiteOrigin_Widgets_Bundle::clear_file_cache( true );
+		StyleCache::modeChanged();
 	}
 
 	public static function flushPending() {

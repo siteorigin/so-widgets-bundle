@@ -45,6 +45,8 @@ try {
 	$expect( $before === array_map( 'did_action', $events ), 'Do not request a purge when the provider is absent.' );
 
 	define( 'SOWB_LOCAL_CACHE_HANDLERS', true );
+	require __DIR__ . '/fixtures/cache-rocket.php';
+	require __DIR__ . '/fixtures/cache-styles.php';
 	require __DIR__ . '/fixtures/cache-observers.php';
 	$sets = array(
 		'litespeed_purge_all'   => 'lite',
@@ -91,6 +93,16 @@ try {
 	$expect( SOWB_Cache_Observer::take() === $targeted, 'A filename selects the same provider operations as its handle.' );
 	do_action( 'siteorigin_widgets_stylesheet_cleared' );
 	$expect( SOWB_Cache_Observer::take() === $global, 'Site cleanup clears cached HTML and requests only CSS minification cleanup.' );
+	$key = SiteOrigin_Widgets_Bundle_Compatibility::CLEARED_STYLESHEETS_OPTION;
+	update_option( $key, array( $name . '.css' ), false );
+	try {
+		do_action( 'siteorigin_widgets_stylesheet_added', $name . '.css', $instance, true );
+		$expect( SOWB_Cache_Observer::take() === $targeted, 'Adding any second cache disables domain-based rebuild suppression.' );
+		do_action( 'siteorigin_widgets_stylesheet_cleared', array( $name . '.css' ) );
+		$expect( SOWB_Cache_Observer::take() === $global && null === get_option( $key, null ), 'Remove receipts when another provider participates.' );
+	} finally {
+		delete_option( $key );
+	}
 	WPO_Page_Cache::$available = false;
 	unset( $targeted['optimize'] );
 	$compat->clear_page_cache( $name );

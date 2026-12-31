@@ -376,14 +376,17 @@ class SiteOrigin_Widgets_Bundle {
 
 	public function clear_widget_cache( $upgrader = null, $hook_extra = array() ) {
 		if ( ! in_array( $hook_extra['type'] ?? '', array( 'translation', 'core' ), true ) ) {
-			self::clear_file_cache( true );
+			self::clear_file_cache();
 		}
 	}
 
 	public static function clear_file_cache( $force_delete = false, $css_expire = 604800 ) {
-		// v2 does not write per-instance stylesheets to wp-content/uploads.
+		// Version 2 creates no expiring per-instance files. Leave 1.x
+		// styles in place for rollback unless the caller asks to purge them.
 		wp_cache_delete( 'active_widgets', 'siteorigin_widgets' );
-		do_action( 'siteorigin_widgets_stylesheet_cleared' );
+		if ( $force_delete ) {
+			SiteOrigin\Widgets\StyleFiles::clear();
+		}
 	}
 
 	public function is_block_editor() {
