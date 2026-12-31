@@ -617,7 +617,14 @@ async function load(post, expected) {
 		.getByRole('dialog')
 		.getByRole('button', { name: /^close$/i })
 		.last();
-	if (await welcome.isVisible()) await welcome.click();
+	if (await welcome.isVisible()) {
+		await welcome.click();
+		// Core animates the dismissed welcome guide over the canvas. Its
+		// overlay still catches a pointer until the closing dialog unmounts.
+		await page.waitForFunction(
+			() => !document.querySelector('.components-modal__screen-overlay.is-animating-out'),
+		);
+	}
 	const status = await page.evaluate(() => {
 		const blocks = wp.data.select('core/block-editor').getBlocks();
 		const widgets = blocks.filter((block) => block.name.startsWith('sowb/'));
