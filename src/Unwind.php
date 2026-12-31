@@ -3,7 +3,7 @@ namespace SiteOrigin\Widgets;
 
 defined( 'ABSPATH' ) || exit;
 
-/** The Unwind Image template moves the first raw image above the post. */
+/** SiteOrigin themes whose Image post template promotes the first raw picture. */
 final class Unwind {
 	const PICTURE = '<!--sowb-unwind-picture-';
 
@@ -13,10 +13,21 @@ final class Unwind {
 	/** The Image template extracts only the first raw picture on each page. */
 	private $first = true;
 
+	/** Match a parent theme and its actual Image format helpers, including child themes. */
+	public static function supported(): bool {
+		$prefix = array(
+			'siteorigin-unwind' => 'siteorigin_unwind',
+			'siteorigin-corp'   => 'siteorigin_corp',
+			'siteorigin-north'  => 'siteorigin_north',
+			'vantage'           => 'vantage',
+		)[ get_template() ] ?? '';
+		return '' !== $prefix && function_exists( $prefix . '_get_image' ) && function_exists( $prefix . '_strip_image' );
+	}
+
 	/** A new REST post receives its format terms after wp_insert_post_data. */
 	public static function format( $prepared, $request ) {
 		if ( $prepared instanceof \stdClass && ! isset( $prepared->_siteorigin_unwind_format ) &&
-			$request instanceof \WP_REST_Request && is_string( $request['format'] ) && 'siteorigin-unwind' === get_template() ) {
+			$request instanceof \WP_REST_Request && is_string( $request['format'] ) && self::supported() ) {
 			// Carry only this write's format. A nested post save has its own input.
 			$prepared->_siteorigin_unwind_format = sanitize_key( $request['format'] );
 		}
@@ -25,7 +36,7 @@ final class Unwind {
 
 	/** Separate state per saved document, including nested saves and copy preparation. */
 	public static function copies( int $id, array $input = array() ): ?self {
-		if ( ! function_exists( 'siteorigin_unwind_strip_image' ) || ! function_exists( 'siteorigin_unwind_get_image' ) || 'siteorigin-unwind' !== get_template() ) {
+		if ( ! self::supported() ) {
 			return null;
 		}
 		if ( 'post' !== ( $input['post_type'] ?? ( $id ? get_post_type( $id ) : '' ) ) ) {
@@ -104,13 +115,13 @@ final class Unwind {
 
 	/**
 	 * The template removes one tag from get_the_content() before do_blocks
-	 * replaces a saved copy with the live widget. Let Unwind choose the
+	 * replaces a saved copy with the live widget. Let the theme choose the
 	 * same native image as it would with a self-closing widget block.
 	 */
 	public static function pages( $pages, $post ) {
 		if ( ! is_array( $pages ) || ! $post instanceof \WP_Post || 'post' !== $post->post_type || false === strpos( $post->post_content, 'wp:sowb/' ) ||
 			is_admin() || is_feed() || doing_filter( 'get_the_excerpt' ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ||
-			false === has_filter( 'the_content', 'do_blocks' ) || 'siteorigin-unwind' !== get_template() || 'image' !== get_post_format( $post ) ) {
+			false === has_filter( 'the_content', 'do_blocks' ) || ! self::supported() || 'image' !== get_post_format( $post ) ) {
 			return $pages;
 		}
 		$scope = get_current_blog_id() . ':' . $post->ID;

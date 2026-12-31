@@ -32,7 +32,7 @@ class SiteOrigin_Widgets_Bundle_Compatibility {
 	public function init() {
 		SiteOrigin\Widgets\Indexing::register();
 		SiteOrigin\Widgets\Builders::register();
-		if ( function_exists( 'siteorigin_unwind_get_image' ) && function_exists( 'siteorigin_unwind_strip_image' ) ) {
+		if ( SiteOrigin\Widgets\Unwind::supported() ) {
 			add_filter( 'rest_pre_insert_post', array( SiteOrigin\Widgets\Unwind::class, 'format' ), 20, 2 );
 			add_filter( 'content_pagination', array( SiteOrigin\Widgets\Unwind::class, 'pages' ), 20, 2 );
 			add_filter( 'the_content', array( SiteOrigin\Widgets\Unwind::class, 'restore' ), -1 );

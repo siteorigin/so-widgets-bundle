@@ -7,37 +7,40 @@ use SiteOrigin\Widgets\Unwind;
 defined( 'WP_CLI' ) && WP_CLI || exit;
 
 if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_posts' ) || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1', '[::1]' ), true ) ||
-	'siteorigin-unwind' !== get_template() || ! function_exists( 'siteorigin_unwind_get_image' ) ) {
-	WP_CLI::error( 'Activate Unwind on a disposable loopback site.' );
+	! Unwind::supported() ) {
+	WP_CLI::error( 'Activate Corp, North, Unwind or Vantage on a disposable loopback site.' );
 }
 
-$checks  = 0;
-$expect  = static function ( $value, $label ) use ( &$checks ) {
+$prefix      = str_replace( '-', '_', get_template() );
+$read_image  = $prefix . '_get_image';
+$strip_image = $prefix . '_strip_image';
+$checks      = 0;
+$expect      = static function ( $value, $label ) use ( &$checks ) {
 	if ( ! $value ) {
 		throw new RuntimeException( $label );
 	}
 	++$checks;
 };
-$session = wp_generate_uuid4();
-$image   = home_url( '/' . $session . '-photo.png' );
-$sibling = home_url( '/' . $session . '-tent.png' );
-$native  = get_comment_delimited_block_content( 'core/image', array(), '<figure class="wp-block-image"><img src="' . esc_url( $sibling ) . '" alt="Shelter"/></figure>' );
-$caption = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Coastal route</p>' );
-$values  = array(
+$session     = wp_generate_uuid4();
+$image       = home_url( '/' . $session . '-photo.png' );
+$sibling     = home_url( '/' . $session . '-tent.png' );
+$native      = get_comment_delimited_block_content( 'core/image', array(), '<figure class="wp-block-image"><img src="' . esc_url( $sibling ) . '" alt="Shelter"/></figure>' );
+$caption     = get_comment_delimited_block_content( 'core/paragraph', array(), '<p>Coastal route</p>' );
+$values      = array(
 	'image_fallback' => $image,
 	'url'            => '/walk/',
 	'alt'            => 'Footpath',
 );
-$class   = 'SiteOrigin_Widget_Image_Widget';
-$attrs   = array(
+$class       = 'SiteOrigin_Widget_Image_Widget';
+$attrs       = array(
 	'widgetClass' => $class,
 	'widgetData'  => $values,
 );
-$blocks  = array(
+$blocks      = array(
 	'named'   => get_comment_delimited_block_content( 'sowb/siteorigin-widget-image-widget', $attrs, '' ),
 	'generic' => get_comment_delimited_block_content( Blocks::LEGACY, $attrs, '' ),
 );
-$layout  = static function ( $type, $data ) {
+$layout      = static function ( $type, $data ) {
 	return array(
 		'grids'      => array( array( 'cells' => 1 ) ),
 		'grid_cells' => array(
@@ -76,7 +79,7 @@ $id = wp_insert_post(
 	array(
 		'post_type'   => 'post',
 		'post_status' => 'draft',
-		'post_title'  => 'Unwind fixture ' . $session,
+		'post_title'  => 'Image post fixture ' . $session,
 	)
 );
 $expect( $id, 'The disposable post was created.' );
@@ -121,21 +124,26 @@ try {
 			$source = ( 'first' === $placement ? $native . "\n\n" : '' ) . $block . "\n\n" . ( 'last' === $placement ? $native . "\n\n" : '' ) . $caption;
 			$stored = $load( $source );
 			$expect( substr_count( $stored, '<img ' ) === $count + (int) ( 'only' !== $placement ), $label . 'keeps all saved images.' );
-			$top  = siteorigin_unwind_get_image();
-			$rest = apply_filters( 'the_content', siteorigin_unwind_strip_image( get_the_content() ) );
+			$top  = $read_image();
+			$rest = apply_filters( 'the_content', $strip_image( get_the_content() ) );
 			$expect( 'only' === $placement ? ! $top : false !== strpos( $top, $sibling ), $label . 'only promotes a native picture.' );
 			$expect( substr_count( $rest, $image ) === $count && false === strpos( $rest, $sibling ), $label . 'renders each live widget image once.' );
 			$expect( substr_count( $rest, '/walk/' ) === $count && 1 === substr_count( $rest, 'Coastal route' ), $label . 'keeps links and native siblings.' );
 			if ( in_array( $name, array( 'named', 'generic' ), true ) ) {
 				$expect( (int) ( 'first' !== $placement ) === substr_count( $stored, '<span>Open link</span>' ), $label . 'labels only an anchor whose image can move.' );
 				$expect( false === strpos( $rest, 'Open link' ), $label . 'does not show a copy label while active.' );
+				ob_start();
+				get_template_part( 'vantage' === get_template() ? 'content' : 'template-parts/content', 'image' );
+				$template = ob_get_clean();
+				$expect( 1 === substr_count( $template, $image ) && false === strpos( $template, 'Open link' ), $label . 'renders one linked widget picture in the actual theme template.' );
+				$expect( (int) ( 'only' !== $placement ) === substr_count( $template, $sibling ), $label . 'keeps the native picture count in the theme template.' );
 			}
 			$expect( get_post_field( 'post_content', $id, 'raw' ) === $stored, $label . 'does not change the saved block.' );
 		}
 	}
 
 	// Page Builder can stay active while only Widgets Bundle is deactivated.
-	// Its Layout copy then disappears from the raw pictures Unwind can choose.
+	// Its Layout copy then disappears from the raw pictures the theme can choose.
 	$layout_copy = get_comment_delimited_block_content(
 		'siteorigin-panels/layout-block',
 		array(
@@ -166,7 +174,7 @@ try {
 				$body   = $leaves[ 1 === $order ? 0 : count( $leaves ) - 1 ]['innerHTML'];
 				$expect( ( $order < 2 ) === ( false !== strpos( $body, '<span>Open link</span>' ) ), 'Only a native lead displaces a widget in mixed group ' . $name . ' ' . $order . '.' );
 				if ( isset( $blocks['layout'] ) ) {
-					$rendered = apply_filters( 'the_content', siteorigin_unwind_strip_image( get_the_content() ) );
+					$rendered = apply_filters( 'the_content', $strip_image( get_the_content() ) );
 					$expect( false !== strpos( $rendered, 'href="/walk/"' ) && ( $order < 2 ) === ( false !== strpos( $rendered, '<span>Open link</span>' ) ), 'The widget destination stays usable after only Widgets Bundle is deactivated.' );
 				}
 			}
@@ -194,7 +202,7 @@ try {
 			$expect( hash( 'sha256', $block['innerHTML'] ) === $block['attrs']['sowFallbackHash'], 'The copy fingerprint covers its visible label.' );
 			try {
 				$type->render_callback = null;
-				$body                  = apply_filters( 'the_content', siteorigin_unwind_strip_image( $stored ) );
+				$body                  = apply_filters( 'the_content', $strip_image( $stored ) );
 				$expect( false !== strpos( $body, '<a href="/walk/"><span>Open link</span></a>' ), 'The displaced picture leaves a usable link.' );
 				$expect( (int) ( 'hidden' !== $position ) === substr_count( $body, 'Walk the coast' ), 'Only a visible title appears, once.' );
 				$expect( ( 'above' === $position ? 2 : 1 ) === substr_count( $body, 'href="/walk/"' ), 'The separate title link retains its original setting.' );
@@ -259,7 +267,7 @@ try {
 	}
 
 	$theme = static function () {
-		return 'siteorigin-corp';
+		return 'twentytwentyfive';
 	};
 	add_filter( 'template', $theme );
 	try {
@@ -368,4 +376,4 @@ try {
 	$GLOBALS['wp_query'] = $before_query;
 	wp_delete_post( $id, true );
 }
-WP_CLI::success( $checks . ' Unwind post format checks.' );
+WP_CLI::success( $checks . ' ' . get_template() . ' post format checks.' );
