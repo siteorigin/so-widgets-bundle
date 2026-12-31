@@ -1284,15 +1284,21 @@ $contains( $public_field, 'aria-describedby="sow-contact-form-field-city-7-descr
 $contains( $public_field, 'value="Salt River"', 'Template fields can be prefilled.' );
 $contains( $public_field, 'sow-form-field-label-left', 'Template styles can address individual label positions.' );
 $contains( $public_field, 'sow-form-field-required', 'Required fields support the optional indicator.' );
-$render_fields = static function ( $output, $fields ) {
+$form_results  = array();
+$render_fields = static function ( $output, $fields, $result ) use ( &$form_results ) {
+	$form_results[] = $result;
 	return '<p>' . esc_html( $fields[0]['label'] ) . ' replaced</p>';
 };
-add_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields, 10, 2 );
+add_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields, 10, 3 );
 try {
 	ob_start();
 	$contact->render_form_fields( array( $field ), array(), array() );
 	$check( ob_get_clean() === '<p>City replaced</p>', 'A template can replace the generated fields.' );
+	ob_start();
+	$contact->render_form_fields( array( $field ), false, array() );
+	ob_end_clean();
 	$contains( $contact->html( array( 'fields' => array( $field ) ) ), '<p>City replaced</p>', 'The same field override fires on the live form.' );
+	$check( array( array(), false, false ) === $form_results, 'Template callers can pass an empty result record or the initial false value without changing its type.' );
 } finally {
 	remove_filter( 'siteorigin_widgets_contact_form_field_output', $render_fields );
 }

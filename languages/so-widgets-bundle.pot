@@ -452,87 +452,87 @@ msgstr ""
 msgid "The contact form is currently unavailable."
 msgstr ""
 
-#: src/Contact.php:161
+#: src/Contact.php:162
 #: src/SchemaText.php:267
 msgid "Contact Us"
 msgstr ""
 
-#: src/Contact.php:200
+#: src/Contact.php:201
 msgid "Contact"
 msgstr ""
 
 #. Translators: %s is one selected choice in the contact form.
-#: src/Contact.php:418
+#: src/Contact.php:419
 #: assets/editor.js:6
 #, js-format,php-format
 msgid "Remove %s"
 msgstr ""
 
-#: src/Contact.php:419
+#: src/Contact.php:420
 msgid "No matching choices"
 msgstr ""
 
-#: src/Contact.php:420
+#: src/Contact.php:421
 msgid "Select one or more options."
 msgstr ""
 
-#: src/Contact.php:473
+#: src/Contact.php:474
 msgid "The image verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:494
+#: src/Contact.php:495
 msgid "Enter the letters shown"
 msgstr ""
 
-#: src/Contact.php:516
+#: src/Contact.php:517
 msgid "The verification service is unavailable. Please try again later."
 msgstr ""
 
-#: src/Contact.php:525
+#: src/Contact.php:526
 msgid "CAPTCHA could not be loaded. Please reload this page."
 msgstr ""
 
-#: src/ContactSubmission.php:33
+#: src/ContactSubmission.php:51
 msgid "The form has expired. Reload the page to try again."
 msgstr ""
 
-#: src/ContactSubmission.php:61
+#: src/ContactSubmission.php:79
 msgid "Choose one of the available options."
 msgstr ""
 
-#: src/ContactSubmission.php:79
+#: src/ContactSubmission.php:97
 msgid "This field is required."
 msgstr ""
 
-#: src/ContactSubmission.php:85
+#: src/ContactSubmission.php:103
 msgid "Please check this answer."
 msgstr ""
 
-#: src/ContactSubmission.php:90
+#: src/ContactSubmission.php:108
 msgid "Enter a valid email address."
 msgstr ""
 
-#: src/ContactSubmission.php:95
+#: src/ContactSubmission.php:113
 msgid "Enter a valid phone number."
 msgstr ""
 
-#: src/ContactSubmission.php:100
+#: src/ContactSubmission.php:118
 msgid "Enter a number."
 msgstr ""
 
-#: src/ContactSubmission.php:134
+#: src/ContactSubmission.php:152
 msgid "We could not send your message. Please try again later."
 msgstr ""
 
-#: src/ContactSubmission.php:148
+#: src/ContactSubmission.php:166
 msgid "We could not verify the submission. Please reload and try again."
 msgstr ""
 
-#: src/ContactSubmission.php:157
+#: src/ContactSubmission.php:175
 msgid "Too many messages. Please wait a few minutes."
 msgstr ""
 
-#: src/ContactSubmission.php:173
+#: src/ContactSubmission.php:191
 msgid "Please complete the CAPTCHA before sending."
 msgstr ""
 

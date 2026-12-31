@@ -710,7 +710,39 @@ try {
 			'options'         => array( array( 'value' => 'One' ) ),
 		);
 	}
-	$issue = $submit( $form, array( 'question-1' => 'Arrive [early]  today?' ) );
+	// 727e1b29 and 83575a5f. A false result means no attempt was made.
+	$feedback      = array();
+	$around_button = static function ( $instance, $result ) use ( &$feedback, $expect ) {
+		$expect( isset( $instance['fields'][0]['label'], $instance['settings'] ), 'Submit actions receive the full form instance before its result.' );
+		$feedback[ current_filter() ][] = $result;
+	};
+	$around_fields = static function ( $html, $fields, $result, $instance ) use ( &$feedback, $expect ) {
+		$expect( 'Question' === $fields[0]['label'] && isset( $instance['settings'] ), 'The field hook receives the field list and form instance.' );
+		$feedback[ current_filter() ][] = $result;
+		return $html;
+	};
+	add_action( 'siteorigin_widgets_contact_before_submit', $around_button, 5, 2 );
+	add_action( 'siteorigin_widgets_contact_after_submit', $around_button, 5, 2 );
+	add_filter( 'siteorigin_widgets_contact_form_field_output', $around_fields, 5, 4 );
+	try {
+		$issue = $submit(
+			$form,
+			array(
+				'question-1'    => 'Arrive [early]  today?',
+				'sowb_position' => '1',
+			)
+		);
+		$widget( 'contact' )->html( $form );
+	} finally {
+		remove_action( 'siteorigin_widgets_contact_before_submit', $around_button, 5 );
+		remove_action( 'siteorigin_widgets_contact_after_submit', $around_button, 5 );
+		remove_filter( 'siteorigin_widgets_contact_form_field_output', $around_fields, 5 );
+	}
+	$expect( 3 === count( $feedback ), 'Field and submit observers all ran.' );
+	foreach ( $feedback as $observations ) {
+		$expect( count( $observations ) === 3 && false === $observations[0] && false === $observations[2], 'Untouched forms and adjacent copies do not inherit a submission.' );
+		$expect( array( 'status', 'errors' ) === array_keys( $observations[1] ) && 'fail' === $observations[1]['status'] && isset( $observations[1]['errors']['radio-1'] ), 'Failed submission hooks expose errors without disclosing a copy of the answers.' );
+	}
 	foreach ( array( 'radio', 'checkboxes', 'select' ) as $choice ) {
 		$contains( $issue, 'Missing ' . $choice, 'An absent ' . $choice . ' field gets its own message.' );
 	}
@@ -723,7 +755,27 @@ try {
 		),
 	);
 	$form['settings']['default_subject'] = wp_unique_id( 'SOWB test ' ) . wp_rand();
-	$submit( $form, array( 'guests-1' => '0' ) );
+	$results                             = array();
+	$record_result                       = static function ( $vars ) use ( &$results ) {
+		$results[] = $vars['result'];
+		return $vars;
+	};
+	add_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $record_result );
+	try {
+		$submit( $form, array( 'guests-1' => '0' ) );
+	} finally {
+		remove_filter( 'siteorigin_widgets_template_variables_sow-contact-form', $record_result );
+	}
+	$expect(
+		$results === array(
+			false,
+			array(
+				'status' => 'success',
+				'errors' => array(),
+			),
+		),
+		'Successful submissions provide the original result to the template.'
+	);
 	$expect( count( $messages ) === 1, 'A zero value is a valid response.' );
 	$contains( $messages[0]['message'], 'Guests', 'Number fields are included in mail.' );
 	$contains( $messages[0]['message'], '0', 'The numeric value appears in the message.' );

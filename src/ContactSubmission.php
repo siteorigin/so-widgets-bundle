@@ -10,6 +10,24 @@ defined( 'ABSPATH' ) || exit;
 final class ContactSubmission {
 	private static $processed = array();
 
+	/**
+	 * Keep redisplay data local to the field controls. Older templates test
+	 * the result for truthiness before inspecting the status and errors.
+	 */
+	public static function feedback( $result ) {
+		if ( ! is_array( $result ) || ! array_key_exists( 'submitted', $result ) ) {
+			// An extension may also call render_form_fields with its own result.
+			return $result;
+		}
+		if ( ! $result['submitted'] ) {
+			return false;
+		}
+		return array(
+			'status' => ! empty( $result['success'] ) ? 'success' : 'fail',
+			'errors' => $result['errors'] ?? array(),
+		);
+	}
+
 	public static function read( string $id, array $form, array $fields ): array {
 		$empty = array(
 			'success'   => false,

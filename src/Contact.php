@@ -46,14 +46,14 @@ final class Contact {
 		return substr( wp_hash( get_the_ID() . '|' . wp_json_encode( array( $data['settings'], $fields ) ) ), 0, 20 );
 	}
 
-	public static function controls( array $data, array $fields, string $id, array $result ): string {
-		$override = apply_filters( 'siteorigin_widgets_contact_form_field_output', '', array_values( $fields ), $result, $data );
+	public static function controls( array $data, array $fields, string $id, $result ): string {
+		$override = apply_filters( 'siteorigin_widgets_contact_form_field_output', '', array_values( $fields ), ContactSubmission::feedback( $result ), $data );
 		if ( is_string( $override ) && $override !== '' ) {
 			return $override;
 		}
 		$body = '';
 		foreach ( $fields as $name => $field ) {
-			$body .= self::field( $data, $field, $name, $id . '-' . $name, $result );
+			$body .= self::field( $data, $field, $name, $id . '-' . $name, (array) $result );
 		}
 		return $body;
 	}
@@ -139,8 +139,9 @@ final class Contact {
 		}
 		$body .= self::controls( $data, $fields, $id, $result );
 		if ( ! $preview ) {
-			$body .= self::spamControls( $data['spam'] );
-			$body .= Html::action( 'siteorigin_widgets_contact_before_submit', $data, $result );
+			$body    .= self::spamControls( $data['spam'] );
+			$feedback = ContactSubmission::feedback( $result );
+			$body    .= Html::action( 'siteorigin_widgets_contact_before_submit', $data, $feedback );
 		}
 		$submit  = $design['submit'];
 		$styled  = Values::yes( $submit['styled'] );
@@ -172,7 +173,7 @@ final class Contact {
 		);
 		$body  .= Html::wrap( $wrapper, $button, Context::legacy() && ! $styled ? array() : array( 'text-align' => Css::align( $submit['align'] ) ) );
 		if ( ! $preview ) {
-			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $result );
+			$body .= Html::action( 'siteorigin_widgets_contact_after_submit', $data, $feedback );
 		}
 		$style = self::box( $design['container'] ) + array(
 			'color'             => Css::color( $design['container']['text_color'] ),

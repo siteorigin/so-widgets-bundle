@@ -109,7 +109,7 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 	public function render_form_fields( $fields, $result, $instance ) {
 		$data = $this->form_data( $instance );
 		$rows = Contact::named( (array) $fields, array( $this, 'name_from_label' ) );
-		echo Contact::controls( $data, $rows, 'sow-contact-form-field', (array) $result );
+		echo Contact::controls( $data, $rows, 'sow-contact-form-field', $result );
 	}
 
 	public function encode_brackets( $html ) {
@@ -149,7 +149,7 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Bundled_Widget {
 			return false;
 		}
 		$result = ContactSubmission::read( $this->instance_hash, $data, $fields );
-		return $result['submitted'] ? $result : false;
+		return ContactSubmission::feedback( $result );
 	}
 
 	public function validate_mail( $email_fields ) {
