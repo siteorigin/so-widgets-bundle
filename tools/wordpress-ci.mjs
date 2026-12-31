@@ -274,6 +274,29 @@ export async function matrix(context) {
 					);
 					if (key === selected[0])
 						wp('eval-file', join(test, 'archive-readers.php'), artifacts.widgets);
+					const session = randomBytes(8).toString('hex');
+					const toggle = (phase) =>
+						wp(
+							'--context=admin',
+							'eval-file',
+							join(test, 'sidebar-toggles.php'),
+							phase,
+							session,
+						);
+					try {
+						for (const phase of [
+							'seed',
+							'disable',
+							'swap',
+							'api',
+							'enable',
+							'verify',
+							'move',
+						])
+							toggle(phase);
+					} finally {
+						toggle('cleanup');
+					}
 					for (const mode of ['alone', 'before', 'after'])
 						wp('eval-file', join(directory, 'tests/markdown.php'), mode);
 					for (const suite of [

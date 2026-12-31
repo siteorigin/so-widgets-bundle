@@ -75,6 +75,8 @@ The optional repeatable `--php=/path/to/php` selects one or more executables for
 
 The browser run also makes anonymous REST requests from a separate local client. It checks a Group containing a native paragraph, an Editor and a Button with the same conditional text. Each article is fetched individually and in a collection, covering an automatic summary, a partially restricted manual excerpt and a fully restricted excerpt. The fixture removes its temporary posts on completion.
 
+The isolated runner exercises [classic sidebar positions](compatibility.md#restoring-classic-sidebar-positions) in separate WordPress requests. `tests/sidebar-toggles.php` starts without saved activation preferences, submits the Widgets Bundle settings, opens the WordPress Widgets REST collection and switches types through the public activation API. It checks both sidebars, Inactive Widgets and an explicit move before restoring the original options. Run these phases together through the isolated runner.
+
 ## Run an individual check
 
 Use `composer format` to apply WordPress formatting, `composer check` and `composer check:php` to verify it. Use `npm test`, `npm run check`, `npm run package`, `npm run test:archive` and `npm run check:pot` independently. Regenerate the catalog with `npm run pot` after a production build.

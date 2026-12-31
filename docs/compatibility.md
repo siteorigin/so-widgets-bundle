@@ -454,6 +454,14 @@ Within repeated fields, a key refers to the saved row at that key. Submitting an
 
 The post reader and the draft update retain the site and account that requested the operation. They check permission again after widget and block filters run. A different editor locking the post, a withdrawn capability or an unbalanced switch of site stops the pending save. If the context changes after WordPress has already committed the edit, the response returns `updated: true`, `status: readback-failed` and no widget data. Reload the draft as the original editor before making another change.
 
+## Restoring classic sidebar positions
+
+Opening **Appearance → Widgets** while a widget type is disabled can make WordPress drop its entries from the saved sidebar order. Even visiting the block-based editor can trigger this. When you turn the type back on in **Plugins → SiteOrigin Widgets**, the bundle restores unchanged instances to their original slots. The same protection applies when you deactivate and reactivate the plugin on one site. A widget that was already in **Inactive Widgets** stays there.
+
+The site option `_siteorigin_sidebar_recovery_v1` records the theme, sidebar order, instance IDs and checksums of saved settings. It contains no copy of the widget text. Page Builder, Widgets Bundle and Premium use this record to handle providers returning in different orders. WordPress keeps the original widget settings in its usual options.
+
+A changed theme, missing sidebar, edited instance or reordered neighbors can prevent automatic placement. A deliberate move to another area takes precedence. If a widget is missing, open **Appearance → Widgets**, check **Inactive Widgets** and drag it to the intended sidebar. Network-wide plugin toggles do not scan individual sites. This recovery covers saved classic widget instances, including those managed through the block-based Widgets screen.
+
 ## Titles on block widget screens
 
 Opening an old widget leaves the document unchanged. Editing the block on **Appearance → Widgets** or in the Customizer records the plain sidebar title preference in block data. It is presentation state and does not pass into the widget form validator. An ordinary post keeps its heading. Blog, Recent Posts, Contact Form and Post Carousel retain their normal live headings in a sidebar. An extension can also ask for a live heading through `siteorigin_widgets_block_exclude_widget`. The saved sidebar copy uses the same title presentation.
