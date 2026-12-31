@@ -68,6 +68,7 @@
 	.sow-carousel-item
 	> .sow-carousel-item-title {
 	font-size: 15px;
+	font-weight: 500;
 }
 .sow-post-carousel-base[data-sow-classic]:not(.sow-carousel-inherit)
 	.sow-carousel-item

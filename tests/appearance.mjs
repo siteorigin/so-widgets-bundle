@@ -1553,6 +1553,22 @@ async function comparePostCarousel(preview, classic) {
 		preview.locator('#appearance-route-' + kind + ' .sow-carousel-container');
 	const stories = paged('paged');
 	const links = stories.locator('.sow-carousel-item-title a');
+	// North supplies its own heading weight. The old base template sets
+	// 500 only when it has a matching tag for the item heading.
+	const typography = await preview.addStyleTag({
+		content: '.sow-post-carousel-base .sow-carousel-item-title { font-weight: 300 }',
+	});
+	try {
+		const weight = (inside) =>
+			inside
+				.locator('.sow-carousel-item-title')
+				.first()
+				.evaluate((node) => getComputedStyle(node).fontWeight);
+		assert.equal(await weight(host), classic ? '500' : '300');
+		assert.equal(await weight(stories), '300');
+	} finally {
+		await typography.evaluate((node) => node.remove());
+	}
 	const more = stories.locator('.sow-carousel-more');
 	await stories.scrollIntoViewIfNeeded();
 	await stories.waitFor();
