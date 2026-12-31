@@ -43,7 +43,7 @@ final class SavedCopiesTools {
 		<td>
 			<?php echo esc_html( number_format_i18n( $report['changed'] ) ); ?>
 			<?php if ( ! empty( $stats['video_urls'] ) ) : ?>
-				<p><?php esc_html_e( 'Unwind can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies.', 'so-widgets-bundle' ); ?></p>
+				<p><?php esc_html_e( 'Your theme can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies.', 'so-widgets-bundle' ); ?></p>
 			<?php endif; ?>
 			<?php if ( ! empty( $stats['gallery_settings'] ) ) : ?>
 				<p>

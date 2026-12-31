@@ -1203,7 +1203,7 @@ msgid "Prepare saved copies"
 msgstr ""
 
 #: src/SavedCopiesTools.php:46
-msgid "Unwind can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies."
+msgid "Your theme can remove a link from a Video post. Keep widget URLs intact by changing how they are written in the settings and any unmodified saved copies."
 msgstr ""
 
 #. translators: %s is the number of gallery settings updates.

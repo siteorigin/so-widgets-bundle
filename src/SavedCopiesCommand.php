@@ -12,7 +12,7 @@ final class SavedCopiesCommand {
 	 * A preview counts eligible blocks without rendering them. A write can
 	 * skip additional blocks which have no useful static representation.
 	 * The gallery_settings count covers protected or existing blocks where
-	 * only the JSON encoding of the shortcode changes. On Unwind Video posts,
+	 * only the JSON encoding of the shortcode changes. On supported Video posts,
 	 * video_urls counts widgets that need URL escapes in their settings or
 	 * a matching saved copy, including any gallery escapes in the same block.
 	 *

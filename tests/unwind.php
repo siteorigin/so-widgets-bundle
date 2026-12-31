@@ -352,6 +352,44 @@ try {
 		}
 	}
 
+	$get_video    = $prefix . '_get_video';
+	$filter_video = $prefix . '_filter_video';
+	if ( function_exists( $get_video ) && function_exists( $filter_video ) ) {
+		$format  = 'video';
+		$link    = 'https://www.youtube.com/watch?v=' . substr( $session, -11 );
+		$embed   = static function ( $value, $url ) use ( $link ) {
+			return $link === $url ? '<iframe src="/sample-film/"></iframe>' : false;
+		};
+		$offline = static function () {
+			return new WP_Error( 'local_clip' );
+		};
+		$clip    = get_comment_delimited_block_content(
+			'core/embed',
+			array( 'url' => $link ),
+			'<figure class="wp-block-embed"><div class="wp-block-embed__wrapper">' . "\n" . $link . "\n" . '</div></figure>'
+		);
+		add_filter( 'pre_oembed_result', $embed, PHP_INT_MAX, 2 );
+		add_filter( 'pre_http_request', $offline, PHP_INT_MAX );
+		try {
+			foreach ( array( 'named', 'generic' ) as $name ) {
+				$linked = str_replace( '/walk/', $link, $blocks[ $name ] );
+				foreach ( array( $clip . "\n\n" . $linked, $linked . "\n\n" . $clip ) as $order ) {
+					$stored = $load( $order );
+					$expect( 1 === substr_count( $stored, $clip ), 'A native clip beside a widget stays byte-exact.' );
+					$expect( false !== strpos( $get_video( true ), '/sample-film/' ), 'The theme promotes the independent video.' );
+					$body = apply_filters( 'the_content', $filter_video( get_the_content() ) );
+					$expect( 1 === substr_count( $body, 'href="' . $link . '"' ), 'Promoting a video keeps links to the same address in either order.' );
+					$expect( 1 === substr_count( html_entity_decode( $filter_video( $stored ) ), 'href="' . $link . '"' ), 'A saved fallback retains its own destination after promotion.' );
+					$older = Unwind::pages( array( $order ), get_post( $id ) )[0];
+					$expect( 1 === substr_count( apply_filters( 'the_content', $filter_video( $older ) ), 'href="' . $link . '"' ), 'A self-closing historical widget preserves its destination on read.' );
+				}
+			}
+		} finally {
+			remove_filter( 'pre_oembed_result', $embed, PHP_INT_MAX );
+			remove_filter( 'pre_http_request', $offline, PHP_INT_MAX );
+		}
+	}
+
 	if ( class_exists( 'SiteOrigin_Panels' ) && function_exists( 'siteorigin_unwind_render_video_format_content' ) ) {
 		$format = 'video';
 		$video  = home_url( '/' . $session . '.mp4' );

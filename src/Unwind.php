@@ -15,8 +15,8 @@ final class Unwind {
 	private $video = false;
 
 	private static function videoTemplate(): bool {
-		return 'siteorigin-unwind' === get_template() && function_exists( 'siteorigin_unwind_get_video' ) &&
-			function_exists( 'siteorigin_unwind_filter_video' );
+		$prefix = str_replace( '-', '_', get_template() );
+		return function_exists( $prefix . '_get_video' ) && function_exists( $prefix . '_filter_video' );
 	}
 
 	/** Match a parent theme and its actual Image format helpers, including child themes. */
@@ -135,7 +135,7 @@ final class Unwind {
 	 * The template removes one tag from get_the_content() before do_blocks
 	 * replaces a saved copy with the live widget. Let the theme choose the
 	 * same native image as it would with a self-closing widget block.
-	 * Unwind's Video template also looks for URLs inside the block settings.
+	 * Video templates remove every occurrence of a promoted URL, including links in other blocks.
 	 */
 	public static function pages( $pages, $post ) {
 		if ( ! is_array( $pages ) || ! $post instanceof \WP_Post || 'post' !== $post->post_type || false === strpos( $post->post_content, 'wp:sowb/' ) ||
@@ -187,7 +187,8 @@ final class Unwind {
 	}
 
 	/**
-	 * Unwind removes the first URL even when it is a link or a media file.
+	 * Corp, North and Vantage can strip a link to an independently
+	 * promoted film. Unwind also removes standalone widget addresses.
 	 * Keep JSON decoded values unchanged. In HTML, encode the first slash
 	 * because older WordPress versions turn encoded colons back into literal
 	 * colons when filtering link attributes for users without unfiltered HTML.

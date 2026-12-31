@@ -13,7 +13,7 @@ Individual article titles and links can go stale as posts change status. The new
 ## Review before writing
 
 1. Back up the database, media and plugins. Test on a private staging clone with the expected theme and add-ons active.
-2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body, plus blocks that need only gallery or Unwind Video URL encoding. The review reads block information without running widgets, executing shortcodes or generating previews.
+2. Open **Tools → SiteOrigin Widgets saved copies**. Review the block widget areas and each document. **Eligible** counts known built-in blocks with settings and no body, plus blocks that need only gallery or Video URL encoding. The review reads block information without running widgets, executing shortcodes or generating previews.
 3. Choose **Prepare saved copies** beside a document. Each choice covers that document alone. The block widget areas share one WordPress option, so they form a single target.
 4. Compare the page with the plugin active and inactive. A readable copy can contain links, text and images. Live forms, queries and controls still need the plugin. Some widgets have no useful static output. Page Builder layouts require their own saved-copy workflow.
 5. To undo, choose **Review snapshots** and then **Restore original**. When more than one tool touched a document, undo in reverse order. A later edit prevents restoration. Keep the backup for manual reconciliation.
@@ -26,9 +26,9 @@ Some themes read gallery shortcodes directly from saved text, including a widget
 
 **Prepare saved copies** also offers this change for older named and generic widgets. The `gallery_settings` count identifies extra widgets where only the encoding changes. These include protected blocks and blocks with an existing body. Their saved HTML stays as it was. Check existing content separately, especially if you intend to disable the plugin. A review alone leaves the document unchanged.
 
-## Check Video posts in Unwind
+## Check Video posts before turning off Widgets Bundle
 
-Unwind’s Video template looks for a URL before WordPress displays the post. The theme can remove a link or try to promote the URL in a widget’s settings. Saving a Video post with Unwind active keeps those URLs inside the widget even when you later turn off Widgets Bundle.
+Corp, North and Vantage can remove a link to a video that the theme has moved above the post. Unwind also looks inside the widget settings for the first URL. Saving a Video post with one of these themes active keeps those addresses inside the widget even when you later turn off Widgets Bundle.
 
 Use **Prepare saved copies** to apply the same encoding to an older article. The `video_urls` count covers extra widgets where the URL encoding changes. The editor and browser recover the original address. A protected widget receives no new body. Only a saved copy whose fingerprint still matches gets the corresponding HTML encoding. Review any manually modified copies separately.
 
