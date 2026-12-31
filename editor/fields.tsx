@@ -17,6 +17,7 @@ import {
 	newDefaults,
 	move,
 	object,
+	ordered,
 	record,
 	rows,
 	scalar,
@@ -422,18 +423,24 @@ function Control(ctx: Single) {
 					</div>
 				);
 			case 'order': {
-				const selected = keys(value);
-				const order = [
-					...selected,
-					...options.map(([key]) => key).filter((key) => !selected.includes(key)),
-				];
+				const order = ordered(
+					value,
+					options.map(([key]) => key),
+				);
+				const counts = new Map<string, number>();
 				return (
-					<div className="sowb-order">
+					<div className="sowb-order siteorigin-widget-order-items">
 						{order.map((key, index) => {
 							const title =
 								options.find(([name]) => name === key)?.[1] || humanize(key);
+							const occurrence = counts.get(key) ?? 0;
+							counts.set(key, occurrence + 1);
 							return (
-								<div className="sowb-line" key={key}>
+								<div
+									className="sowb-line siteorigin-widget-order-item"
+									key={key + '-' + occurrence}
+									data-value={key}
+								>
 									<span>{title}</span>
 									<Tool
 										title={wp.i18n.sprintf(

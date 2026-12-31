@@ -414,6 +414,9 @@ final class Assets {
 					$out[ $key ]['select2'] = true;
 				}
 			}
+			if ( in_array( $field['type'], array( 'date-range', 'date_range' ), true ) && DateRange::mode( $field ) ) {
+				$out[ $key ]['date_type'] = DateRange::mode( $field );
+			}
 			if ( 'autocomplete' === $field['type'] ) {
 				$out[ $key ] = self::autocomplete( $field ) + $out[ $key ];
 			}

@@ -21,6 +21,13 @@ document.addEventListener('sowb:map', (event) => {
 ```
 
 The method updates the map and its configured center marker. It accepts finite latitude and longitude values in degrees and returns false for invalid coordinates or a removed canvas. Browser fixtures exercise both legacy and advanced markers, independent of an external API key.
+
+## Order and date ranges
+
+The standalone `order` control submits comma-separated option keys under its original PHP name. Widget updates accept the same string or an ordered array. They trim whitespace and remove unrecognized names while retaining positions, repetitions and partial selections. The Headline widget honors this order when rendering. The editor also recognizes a JSON list or a numeric-keyed JSON object from an intermediate Widgets Bundle 2.0 form.
+
+For a `date-range` field use `date_type => 'specific'` with `after` and `before` in `YYYY-MM-DD` format. Invalid dates clear the affected boundary. Use `date_type => 'relative'` with `from` and `to` objects containing a nonnegative `value` and a `unit` of `days`, `weeks`, `months` or `years`. A new relative end defaults to one day. A saved zero remains valid. Standalone PHP controls submit JSON strings and structured fields can keep arrays. The posts query editor also accepts hours in its own relative date setting.
+
 ## Autocomplete fields
 
 Use `type => 'autocomplete'` in a widget form for a text field with a search control. Set `source` to `posts` (the default) or `terms`. Optional `post_types` is a list of public post type names. For terms, the list limits suggestions to assignable taxonomies registered to those types. The default `multiple` setting allows several choices in display order. Set it to false to replace the current choice when selecting another result. In both modes the saved value is a string, for example `35,42` or `category:coast,post_tag:harbour`. The raw value stays editable when a saved item becomes unavailable.

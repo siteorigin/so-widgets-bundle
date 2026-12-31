@@ -750,7 +750,7 @@ msgid "Read More"
 msgstr ""
 
 #. translators: %s is the name of the measurement field.
-#: src/Fields.php:583
+#: src/Fields.php:591
 #: assets/editor.js:2
 #: assets/editor.js:6
 #, js-format,php-format
@@ -4411,18 +4411,6 @@ msgid "All public types"
 msgstr ""
 
 #: assets/editor.js:2
-msgid "All dates"
-msgstr ""
-
-#: assets/editor.js:2
-msgid "Specific dates"
-msgstr ""
-
-#: assets/editor.js:2
-msgid "Relative to today"
-msgstr ""
-
-#: assets/editor.js:2
 msgid "Hours"
 msgstr ""
 
@@ -4443,22 +4431,6 @@ msgid "Years"
 msgstr ""
 
 #: assets/editor.js:2
-msgid "Date range"
-msgstr ""
-
-#: assets/editor.js:2
-msgid "From date"
-msgstr ""
-
-#: assets/editor.js:2
-msgid "Through date"
-msgstr ""
-
-#: assets/editor.js:2
-msgid "This date query contains extra rules. Edit the full query under Advanced."
-msgstr ""
-
-#: assets/editor.js:2
 msgid "Start"
 msgstr ""
 
@@ -4473,6 +4445,34 @@ msgstr ""
 
 #: assets/editor.js:2
 msgid "ago"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "All dates"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Specific dates"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Relative to today"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Date range"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "From date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "Through date"
+msgstr ""
+
+#: assets/editor.js:2
+msgid "This date query contains extra rules. Edit the full query under Advanced."
 msgstr ""
 
 #: assets/editor.js:2

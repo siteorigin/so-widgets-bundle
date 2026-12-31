@@ -27,6 +27,7 @@ export type Definition = {
 	published_only?: boolean;
 	post_types?: string[];
 	source?: string;
+	date_type?: 'relative' | 'specific';
 	ajax_data?: Record<string, string | number | boolean>;
 	posts_limit?: boolean;
 	query_fields?: Record<
@@ -185,6 +186,30 @@ export function object(value: unknown): Instance {
 }
 export function rows(value: unknown): Instance[] {
 	return (Array.isArray(value) ? value : Object.values(record(value))).map(record);
+}
+/** Older order fields can contain CSV, a sparse list or serialized JSON.
+ * Keep repeated slots, because a stored headline can show one twice. */
+export function ordered(value: unknown, options: string[]): string[] {
+	let raw = value;
+	if (typeof raw === 'string' && /^[\[{]/.test(raw.trim())) {
+		try {
+			raw = JSON.parse(raw);
+		} catch {
+			raw = [];
+		}
+	}
+	const items =
+		typeof raw === 'string'
+			? raw.split(',')
+			: Array.isArray(raw)
+				? raw
+				: Object.entries(record(raw))
+						.filter(([key]) => /^(0|[1-9]\d*)$/.test(key))
+						.map(([, item]) => item);
+	const selected = items
+		.map((item) => scalar(item).trim())
+		.filter((key) => options.includes(key));
+	return selected.length ? selected : options;
 }
 export function keys(value: unknown): string[] {
 	if (Array.isArray(value)) return value.map(scalar);

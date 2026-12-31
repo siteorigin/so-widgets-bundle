@@ -171,7 +171,11 @@ final class Values {
 				$raw = self::yes( $raw );
 			} elseif ( 'autocomplete' === $kind ) {
 				$raw = self::selection( $raw );
-			} elseif ( in_array( $kind, array( 'order', 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
+			} elseif ( 'order' === $kind ) {
+				$raw = self::order( $raw, $field );
+			} elseif ( in_array( $kind, array( 'date-range', 'date_range' ), true ) && DateRange::mode( $field ) ) {
+				$raw = DateRange::clean( $raw, DateRange::mode( $field ) );
+			} elseif ( in_array( $kind, array( 'checkboxes', 'multi-select', 'date-range', 'date_range' ), true ) || ! empty( $field['multiple'] ) ) {
 				$raw = self::data( $raw );
 			} elseif ( 'measurement' === $kind && is_numeric( $raw ) && ! empty( $data[ $name . '_unit' ] ) ) {
 				$raw = Measurement::clean( $raw, $field, $data[ $name . '_unit' ] );
@@ -362,6 +366,23 @@ final class Values {
 		return is_array( $input ) ? implode( ',', array_filter( array_map( array( self::class, 'text' ), $input ), 'strlen' ) ) : self::text( $input );
 	}
 
+	/** The 1.x order control submitted CSV and stored an array, sometimes with gaps. */
+	public static function order( $input, array $field ): array {
+		if ( is_string( $input ) ) {
+			$list  = ltrim( $input );
+			$input = preg_match( '/^[\[{]/', $list ) ? self::data( $list ) : explode( ',', $list );
+		}
+		$options = (array) ( $field['options'] ?? array() );
+		$result  = array();
+		foreach ( (array) $input as $index => $item ) {
+			$key = trim( self::text( $item ) );
+			if ( is_int( $index ) && $index >= 0 && '' !== $key && ( ! $options || array_key_exists( $key, $options ) ) ) {
+				$result[ $index ] = sanitize_text_field( $key );
+			}
+		}
+		return $result;
+	}
+
 	public static function field( $value, array $field, $old = null ) {
 		$type    = $field['type'] ?? 'text';
 		$text    = self::text( $value );
@@ -370,7 +391,10 @@ final class Values {
 			// Term slugs may contain percent-encoded non-Latin characters.
 			return wp_strip_all_tags( wp_kses_no_null( wp_check_invalid_utf8( self::selection( $value ) ) ), true );
 		}
-		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'multi-select' || $type === 'order' ) {
+		if ( 'order' === $type ) {
+			return '' === $value || null === $value ? '' : self::order( $value, $field );
+		}
+		if ( ! empty( $field['multiple'] ) || $type === 'checkboxes' || $type === 'multi-select' ) {
 			$result = array();
 			foreach ( (array) $value as $selection ) {
 				if ( is_scalar( $selection ) && ( ! $options || array_key_exists( $selection, $options ) ) ) {
@@ -447,6 +471,7 @@ final class Values {
 				return wp_strip_all_tags( $text );
 			case 'date-range':
 			case 'date_range':
+				return DateRange::clean( $value, DateRange::mode( $field ) );
 			case 'location':
 				return self::safeTree( $value );
 			case 'builder':

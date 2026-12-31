@@ -335,7 +335,11 @@ class SiteOrigin_Widget_Field_Color extends SiteOrigin_Widget_Field_Text_Input_B
 		return $data;
 	}
 }
-class SiteOrigin_Widget_Field_Date_Range extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Date_Range extends SiteOrigin_Widget_Field_Base {
+	use SiteOrigin\Widgets\CompoundInput;
+
+	protected $type = 'date-range';
+}
 class SiteOrigin_Widget_Field_Error extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Font extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Html extends SiteOrigin_Widget_Field_Base {
@@ -409,7 +413,11 @@ class SiteOrigin_Widget_Field_Multiple_Media extends SiteOrigin_Widget_Field_Bas
 	}
 }
 class SiteOrigin_Widget_Field_Number extends SiteOrigin_Widget_Field_Text_Input_Base {}
-class SiteOrigin_Widget_Field_Order extends SiteOrigin_Widget_Field_Base {}
+class SiteOrigin_Widget_Field_Order extends SiteOrigin_Widget_Field_Base {
+	use SiteOrigin\Widgets\CompoundInput;
+
+	protected $type = 'order';
+}
 class SiteOrigin_Widget_Field_Posts extends SiteOrigin_Widget_Field_Container_Base {}
 class SiteOrigin_Widget_Field_Presets extends SiteOrigin_Widget_Field_Base {}
 class SiteOrigin_Widget_Field_Radio extends SiteOrigin_Widget_Field_Base {}

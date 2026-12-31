@@ -14,6 +14,7 @@ import {
 	merge,
 	move,
 	object,
+	ordered,
 	readForm,
 	rows,
 	set,
@@ -31,6 +32,22 @@ import {
 	thumbnailWindow,
 } from '../editor/slider.ts';
 import { providerCommand } from '../editor/slide-media.ts';
+
+test('order controls read the active slots without deduplication or adding disabled headings', () => {
+	const options = ['headline', 'divider', 'sub_headline'];
+	assert.deepEqual(ordered(' sub_headline, headline ', options), ['sub_headline', 'headline']);
+	assert.deepEqual(ordered({ 0: 'sub_headline', 2: 'headline', unrelated: 'divider' }, options), [
+		'sub_headline',
+		'headline',
+	]);
+	assert.deepEqual(ordered(['headline', 'obsolete', 'headline'], options), [
+		'headline',
+		'headline',
+	]);
+	assert.deepEqual(ordered('["divider","headline"]', options), ['divider', 'headline']);
+	assert.deepEqual(ordered('', options), options);
+	assert.deepEqual(ordered('{bad json}', options), options);
+});
 
 test('media commands are provider-specific and scoped to the player origin', () => {
 	const yt = 'https://www.youtube-nocookie.com/embed/ACoastalWay?enablejsapi=1';

@@ -3,7 +3,7 @@ import { StockPicker } from './stock.tsx';
 import { stockEndpoint } from './stock-data.ts';
 import type { Definition, Instance } from './model.ts';
 import { object, scalar, humanize, mediaId } from './model.ts';
-import { Autocomplete } from './query.tsx';
+import { Autocomplete, RelativeInputs } from './query.tsx';
 const { useEffect, useState } = wp.element;
 const { Modal, Spinner } = wp.components;
 
@@ -388,24 +388,64 @@ export function IconPicker({ value, id, label, change }: PickerProps) {
 	);
 }
 
-export function DateRange({ value, change }: PickerProps) {
+export function DateRange({ value, change, field }: PickerProps) {
 	const dates = object(value);
-	const update = (key: string, date: string) => {
-		const next = { ...dates, [key]: date };
-		change(typeof value === 'string' && value.startsWith('{') ? JSON.stringify(next) : next);
+	const update = (next: Instance) =>
+		change(
+			typeof value === 'string' && (field.date_type || value.trimStart().startsWith('{'))
+				? JSON.stringify(next)
+				: next,
+		);
+	if (field.date_type === 'relative') {
+		const relative: Instance = {
+			...dates,
+			from: { value: 0, unit: 'days', ...object(dates.from) },
+			to: { value: 1, unit: 'days', ...object(dates.to) },
+		};
+		return (
+			<RelativeInputs
+				standalone
+				relative={relative}
+				setRelative={(key, part) =>
+					update({ ...relative, [key]: { ...object(relative[key]), ...part } })
+				}
+			/>
+		);
+	}
+	const specific = field.date_type === 'specific';
+	const current: Instance = specific
+		? {
+				...dates,
+				after: dates.after ?? dates.from ?? '',
+				before: dates.before ?? dates.to ?? '',
+			}
+		: dates;
+	const labels: Record<string, string> = specific
+		? {
+				after: wp.i18n.__('From date', 'so-widgets-bundle'),
+				before: wp.i18n.__('Through date', 'so-widgets-bundle'),
+			}
+		: {
+				from: wp.i18n.__('From', 'so-widgets-bundle'),
+				to: wp.i18n.__('To', 'so-widgets-bundle'),
+			};
+	const edit = (key: string, date: string) => {
+		const next = { ...current, [key]: date };
+		if (specific) {
+			delete next.from;
+			delete next.to;
+		}
+		update(next);
 	};
 	return (
 		<div className="sowb-controls">
-			{Object.entries({
-				from: wp.i18n.__('From', 'so-widgets-bundle'),
-				to: wp.i18n.__('To', 'so-widgets-bundle'),
-			}).map(([key, name]) => (
+			{Object.entries(labels).map(([key, name]) => (
 				<label key={key}>
 					{name}
 					<input
 						type="date"
-						value={scalar(dates[key])}
-						onChange={(e) => update(key, e.target.value)}
+						value={scalar(current[key])}
+						onChange={(event) => edit(key, event.target.value)}
 					/>
 				</label>
 			))}

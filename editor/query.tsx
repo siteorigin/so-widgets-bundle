@@ -410,6 +410,73 @@ function nested(original: unknown, next: Instance) {
 		: next;
 }
 type QueryChange = (changes: Instance) => void;
+export function RelativeInputs({
+	relative,
+	setRelative,
+	standalone = false,
+}: {
+	relative: Instance;
+	setRelative: (key: string, part: Instance) => void;
+	standalone?: boolean;
+}) {
+	const units: Record<string, string> = {
+		hours: wp.i18n.__('Hours', 'so-widgets-bundle'),
+		days: wp.i18n.__('Days', 'so-widgets-bundle'),
+		weeks: wp.i18n.__('Weeks', 'so-widgets-bundle'),
+		months: wp.i18n.__('Months', 'so-widgets-bundle'),
+		years: wp.i18n.__('Years', 'so-widgets-bundle'),
+	};
+	if (standalone) delete units.hours;
+	return (
+		<>
+			{Object.entries({
+				from: wp.i18n.__('Start', 'so-widgets-bundle'),
+				to: wp.i18n.__('End', 'so-widgets-bundle'),
+			}).map(([key, name]) => {
+				const row = object(relative[key]);
+				return (
+					<div className="sowb-controls" key={key}>
+						<span className="sowb-label">{name}</span>
+						<input
+							className="sowb-short"
+							type="number"
+							min={standalone && key === 'to' && scalar(row.value) !== '0' ? 1 : 0}
+							max={9999}
+							value={scalar(row.value)}
+							aria-label={wp.i18n.sprintf(
+								wp.i18n.__('%s amount', 'so-widgets-bundle'),
+								name,
+							)}
+							onChange={(event) =>
+								setRelative(key, {
+									value: event.target.value,
+									unit: row.unit || 'days',
+								})
+							}
+						/>
+						<select
+							aria-label={wp.i18n.sprintf(
+								wp.i18n.__('%s unit', 'so-widgets-bundle'),
+								name,
+							)}
+							value={scalar(row.unit) || 'days'}
+							onChange={(event) => setRelative(key, { unit: event.target.value })}
+						>
+							{Object.entries(units).map(([unit, title]) => (
+								<option key={unit} value={unit}>
+									{title}
+								</option>
+							))}
+						</select>
+						<span className="sowb-helper">
+							{wp.i18n.__('ago', 'so-widgets-bundle')}
+						</span>
+					</div>
+				);
+			})}
+		</>
+	);
+}
 function Dates({
 	settings,
 	change,
@@ -455,13 +522,7 @@ function Dates({
 		const next = { ...relative, [key]: { ...object(relative[key]), ...part } };
 		change({ date_query_relative: nested(settings.date_query_relative, next) });
 	};
-	const units: Record<string, string> = {
-		hours: wp.i18n.__('Hours', 'so-widgets-bundle'),
-		days: wp.i18n.__('Days', 'so-widgets-bundle'),
-		weeks: wp.i18n.__('Weeks', 'so-widgets-bundle'),
-		months: wp.i18n.__('Months', 'so-widgets-bundle'),
-		years: wp.i18n.__('Years', 'so-widgets-bundle'),
-	};
+
 	return (
 		<div className="sowb-field">
 			<label className="sowb-field">
@@ -513,53 +574,9 @@ function Dates({
 						)}
 					</p>
 				))}
-			{!config.date_query_relative?.remove &&
-				mode === 'relative' &&
-				Object.entries({
-					from: wp.i18n.__('Start', 'so-widgets-bundle'),
-					to: wp.i18n.__('End', 'so-widgets-bundle'),
-				}).map(([key, name]) => {
-					const row = object(relative[key]);
-					return (
-						<div className="sowb-controls" key={key}>
-							<label className="sowb-label">{name}</label>
-							<input
-								className="sowb-short"
-								type="number"
-								min={0}
-								max={9999}
-								value={scalar(row.value)}
-								aria-label={wp.i18n.sprintf(
-									wp.i18n.__('%s amount', 'so-widgets-bundle'),
-									name,
-								)}
-								onChange={(event) =>
-									setRelative(key, {
-										value: event.target.value,
-										unit: row.unit || 'days',
-									})
-								}
-							/>
-							<select
-								aria-label={wp.i18n.sprintf(
-									wp.i18n.__('%s unit', 'so-widgets-bundle'),
-									name,
-								)}
-								value={scalar(row.unit) || 'days'}
-								onChange={(event) => setRelative(key, { unit: event.target.value })}
-							>
-								{Object.entries(units).map(([unit, title]) => (
-									<option key={unit} value={unit}>
-										{title}
-									</option>
-								))}
-							</select>
-							<span className="sowb-helper">
-								{wp.i18n.__('ago', 'so-widgets-bundle')}
-							</span>
-						</div>
-					);
-				})}
+			{!config.date_query_relative?.remove && mode === 'relative' && (
+				<RelativeInputs relative={relative} setRelative={setRelative} />
+			)}
 			{mode && (
 				<div className="sowb-controls">
 					<button type="button" className="sowb-action" onClick={() => setRange('')}>

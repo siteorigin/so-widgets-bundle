@@ -6,7 +6,7 @@ import { bindValidation } from './validation.ts';
 import { Fields } from './fields.tsx';
 import { RichField } from './rich.tsx';
 import { ClassicPicker } from './pickers.tsx';
-import { object, readForm } from './model.ts';
+import { object, readForm, scalar } from './model.ts';
 import type { Instance, Schema } from './model.ts';
 
 const config = window.sowbConfig;
@@ -16,7 +16,10 @@ const Recovery =
 	config?.classicDrafts !== undefined ? window.sowbClassicRecovery?.(config) : undefined;
 
 function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }) {
-	const [state, setState] = useState(() => readForm(input.value));
+	const control = host.dataset.sowType === 'control';
+	const [state, setState] = useState<Instance | undefined>(() =>
+		control ? { selection: input.value } : readForm(input.value),
+	);
 	if (host.dataset.sowType === 'wpbakery') return <Bakery host={host} input={input} />;
 	const schema = host.dataset.sowSchema
 		? (readForm(host.dataset.sowSchema) as Schema | undefined)
@@ -32,7 +35,13 @@ function Classic({ host, input }: { host: HTMLElement; input: HTMLInputElement }
 		);
 	}
 	const change = (next: Instance) => {
-		input.value = JSON.stringify(next);
+		const submitted = control ? next.selection : next;
+		if (Array.isArray(submitted)) input.value = submitted.map(scalar).join(',');
+		else
+			input.value =
+				submitted && typeof submitted === 'object'
+					? JSON.stringify(submitted)
+					: scalar(submitted);
 		setState(next);
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		input.dispatchEvent(new Event('change', { bubbles: true }));

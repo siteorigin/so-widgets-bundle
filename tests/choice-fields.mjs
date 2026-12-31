@@ -171,11 +171,105 @@ export async function searchableFields(page) {
 		console.log(
 			'Selected and removed comma-separated posts, replaced a single term and left unsupported search providers inactive.',
 		);
+		await directControls(page);
 		console.log(
 			'Filtered a native extension select without changing hidden choices or adjacent fields.',
 		);
 	} finally {
 		await mounted.evaluate((draft) => draft.close());
 		await mounted.dispose();
+	}
+}
+async function directControls(page) {
+	const form = await page.evaluateHandle(() => {
+		const host = document.createElement('form');
+		host.dataset.sowbTestCompound = '1';
+		Object.assign(host.style, {
+			position: 'fixed',
+			inset: '10% auto auto 10%',
+			width: '460px',
+			maxHeight: '75vh',
+			overflow: 'auto',
+			backgroundColor: 'white',
+			padding: '12px',
+			zIndex: 900001,
+		});
+		function add(name, definition, value) {
+			const div = document.createElement('div');
+			div.className = 'sowb-mount';
+			div.dataset.sowType = 'control';
+			div.dataset.sowSchema = JSON.stringify({ selection: definition });
+			const input = document.createElement('input');
+			input.className = 'sowb-value';
+			input.type = 'hidden';
+			input.name = name;
+			input.value = value;
+			const fields = document.createElement('div');
+			fields.className = 'sowb-fields-root';
+			div.append(input, fields);
+			host.append(div);
+		}
+		add(
+			'parts',
+			{
+				type: 'order',
+				label: 'Heading order',
+				options: { main: 'Main title', line: 'Divider', sub: 'Subtitle' },
+			},
+			'sub,main',
+		);
+		add(
+			'specific',
+			{ type: 'date-range', label: 'Days', date_type: 'specific' },
+			'{"after":"2024-02-29","before":"2024-04-23"}',
+		);
+		add(
+			'relative',
+			{ type: 'date-range', label: 'Recent', date_type: 'relative' },
+			'{"from":{"value":4,"unit":"weeks"},"to":{"value":0,"unit":"days"}}',
+		);
+		document.body.append(host);
+		return host;
+	});
+	try {
+		const controls = page.locator('[data-sowb-test-compound]');
+		await controls.getByRole('button', { name: 'Move Subtitle down' }).click();
+		assert.deepEqual(await controls.locator('.sowb-line > span').allTextContents(), [
+			'Main title',
+			'Subtitle',
+		]);
+		assert.equal(
+			await controls
+				.locator('.siteorigin-widget-order-item')
+				.first()
+				.getAttribute('data-value'),
+			'main',
+		);
+		const start = controls.getByLabel('From date');
+		assert.equal(await start.inputValue(), '2024-02-29');
+		await start.fill('2024-01-02');
+		assert.equal(await controls.getByLabel('Through date').inputValue(), '2024-04-23');
+		assert.equal(await controls.getByLabel('Start unit').inputValue(), 'weeks');
+		assert.equal(await controls.getByLabel('End amount').inputValue(), '0');
+		assert(await form.evaluate((el) => el.checkValidity()));
+		assert.equal(await controls.getByLabel('End unit').locator('option').count(), 4);
+		await controls.getByLabel('Start amount').fill('7');
+		await controls.getByLabel('End unit').selectOption('months');
+		const submitted = await form.evaluate((el) => Object.fromEntries(new FormData(el)));
+		assert.equal(submitted.parts, 'main,sub');
+		assert.deepEqual(JSON.parse(submitted.specific), {
+			after: '2024-01-02',
+			before: '2024-04-23',
+		});
+		const relative = JSON.parse(submitted.relative);
+		assert.equal(Number(relative.from.value), 7);
+		assert.equal(relative.from.unit, 'weeks');
+		assert.deepEqual(relative.to, { value: 0, unit: 'months' });
+		console.log(
+			'Standalone controls retained a partial order, both date formats and the original form field names.',
+		);
+	} finally {
+		await form.evaluate((el) => el.remove());
+		await form.dispose();
 	}
 }

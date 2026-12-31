@@ -131,11 +131,12 @@ class SiteOrigin_Widgets_Widget_Describer {
 			case 'select':
 			case 'radio':
 			case 'checkboxes':
+			case 'order':
 			case 'multi-select':
 				if ( ! empty( $field['options'] ) ) {
 					$schema['enum'] = array_map( 'strval', array_keys( (array) $field['options'] ) );
 				}
-				if ( ! empty( $field['multiple'] ) || in_array( $type, array( 'checkboxes', 'multi-select' ), true ) ) {
+				if ( ! empty( $field['multiple'] ) || in_array( $type, array( 'checkboxes', 'order', 'multi-select' ), true ) ) {
 					$schema = array(
 						'type'  => 'array',
 						'items' => $schema,
