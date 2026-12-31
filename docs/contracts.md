@@ -26,6 +26,12 @@ With Premium 1.x Map Styles enabled, an interactive map with “Center on user's
 
 Premium 1.x Contact Form location fields keep the same numbered answer names as the other controls. With a map key and “Show Google Map” enabled, the button previews the address in its own field. Configured consent text and button labels appear before the map loads. Pressing **Use my location** or moving the pin puts coordinates in the editable answer. Typing a new address closes the previous preview. Only the form’s submit button sends the answer to the site. The preview uses the map and geocoding services and leaves address entry manual.
 
+## Automatic Author Box and Related Posts
+
+Premium 1.x can add an Author Box or a Blog widget to every post. Disabling one of these widgets leaves the article and the other add-on available. Re-enabling the widget restores the saved settings. An Author Box also skips unavailable Recent Posts and Social Media Buttons children independently.
+
+The original Premium callbacks retain their positions on `the_content`. When a required widget is unavailable, reading that add-on’s form with defaults during its registered priority returns an empty `widget` value. This applies at priority 11 for Author Box and 13 for Related Posts. The stored option, editor settings and reads outside that priority retain the configuration.
+
 ## Numbers and image shapes
 
 A direct Number field returns a float for a valid entry, an empty string for an omitted entry and false for invalid input. Signed limits apply before the optional absolute value. A numeric zero constrains the range even when the opposite limit is blank.

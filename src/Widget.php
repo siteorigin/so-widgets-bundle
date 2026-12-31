@@ -187,7 +187,11 @@ abstract class SiteOrigin_Widget extends WP_Widget {
 	}
 
 	public function add_defaults( $form, $instance = array(), $level = 0 ) {
-		return Values::defaults( (array) $form, $instance, $level, $this );
+		$values = Values::defaults( (array) $form, $instance, $level, $this );
+		if ( 0 === $level && 'SiteOrigin_Premium_Form' === get_class( $this ) && 'the_content' === current_filter() ) {
+			return Legacy::publishing( $this, (array) $form, $values );
+		}
+		return $values;
 	}
 
 	protected function normalize_container_values( $form, $instance, $level = 0 ) {

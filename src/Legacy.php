@@ -8,6 +8,38 @@ defined( 'ABSPATH' ) || exit;
  * original keys in memory until a widget has passed the complete save path.
  */
 final class Legacy {
+	/**
+	 * Premium 1.x uses class_exists() at startup, then calls the stored widget
+	 * through the WordPress factory. A disabled built-in still has a class for
+	 * existing documents. At the original callback's priority, let the older
+	 * settings form report an empty widget without changing the saved option.
+	 */
+	public static function publishing( \SiteOrigin_Widget $form, array $fields, array $values ): array {
+		$known   = array(
+			'so-addon-author-box-settings[c00][widget]'    => array( 'SiteOrigin_Widget_Author_Box_Widget', 'SiteOrigin_Premium_Plugin_Author_Box', 'add_author_box', 11 ),
+			'so-addon-related-posts-settings[c00][widget]' => array( 'SiteOrigin_Widget_Blog_Widget', 'SiteOrigin_Premium_Plugin_Related_Posts', 'add_related_posts', 13 ),
+		);
+		$setting = $known[ $form->get_field_name( 'widget' ) ] ?? null;
+		if ( ! $setting || empty( $values['widget'] ) ) {
+			return $values;
+		}
+		list( $class, $owner, $method, $priority ) = $setting;
+		$hook                                      = $GLOBALS['wp_filter']['the_content'];
+		$widget                                    = $GLOBALS['wp_widget_factory']->widgets[ $class ] ?? null;
+		if ( $class !== ( $fields['widget']['class'] ?? '' ) || $hook->current_priority() !== $priority ||
+			is_callable( array( $widget, 'widget' ) ) ) {
+			return $values;
+		}
+		foreach ( $hook->callbacks[ $priority ] ?? array() as $entry ) {
+			$call = $entry['function'] ?? null;
+			if ( is_array( $call ) && $method === ( $call[1] ?? null ) && is_object( $call[0] ?? null ) && $owner === get_class( $call[0] ) ) {
+				$values['widget'] = array();
+				break;
+			}
+		}
+		return $values;
+	}
+
 	public static function networkName( $value ): string {
 		$name = Values::text( $value );
 		return array(
