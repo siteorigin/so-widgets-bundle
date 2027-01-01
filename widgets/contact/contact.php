@@ -1304,7 +1304,10 @@ class SiteOrigin_Widgets_ContactForm_Widget extends SiteOrigin_Widget {
 		$instance['design'] = $this->normalize_design_sections( $instance['design'] );
 
 		if ( empty( $instance['design']['labels']['font'] ) ) {
-			$instance['design']['labels'] = array( 'font' => '' );
+			$instance['design']['labels'] = array_merge(
+				is_array( $instance['design']['labels'] ?? null ) ? $instance['design']['labels'] : array(),
+				array( 'font' => '' )
+			);
 		}
 		$label_font = siteorigin_widget_get_font( $this->style_value( $instance['design']['labels']['font'] ?? '' ) );
 		$field_font = siteorigin_widget_get_font( $this->style_value( $instance['design']['fields']['font'] ?? '' ) );
