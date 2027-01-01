@@ -16,6 +16,9 @@ License URI: https://www.gnu.org/licenses/gpl-3.0.txt
 define( 'SOW_BUNDLE_VERSION', 'dev' );
 define( 'SOW_BUNDLE_BASE_FILE', __FILE__ );
 
+// Declare that SiteOrigin Widgets Bundle does not set cookies or collect visitor data.
+add_filter( 'wp_consent_api_registered_' . plugin_basename( __FILE__ ), '__return_true' );
+
 // Allow JS suffix to be pre-set.
 if ( ! defined( 'SOW_BUNDLE_JS_SUFFIX' ) ) {
 	define( 'SOW_BUNDLE_JS_SUFFIX', '' );
