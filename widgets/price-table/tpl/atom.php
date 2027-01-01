@@ -87,8 +87,10 @@ if ( ! empty( $title ) ) {
 			<?php if ( ! empty( $column['button'] ) ) { ?>
 				<div class="ow-pt-button">
 					<a
-						href="<?php echo sow_esc_url( $column['url'] ); ?>"
+						<?php if ( ! empty( $column['url'] ) ) { ?>href="<?php echo sow_esc_url( $column['url'] ); ?>"
 						<?php
+						}
+
 						$button_attrs = apply_filters(
 							'siteorigin_widgets_price_table_button_attributes',
 							$initial_button_attrs,
