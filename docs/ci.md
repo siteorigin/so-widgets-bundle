@@ -24,7 +24,9 @@ To compare the freshly built package byte for byte with a previously staged arch
 
 ## Reproducing ZIP timestamps
 
-The builder removes indentation and spaces outside strings in the 28 widget schema files. The archive test checks every JSON token in source order. Numeric options such as font weights can move if a tool parses and re-serializes a schema. All other unpacked files must match their source bytes. Run `npm run test:archive` to check these files and the 2 MiB dashboard upload limit. The test reserves 4 KiB for the multipart form because some hosts also limit the entire POST to 2 MiB.
+The builder removes indentation and spaces outside strings in the 28 widget schema files. The archive test checks every JSON token in source order. Numeric options such as font weights can move if a tool parses and re-serializes a schema.
+
+The installed changelog includes all releases since 1.60.0 and links to the [earlier entries](https://github.com/siteorigin/so-widgets-bundle/blob/1.77.1/changelog.txt). The repository retains the full history. The archive test checks the retained entries and URL, the 28 widget illustrations and the Bundle logo. All other unpacked files must match their source bytes. Run `npm run test:archive` to check these files and the 2 MiB dashboard upload limit. The test reserves 4 KiB for the multipart form because some hosts also limit the entire POST to 2 MiB.
 
 The builder compares storage with zlib at level 9 and also tries three Zopfli iterations on non-font entries whose compressed size reaches 1 KiB. It keeps the shortest result. Both compressors emit standard DEFLATE. These dependencies run only during packaging, with no change to the WordPress runtime.
 
@@ -120,9 +122,12 @@ The batch test reports cold and warm counts for SQL reads of posts, post metadat
 
 ## Focused browser checks
 
+The catalogue check opens the Widgets Bundle screen, verifies all 28 illustrations, changes the view and checks the available controls down to 320px. It saves and restores a selection after a filter hides the last matching widget. The browser fixture also checks the full and compact views with axe.
+
 Use a disposable English WordPress installation with all 28 widgets enabled. For the Site Editor, activate a block theme. Set `SOWB_TEST_URL` to the loopback origin, `SOWB_TEST_PATH` to the WordPress root and `SOWB_TEST_USER` to a test administrator. Supply the temporary password through the local `SOWB_TEST_PASS` environment variable. WP-CLI runs through `wp` or the executable in `SOWB_TEST_WP`.
 
 ```sh
+SOWB_TEST_CATALOGUE=1 npm run test:browser
 SOWB_TEST_RESIZE=1 SOWB_TEST_BROWSER=webkit npm run test:browser
 SOWB_TEST_TYPOGRAPHY=1 npm run test:browser
 SOWB_TEST_CHOICES=1 npm run test:browser

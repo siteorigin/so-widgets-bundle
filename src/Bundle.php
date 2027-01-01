@@ -233,8 +233,9 @@ class SiteOrigin_Widgets_Bundle {
 	}
 
 	public function get_widgets_list() {
-		$active  = $this->get_active_widgets();
-		$widgets = array();
+		$active       = $this->get_active_widgets();
+		$descriptions = Catalog::descriptions();
+		$widgets      = array();
 		foreach ( Catalog::all() as $slug => $item ) {
 			$path             = SOW_BUNDLE_DIR . 'schema/' . $slug . '.json';
 			$widgets[ $path ] = array(
@@ -244,12 +245,12 @@ class SiteOrigin_Widgets_Bundle {
 				'Name'          => preg_replace( '/^SiteOrigin /', '', $item[2] ),
 				'Author'        => 'SiteOrigin',
 				'AuthorURI'     => 'https://siteorigin.com/',
-				'Description'   => $item[2],
+				'Description'   => $descriptions[ $slug ],
 				'HideActivate'  => false,
 				'WidgetURI'     => '',
 				'VideoURI'      => '',
 				'Keywords'      => '',
-				'Documentation' => 'https://siteorigin.com/widgets-bundle/' . $slug . '-widget/',
+				'Documentation' => Catalog::documentation( $slug ),
 			);
 		}
 		foreach ( $this->external_widgets() as $slug => $file ) {

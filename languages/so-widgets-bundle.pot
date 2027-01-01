@@ -1,4 +1,4 @@
-# Copyright (C) 2026 SiteOrigin
+# Copyright (C) 2027 SiteOrigin
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
@@ -16,7 +16,7 @@ msgstr ""
 #: so-widgets-bundle.php:3
 #: src/Abilities.php:34
 #: src/Admin.php:14
-#: src/Admin.php:66
+#: src/Admin.php:148
 msgid "SiteOrigin Widgets Bundle"
 msgstr ""
 
@@ -103,64 +103,122 @@ msgstr ""
 msgid "SiteOrigin Widgets"
 msgstr ""
 
-#: src/Admin.php:68
-msgid "Changes saved."
+#: src/Admin.php:71
+#: src/BlogTerms.php:170
+#: src/SchemaText.php:39
+#: assets/editor.js:2
+msgid "All"
 msgstr ""
 
-#: src/Admin.php:74
-msgid "All widgets"
+#: src/Admin.php:72
+#: src/Admin.php:116
+#: src/SchemaText.php:379
+msgid "Enabled"
 msgstr ""
 
-#: src/Admin.php:79
-msgid "Choose the widgets that appear in your inserter. Existing pages continue to display their widgets."
+#: src/Admin.php:73
+#: src/Admin.php:116
+#: src/SchemaText.php:323
+msgid "Disabled"
+msgstr ""
+
+#: src/Admin.php:76
+msgid "Illustrated view"
+msgstr ""
+
+#: src/Admin.php:77
+msgid "Compact view"
 msgstr ""
 
 #: src/Admin.php:80
+msgid "Widget status"
+msgstr ""
+
+#: src/Admin.php:84
+msgid "Widget display"
+msgstr ""
+
+#: src/Admin.php:90
 msgid "Filter widgets"
 msgstr ""
 
-#: src/Admin.php:80
+#: src/Admin.php:90
 msgid "Find a widget"
 msgstr ""
 
-#: src/Admin.php:81
+#: src/Admin.php:91
 msgid "Enable all"
 msgstr ""
 
-#: src/Admin.php:82
+#: src/Admin.php:92
 msgid "Disable all"
 msgstr ""
 
-#: src/Admin.php:83
+#: src/Admin.php:94
 msgid "Save changes"
 msgstr ""
 
-#: src/Admin.php:102
+#. translators: %s: widget author.
+#: src/Admin.php:111
+#, php-format
+msgid "By %s"
+msgstr ""
+
+#. translators: %s: widget name.
+#: src/Admin.php:127
+#, php-format
+msgid "Settings for %s"
+msgstr ""
+
+#: src/Admin.php:128
 #: src/SchemaText.php:1079
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:114
+#. translators: %s: widget name.
+#: src/Admin.php:132
+#, php-format
+msgid "Documentation for %s (opens in a new tab)"
+msgstr ""
+
+#: src/Admin.php:133
+#: src/Installer/Admin.php:206
+msgid "Documentation"
+msgstr ""
+
+#: src/Admin.php:150
+msgid "Disabling a widget hides it from the inserter. Existing pages still display it."
+msgstr ""
+
+#: src/Admin.php:154
+msgid "Changes saved."
+msgstr ""
+
+#: src/Admin.php:160
+msgid "All widgets"
+msgstr ""
+
+#: src/Admin.php:180
 msgid "Load Google Fonts from external providers"
 msgstr ""
 
-#: src/Admin.php:116
+#: src/Admin.php:182
 msgid "Your network administrator has disabled external font requests. Locally hosted fonts remain available."
 msgstr ""
 
-#: src/Admin.php:117
+#: src/Admin.php:183
 msgid "Visitors and editors may contact Google when a widget uses a Google font. Turn this off to use only locally available fonts and keep the saved selections."
 msgstr ""
 
-#: src/Admin.php:128
+#: src/Admin.php:194
 msgid "Enable SiteOrigin Installer"
 msgstr ""
 
-#: src/Admin.php:137
+#: src/Admin.php:203
 msgid "You cannot manage these settings."
 msgstr ""
 
-#: src/Admin.php:149
+#: src/Admin.php:215
 msgid "Invalid widget settings."
 msgstr ""
 
@@ -300,17 +358,11 @@ msgstr ""
 msgid "Invalid taxonomy."
 msgstr ""
 
-#: src/BlogTerms.php:170
-#: src/SchemaText.php:39
-#: assets/editor.js:2
-msgid "All"
-msgstr ""
-
 #: src/BlogTerms.php:204
 msgid "Filter posts by category"
 msgstr ""
 
-#: src/Bundle.php:377
+#: src/Bundle.php:378
 msgid "Manage widgets"
 msgstr ""
 
@@ -435,6 +487,118 @@ msgstr ""
 
 #: src/Catalog.php:46
 msgid "SiteOrigin Video Player"
+msgstr ""
+
+#: src/Catalog.php:54
+msgid "Organize answers or longer sections into panels readers can open and close."
+msgstr ""
+
+#: src/Catalog.php:55
+msgid "Let visitors swipe through images, text or complete page layouts."
+msgstr ""
+
+#: src/Catalog.php:56
+msgid "Introduce the author with a photo, a short biography and links to their posts."
+msgstr ""
+
+#: src/Catalog.php:57
+msgid "Show posts in a list, grid or portfolio with excerpts and featured images."
+msgstr ""
+
+#: src/Catalog.php:58
+msgid "Create a link with a custom label, color, icon and hover style."
+msgstr ""
+
+#: src/Catalog.php:59
+msgid "Arrange several buttons in a grid that adapts to the available space."
+msgstr ""
+
+#: src/Catalog.php:60
+msgid "Collect enquiries with custom fields, email notifications and spam protection."
+msgstr ""
+
+#: src/Catalog.php:61
+msgid "Pair a headline and short message with a button that invites action."
+msgstr ""
+
+#: src/Catalog.php:62
+msgid "Write and format text, add links and insert media in the visual editor."
+msgstr ""
+
+#: src/Catalog.php:63
+msgid "Highlight services or benefits with icons, short descriptions and links."
+msgstr ""
+
+#: src/Catalog.php:64
+msgid "Show locations on a map with custom markers, directions and map styles."
+msgstr ""
+
+#: src/Catalog.php:65
+msgid "Style a heading, divider and subheading together for any screen size."
+msgstr ""
+
+#: src/Catalog.php:66
+msgid "Layer headings and buttons over a full-width image or video slideshow."
+msgstr ""
+
+#: src/Catalog.php:67
+msgid "Choose an icon, adjust its size and color, and give it an optional link."
+msgstr ""
+
+#: src/Catalog.php:68
+msgid "Display an image with a caption, custom shape and optional destination."
+msgstr ""
+
+#: src/Catalog.php:69
+msgid "Arrange images in a responsive gallery with consistent spacing."
+msgstr ""
+
+#: src/Catalog.php:70
+msgid "Build a different Page Builder layout for each slide."
+msgstr ""
+
+#: src/Catalog.php:71
+msgid "Play a Lottie animation and control when it starts, loops or stops."
+msgstr ""
+
+#: src/Catalog.php:72
+msgid "Let readers browse a horizontal collection of posts and featured images."
+msgstr ""
+
+#: src/Catalog.php:73
+msgid "Compare plans side by side with prices, features and signup links."
+msgstr ""
+
+#: src/Catalog.php:74
+msgid "List the latest posts with optional dates, thumbnails and excerpts."
+msgstr ""
+
+#: src/Catalog.php:75
+msgid "Fit images of different sizes into a tightly spaced mosaic."
+msgstr ""
+
+#: src/Catalog.php:76
+msgid "Create a slideshow with image or video backgrounds and navigation controls."
+msgstr ""
+
+#: src/Catalog.php:77
+msgid "Link to your social profiles with icons in your choice of colors."
+msgstr ""
+
+#: src/Catalog.php:78
+msgid "Group related content in tabs so readers can switch between sections."
+msgstr ""
+
+#: src/Catalog.php:79
+msgid "List categories, tags or terms from a custom taxonomy."
+msgstr ""
+
+#: src/Catalog.php:80
+msgid "Share customer quotes with names, photos and links."
+msgstr ""
+
+#: src/Catalog.php:81
+msgid "Embed a video from a supported service or play a file from your library."
 msgstr ""
 
 #: src/Collections.php:90
@@ -887,10 +1051,6 @@ msgstr ""
 
 #: src/Installer/Admin.php:203
 msgid "View demo"
-msgstr ""
-
-#: src/Installer/Admin.php:206
-msgid "Documentation"
 msgstr ""
 
 #: src/Installer/Products.php:134
@@ -1951,10 +2111,6 @@ msgstr ""
 msgid "Disable default UI"
 msgstr ""
 
-#: src/SchemaText.php:323
-msgid "Disabled"
-msgstr ""
-
 #: src/SchemaText.php:325
 msgid "Disc"
 msgstr ""
@@ -2061,10 +2217,6 @@ msgstr ""
 
 #: src/SchemaText.php:377
 msgid "Enable the \"Automatically add paragraphs\" setting by default."
-msgstr ""
-
-#: src/SchemaText.php:379
-msgid "Enabled"
 msgstr ""
 
 #: src/SchemaText.php:381
@@ -4331,6 +4483,17 @@ msgstr ""
 
 #: src/WPBakery.php:55
 msgid "Choose a widget and edit its settings."
+msgstr ""
+
+#: assets/admin.js:1
+#, js-format
+msgid "%d matching widget"
+msgid_plural "%d matching widgets"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/admin.js:1
+msgid "No widgets match these filters."
 msgstr ""
 
 #: assets/classic-recovery.js:1

@@ -15,7 +15,16 @@ final class Admin {
 	}
 
 	public static function assets( $page ) {
-		if ( wp_script_is( 'sowb-editor', 'enqueued' ) || in_array( $page, array( 'plugins_page_' . self::PAGE, 'widgets.php', 'customize.php' ), true ) ) {
+		$catalogue = 'plugins_page_' . self::PAGE === $page;
+		if ( $catalogue ) {
+			$base = plugins_url( 'assets/', SOW_BUNDLE_BASE_FILE );
+			wp_enqueue_style( 'sowb-admin', $base . 'admin.css', array( 'dashicons' ), SOW_BUNDLE_VERSION );
+			wp_enqueue_script( 'sowb-admin', $base . 'admin.js', array( 'wp-i18n', 'wp-dom-ready' ), SOW_BUNDLE_VERSION, true );
+			wp_set_script_translations( 'sowb-admin', 'so-widgets-bundle', SOW_BUNDLE_DIR . 'languages' );
+		}
+		// The catalogue itself has no media or block editor fields. Keep loading
+		// those dependencies when a companion requests them or a form is open.
+		if ( wp_script_is( 'sowb-editor', 'enqueued' ) || ( $catalogue && isset( $_GET['widget'] ) ) || in_array( $page, array( 'widgets.php', 'customize.php' ), true ) ) {
 			Assets::editor();
 		}
 	}
@@ -33,10 +42,15 @@ final class Admin {
 		return current_user_can( 'manage_options' ) && ( ! class_exists( 'SiteOrigin_Panels' ) || ! class_exists( 'SiteOrigin_Premium' ) );
 	}
 
+	/** The named views share one local SVG download. */
+	private static function artwork( string $id ): string {
+		return add_query_arg( 'ver', SOW_BUNDLE_VERSION, plugins_url( 'assets/widget-art.svg', SOW_BUNDLE_BASE_FILE ) ) . '#' . $id;
+	}
+
 	/** An extension may supply a banner even while its widget is inactive. */
 	private static function badge( array $item ): string {
 		$file = $item['File'];
-		$url  = '';
+		$url  = isset( Catalog::all()[ $item['ID'] ] ) ? self::artwork( $item['ID'] ) : '';
 		if ( '.php' === substr( $file, -4 ) && is_file( dirname( $file ) . '/assets/banner.svg' ) ) {
 			// plugin_basename resolves symlinked plugins too. Do not expose
 			// a theme or arbitrary library's absolute path in the dashboard.
@@ -45,13 +59,80 @@ final class Admin {
 				$url = plugins_url( 'assets/banner.svg', $file );
 			}
 		}
-		$url = apply_filters( 'siteorigin_widgets_widget_banner', $url, $item );
-		$src = is_string( $url ) ? esc_url( $url, array( 'http', 'https' ) ) : '';
-		if ( '' !== $src ) {
-			return '<img class="so-widget-banner" width="36" height="36" loading="lazy" alt="" src="' . $src . '">';
+		$url   = apply_filters( 'siteorigin_widgets_widget_banner', $url, $item );
+		$src   = is_string( $url ) ? esc_url( $url, array( 'http', 'https' ) ) : '';
+		$icon  = Catalog::all()[ $item['ID'] ][3] ?? 'screenoptions';
+		$image = '' === $src ? '' : '<img class="so-widget-banner" width="84" height="84" loading="lazy" alt="" src="' . $src . '">';
+		return '<span class="sowb-art" aria-hidden="true">' . $image . '<span class="dashicons dashicons-' . esc_attr( $icon ) . '"></span></span>';
+	}
+
+	private static function toolbar() {
+		$states = array(
+			'all'      => __( 'All', 'so-widgets-bundle' ),
+			'enabled'  => __( 'Enabled', 'so-widgets-bundle' ),
+			'disabled' => __( 'Disabled', 'so-widgets-bundle' ),
+		);
+		$views  = array(
+			'grid' => __( 'Illustrated view', 'so-widgets-bundle' ),
+			'list' => __( 'Compact view', 'so-widgets-bundle' ),
+		);
+		echo '<div class="sowb-admin-actions">';
+		echo '<div class="sowb-filters" hidden role="group" aria-label="' . esc_attr__( 'Widget status', 'so-widgets-bundle' ) . '">';
+		foreach ( $states as $key => $label ) {
+			echo '<button type="button" data-filter="' . esc_attr( $key ) . '">' . esc_html( $label ) . ' <span></span></button>';
 		}
-		$icon = Catalog::all()[ $item['ID'] ][3] ?? 'screenoptions';
-		return '<span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>';
+		echo '</div><div class="sowb-views" hidden role="group" aria-label="' . esc_attr__( 'Widget display', 'so-widgets-bundle' ) . '">';
+		foreach ( $views as $key => $label ) {
+			echo '<button type="button" data-view="' . esc_attr( $key ) . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">';
+			echo '<span class="dashicons dashicons-' . esc_attr( $key ) . '-view" aria-hidden="true"></span></button>';
+		}
+		echo '</div><div class="sowb-bulk" hidden>';
+		echo '<input type="search" aria-label="' . esc_attr__( 'Filter widgets', 'so-widgets-bundle' ) . '" placeholder="' . esc_attr__( 'Find a widget', 'so-widgets-bundle' ) . '">';
+		echo '<button type="button" class="button" data-enable="1">' . esc_html__( 'Enable all', 'so-widgets-bundle' ) . '</button>';
+		echo '<button type="button" class="button" data-enable="0">' . esc_html__( 'Disable all', 'so-widgets-bundle' ) . '</button>';
+		echo '</div>';
+		submit_button( __( 'Save changes', 'so-widgets-bundle' ), 'primary', 'submit', false );
+		echo '</div><p class="sowb-results" role="status"></p>';
+	}
+
+	private static function card( array $item ) {
+		$slug   = $item['ID'];
+		$title  = 'sowb-name-' . $slug;
+		$object = Catalog::widget( $slug ) ?: Catalog::widget( \SiteOrigin_Widgets_Widget_Manager::single()->get_class_from_path( $item['File'] ) );
+		$docs   = esc_url( $item['Documentation'], array( 'http', 'https' ) );
+		echo '<article aria-labelledby="' . esc_attr( $title ) . '" data-active="' . ( $item['Active'] ? '1' : '0' ) . '">';
+		echo self::badge( $item );
+		echo '<div class="sowb-summary"><h2 id="' . esc_attr( $title ) . '">' . esc_html( $item['Name'] ) . '</h2>';
+		if ( ! empty( $item['Description'] ) ) {
+			echo '<p>' . esc_html( $item['Description'] ) . '</p>';
+		}
+		if ( ! empty( $item['Author'] ) && 'SiteOrigin' !== $item['Author'] ) {
+			/* translators: %s: widget author. */
+			echo '<p>' . esc_html( sprintf( __( 'By %s', 'so-widgets-bundle' ), $item['Author'] ) ) . '</p>';
+		}
+		echo '</div><div class="sowb-card-tools">';
+		if ( empty( $item['HideActivate'] ) ) {
+			echo '<label><input type="checkbox" name="active[]" aria-labelledby="' . esc_attr( $title ) . '" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '>';
+			echo '<span>' . esc_html__( 'Enabled', 'so-widgets-bundle' ) . '</span><span>' . esc_html__( 'Disabled', 'so-widgets-bundle' ) . '</span></label>';
+		}
+		if ( $object && $object->has_form( 'settings' ) ) {
+			$url = add_query_arg(
+				array(
+					'page'   => self::PAGE,
+					'widget' => $slug,
+				),
+				admin_url( 'plugins.php' )
+			);
+			/* translators: %s: widget name. */
+			$label = sprintf( __( 'Settings for %s', 'so-widgets-bundle' ), $item['Name'] );
+			echo '<a href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $label ) . '">' . esc_html__( 'Settings', 'so-widgets-bundle' ) . '</a>';
+		}
+		if ( '' !== $docs ) {
+			/* translators: %s: widget name. */
+			$label = sprintf( __( 'Documentation for %s (opens in a new tab)', 'so-widgets-bundle' ), $item['Name'] );
+			echo '<a href="' . $docs . '" aria-label="' . esc_attr( $label ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Documentation', 'so-widgets-bundle' ) . '</a>';
+		}
+		echo '</div></article>';
 	}
 
 	public static function page() {
@@ -59,49 +140,34 @@ final class Admin {
 			return;
 		}
 		$bundle   = \SiteOrigin_Widgets_Bundle::single();
-		$items    = $bundle->get_widgets_list();
 		$selected = sanitize_key( wp_unslash( Values::text( $_GET['widget'] ?? '' ) ) );
-		$widget   = $selected ? \SiteOrigin_Widgets_Bundle::single()->widget_for_settings( $selected ) : null;
-		echo '<div class="wrap sowb-admin">';
+		$widget   = $selected ? $bundle->widget_for_settings( $selected ) : null;
+		$settings = $widget && $widget->has_form( 'settings' );
+		echo '<div class="wrap sowb-admin"><header class="sowb-brand">';
+		echo '<img src="' . esc_url( self::artwork( 'bundle' ) ) . '" width="56" height="56" alt="">';
 		echo '<h1>' . esc_html__( 'SiteOrigin Widgets Bundle', 'so-widgets-bundle' ) . '</h1>';
+		if ( ! $settings ) {
+			echo '<p>' . esc_html__( 'Disabling a widget hides it from the inserter. Existing pages still display it.', 'so-widgets-bundle' ) . '</p>';
+		}
+		echo '</header><hr class="wp-header-end">';
 		if ( ! empty( $_GET['saved'] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Changes saved.', 'so-widgets-bundle' ) . '</p></div>';
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'sowb_save' );
 		echo '<input type="hidden" name="action" value="sowb_save">';
-		if ( $widget && $widget->has_form( 'settings' ) ) {
+		if ( $settings ) {
 			echo '<a href="' . esc_url( admin_url( 'plugins.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'All widgets', 'so-widgets-bundle' ) . '</a>';
 			echo '<h2>' . esc_html( $widget->name ) . '</h2>';
 			echo '<input type="hidden" name="widget" value="' . esc_attr( $selected ) . '">';
 			self::settings( $widget );
 		} else {
-			echo '<p>' . esc_html__( 'Choose the widgets that appear in your inserter. Existing pages continue to display their widgets.', 'so-widgets-bundle' ) . '</p>';
-			echo '<div class="sowb-admin-actions"><input type="search" aria-label="' . esc_attr__( 'Filter widgets', 'so-widgets-bundle' ) . '" placeholder="' . esc_attr__( 'Find a widget', 'so-widgets-bundle' ) . '">';
-			echo '<button type="button" class="button" data-enable="1">' . esc_html__( 'Enable all', 'so-widgets-bundle' ) . '</button>';
-			echo '<button type="button" class="button" data-enable="0">' . esc_html__( 'Disable all', 'so-widgets-bundle' ) . '</button>';
-			submit_button( __( 'Save changes', 'so-widgets-bundle' ), 'primary', 'submit', false );
-			echo '</div><div class="sowb-admin-grid">';
+			self::toolbar();
+			echo '<div class="sowb-admin-grid">';
+			$items = $bundle->get_widgets_list();
+			uasort( $items, array( $bundle, 'widget_uasort' ) );
 			foreach ( $items as $item ) {
-				$slug   = $item['ID'];
-				$object = Catalog::widget( $slug ) ?: Catalog::widget( \SiteOrigin_Widgets_Widget_Manager::single()->get_class_from_path( $item['File'] ) );
-				echo '<article>' . self::badge( $item );
-				if ( empty( $item['HideActivate'] ) ) {
-					echo '<label><input type="checkbox" name="active[]" value="' . esc_attr( $slug ) . '" ' . checked( $item['Active'], true, false ) . '> ' . esc_html( $item['Name'] ) . '</label>';
-				} else {
-					echo '<strong>' . esc_html( $item['Name'] ) . '</strong>';
-				}
-				if ( $object && $object->has_form( 'settings' ) ) {
-					$url = add_query_arg(
-						array(
-							'page'   => self::PAGE,
-							'widget' => $slug,
-						),
-						admin_url( 'plugins.php' )
-					);
-					echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'so-widgets-bundle' ) . '</a>';
-				}
-				echo '</article>';
+				self::card( $item );
 			}
 			echo '</div>';
 			if ( current_user_can( 'manage_options' ) ) {
@@ -128,7 +194,7 @@ final class Admin {
 				echo esc_html__( 'Enable SiteOrigin Installer', 'so-widgets-bundle' ) . '</label></p>';
 			}
 		}
-		submit_button();
+		submit_button( null, 'primary', $settings ? 'submit' : 'sowb-save-bottom' );
 		echo '</form></div>';
 	}
 

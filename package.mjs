@@ -66,6 +66,9 @@ for (const file of [
 	'src/Installer/Admin.php',
 	'src/Installer/Products.php',
 	...installerAssets,
+	'assets/admin.js',
+	'assets/admin.css',
+	'assets/widget-art.svg',
 	'assets/editor.js',
 	'assets/classic-recovery.js',
 	'assets/click-actions.js',
@@ -88,11 +91,25 @@ for (const file of [
 ]) {
 	assert(files.includes(file), 'Missing asset ' + file);
 }
+// Save the dashboard upload budget for plugin assets. The full release
+// history stays in source and is also accessible from the installed file.
+function packagedFile(path) {
+	const data = readFileSync(path);
+	assert(data.length, 'Unexpected empty file ' + path);
+	if (path.startsWith('schema/')) return compactSchema(data);
+	if (path !== 'changelog.txt') return data;
+	const history = data.indexOf('\n= 1.59.0 - ');
+	assert(history > 0, 'Missing release history boundary');
+	return Buffer.concat([
+		data.subarray(0, history),
+		Buffer.from(
+			'\nEarlier releases\nhttps://github.com/siteorigin/so-widgets-bundle/blob/1.77.1/changelog.txt\n',
+		),
+	]);
+}
 const contents = Object.fromEntries(
 	files.sort().map((path) => {
-		const data = readFileSync(path);
-		assert(data.length, 'Unexpected empty file ' + path);
-		return [name + '/' + path, path.startsWith('schema/') ? compactSchema(data) : data];
+		return [name + '/' + path, packagedFile(path)];
 	}),
 );
 const zip = await releaseZip(contents);

@@ -153,26 +153,6 @@ function bindClassic() {
 			for (const node of event.addedNodes) if (isHTML(node)) scan(node);
 	}).observe(document.body, { childList: true, subtree: true });
 }
-function bindAdmin() {
-	const admin = document.querySelector('.sowb-admin');
-	if (!admin) return;
-	const cards = admin.querySelectorAll<HTMLElement>('.sowb-admin-grid article');
-	const search = admin.querySelector<HTMLInputElement>('input[type=search]');
-	search?.addEventListener('input', () => {
-		const query = search.value.toLowerCase().trim();
-		cards.forEach((card) => {
-			card.hidden = !card.textContent?.toLowerCase().includes(query);
-		});
-	});
-	admin.querySelectorAll<HTMLElement>('[data-enable]').forEach((action) =>
-		action.addEventListener('click', () => {
-			cards.forEach((card) => {
-				const input = card.querySelector<HTMLInputElement>('input[type=checkbox]');
-				if (!card.hidden && input) input.checked = action.dataset.enable === '1';
-			});
-		}),
-	);
-}
 function init() {
 	window.SiteOriginWidgets = {
 		Fields,
@@ -186,7 +166,6 @@ function init() {
 		registerBlocks();
 		if (config.editor) preserveDetachedWidgets();
 		bindValidation();
-		bindAdmin();
 		bindClassic();
 	});
 }

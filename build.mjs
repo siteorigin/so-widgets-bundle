@@ -3,6 +3,8 @@ import { copyFileSync, readdirSync } from 'node:fs';
 copyFileSync('node_modules/lottie-web/LICENSE.md', 'assets/lottie-license.txt');
 const job = await context({
 	entryPoints: [
+		'editor/admin.ts',
+		'editor/admin.css',
 		'editor/editor.tsx',
 		'editor/classic-recovery.tsx',
 		'editor/click-actions.ts',

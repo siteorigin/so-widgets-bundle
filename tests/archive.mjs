@@ -42,6 +42,14 @@ for (const path of paths) {
 		const tokens = source.toString().match(/"(?:\\.|[^\\"])*"|[^" \t\r\n]+/g);
 		assert(installed.equals(Buffer.from(tokens.join(''))), 'Changed schema tokens in ' + path);
 		assert.deepEqual(JSON.parse(installed), JSON.parse(source));
+	} else if (relative === 'changelog.txt') {
+		const history = source.toString().split('\n= 1.59.0 - ')[0];
+		assert(history.includes('\n= 1.60.0 - '));
+		assert.equal(
+			installed.toString(),
+			history +
+				'\nEarlier releases\nhttps://github.com/siteorigin/so-widgets-bundle/blob/1.77.1/changelog.txt\n',
+		);
 	} else {
 		assert(installed.equals(source), 'Release differs from ' + path);
 	}
@@ -86,6 +94,18 @@ for (const sheet of sheets) {
 	);
 }
 contents('assets/visibility-schema.js');
+contents('assets/admin.js');
+contents('assets/admin.css');
+const artwork = contents('assets/widget-art.svg');
+const views = Array.from(artwork.matchAll(/<view id="([^"]+)"/g), (match) => match[1]);
+const widgetNames = readdirSync('schema')
+	.filter((file) => file.endsWith('.json'))
+	.map((file) => file.slice(0, -5));
+assert.deepEqual(views.sort(), ['bundle', ...widgetNames].sort());
+assert.doesNotMatch(
+	artwork,
+	/<script|<foreignObject|\son\w+=|href="(?!data:image\/png;base64,)|url\((?!#[\w-]+\))/i,
+);
 contents('assets/classic-cta.js');
 contents('assets/contact-select.js');
 contents('assets/click-actions.js');

@@ -1,6 +1,7 @@
 == Changelog ==
 
 = 2.0.0 - Development =
+* Restored the illustrated widget catalogue with documentation, status filters and an optional compact list.
 * Rebuilt all 28 widgets with a shared WordPress editor, responsive preview and local styles.
 * Restored Google Fonts selections and custom font providers, with local search and site and network controls for external requests.
 * Added readable HTML in newly saved widget blocks and an explicit conversion to core blocks.

@@ -48,6 +48,57 @@ final class Catalog {
 		return self::$builtin;
 	}
 
+	/** Only the management screen needs the full catalogue copy. */
+	public static function descriptions(): array {
+		return array(
+			'accordion'            => __( 'Organize answers or longer sections into panels readers can open and close.', 'so-widgets-bundle' ),
+			'anything-carousel'    => __( 'Let visitors swipe through images, text or complete page layouts.', 'so-widgets-bundle' ),
+			'author-box'           => __( 'Introduce the author with a photo, a short biography and links to their posts.', 'so-widgets-bundle' ),
+			'blog'                 => __( 'Show posts in a list, grid or portfolio with excerpts and featured images.', 'so-widgets-bundle' ),
+			'button'               => __( 'Create a link with a custom label, color, icon and hover style.', 'so-widgets-bundle' ),
+			'button-grid'          => __( 'Arrange several buttons in a grid that adapts to the available space.', 'so-widgets-bundle' ),
+			'contact'              => __( 'Collect enquiries with custom fields, email notifications and spam protection.', 'so-widgets-bundle' ),
+			'cta'                  => __( 'Pair a headline and short message with a button that invites action.', 'so-widgets-bundle' ),
+			'editor'               => __( 'Write and format text, add links and insert media in the visual editor.', 'so-widgets-bundle' ),
+			'features'             => __( 'Highlight services or benefits with icons, short descriptions and links.', 'so-widgets-bundle' ),
+			'google-map'           => __( 'Show locations on a map with custom markers, directions and map styles.', 'so-widgets-bundle' ),
+			'headline'             => __( 'Style a heading, divider and subheading together for any screen size.', 'so-widgets-bundle' ),
+			'hero'                 => __( 'Layer headings and buttons over a full-width image or video slideshow.', 'so-widgets-bundle' ),
+			'icon'                 => __( 'Choose an icon, adjust its size and color, and give it an optional link.', 'so-widgets-bundle' ),
+			'image'                => __( 'Display an image with a caption, custom shape and optional destination.', 'so-widgets-bundle' ),
+			'image-grid'           => __( 'Arrange images in a responsive gallery with consistent spacing.', 'so-widgets-bundle' ),
+			'layout-slider'        => __( 'Build a different Page Builder layout for each slide.', 'so-widgets-bundle' ),
+			'lottie-player'        => __( 'Play a Lottie animation and control when it starts, loops or stops.', 'so-widgets-bundle' ),
+			'post-carousel'        => __( 'Let readers browse a horizontal collection of posts and featured images.', 'so-widgets-bundle' ),
+			'price-table'          => __( 'Compare plans side by side with prices, features and signup links.', 'so-widgets-bundle' ),
+			'recent-posts'         => __( 'List the latest posts with optional dates, thumbnails and excerpts.', 'so-widgets-bundle' ),
+			'simple-masonry'       => __( 'Fit images of different sizes into a tightly spaced mosaic.', 'so-widgets-bundle' ),
+			'slider'               => __( 'Create a slideshow with image or video backgrounds and navigation controls.', 'so-widgets-bundle' ),
+			'social-media-buttons' => __( 'Link to your social profiles with icons in your choice of colors.', 'so-widgets-bundle' ),
+			'tabs'                 => __( 'Group related content in tabs so readers can switch between sections.', 'so-widgets-bundle' ),
+			'taxonomy'             => __( 'List categories, tags or terms from a custom taxonomy.', 'so-widgets-bundle' ),
+			'testimonial'          => __( 'Share customer quotes with names, photos and links.', 'so-widgets-bundle' ),
+			'video'                => __( 'Embed a video from a supported service or play a file from your library.', 'so-widgets-bundle' ),
+		);
+	}
+
+	public static function documentation( string $slug ): string {
+		$paths = array(
+			'button'      => 'button-widget-documentation',
+			'contact'     => 'contact-form-widget',
+			'cta'         => 'call-action-widget',
+			'features'    => 'features-widget-documentation',
+			'google-map'  => 'google-maps-widget',
+			'hero'        => 'hero-image-widget',
+			'image-grid'  => 'image-grid',
+			'image'       => 'image-widget-documentation',
+			'slider'      => 'slider-widget-documentation',
+			'testimonial' => 'testimonials-widget',
+			'video'       => 'video-player-widget',
+		);
+		return 'https://siteorigin.com/widgets-bundle/' . ( $paths[ $slug ] ?? $slug . '-widget' ) . '/';
+	}
+
 	public static function slug( $key ): string {
 		if ( ! is_string( $key ) ) {
 			return '';

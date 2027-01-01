@@ -1,6 +1,5 @@
 /* Keep every control local. The same form can live inside four different editors. */
 .sowb-fields,
-.sowb-admin,
 .sowb-icon-modal,
 .sowb-workspace {
 	--sowb-accent: #155f88;
@@ -19,14 +18,12 @@
 }
 @supports (color: color-mix(in srgb, black, white)) {
 	.sowb-fields,
-	.sowb-admin,
 	.sowb-icon-modal,
 	.sowb-workspace {
 		--sowb-accent: color-mix(in srgb, var(--wp-admin-theme-color, #176b77) 82%, black);
 	}
 }
 .sowb-fields *,
-.sowb-admin *,
 .sowb-icon-modal * {
 	box-sizing: border-box;
 }
@@ -336,54 +333,6 @@
 	background: var(--sowb-soft);
 	border-color: var(--sowb-accent);
 	color: var(--sowb-accent);
-}
-.sowb-admin {
-	max-width: 1240px;
-	margin-block-start: 28px;
-}
-.sowb-admin-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-	gap: 12px;
-}
-.sowb-admin-grid article:not([hidden]) {
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	min-height: 78px;
-	padding: 14px 16px;
-	border-radius: 8px;
-	border: 1px solid var(--sowb-rule);
-	background: #fff;
-}
-.sowb-admin-grid label {
-	font-size: 13px;
-	font-weight: 565;
-	flex: 1;
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	cursor: pointer;
-}
-.sowb-admin-grid label input {
-	margin: 0;
-}
-.sowb-admin-grid article > .dashicons {
-	color: var(--sowb-muted);
-}
-.sowb-admin-grid article:has(input:checked) > .dashicons {
-	color: var(--sowb-accent);
-}
-.sowb-admin-actions {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-block: 22px;
-	flex-wrap: wrap;
-}
-.sowb-admin-actions input[type='search'] {
-	flex: 1;
-	min-width: 160px;
 }
 .sowb-admin .sowb-settings {
 	border-radius: 8px;

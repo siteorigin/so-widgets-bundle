@@ -87,6 +87,8 @@ run('node_modules/.bin/prettier', [
 ]);
 npm('test');
 const generated = [
+	'admin.js',
+	'admin.css',
 	'front.js',
 	'classic-cta.js',
 	'contact-select.js',

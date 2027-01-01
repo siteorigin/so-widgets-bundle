@@ -27,6 +27,7 @@ import { richTools } from './rich-tools.mjs';
 import { detachWidgets } from './patterns.mjs';
 import { videoArticle } from './video-article.mjs';
 import { checkMapLocation } from './map-location.mjs';
+import { widgetCatalogue } from './admin.mjs';
 
 const url = new URL(process.env.SOWB_TEST_URL || 'http://127.0.0.1:8080');
 const user = process.env.SOWB_TEST_USER;
@@ -1475,6 +1476,7 @@ async function preferences() {
 	const before = JSON.parse(wp('eval-file', file, 'settings', session));
 	try {
 		await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
+		await widgetCatalogue(page, accessible);
 		const form = page.locator('.sowb-admin form');
 		const installer = form.locator('input.installer_status[type=checkbox]');
 		assert.equal(await installer.count(), before.visible ? 1 : 0);
@@ -2254,6 +2256,12 @@ async function galleryPage(visitor) {
 	);
 }
 async function run() {
+	if (process.env.SOWB_TEST_CATALOGUE === '1') {
+		wp('eval-file', file, 'settings', session);
+		await login();
+		await page.goto('/wp-admin/plugins.php?page=so-widgets-plugins');
+		return widgetCatalogue(page, accessible);
+	}
 	if (process.env.SOWB_TEST_VIDEO_FORMAT === '1') {
 		await login();
 		return videoArticle({ wp, session, page, load, save });
